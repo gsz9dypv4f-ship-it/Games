@@ -14,3 +14,5 @@ export * from './quality/quality';
 export * from './ui/overlay';
 export * from './debug/debug';
 export * from './splat/splat';
+export * from './post/DirectionalFogEffect';
+export * from './splat/cover';

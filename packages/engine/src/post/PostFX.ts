@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  BloomEffect, EffectComposer, EffectPass, RenderPass, ToneMappingEffect, ToneMappingMode, VignetteEffect,
+  BloomEffect, Effect, EffectComposer, EffectPass, RenderPass, ToneMappingEffect, ToneMappingMode, VignetteEffect,
 } from 'postprocessing';
 
 export interface PostFXOptions {
@@ -29,6 +29,7 @@ export class PostFX {
   readonly toneMapping: ToneMappingEffect;
   private pass: EffectPass;
   private bloomOn: boolean;
+  private fog: Effect | null = null;
   enabled = true;
 
   constructor(
@@ -54,13 +55,27 @@ export class PostFX {
   }
 
   private buildPass(): EffectPass {
-    const effects = this.bloomOn ? [this.bloom, this.vignette, this.toneMapping] : [this.vignette, this.toneMapping];
+    const effects: Effect[] = [];
+    if (this.bloomOn) effects.push(this.bloom);
+    if (this.fog) effects.push(this.fog);
+    effects.push(this.vignette, this.toneMapping);
     return new EffectPass(this.camera, ...effects);
   }
 
   setBloom(on: boolean) {
     if (on === this.bloomOn) return;
     this.bloomOn = on;
+    this.rebuild();
+  }
+
+  /** Add/remove an extra effect (e.g. DirectionalFogEffect) before vignette + tone mapping. */
+  setFog(effect: Effect | null) {
+    if (effect === this.fog) return;
+    this.fog = effect;
+    this.rebuild();
+  }
+
+  private rebuild() {
     this.composer.removePass(this.pass);
     this.pass.dispose();
     this.pass = this.buildPass();
