@@ -22,13 +22,8 @@ export function lockPage() {
     if (t?.closest('.eng-settings, .lil-gui')) return; // allow scrolling menus
     stop(e);
   }, { passive: false });
-  // double-tap zoom
-  let lastTouch = 0;
-  document.addEventListener('touchend', (e) => {
-    const now = performance.now();
-    if (now - lastTouch < 300 && !(e.target as HTMLElement)?.closest('button, input, select, label')) stop(e);
-    lastTouch = now;
-  }, { passive: false });
+  // Double-tap zoom is already blocked by `touch-action: none` (see ui.css).
+  // Never preventDefault on touchend here: on iOS that cancels the tap's click.
 }
 
 export class UIRoot {
@@ -89,16 +84,29 @@ export class LoadingScreen {
     this.hint.textContent = hint;
     this.hint.hidden = !hint;
     this.el.classList.remove('solid');
+    this.el.classList.add('entering');
     this.enterBtn.focus({ preventScroll: true });
     return new Promise((resolve) => {
-      // the whole screen is a tap target, the button is just the visible cue
-      const go = (e: Event) => { e.preventDefault(); this.el.removeEventListener('click', go); resolve(); };
-      this.el.addEventListener('click', go);
+      // The whole screen is the tap target; the button is only the visible cue.
+      // Listen to every way a tap/click can arrive - some devices drop one kind.
+      const types = ['pointerup', 'touchend', 'mouseup', 'click', 'keydown'] as const;
+      let done = false;
+      const go = (e: Event) => {
+        if (done) return;
+        if (e.type === 'keydown' && !['Enter', ' ', 'Spacebar'].includes((e as KeyboardEvent).key)) return;
+        if (e.type === 'mouseup' && (e as MouseEvent).button !== 0) return;
+        done = true;
+        for (const t of types) (t === 'keydown' ? window : this.el).removeEventListener(t, go);
+        // Hide immediately so the tap can't hit the overlay again.
+        this.hide();
+        resolve();
+      };
+      for (const t of types) (t === 'keydown' ? window : this.el).addEventListener(t, go);
     });
   }
 
   show() { this.el.classList.remove('hidden'); this.enterBtn.hidden = true; this.hint.hidden = true; this.bar.style.width = '0%'; }
-  hide() { this.el.classList.add('hidden'); }
+  hide() { this.el.classList.add('hidden'); this.el.classList.remove('entering'); }
 }
 
 export class PauseScreen {
