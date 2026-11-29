@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { copyText, createDebugGui, sampleSplatCenters, TONE_MAPPING_MODES } from '@games/engine';
+import { copyText, createDebugGui, sampleSplatCenters, setGapShade, TONE_MAPPING_MODES } from '@games/engine';
 import type { RoomApp } from './main';
 
 const DEG = Math.PI / 180;
@@ -125,6 +125,33 @@ export async function setupDebug(app: RoomApp) {
   rc.add(actions, 'setSpawn').name('Set spawn here');
   rc.add(actions, 'goSpawn').name('Go to spawn');
   rc.add(actions, 'floorCheck').name('Measure floor (splat heights)');
+
+  // ---- gaps & clean-up ----
+  const gc = gui.addFolder('Gaps & clean-up');
+  const cov = scan.cover;
+  const part = (name: string) => app.cover?.getObjectByName(name) ?? null;
+  const gproxy = {
+    ceiling: !!cov?.ceiling?.enabled, floor: !!cov?.floor?.enabled, walls: !!cov?.gapWalls?.enabled,
+    shade: cov?.gapWalls?.shade ?? 0.55, fog: !!cov?.fog?.enabled, fogAmount: cov?.fog?.amount ?? 0.35,
+    ceilingY: cov?.ceiling?.y ?? scan.room.max[1],
+    // Spark discards splat pixels fainter than this; raising it hides faint floaters live
+    faintCutoff: app.spark.minAlpha,
+  };
+  if (cov?.ceiling) {
+    gc.add(gproxy, 'ceiling').name('Ceiling plane').onChange((v: boolean) => { cov.ceiling!.enabled = v; const m = part('ceiling'); if (m) m.visible = v; });
+    gc.add(gproxy, 'ceilingY', 1.8, 4.5, 0.01).name('Ceiling height (m)').onChange((v: number) => { cov.ceiling!.y = v; const m = part('ceiling'); if (m) m.position.y = v; });
+  }
+  if (cov?.floor) gc.add(gproxy, 'floor').name('Floor fill').onChange((v: boolean) => { cov.floor!.enabled = v; const m = part('floor'); if (m) m.visible = v; });
+  if (cov?.gapWalls) {
+    gc.add(gproxy, 'walls').name('Walls for unscanned areas').onChange((v: boolean) => { cov.gapWalls!.enabled = v; const m = part('gapWalls'); if (m) m.visible = v; });
+    gc.add(gproxy, 'shade', 0.2, 1, 0.01).name('…their shadow (1 = none)').onChange((v: number) => { cov.gapWalls!.shade = v; if (app.cover) setGapShade(app.cover, v); });
+  }
+  if (cov?.fog && app.fog) {
+    gc.add(gproxy, 'fog').name('Haze towards gap').onChange((v: boolean) => { cov.fog!.enabled = v; post.setFog(v ? app.fog : null); });
+    gc.add(gproxy, 'fogAmount', 0, 1, 0.01).name('Haze amount').onChange((v: number) => { cov.fog!.amount = v; app.fog!.amount = v; });
+  }
+  gc.add(gproxy, 'faintCutoff', 0, 0.4, 0.005).name('Floater threshold (hide faint)').onChange((v: number) => { app.spark.minAlpha = v; });
+  if (!cov) gc.add({ note: 'This scan has no cover data' }, 'note').disable();
 
   // ---- rendering ----
   const rf = gui.addFolder('Rendering');

@@ -14,6 +14,12 @@ test.describe('smoke (tiny test scan)', () => {
     expect(m.litFraction).toBeGreaterThan(0.5);
     expect(m.colours).toBeGreaterThan(40);
     await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible();
+    // stand-ins for unscanned areas are built from scan.json
+    const cover = await page.evaluate(() => {
+      const c = window.__room!.cover;
+      return c ? { ceiling: !!c.getObjectByName('ceiling'), floor: !!c.getObjectByName('floor'), walls: c.getObjectByName('gapWalls')?.children.length ?? 0 } : null;
+    });
+    expect(cover).toMatchObject({ ceiling: true, floor: true });
     expect(errors).toEqual([]);
   });
 

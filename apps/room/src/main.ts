@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import type { SplatMesh } from '@sparkjsdev/spark';
+import type { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
 import {
   createRenderer, createSplatRenderer, detectCapabilities, DynamicResolution, FirstPersonController, FpsCounter,
   GyroLook, Hud, isDebug, KeyboardMouseInput, loadSplat, LoadingScreen, lockPage, Loop, PauseScreen, PostFX,
   resolveTier, SettingsMenu, SettingsStore, showError, Toast, TouchInput, UIRoot, UnsupportedError, WalkGrid,
   type TierSettings,
+  createCoverMeshes, DirectionalFogEffect,
 } from '@games/engine';
 import { ACTIVE_SCAN, APP_TITLE } from './config';
 import { fetchScanConfig, scanBaseUrl, type ScanConfig } from './scan';
@@ -21,6 +22,10 @@ export interface RoomApp {
   post: PostFX;
   dyn: DynamicResolution;
   holder: THREE.Group;
+  spark: SparkRenderer;
+  /** stand-in ceiling / floor / walls for unscanned areas (null if the scan has none) */
+  cover: THREE.Group | null;
+  fog: DirectionalFogEffect | null;
   mesh: SplatMesh | null;
   tier: TierSettings;
   applyTransform(): void;
@@ -68,7 +73,7 @@ async function main() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0d0f12);
   const camera = new THREE.PerspectiveCamera(scan.camera.fov ?? 70, 1, 0.05, 200);
-  createSplatRenderer(renderer, scene);
+  const spark = createSplatRenderer(renderer, scene);
   const post = new PostFX(renderer, scene, camera, { bloom: tier.bloom });
   post.enabled = settings.get().effects;
   const dyn = new DynamicResolution(tier.targetFps, tier.minScale);
@@ -81,6 +86,16 @@ async function main() {
   // holder = world-space fine-tune (debug "adjust"), mesh inside = generated transform
   const holder = new THREE.Group();
   scene.add(holder);
+
+  // Cover-ups for what the scan didn't capture (ceiling, floor fill, gap walls, haze).
+  const cover = scan.cover ? createCoverMeshes(scan.cover, scan.room) : null;
+  if (cover) holder.add(cover);
+  let fog: DirectionalFogEffect | null = null;
+  if (scan.cover?.fog) {
+    const f = scan.cover.fog;
+    fog = new DirectionalFogEffect({ color: f.color, center: [f.center[0], 1.3, f.center[1]], amount: f.amount });
+    if (f.enabled) post.setFog(fog);
+  }
 
   // ---- sizing / dynamic resolution ----
   const resize = () => {
@@ -121,7 +136,7 @@ async function main() {
   applySettings();
 
   const app: RoomApp = {
-    scan, scene, camera, renderer, controller, post, dyn, holder, mesh: null, tier, grid,
+    scan, scene, camera, renderer, controller, post, dyn, holder, spark, cover, fog, mesh: null, tier, grid,
     frames: 0, entered: false, ready: false, usingMobileAsset: tier.mobileAsset,
     pauseLoop: () => loop.stop(),
     resumeLoop: () => loop.start(),
@@ -190,6 +205,7 @@ async function main() {
     }
     controller.update(dt);
     if (dyn.sample(dt)) resize();
+    fog?.track(camera);
     post.render(dt);
     fps?.tick(dt);
     app.frames++;
