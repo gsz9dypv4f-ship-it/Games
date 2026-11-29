@@ -47,7 +47,11 @@ You can also try a different scan without changing anything: add `?scan=room` to
 
 ## Getting *your* room in (the steps only you can do)
 
-Right now the page shows a **public sample room**, so everything can be built and tested before your scan arrives.
+The page shows **your room**: your Polycam capture, fetched from its public share link. The public sample room is still available at `?scan=sample`.
+
+**Easiest way to send a new scan:** in Polycam, make the capture shareable (public or unlisted), copy the share link and send it to Claude. Claude downloads the Splat PLY from Polycam's public share record (the same way KIRI Maker does), checks it isn't corrupted, and runs it through the pipeline. Only works for captures you've shared and that are your own.
+
+**Or**, if you'd rather upload the file yourself:
 
 1. In **Polycam**, open your scan → **Export** → choose **Splat** and the **PLY** format. Save it to your phone or Chromebook ("Files").
 2. On GitHub, open this repository → **Releases** (right-hand side on a computer; on a phone scroll down) → **Draft a new release**.
@@ -87,8 +91,8 @@ site/              The landing page that lists all projects
 1. Prints how many splats the scan has and how big it is.
 2. Works out which way is "up". Polycam scans are often tipped over or upside down. It does this by finding the big flat surfaces (floor, ceiling, walls).
 3. Finds the floor and puts it at height 0, lines the walls up with the grid, and checks the size looks like real metres (if not, it assumes a ~2.5 m ceiling).
-4. Cuts away "floaters": stray blobs far outside the room.
-5. Builds a top-down map of where the furniture is, so you bump into it instead of walking through it, and picks a good starting spot.
+4. Cuts away "floaters": the cloud of stray blurry blobs around the room. It finds the room's real footprint (the biggest densely-filled area seen from above), keeps that plus a small margin, drops oversized blobs, then measures the room again on the clean version.
+5. Builds a top-down map of where the furniture is, so you bump into it instead of walking through it, and picks a starting spot: standing near a real (scanned) wall, looking across the room.
 6. Writes two files: a full-detail one for laptops and a lighter one (about 1.2 million splats) for phones, both under 50 MB, in the compact **SPZ** format.
 
 Phones and low-memory devices automatically get the lighter file. On phones the viewer also builds a "level of detail" version as it loads, so it draws fewer splats when they're tiny on screen.
@@ -109,11 +113,12 @@ npm run typecheck
 Process a scan (needs the raw PLY, kept in `.cache/`, which git ignores):
 
 ```bash
+npm run splat -- --name room --polycam https://poly.cam/capture/<id>
 npm run splat -- --name room --release room-scan-v1
 npm run splat -- --name sample --input path/to/file.ply
 ```
 
-Useful options: `--force-up 0,1,0` (skip up-axis detection), `--room-height 2.6` (used when the scan isn't in metres), `--mobile-splats 1000000`, `--gpu-floaters` (extra floater removal with splat-transform's GPU voxel filter; slow without a GPU).
+Useful options: `--force-up 0,1,0` (skip up-axis detection), `--room-height 2.6` (used when the scan isn't in metres), `--mobile-splats 1000000`, `--no-clean` (skip the floater cleanup that keeps only the room's dense footprint), `--max-blob 0.6` (drop blurry splats bigger than this many metres), `--gpu-floaters` (extra floater removal with splat-transform's GPU voxel filter; slow without a GPU).
 
 Then set `ACTIVE_SCAN` in `apps/room/src/config.ts`.
 
