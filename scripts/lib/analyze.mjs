@@ -182,6 +182,7 @@ export function estimateRoom(data, opts = {}) {
   const useW = hh.length > 200 ? horizW : undefined;
   const floor = histogramPeak(useH, lo2 - 0.1 * span2, lo2 + 0.35 * span2, bin, useW).value;
   const ceiling = histogramPeak(useH, hi2 - 0.35 * span2, hi2 + 0.1 * span2, bin, useW).value;
+  const ceilingFound = true;
   const rawHeight = ceiling - floor;
 
   // 7. Scale: trust the file if the height looks like a real room (Polycam is metric).
@@ -241,7 +242,7 @@ export function estimateRoom(data, opts = {}) {
 
   return {
     rows, scale, scaleEstimated, flipped, translation,
-    floorRaw: floor, ceilingRaw: ceiling, rawHeight, height,
+    floorRaw: floor, ceilingRaw: ceiling, ceilingFound, rawHeight, height,
     crop: { center, radius: cropRadius },
     bounds: { min, max },
     samples: sample.length,
@@ -290,12 +291,13 @@ export function buildWalkGrid(roomPoints, opacities, bounds, opts = {}) {
     if (n === 0) isolated.push(z * w + x);
   }
   for (const i of isolated) blocked[i] = 0;
+  const solid = blocked.slice(); // blocked by real scanned stuff (walls, furniture)
   // Outside the bounds box counts as blocked.
   for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
     const px = ox + (x + 0.5) * cellSize, pz = oz + (z + 0.5) * cellSize;
     if (px < bounds.min[0] || px > bounds.max[0] || pz < bounds.min[2] || pz > bounds.max[2]) blocked[z * w + x] = 1;
   }
-  return { cellSize, origin: [ox, oz], width: w, height: h, blocked, threshold };
+  return { cellSize, origin: [ox, oz], width: w, height: h, blocked, solid, threshold };
 }
 
 /** Distance (in cells) from every cell to the nearest blocked cell (chamfer). */
@@ -325,7 +327,7 @@ export function distanceField(grid) {
  * Pick a spawn point: open space near the middle of the room. Cells not
  * reachable from it are marked blocked so you can't end up outside.
  */
-export function chooseSpawn(grid, { radius = 0.25 } = {}) {
+export function chooseSpawn(grid, { radius = 0.25, nearWall = true } = {}) {
   const { width: w, height: h, cellSize, origin } = grid;
   const d = distanceField(grid);
   const cx = w / 2, cz = h / 2;
@@ -372,27 +374,132 @@ export function chooseSpawn(grid, { radius = 0.25 } = {}) {
     } else grid.blocked[i] = 1;
   }
 
-  // Face the longest open line of sight.
-  const spawn = [origin[0] + (sx + 0.5) * cellSize, origin[1] + (sz + 0.5) * cellSize];
-  let bestYaw = 0, bestLen = -1;
-  for (let a = 0; a < 72; a++) {
-    const yaw = (a / 72) * Math.PI * 2;
-    // three.js camera looks down -Z; yaw rotates about +Y.
-    const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+  // How far you can see from (px, pz) along yaw before hitting something (metres).
+  const sight = (px, pz, yaw) => {
+    const dx = -Math.sin(yaw), dz = -Math.cos(yaw); // three.js: yaw 0 looks down -Z
     let len = 0;
-    for (let t = 0; t < 200; t++) {
-      const px = spawn[0] + dx * t * cellSize * 0.5, pz = spawn[1] + dz * t * cellSize * 0.5;
-      const gx = Math.floor((px - origin[0]) / cellSize), gz = Math.floor((pz - origin[1]) / cellSize);
+    for (let t = 1; t < 400; t++) {
+      const x = px + dx * t * cellSize * 0.5, z = pz + dz * t * cellSize * 0.5;
+      const gx = Math.floor((x - origin[0]) / cellSize), gz = Math.floor((z - origin[1]) / cellSize);
       if (gx < 0 || gz < 0 || gx >= w || gz >= h || grid.blocked[gz * w + gx]) break;
-      len = t;
+      len = t * cellSize * 0.5;
     }
-    if (len > bestLen) { bestLen = len; bestYaw = yaw; }
+    return len;
+  };
+  // What does a ray hit first: real scan (solid) or the empty edge of the capture?
+  const hitsSolid = (px, pz, yaw, maxDist) => {
+    if (!grid.solid) return true;
+    const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+    for (let t = 1; t * cellSize * 0.5 <= maxDist; t++) {
+      const x = px + dx * t * cellSize * 0.5, z = pz + dz * t * cellSize * 0.5;
+      const gx = Math.floor((x - origin[0]) / cellSize), gz = Math.floor((z - origin[1]) / cellSize);
+      if (gx < 0 || gz < 0 || gx >= w || gz >= h) return false;
+      if (grid.solid[gz * w + gx]) return true;
+    }
+    return false;
+  };
+  const centre = (i) => [origin[0] + ((i % w) + 0.5) * cellSize, origin[1] + (Math.floor(i / w) + 0.5) * cellSize];
+
+  let spawnIdx = best;
+  let yaw = 0;
+  let mode = 'open';
+  if (nearWall) {
+    // Stand with your back near a wall, looking into the room: among reachable
+    // cells 0.35-0.8 m from an obstacle, pick the one with the longest view
+    // toward the middle of the walkable area.
+    let mx = 0, mz = 0, n = 0;
+    for (let i = 0; i < w * h; i++) if (reach[i]) { const c = centre(i); mx += c[0]; mz += c[1]; n++; }
+    mx /= n || 1; mz /= n || 1;
+    let bestScore = -Infinity;
+    for (let i = 0; i < w * h; i++) {
+      if (!reach[i]) continue;
+      const clr = d[i] * cellSize;
+      if (clr < Math.max(0.35, radius + 0.1) || clr > 0.8) continue;
+      const [px, pz] = centre(i);
+      const toMid = Math.hypot(mx - px, mz - pz);
+      if (toMid < 0.5) continue;
+      const look = Math.atan2(-(mx - px), -(mz - pz));
+      // a little spread so we look across the room, not just at its centre
+      // a real wall must be right behind you (not the unscanned edge)...
+      if (!hitsSolid(px, pz, look + Math.PI, 1.0)) continue;
+      let view = 0, solidAhead = 0;
+      for (const off of [-0.35, 0, 0.35]) {
+        const len = sight(px, pz, look + off);
+        view += len;
+        // ...and what you look at should be scanned surfaces, not empty space
+        if (hitsSolid(px, pz, look + off, len + 0.6)) solidAhead++;
+      }
+      const score = view / 3 + 0.3 * toMid + 0.8 * solidAhead;
+      if (score > bestScore) { bestScore = score; spawnIdx = i; yaw = look; mode = 'wall'; }
+    }
   }
-  return { spawn, yaw: bestYaw, reachableCells: reachable, clearance: d[best] * cellSize };
+  if (mode === 'open') {
+    // Fallback: face the longest open line of sight from the open-space spawn.
+    let bestLen = -1;
+    const [px, pz] = centre(spawnIdx);
+    for (let a = 0; a < 72; a++) {
+      const y = (a / 72) * Math.PI * 2;
+      const len = sight(px, pz, y);
+      if (len > bestLen) { bestLen = len; yaw = y; }
+    }
+  }
+  const spawn = centre(spawnIdx);
+  return { spawn, yaw, mode, view: sight(spawn[0], spawn[1], yaw), reachableCells: reachable, clearance: d[spawnIdx] * cellSize };
 }
 
 export function encodeBits(bits) {
   const bytes = new Uint8Array(Math.ceil(bits.length / 8));
   for (let i = 0; i < bits.length; i++) if (bits[i]) bytes[i >> 3] |= 1 << (i & 7);
   return Buffer.from(bytes).toString('base64');
+}
+
+/**
+ * The room's real footprint seen from above: the largest connected patch of
+ * densely-filled ground cells. Scattered floaters around a scan are thin, the
+ * room itself is dense. Points are room-frame [x, y, z]. Returns a box (with
+ * `margin` added) in room-frame XZ, or null if nothing dense was found.
+ */
+export function roomFootprint(points, { cell = 0.2, margin = 0.3, densityFraction = 0.2 } = {}) {
+  if (!points.length) return null;
+  let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+  for (const p of points) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minZ = Math.min(minZ, p[2]); maxZ = Math.max(maxZ, p[2]); }
+  const w = Math.max(1, Math.ceil((maxX - minX) / cell) + 1), h = Math.max(1, Math.ceil((maxZ - minZ) / cell) + 1);
+  const counts = new Float64Array(w * h);
+  for (const p of points) counts[Math.floor((p[2] - minZ) / cell) * w + Math.floor((p[0] - minX) / cell)]++;
+  const nonzero = Array.from(counts).filter((c) => c > 0);
+  const threshold = percentile(nonzero, 95) * densityFraction;
+  const dense = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) dense[i] = counts[i] >= threshold ? 1 : 0;
+  // largest 8-connected component, weighted by point count
+  const label = new Int32Array(w * h).fill(-1);
+  let best = -1, bestMass = 0, comp = 0;
+  const boxes = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!dense[i] || label[i] >= 0) continue;
+    const stack = [i];
+    label[i] = comp;
+    let mass = 0, bx0 = w, bx1 = 0, bz0 = h, bz1 = 0;
+    while (stack.length) {
+      const j = stack.pop();
+      mass += counts[j];
+      const x = j % w, z = (j - x) / w;
+      bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, nz = z + dz;
+        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+        const k = nz * w + nx;
+        if (dense[k] && label[k] < 0) { label[k] = comp; stack.push(k); }
+      }
+    }
+    boxes.push([bx0, bx1, bz0, bz1]);
+    if (mass > bestMass) { bestMass = mass; best = comp; }
+    comp++;
+  }
+  if (best < 0) return null;
+  const [x0, x1, z0, z1] = boxes[best];
+  return {
+    minX: minX + x0 * cell - margin, maxX: minX + (x1 + 1) * cell + margin,
+    minZ: minZ + z0 * cell - margin, maxZ: minZ + (z1 + 1) * cell + margin,
+    keptMassFraction: bestMass / points.length,
+  };
 }
