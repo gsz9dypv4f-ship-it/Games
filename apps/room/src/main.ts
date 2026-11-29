@@ -177,10 +177,15 @@ async function main() {
   const fps = isDebug() ? new FpsCounter(ui.root) : null;
   if (fps) fps.extra = () => `res ${(dyn.scale * 100).toFixed(0)}% · ${tier.tier}${app.usingMobileAsset ? ' · mobile file' : ''}`;
   let idleTime = 0;
+  let idleAcc = 0;
   function tick(dt: number) {
     if (!app.entered) {
-      // gentle look-around while waiting on the enter screen
+      // Behind the enter screen: a gentle look-around, drawn only a few times a
+      // second so a slow GPU can't starve taps/clicks on the overlay.
       idleTime += dt;
+      idleAcc += dt;
+      if (idleAcc < 0.25 && app.frames > 0) return;
+      idleAcc = 0;
       controller.yaw = scan.camera.yawDeg * DEG + Math.sin(idleTime * 0.25) * 0.25;
     }
     controller.update(dt);
@@ -198,7 +203,8 @@ async function main() {
     gyro: caps.touch && GyroLook.isSupported(),
     onGyro: async () => {
       if (gyro.enabled) { gyro.disable(); hud.setGyro(false); toast.show('Motion look off'); return; }
-      const ok = await gyro.enable();
+      let ok = false;
+      try { ok = await gyro.enable(); } catch { ok = false; }
       hud.setGyro(ok);
       toast.show(ok ? 'Motion look on: move your phone to look around' : 'Motion access was not allowed. You can still drag to look.');
     },
@@ -253,17 +259,21 @@ async function main() {
     touchFirst ? 'Tap to enter' : 'Click to enter',
     touchFirst ? 'Left thumb: move · Right thumb: look' : 'WASD / arrows to move · mouse to look · Shift to run · Esc to release',
   );
-  loading.hide();
+  // Entering must never depend on anything optional succeeding.
+  const safely = (label: string, fn: () => void) => {
+    try { fn(); } catch (err) { console.warn(`[enter] ${label} failed`, err); }
+  };
+  safely('hide overlay', () => loading.hide());
   app.entered = true;
   controller.enabled = true;
-  controller.yaw = scan.camera.yawDeg * DEG;
-  hud.el.hidden = false;
-  touch.setVisible(caps.touch);
+  safely('reset view', () => { controller.yaw = scan.camera.yawDeg * DEG; controller.pitch = 0; });
+  safely('show HUD', () => { hud.el.hidden = false; });
+  safely('show joystick', () => touch.setVisible(caps.touch));
+  safely('focus', () => renderer.domElement.focus({ preventScroll: true }));
   if (usePointerLock) {
-    const ok = await keyboard.lock();
-    if (!ok) toast.show('Drag with the mouse to look around');
+    // fire-and-forget: if the mouse can't be captured you can still drag to look
+    keyboard.lock().then((ok) => { if (!ok) toast.show('Drag with the mouse to look around'); }, () => undefined);
   }
-  renderer.domElement.focus({ preventScroll: true });
 
   if (isDebug()) {
     const { setupDebug } = await import('./debugPanel');
