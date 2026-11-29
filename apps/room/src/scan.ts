@@ -1,4 +1,4 @@
-import type { WalkGridData } from '@games/engine';
+import type { CoverConfig, WalkGridData } from '@games/engine';
 
 /** Shape of public/scans/<name>/scan.json (written by scripts/process-splat.mjs). */
 export interface ScanConfig {
@@ -17,6 +17,10 @@ export interface ScanConfig {
   room: { min: [number, number, number]; max: [number, number, number] };
   camera: { eyeHeight: number; radius: number; inset: number; spawn: [number, number]; yawDeg: number; fov: number };
   collision: WalkGridData & { mode: 'grid' | 'box' };
+  /** optional stand-ins for unscanned areas */
+  cover?: CoverConfig & {
+    fog?: { enabled: boolean; center: [number, number]; dir: [number, number]; amount: number; color: string } | null;
+  } | null;
   [key: string]: unknown;
 }
 
