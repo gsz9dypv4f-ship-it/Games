@@ -327,7 +327,7 @@ export function distanceField(grid) {
  * Pick a spawn point: open space near the middle of the room. Cells not
  * reachable from it are marked blocked so you can't end up outside.
  */
-export function chooseSpawn(grid, { radius = 0.25, nearWall = true } = {}) {
+export function chooseSpawn(grid, { radius = 0.25, nearWall = true, avoid = null } = {}) {
   const { width: w, height: h, cellSize, origin } = grid;
   const d = distanceField(grid);
   const cx = w / 2, cz = h / 2;
@@ -429,7 +429,13 @@ export function chooseSpawn(grid, { radius = 0.25, nearWall = true } = {}) {
         // ...and what you look at should be scanned surfaces, not empty space
         if (hitsSolid(px, pz, look + off, len + 0.6)) solidAhead++;
       }
-      const score = view / 3 + 0.3 * toMid + 0.8 * solidAhead;
+      let score = view / 3 + 0.3 * toMid + 0.8 * solidAhead;
+      if (avoid) {
+        // face the well-captured side: away from the unscanned gap, and not right next to it
+        const lx = -Math.sin(look), lz = -Math.cos(look);
+        score -= 1.2 * (lx * avoid.dir[0] + lz * avoid.dir[1]);
+        score -= 1.5 / (Math.hypot(px - avoid.center[0], pz - avoid.center[1]) + 0.5);
+      }
       if (score > bestScore) { bestScore = score; spawnIdx = i; yaw = look; mode = 'wall'; }
     }
   }

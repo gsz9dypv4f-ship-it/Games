@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Matrix4, Euler, Quaternion, Vector3 } from 'three';
 import { readSplatPly, filterSplatPly } from './lib/ply.mjs';
+import { findInnerFloaters, detectCover, blockNearGaps } from './lib/cover.mjs';
 import { estimateRoom, sourceToRoom, buildWalkGrid, chooseSpawn, encodeBits, roomFootprint, percentile } from './lib/analyze.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -40,6 +41,12 @@ const { values: args } = parseArgs({
     'skip-convert': { type: 'boolean', default: false },
     'no-clean': { type: 'boolean', default: false }, // skip the footprint floater cleanup
     'max-blob': { type: 'string', default: '0.6' }, // metres: drop blurry splats bigger than this
+    'no-inner-clean': { type: 'boolean', default: false }, // keep floaters inside the room
+    'min-opacity': { type: 'string', default: '0.03' }, // drop nearly invisible splats
+    'faint-size': { type: 'string', default: '0.2' }, // metres: big AND faint (< 0.2 opacity) splats are haze
+    'outlier-radius': { type: 'string', default: '0.12' }, // metres
+    'outlier-min': { type: 'string', default: '3' }, // neighbours needed within the radius
+    'no-cover': { type: 'boolean', default: false }, // don't add ceiling / gap walls
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -102,9 +109,9 @@ log(`Input: ${input} (${mb(statSync(input).size)})`);
 // ---------- 2. Stats ----------
 const statsJson = execFileSync(st, [input, '--stats', 'json', 'null'], { cwd: ROOT, maxBuffer: 64 << 20 }).toString();
 const stats = JSON.parse(statsJson.slice(statsJson.indexOf('{')));
-const cols = stats.stats[0].columns;
+const statCols = stats.stats[0].columns;
 const sd = stats.stats[0].data;
-const axis = (c) => [sd.min[cols.indexOf(c)], sd.max[cols.indexOf(c)]];
+const axis = (c) => [sd.min[statCols.indexOf(c)], sd.max[statCols.indexOf(c)]];
 log(`Splat count: ${stats.numGaussians.toLocaleString()}  (SH bands: ${stats.shBands})`);
 log(`Bounds x ${axis('x').map((v) => v.toFixed(2)).join(' .. ')}, y ${axis('y').map((v) => v.toFixed(2)).join(' .. ')}, z ${axis('z').map((v) => v.toFixed(2)).join(' .. ')}`);
 
@@ -156,7 +163,41 @@ log(`Scale: ${est.scale.toFixed(4)}${est.scaleEstimated ? ' (estimated: file did
 log(`Room size: ${(est.bounds.max[0] - est.bounds.min[0]).toFixed(2)} x ${(est.bounds.max[2] - est.bounds.min[2]).toFixed(2)} m, ${est.height.toFixed(2)} m tall`);
 log(`Floater crop sphere: centre [${est.crop.center.map((v) => v.toFixed(2))}], radius ${est.crop.radius.toFixed(2)}`);
 
-// Walk grid from all (strided) splats inside the crop.
+// ---------- 3c. Floaters INSIDE the room + what the scan is missing ----------
+// Done after the room frame is fixed, so the transform doesn't move.
+const toRoomColumns = (d) => {
+  const rx = new Float32Array(d.count), ry = new Float32Array(d.count), rz = new Float32Array(d.count);
+  for (let i = 0; i < d.count; i++) {
+    const p = sourceToRoom(est, [d.position[i * 3], d.position[i * 3 + 1], d.position[i * 3 + 2]]);
+    rx[i] = p[0]; ry[i] = p[1]; rz[i] = p[2];
+  }
+  return [rx, ry, rz];
+};
+let roomCols = toRoomColumns(data);
+let innerStats = null;
+if (!args['no-inner-clean']) {
+  const f = findInnerFloaters(roomCols[0], roomCols[1], roomCols[2], data, est.scale, {
+    minOpacity: Number(args['min-opacity']), faintSize: Number(args['faint-size']),
+    radius: Number(args['outlier-radius']), minNeighbours: Number(args['outlier-min']),
+  });
+  const removed = f.reasons.lowOpacity + f.reasons.faintBlob + f.reasons.isolated;
+  innerStats = { removed, ...f.reasons };
+  log(`Inside-room floaters: removing ${removed.toLocaleString()} (${((100 * removed) / data.count).toFixed(1)}%): ${f.reasons.lowOpacity} nearly invisible, ${f.reasons.faintBlob} big+faint haze, ${f.reasons.isolated} isolated`);
+  const finalPly = join(cacheDir, 'final.ply');
+  await filterSplatPly(source, finalPly, (i) => f.keep[i] === 1);
+  source = finalPly;
+  data = await readSplatPly(source);
+  roomCols = toRoomColumns(data);
+}
+let cover = null;
+if (!args['no-cover']) {
+  cover = detectCover(roomCols[0], roomCols[1], roomCols[2], data, est.bounds);
+  log(`Ceiling at ${cover.ceiling.y} m (${cover.ceiling.color}), floor ${cover.floor.color}, walls ${cover.wallColor}`);
+  for (const [side, map] of Object.entries(cover.stats.sides)) log(`  wall coverage ${side.padEnd(4)} ${map}`);
+  for (const g of cover.gaps) log(`  unscanned: ${g.side} ${g.length} m from (${g.x1}, ${g.z1}) to (${g.x2}, ${g.z2}), colour ${g.color}`);
+}
+
+// Walk grid from all splats inside the crop.
 const pts = [], ops = [];
 for (let i = 0; i < data.count; i++) {
   const p = [data.position[i * 3], data.position[i * 3 + 1], data.position[i * 3 + 2]];
@@ -164,7 +205,8 @@ for (let i = 0; i < data.count; i++) {
   pts.push(sourceToRoom(est, p)); ops.push(data.opacity[i]);
 }
 const grid = buildWalkGrid(pts, ops, est.bounds, { cellSize: 0.1 });
-const spawn = chooseSpawn(grid, { radius: 0.25 });
+if (cover?.gaps.length) log(`Blocked ${blockNearGaps(grid, cover.gaps, 0.5)} walk cells next to unscanned walls`);
+const spawn = chooseSpawn(grid, { radius: 0.25, avoid: cover?.fog ?? null });
 const blockedCount = grid.blocked.reduce((a, b) => a + b, 0);
 log(`Walk grid ${grid.width}x${grid.height} @ ${grid.cellSize} m, threshold ${grid.threshold.toFixed(2)}, ${spawn.reachableCells} walkable cells, ${blockedCount} blocked`);
 log(`Spawn (${spawn.mode}) at [${spawn.spawn.map((v) => v.toFixed(2))}], ${spawn.clearance.toFixed(2)} m from the nearest obstacle, facing ${(spawn.yaw * 180 / Math.PI).toFixed(0)} deg with ${spawn.view.toFixed(1)} m clear view`);
@@ -238,6 +280,13 @@ const scan = {
   room: {
     min: est.bounds.min.map((v) => +v.toFixed(3)),
     max: est.bounds.max.map((v) => +v.toFixed(3)),
+  },
+  cleanup: innerStats,
+  cover: cover && {
+    ceiling: { enabled: true, ...cover.ceiling },
+    floor: { enabled: true, ...cover.floor },
+    gapWalls: { enabled: true, shade: cover.gapShade, walls: cover.gaps },
+    fog: cover.fog ? { enabled: true, ...cover.fog } : null,
   },
   camera: {
     eyeHeight: previous?.camera?.eyeHeight ?? 1.6,

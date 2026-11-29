@@ -49,7 +49,8 @@ export function parseHeader(buf) {
   return { headerLength: nl + 1, elements };
 }
 
-const WANTED = ['x', 'y', 'z', 'opacity', 'scale_0', 'scale_1', 'scale_2', 'rot_0', 'rot_1', 'rot_2', 'rot_3'];
+const WANTED = ['x', 'y', 'z', 'opacity', 'scale_0', 'scale_1', 'scale_2', 'rot_0', 'rot_1', 'rot_2', 'rot_3', 'f_dc_0', 'f_dc_1', 'f_dc_2'];
+const SH_C0 = 0.28209479177387814;
 
 /**
  * Reads splat columns. Opacity is returned as linear 0..1, scales as linear
@@ -81,6 +82,8 @@ export async function readSplatPly(path, { stride = 1 } = {}) {
       opacity: new Float32Array(n).fill(1),
       scale: new Float32Array(n * 3).fill(0.01),
       rotation: new Float32Array(n * 4),
+      /** base colour (0..1 sRGB-ish), from the SH DC term; grey if absent */
+      color: new Float32Array(n * 3).fill(0.5),
     };
     for (let i = 0; i < n; i++) out.rotation[i * 4] = 1;
 
@@ -101,6 +104,11 @@ export async function readSplatPly(path, { stride = 1 } = {}) {
         const v = {};
         for (const [k, o] of cols) v[k] = o.read(view, base + o.offset);
         out.position[j * 3] = v.x; out.position[j * 3 + 1] = v.y; out.position[j * 3 + 2] = v.z;
+        if (v.f_dc_0 !== undefined) {
+          out.color[j * 3] = Math.min(1, Math.max(0, 0.5 + SH_C0 * v.f_dc_0));
+          out.color[j * 3 + 1] = Math.min(1, Math.max(0, 0.5 + SH_C0 * v.f_dc_1));
+          out.color[j * 3 + 2] = Math.min(1, Math.max(0, 0.5 + SH_C0 * v.f_dc_2));
+        }
         if (hasGaussian) {
           out.opacity[j] = 1 / (1 + Math.exp(-v.opacity));
           out.scale[j * 3] = Math.exp(v.scale_0);
