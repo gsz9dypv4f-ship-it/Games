@@ -55,8 +55,10 @@ html.eng-locked body { position: fixed; inset: 0; }
   pointer-events: auto;
   transition: opacity 0.35s ease;
   z-index: 1;
+  cursor: pointer; /* iOS only sends clicks to elements that look clickable */
 }
-.eng-error { z-index: 8; }
+.eng-screen.entering { z-index: 9; }
+.eng-error { z-index: 8; cursor: default; }
 .eng-screen.solid { background: var(--eng-bg); }
 .eng-screen.hidden { opacity: 0; pointer-events: none; }
 .eng-card { width: min(420px, 100%); text-align: center; }
@@ -111,7 +113,7 @@ html.eng-locked body { position: fixed; inset: 0; }
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   font-size: 15px;
 }
-.eng-settings[hidden] { display: none; }
+.eng-settings[hidden], .eng-hud[hidden] { display: none; }
 .eng-settings h2 { margin: 0 0 10px; font-size: 16px; }
 .eng-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .eng-row select, .eng-row input[type='range'] { flex: 0 0 52%; }

@@ -32,8 +32,8 @@ jobs:
         run: npm run build
       - name: Install headless Chromium for Playwright
         run: npx playwright install --with-deps chromium
-      - name: Smoke tests (headless Chromium)
-        run: npx playwright test smoke --trace off
+      - name: Browser tests (headless Chromium, desktop + iPhone size)
+        run: npx playwright test smoke enter --trace off
       - name: Keep test screenshots / failures
         if: always()
         uses: actions/upload-artifact@v7

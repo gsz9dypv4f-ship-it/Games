@@ -62,19 +62,30 @@ export class KeyboardMouseInput implements InputSource {
     return document.pointerLockElement === this.element;
   }
 
+  /**
+   * Captures the mouse. Never throws and never hangs: some browsers reject,
+   * throw synchronously, or never settle the promise.
+   */
   async lock(): Promise<boolean> {
-    if (!this.element.requestPointerLock) return false;
-    try {
-      // unadjustedMovement gives raw mouse input where supported
-      await (this.element.requestPointerLock as (o?: unknown) => Promise<void> | void).call(this.element, { unadjustedMovement: true });
-      return true;
-    } catch {
+    const el = this.element as HTMLElement & { requestPointerLock?: (o?: unknown) => Promise<void> | void };
+    if (typeof el.requestPointerLock !== 'function') return false;
+    const attempt = (opts?: unknown) => new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(this.isLocked()), 1500);
       try {
-        await this.element.requestPointerLock();
-        return true;
+        const r = opts ? el.requestPointerLock!(opts) : el.requestPointerLock!();
+        if (r && typeof (r as Promise<void>).then === 'function') {
+          (r as Promise<void>).then(() => { clearTimeout(timer); resolve(true); }, () => { clearTimeout(timer); resolve(false); });
+        }
       } catch {
-        return false;
+        clearTimeout(timer);
+        resolve(false);
       }
+    });
+    try {
+      if (await attempt({ unadjustedMovement: true })) return true;
+      return await attempt();
+    } catch {
+      return false;
     }
   }
 
