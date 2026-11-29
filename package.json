@@ -1,0 +1,30 @@
+{
+  "name": "games",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w apps/room",
+    "build": "npm run build -w apps/room",
+    "preview": "npm run preview -w apps/room",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "splat": "node scripts/process-splat.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "@playcanvas/splat-transform": "3.12.0",
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.19.1",
+    "@types/three": "0.187.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

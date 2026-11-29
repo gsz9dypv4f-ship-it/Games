@@ -1,0 +1,34 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Headless Chromium has no GPU here, so WebGL runs on SwiftShader (software).
+// That is ~1000x slower than a real GPU, hence the long timeouts.
+const launchOptions = {
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+};
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  timeout: 300_000,
+  expect: { timeout: 30_000 },
+  fullyParallel: false,
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  reporter: [['list']],
+  outputDir: 'test-results',
+  use: {
+    baseURL: 'http://localhost:4173/',
+    trace: 'off',
+    launchOptions,
+  },
+  projects: [
+    { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 } },
+    // iPhone-sized, touch, iOS user agent - rendered by Chromium (WebKit isn't installed here).
+    { name: 'iphone', use: { ...devices['iPhone 14'], browserName: 'chromium', deviceScaleFactor: 2 } },
+  ],
+  webServer: {
+    command: 'npx vite preview --config apps/room/vite.config.ts apps/room --port 4173 --strictPort',
+    url: 'http://localhost:4173/',
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+  },
+});
