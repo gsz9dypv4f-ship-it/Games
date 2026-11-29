@@ -47,7 +47,7 @@ You can also try a different scan without changing anything: add `?scan=room` to
 
 ## Getting *your* room in (the steps only you can do)
 
-Right now the page shows a **public sample room**, so everything can be built and tested before your scan arrives.
+The page now shows **your room**. It was downloaded from your public Polycam share link, the same way KIRI Maker does it. The public sample room is still there at `?scan=sample`.
 
 1. In **Polycam**, open your scan → **Export** → choose **Splat** and the **PLY** format. Save it to your phone or Chromebook ("Files").
 2. On GitHub, open this repository → **Releases** (right-hand side on a computer; on a phone scroll down) → **Draft a new release**.

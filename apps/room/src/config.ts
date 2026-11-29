@@ -5,6 +5,6 @@
 // │  You can also try one without changing this: add ?scan=room      │
 // │  to the page address.                                            │
 // └──────────────────────────────────────────────────────────────────┘
-export const ACTIVE_SCAN = 'sample';
+export const ACTIVE_SCAN = 'room';
 
 export const APP_TITLE = 'Room Scan';
