@@ -10,6 +10,6 @@ for (let i=0;i<d.count;i++){ if (d.opacity[i]<0.5) continue; v.set(d.position[i*
 const keys=[...bins.keys()].sort((a,b)=>a-b); const max=Math.max(...bins.values());
 for (const k of keys) if (k>-3 && k<6) console.log(k.toFixed(2).padStart(6), '#'.repeat(Math.round(60*bins.get(k)/max)), bins.get(k));
 // top-down density map at body height
-const W=40, R=4; const g=Array.from({length:W},()=>Array(W).fill(0));
+const W=Number(process.env.W||40), R=Number(process.env.R||4); const g=Array.from({length:W},()=>Array(W).fill(0));
 for (const [x,z] of xz){ const gx=Math.floor((x+R)/(2*R)*W), gz=Math.floor((z+R)/(2*R)*W); if(gx>=0&&gz>=0&&gx<W&&gz<W) g[gz][gx]++; }
 const gm=Math.max(...g.flat()); console.log('top-down, body height, ±4 m:'); for (const row of g) console.log(row.map(c=>' .:-=+*#%@'[Math.min(9,Math.ceil(9*Math.sqrt(c/gm)))]).join(''));

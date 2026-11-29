@@ -119,3 +119,45 @@ export async function readSplatPly(path, { stride = 1 } = {}) {
     await fh.close();
   }
 }
+
+/**
+ * Copies a splat PLY keeping only rows where keep(index) is true.
+ * Rows are copied byte-for-byte, so every property (colours, SH, ...) survives.
+ * Returns the number of rows kept.
+ */
+export async function filterSplatPly(inPath, outPath, keep) {
+  const { open: openFile } = await import('node:fs/promises');
+  const fin = await openFile(inPath, 'r');
+  const fout = await openFile(outPath, 'w');
+  try {
+    const head = Buffer.alloc(64 * 1024);
+    await fin.read(head, 0, head.length, 0);
+    const { headerLength, elements } = parseHeader(head);
+    const vertex = elements[0];
+    let rowSize = 0;
+    for (const p of vertex.props) rowSize += TYPE_SIZES[p.type];
+    // first pass: count
+    let kept = 0;
+    for (let i = 0; i < vertex.count; i++) if (keep(i)) kept++;
+    const header = head.subarray(0, headerLength).toString('latin1').replace(/element vertex \d+/, `element vertex ${kept}`);
+    await fout.write(Buffer.from(header, 'latin1'));
+    const rowsPerChunk = Math.max(1, Math.floor((16 * 1024 * 1024) / rowSize));
+    const inBuf = Buffer.alloc(rowsPerChunk * rowSize);
+    const outBuf = Buffer.alloc(rowsPerChunk * rowSize);
+    for (let start = 0; start < vertex.count; start += rowsPerChunk) {
+      const rows = Math.min(rowsPerChunk, vertex.count - start);
+      await fin.read(inBuf, 0, rows * rowSize, headerLength + start * rowSize);
+      let o = 0;
+      for (let r = 0; r < rows; r++) {
+        if (!keep(start + r)) continue;
+        inBuf.copy(outBuf, o, r * rowSize, (r + 1) * rowSize);
+        o += rowSize;
+      }
+      if (o) await fout.write(outBuf, 0, o);
+    }
+    return kept;
+  } finally {
+    await fin.close();
+    await fout.close();
+  }
+}

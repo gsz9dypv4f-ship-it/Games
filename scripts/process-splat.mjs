@@ -17,8 +17,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Matrix4, Euler, Quaternion, Vector3 } from 'three';
-import { readSplatPly } from './lib/ply.mjs';
-import { estimateRoom, sourceToRoom, buildWalkGrid, chooseSpawn, encodeBits } from './lib/analyze.mjs';
+import { readSplatPly, filterSplatPly } from './lib/ply.mjs';
+import { estimateRoom, sourceToRoom, buildWalkGrid, chooseSpawn, encodeBits, roomFootprint, percentile } from './lib/analyze.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_BYTES = 48 * 1024 * 1024; // stay safely under GitHub's 50 MB warning
@@ -28,6 +28,7 @@ const { values: args } = parseArgs({
     name: { type: 'string', default: 'room' },
     input: { type: 'string' },
     release: { type: 'string' },
+    polycam: { type: 'string' }, // public Polycam share link
     asset: { type: 'string', default: '*.ply' },
     repo: { type: 'string' },
     out: { type: 'string', default: 'apps/room/public/scans' },
@@ -37,11 +38,13 @@ const { values: args } = parseArgs({
     'force-up': { type: 'string' }, // e.g. "0,1,0"
     'room-height': { type: 'string', default: '2.5' },
     'skip-convert': { type: 'boolean', default: false },
+    'no-clean': { type: 'boolean', default: false }, // skip the footprint floater cleanup
+    'max-blob': { type: 'string', default: '0.6' }, // metres: drop blurry splats bigger than this
     help: { type: 'boolean', short: 'h' },
   },
 });
-if (args.help || (!args.input && !args.release)) {
-  console.log('Usage: npm run splat -- --name <scan> (--input <file|url> | --release <tag>) [--gpu-floaters] [--mobile-splats 1200000]');
+if (args.help || (!args.input && !args.release && !args.polycam)) {
+  console.log('Usage: npm run splat -- --name <scan> (--input <file|url> | --release <tag> | --polycam <share link>) [--gpu-floaters] [--mobile-splats 1200000]');
   process.exit(args.help ? 0 : 1);
 }
 
@@ -59,7 +62,28 @@ function run(argv) {
 
 // ---------- 1. Fetch input ----------
 let input;
-if (args.release) {
+if (args.polycam) {
+  // Same approach as KIRI Maker: read the capture's PUBLIC share record (what
+  // Polycam's own web viewer reads) and download the Splat PLY it lists.
+  // Only works for captures the owner has shared publicly / unlisted.
+  const id = (args.polycam.match(/capture\/([A-Za-z0-9-]+)/) || [])[1];
+  if (!id) throw new Error('That does not look like a Polycam capture link (…/capture/<id>)');
+  const metaRes = await fetch(`https://polycam-a4a1e.firebaseio.com/share/capture/${id}.json`);
+  const meta = metaRes.ok ? await metaRes.json() : null;
+  if (!meta || typeof meta !== 'object') throw new Error('Polycam capture is private, deleted, or the link is wrong');
+  const url = meta.splatPly;
+  const md5 = meta.artifacts?.splatPly?.md5;
+  if (!url) throw new Error('This Polycam capture has no Gaussian-splat PLY (is it a splat capture?)');
+  input = join(cacheDir, 'source.ply');
+  const have = existsSync(input) ? execFileSync('md5sum', [input]).toString().split(' ')[0] : '';
+  if (have !== md5) {
+    log(`Downloading Splat PLY from Polycam (${mb(meta.artifacts?.splatPly?.size ?? 0)}, ${meta.numKeyframes ?? '?'} photos) ...`);
+    execFileSync('curl', ['-fL', '--retry', '4', '-o', input, url], { stdio: 'inherit' });
+    const got = execFileSync('md5sum', [input]).toString().split(' ')[0];
+    if (md5 && got !== md5) throw new Error(`Download corrupted (md5 ${got} != ${md5})`);
+  }
+  log('Polycam download verified (md5 matches the share record)');
+} else if (args.release) {
   const repoArgs = args.repo ? ['--repo', args.repo] : [];
   log(`Downloading ${args.asset} from release ${args.release} ...`);
   execFileSync('gh', ['release', 'download', args.release, '-p', args.asset, '-D', cacheDir, '--clobber', ...repoArgs], { stdio: 'inherit' });
@@ -85,14 +109,49 @@ log(`Splat count: ${stats.numGaussians.toLocaleString()}  (SH bands: ${stats.shB
 log(`Bounds x ${axis('x').map((v) => v.toFixed(2)).join(' .. ')}, y ${axis('y').map((v) => v.toFixed(2)).join(' .. ')}, z ${axis('z').map((v) => v.toFixed(2)).join(' .. ')}`);
 
 // ---------- 3. Estimate the room frame ----------
-const stride = Math.max(1, Math.round(stats.numGaussians / 1_500_000));
-const data = await readSplatPly(input, { stride });
-const est = estimateRoom(data, {
+const estOpts = {
   forceUp: args['force-up'] ? args['force-up'].split(',').map(Number) : null,
   assumedHeight: Number(args['room-height']),
-});
+};
+let source = input;
+let data = await readSplatPly(source);
+let est = estimateRoom(data, estOpts);
+
+// ---------- 3b. Floater cleanup: keep the room's dense footprint ----------
+// Photo-based scans are often wrapped in a cloud of blurry floaters. They are
+// thin compared with the room, so the room is the biggest dense patch seen
+// from above. Everything outside it (plus a margin), and any oversized blobs,
+// is removed. Then the room frame is estimated again on the clean scan.
+if (!args['no-clean']) {
+  const roomPts = [];
+  const all = new Array(data.count);
+  for (let i = 0; i < data.count; i++) {
+    const p = sourceToRoom(est, [data.position[i * 3], data.position[i * 3 + 1], data.position[i * 3 + 2]]);
+    all[i] = p;
+    if (data.opacity[i] >= 0.5) roomPts.push(p);
+  }
+  const fp = roomFootprint(roomPts, { cell: 0.2, margin: 0.3 });
+  if (fp) {
+    const inFp = roomPts.filter((p) => p[0] >= fp.minX && p[0] <= fp.maxX && p[2] >= fp.minZ && p[2] <= fp.maxZ).map((p) => p[1]);
+    const yMin = percentile(inFp, 0.5) - 0.3, yMax = percentile(inFp, 99.5) + 0.3;
+    const maxBlob = Number(args['max-blob']) / est.scale; // source units
+    const keep = new Uint8Array(data.count);
+    let kept = 0;
+    for (let i = 0; i < data.count; i++) {
+      const p = all[i];
+      const big = Math.max(data.scale[i * 3], data.scale[i * 3 + 1], data.scale[i * 3 + 2]) > maxBlob;
+      if (!big && p[0] >= fp.minX && p[0] <= fp.maxX && p[2] >= fp.minZ && p[2] <= fp.maxZ && p[1] >= yMin && p[1] <= yMax) { keep[i] = 1; kept++; }
+    }
+    log(`Footprint ${(fp.maxX - fp.minX).toFixed(2)} x ${(fp.maxZ - fp.minZ).toFixed(2)} m (first-pass units); keeping ${kept.toLocaleString()} of ${data.count.toLocaleString()} splats (${((100 * kept) / data.count).toFixed(1)}%)`);
+    const cleaned = join(cacheDir, 'cleaned.ply');
+    await filterSplatPly(input, cleaned, (i) => keep[i] === 1);
+    source = cleaned;
+    data = await readSplatPly(source);
+    est = estimateRoom(data, estOpts);
+  } else log('Footprint cleanup: no dense area found, skipped');
+}
 log(`Up axis (source space): [${est.rows[1].map((v) => v.toFixed(3)).join(', ')}]${est.flipped ? ' (flipped)' : ''}`);
-log(`Floor/ceiling (source units): ${est.floorRaw.toFixed(3)} / ${est.ceilingRaw.toFixed(3)} -> height ${est.rawHeight.toFixed(2)}`);
+log(`Floor/ceiling (source units): ${est.floorRaw.toFixed(3)} / ${est.ceilingRaw.toFixed(3)}${est.ceilingFound ? '' : ' (no ceiling found: using top of walls)'} -> height ${est.rawHeight.toFixed(2)}`);
 log(`Scale: ${est.scale.toFixed(4)}${est.scaleEstimated ? ' (estimated: file did not look metric)' : ' (file looks metric)'}`);
 log(`Room size: ${(est.bounds.max[0] - est.bounds.min[0]).toFixed(2)} x ${(est.bounds.max[2] - est.bounds.min[2]).toFixed(2)} m, ${est.height.toFixed(2)} m tall`);
 log(`Floater crop sphere: centre [${est.crop.center.map((v) => v.toFixed(2))}], radius ${est.crop.radius.toFixed(2)}`);
@@ -108,7 +167,7 @@ const grid = buildWalkGrid(pts, ops, est.bounds, { cellSize: 0.1 });
 const spawn = chooseSpawn(grid, { radius: 0.25 });
 const blockedCount = grid.blocked.reduce((a, b) => a + b, 0);
 log(`Walk grid ${grid.width}x${grid.height} @ ${grid.cellSize} m, threshold ${grid.threshold.toFixed(2)}, ${spawn.reachableCells} walkable cells, ${blockedCount} blocked`);
-log(`Spawn at [${spawn.spawn.map((v) => v.toFixed(2))}], clearance ${spawn.clearance.toFixed(2)} m`);
+log(`Spawn (${spawn.mode}) at [${spawn.spawn.map((v) => v.toFixed(2))}], ${spawn.clearance.toFixed(2)} m from the nearest obstacle, facing ${(spawn.yaw * 180 / Math.PI).toFixed(0)} deg with ${spawn.view.toFixed(1)} m clear view`);
 
 // Transform as three.js position / Euler(XYZ) / uniform scale.
 const r = est.rows;
@@ -121,7 +180,7 @@ const deg = (v) => +((v * 180) / Math.PI).toFixed(3);
 const outDir = join(ROOT, args.out, args.name);
 mkdirSync(outDir, { recursive: true });
 const c = est.crop;
-const cropArgs = ['-N', '-S', `${c.center.join(',')},${c.radius}`];
+const cropArgs = source === input ? ['-N', '-S', `${c.center.join(',')},${c.radius}`] : ['-N'];
 if (args['gpu-floaters']) {
   // voxel size in source units = 5 cm in the room
   cropArgs.push('-F', `${(0.05 / est.scale).toFixed(4)},0.1,0.004`);
@@ -133,24 +192,24 @@ function convert(file, extra, decimateTo) {
     if (decimateTo) {
       // splat-transform only decimates into a .ply, so go via the cache.
       const tmp = join(cacheDir, file.replace(/\.spz$/, '.decimated.ply'));
-      run(['--no-tty', '-w', input, ...cropArgs, ...extra, '-d', String(decimateTo), tmp]);
+      run(['--no-tty', '-w', source, ...cropArgs, ...extra, '-d', String(decimateTo), tmp]);
       run(['--no-tty', '-w', tmp, out]);
-    } else run(['--no-tty', '-w', input, ...cropArgs, ...extra, out]);
+    } else run(['--no-tty', '-w', source, ...cropArgs, ...extra, out]);
   }
   return statSync(out).size;
 }
 const files = {};
 // Desktop: full detail, drop SH bands only if needed to fit under the limit.
-const desktopTarget = args['desktop-splats'] ? Math.min(Number(args['desktop-splats']), stats.numGaussians) : 0;
+const desktopTarget = args['desktop-splats'] ? Math.min(Number(args['desktop-splats']), data.total) : 0;
 for (const sh of [3, 2, 1, 0]) {
   const size = convert('desktop.spz', sh < 3 ? ['-H', String(sh)] : [], desktopTarget);
   log(`desktop.spz (SH ${sh}): ${mb(size)}`);
   files.desktop = { url: 'desktop.spz', bytes: size, sh };
   if (size <= MAX_BYTES) break;
 }
-const mobileTarget = Math.min(Number(args['mobile-splats']), stats.numGaussians);
+const mobileTarget = Math.min(Number(args['mobile-splats']), data.total);
 for (const sh of [1, 0]) {
-  const size = convert('mobile.spz', ['-H', String(sh)], mobileTarget < stats.numGaussians ? mobileTarget : 0);
+  const size = convert('mobile.spz', ['-H', String(sh)], mobileTarget < data.total ? mobileTarget : 0);
   log(`mobile.spz (SH ${sh}, ${mobileTarget.toLocaleString()} splats): ${mb(size)}`);
   files.mobile = { url: 'mobile.spz', bytes: size, sh, splats: mobileTarget };
   if (size <= MAX_BYTES) break;
@@ -165,7 +224,7 @@ const scan = {
   $comment: 'Generated by scripts/process-splat.mjs. Tweak live with ?debug, then use "Copy config JSON" and paste it here.',
   name: args.name,
   generatedAt: new Date().toISOString(),
-  source: { file: input.split('/').pop(), splats: stats.numGaussians, shBands: stats.shBands },
+  source: { file: input.split('/').pop(), splats: stats.numGaussians, afterCleanup: data.total, shBands: stats.shBands },
   files,
   transform: {
     position: est.translation.map((v) => +v.toFixed(4)),
