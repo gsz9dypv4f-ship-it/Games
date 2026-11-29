@@ -1,1 +1,124 @@
-# Games
+# Games & Scenes
+
+A home for small browser projects. Everything here runs in a normal web browser (phone or laptop) and is published automatically to GitHub Pages.
+
+| # | Project | Link |
+|---|---------|------|
+| 01 | **Room Scan**: walk around a 3D scan of a room | https://gsz9dypv4f-ship-it.github.io/Games/room/ |
+
+Landing page listing all projects: https://gsz9dypv4f-ship-it.github.io/Games/
+
+---
+
+## Room Scan: how to use it
+
+Open the link, wait for the loading bar, then **click** (laptop) or **tap** (phone) to enter.
+
+**On a laptop**
+- **W A S D** or the **arrow keys** to walk
+- **Move the mouse** to look around (the pointer is hidden while you explore)
+- Hold **Shift** to walk faster
+- Press **Esc** to get your mouse pointer back. Click to carry on.
+
+**On a phone**
+- **Left thumb**: put it anywhere on the left side and slide to walk (a joystick appears under your thumb)
+- **Right thumb**: drag on the right side to look around
+- **Phone button** (top right): turns on "motion look", so you can look around by moving your phone. On iPhone you'll be asked to allow motion access.
+- **Gear button** (top right): Settings
+
+**Settings (gear button)**
+- **Quality**: *Auto* is best for most people. *Low* is smoother on older devices. *High* is sharper.
+- **Look sensitivity**: how fast the view turns
+- **Invert Y**: flips up/down looking
+- **Effects**: a soft glow on bright areas plus darker corners. Turn it off for a slightly faster, plainer look.
+
+Your settings are remembered on that device.
+
+### Tip: the debug panel
+Add `?debug` to the end of the address (for example `…/Games/room/?debug`) to get:
+- an FPS (frames per second) counter
+- sliders to level, turn, raise/lower and resize the scan, and to change eye height and room size
+- overlays that show the floor (y = 0), the walkable area and the room box
+- a **"Copy config JSON"** button. If you adjust things and like the result, press it and paste what it copies into a message to Claude. Claude will save it so everyone sees your fixed version.
+
+You can also try a different scan without changing anything: add `?scan=room` to the address.
+
+---
+
+## Getting *your* room in (the steps only you can do)
+
+Right now the page shows a **public sample room**, so everything can be built and tested before your scan arrives.
+
+1. In **Polycam**, open your scan → **Export** → choose **Splat** and the **PLY** format. Save it to your phone or Chromebook ("Files").
+2. On GitHub, open this repository → **Releases** (right-hand side on a computer; on a phone scroll down) → **Draft a new release**.
+3. Click **Choose a tag**, type `room-scan-v1`, then click **Create new tag**.
+4. Give it any title (for example "Room scan v1").
+5. Drag your `.ply` file into the box that says **Attach binaries** (or tap it and pick the file).
+6. Wait until the upload finishes, then press **Publish release**.
+7. Send Claude the release link. Claude will download it, clean it up, make the laptop and phone versions, check it, and publish it.
+
+The raw `.ply` file is **never** stored in the code itself (it's too big). Only the cleaned, compressed versions are.
+
+---
+
+## What's in this repository
+
+```
+packages/engine/   Reusable building blocks for every future project
+  renderer.ts        creates the 3D renderer (checks for WebGPU, falls back to WebGL 2)
+  capabilities.ts    works out what the device can do (phone? memory? WebGL 2?)
+  controls/          first-person walking: keyboard + mouse, touch joystick, phone motion
+  collision/         keeps you inside the room and out of the furniture
+  post/              visual effects (glow, vignette, tone mapping)
+  quality/           low/high quality presets and automatic resolution scaling
+  ui/                loading screen, error screen, settings menu, buttons
+  debug/             the ?debug panel (lil-gui) and FPS counter
+  splat/             loads Gaussian-splat files with Spark
+apps/room/         This project. Small, because it mostly uses the engine.
+  src/config.ts      ← the ONE value that picks which scan to show
+  public/scans/      processed scans: desktop.spz, mobile.spz, scan.json
+scripts/           The asset pipeline that turns a Polycam PLY into web-ready files
+tests/             Automated tests (Vitest unit tests + Playwright browser tests)
+site/              The landing page that lists all projects
+.github/workflows/ Builds, tests and publishes the site on every change to main
+```
+
+### What the asset pipeline does (`scripts/process-splat.mjs`)
+1. Prints how many splats the scan has and how big it is.
+2. Works out which way is "up". Polycam scans are often tipped over or upside down. It does this by finding the big flat surfaces (floor, ceiling, walls).
+3. Finds the floor and puts it at height 0, lines the walls up with the grid, and checks the size looks like real metres (if not, it assumes a ~2.5 m ceiling).
+4. Cuts away "floaters": stray blobs far outside the room.
+5. Builds a top-down map of where the furniture is, so you bump into it instead of walking through it, and picks a good starting spot.
+6. Writes two files: a full-detail one for laptops and a lighter one (about 1.2 million splats) for phones, both under 50 MB, in the compact **SPZ** format.
+
+Phones and low-memory devices automatically get the lighter file. On phones the viewer also builds a "level of detail" version as it loads, so it draws fewer splats when they're tiny on screen.
+
+---
+
+## For Claude / developers
+
+```bash
+npm ci                     # install exact pinned versions
+npm run dev                # local dev server for apps/room
+npm test                   # unit tests (Vitest)
+npm run build              # production build of apps/room
+npm run test:e2e           # Playwright tests (headless Chromium, SwiftShader)
+npm run typecheck
+```
+
+Process a scan (needs the raw PLY, kept in `.cache/`, which git ignores):
+
+```bash
+npm run splat -- --name room --release room-scan-v1
+npm run splat -- --name sample --input path/to/file.ply
+```
+
+Useful options: `--force-up 0,1,0` (skip up-axis detection), `--room-height 2.6` (used when the scan isn't in metres), `--mobile-splats 1000000`, `--gpu-floaters` (extra floater removal with splat-transform's GPU voxel filter; slow without a GPU).
+
+Then set `ACTIVE_SCAN` in `apps/room/src/config.ts`.
+
+**Tech:** three.js 0.187, Spark 2.4 (`@sparkjsdev/spark`, WebGL 2), pmndrs postprocessing 6.39, lil-gui, `@playcanvas/splat-transform` 3.12, Vite 8, TypeScript 7, Vitest 5, Playwright 1.63. All versions are pinned exactly.
+
+## Credits
+- Sample scan: "Playroom" from the Deep Blending dataset (Hedman et al., 2018), trained with 3D Gaussian Splatting and shared in the [Voxel51/gaussian_splatting](https://huggingface.co/datasets/Voxel51/gaussian_splatting) dataset (Apache-2.0). It's only a placeholder until your own scan arrives.
+- [Spark](https://sparkjs.dev) by World Labs, [three.js](https://threejs.org), [postprocessing](https://github.com/pmndrs/postprocessing), [lil-gui](https://lil-gui.georgealways.com), [splat-transform](https://github.com/playcanvas/splat-transform) by PlayCanvas.
