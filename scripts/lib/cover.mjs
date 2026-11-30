@@ -160,7 +160,7 @@ export function detectCover(rx, ry, rz, data, room, opts = {}) {
     const dir = [(mx - cx) / l, (mz - cz) / l];
     // push 0.5 m outward, perpendicular to the wall
     const out = g.side === 'minX' ? [-0.5, 0] : g.side === 'maxX' ? [0.5, 0] : g.side === 'minZ' ? [0, -0.5] : [0, 0.5];
-    fog = { center: [+(mx + out[0]).toFixed(3), +(mz + out[1]).toFixed(3)], dir: dir.map((v) => +v.toFixed(3)), amount: 0.22, color: hex(shade(wallColour, 0.6)) };
+    fog = { enabled: false, center: [+(mx + out[0]).toFixed(3), +(mz + out[1]).toFixed(3)], dir: dir.map((v) => +v.toFixed(3)), amount: 0.22, color: hex(shade(wallColour, 0.6)) };
   }
   const ceilColour = meanColour(upperIdx, data) ?? wallColour;
   return {

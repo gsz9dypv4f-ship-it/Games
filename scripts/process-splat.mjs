@@ -203,10 +203,13 @@ if (!args['no-ceiling-haze']) {
   // Second pass for the top of the room: only things that really reach that high
   // (walls, chimney breast, tall shelves) protect the splats above them.
   const tallGrid = buildWalkGrid(pre, data.opacity, est.bounds, { cellSize: 0.1, bodyMin: 1.8, bodyMax: 2.4 });
-  const hzB = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], tallGrid, ceilingY, { start: 2.3, protect: 0.3 });
-  const hz = { keep: hzA.keep.map((k, i) => k & hzB.keep[i]), removed: 0 };
+  const hzB = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], tallGrid, ceilingY, { start: 2.0, protect: 0.3 });
+  // Third pass: flakes floating in open air above clear floor (from knee height up).
+  // Anything standing on the floor makes its cells "solid" and is protected.
+  const hzC = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], preGrid, ceilingY, { start: 0.9, protect: 0.15 });
+  const hz = { keep: hzA.keep.map((k, i) => k & hzB.keep[i] & hzC.keep[i]), removed: 0 };
   for (let i = 0; i < hz.keep.length; i++) if (!hz.keep[i]) hz.removed++;
-  log(`Ceiling haze: removing ${hz.removed.toLocaleString()} splats hanging in open air (above ${args['haze-start']} m over open floor, above 2.3 m away from walls) (${((100 * hz.removed) / data.count).toFixed(1)}%)`);
+  log(`Ceiling haze: removing ${hz.removed.toLocaleString()} splats hanging in open air (over clear floor above 0.9 m, above 2.0 m away from walls) (${((100 * hz.removed) / data.count).toFixed(1)}%)`);
   const hazePly = join(cacheDir, 'final-nohaze.ply');
   await filterSplatPly(source, hazePly, (i) => hz.keep[i] === 1);
   source = hazePly;
@@ -316,7 +319,8 @@ const scan = {
     ceiling: { enabled: !cover.backdrop, ...cover.ceiling },
     floor: { enabled: !cover.backdrop, ...cover.floor },
     gapWalls: { enabled: !cover.backdrop, shade: cover.gapShade, walls: cover.gaps },
-    fog: cover.fog ? { enabled: true, ...cover.fog } : null,
+    // the haze is off by default now that the backdrop covers the gaps (toggle in ?debug)
+    fog: cover.fog ? { ...cover.fog, enabled: false } : null,
   },
   camera: {
     eyeHeight: previous?.camera?.eyeHeight ?? 1.6,
