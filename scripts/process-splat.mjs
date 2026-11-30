@@ -199,8 +199,14 @@ if (!args['no-ceiling-haze']) {
   const heights = [];
   for (let i = 0; i < data.count; i += 3) if (data.opacity[i] > 0.3) heights.push(roomCols[1][i]);
   const ceilingY = Math.max(est.bounds.max[1], percentile(heights, 99.5));
-  const hz = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], preGrid, ceilingY, { start: Number(args['haze-start']) });
-  log(`Ceiling haze: removing ${hz.removed.toLocaleString()} splats hanging over open floor above ${args['haze-start']} m (${((100 * hz.removed) / data.count).toFixed(1)}%)`);
+  const hzA = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], preGrid, ceilingY, { start: Number(args['haze-start']) });
+  // Second pass for the top of the room: only things that really reach that high
+  // (walls, chimney breast, tall shelves) protect the splats above them.
+  const tallGrid = buildWalkGrid(pre, data.opacity, est.bounds, { cellSize: 0.1, bodyMin: 1.8, bodyMax: 2.4 });
+  const hzB = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], tallGrid, ceilingY, { start: 2.3, protect: 0.3 });
+  const hz = { keep: hzA.keep.map((k, i) => k & hzB.keep[i]), removed: 0 };
+  for (let i = 0; i < hz.keep.length; i++) if (!hz.keep[i]) hz.removed++;
+  log(`Ceiling haze: removing ${hz.removed.toLocaleString()} splats hanging in open air (above ${args['haze-start']} m over open floor, above 2.3 m away from walls) (${((100 * hz.removed) / data.count).toFixed(1)}%)`);
   const hazePly = join(cacheDir, 'final-nohaze.ply');
   await filterSplatPly(source, hazePly, (i) => hz.keep[i] === 1);
   source = hazePly;

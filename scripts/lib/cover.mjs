@@ -160,7 +160,7 @@ export function detectCover(rx, ry, rz, data, room, opts = {}) {
     const dir = [(mx - cx) / l, (mz - cz) / l];
     // push 0.5 m outward, perpendicular to the wall
     const out = g.side === 'minX' ? [-0.5, 0] : g.side === 'maxX' ? [0.5, 0] : g.side === 'minZ' ? [0, -0.5] : [0, 0.5];
-    fog = { center: [+(mx + out[0]).toFixed(3), +(mz + out[1]).toFixed(3)], dir: dir.map((v) => +v.toFixed(3)), amount: 0.35, color: hex(shade(wallColour, 0.25)) };
+    fog = { center: [+(mx + out[0]).toFixed(3), +(mz + out[1]).toFixed(3)], dir: dir.map((v) => +v.toFixed(3)), amount: 0.22, color: hex(shade(wallColour, 0.6)) };
   }
   const ceilColour = meanColour(upperIdx, data) ?? wallColour;
   return {
@@ -251,7 +251,7 @@ const toB64 = (rgb) => Buffer.from(Uint8Array.from(rgb, (v) => Math.round(Math.m
  * shadowDepth: how dark unscanned stretches get (0 = not at all, 1 = black).
  */
 export function buildBackdrop(rx, ry, rz, data, room, ceilingY, opts = {}) {
-  const { cell = 0.15, shadowDepth = 0.4, shadowReach = 6 } = opts;
+  const { cell = 0.15, shadowDepth = 0.18, shadowReach = 5 } = opts;
   const n = rx.length;
   const sides = [
     { name: 'minX', a0: room.min[2], a1: room.max[2], out: (i) => room.min[0] - rx[i], along: (i) => rz[i], at: room.min[0], axis: 'x', sign: -1 },
@@ -302,14 +302,33 @@ export function buildBackdrop(rx, ry, rz, data, room, ceilingY, opts = {}) {
     for (let k = 0; k < cols * rows; k++) if (wgt[k] > 0) { rgb[k * 3] /= wgt[k]; rgb[k * 3 + 1] /= wgt[k]; rgb[k * 3 + 2] /= wgt[k]; }
     // drop very sparse cells (single stray splats) before filling
     for (let k = 0; k < cols * rows; k++) if (wgt[k] > 0 && wgt[k] < 0.6) wgt[k] = 0;
+    // plain wall colour for this side: brighter half of the real wall cells (paint, not furniture)
+    const lums = [];
+    for (let k = 0; k < cols * rows; k++) if (wgt[k] > 0) lums.push([0.3 * rgb[k * 3] + 0.59 * rgb[k * 3 + 1] + 0.11 * rgb[k * 3 + 2], k]);
+    lums.sort((a, b) => a[0] - b[0]);
+    const paint = [0, 0, 0];
+    const upper = lums.slice(Math.floor(lums.length * 0.5));
+    for (const [, k] of upper) { paint[0] += rgb[k * 3]; paint[1] += rgb[k * 3 + 1]; paint[2] += rgb[k * 3 + 2]; }
+    const np = Math.max(1, upper.length);
+    paint[0] /= np; paint[1] /= np; paint[2] /= np;
+    if (!upper.length) paint.splice(0, 3, 0.55, 0.52, 0.46);
     const dist = inpaint(rgb, wgt, cols, rows);
-    // unscanned areas fade into shadow the further they are from real data
+    // Unscanned areas: blend into a plain painted wall (with a skirting board and
+    // a slightly shaded top), gently darker the further from real data.
     for (let k = 0; k < cols * rows; k++) {
       const t = Math.min(1, (Number.isFinite(dist[k]) ? dist[k] : shadowReach) / shadowReach);
-      const f = 1 - shadowDepth * t * t * (3 - 2 * t);
-      rgb[k * 3] *= f; rgb[k * 3 + 1] *= f; rgb[k * 3 + 2] *= f;
+      const e = t * t * (3 - 2 * t);
+      const row = Math.floor(k / cols);
+      const y = (row + 0.5) * cell;
+      let plain = 1;
+      if (y < 0.12) plain = 0.62;                       // skirting board shadow line
+      else if (y > ceilingY - 0.2) plain = 0.9;         // under the cornice
+      for (let c = 0; c < 3; c++) {
+        const flat = paint[c] * plain;
+        rgb[k * 3 + c] = (rgb[k * 3 + c] * (1 - e) + flat * e) * (1 - shadowDepth * e);
+      }
     }
-    boxBlur(rgb, cols, rows, 1, 2);
+    boxBlur(rgb, cols, rows, 1, 1);
     const at = s.at + s.sign * offset;
     result.sides.push({
       side: s.name, axis: s.axis, at: +at.toFixed(3), from: +a0.toFixed(3), to: +a1.toFixed(3),
@@ -320,7 +339,7 @@ export function buildBackdrop(rx, ry, rz, data, room, ceilingY, opts = {}) {
   // floor + ceiling: top-down maps over the whole enclosure
   const x0 = Math.min(...result.sides.filter((s) => s.side === 'minX').map((s) => s.at)), x1 = Math.max(...result.sides.filter((s) => s.side === 'maxX').map((s) => s.at));
   const z0 = Math.min(...result.sides.filter((s) => s.side === 'minZ').map((s) => s.at)), z1 = Math.max(...result.sides.filter((s) => s.side === 'maxZ').map((s) => s.at));
-  const top = (yMin, yMax, darken, shadow, { blurPasses = 3, toMean = 0, minLum = 0 } = {}) => {
+  const top = (yMin, yMax, darken, shadow, { blurPasses = 3, toMean = 0, minLum = 0, targetLum = 0 } = {}) => {
     const fc = 0.1, w = Math.ceil((x1 - x0) / fc), h = Math.ceil((z1 - z0) / fc);
     const rgb = new Float32Array(w * h * 3), wgt = new Float32Array(w * h);
     for (let i = 0; i < n; i++) {
@@ -350,9 +369,16 @@ export function buildBackdrop(rx, ry, rz, data, room, ceilingY, opts = {}) {
       rgb[k * 3] += (mr - rgb[k * 3]) * t; rgb[k * 3 + 1] += (mg - rgb[k * 3 + 1]) * t; rgb[k * 3 + 2] += (mb - rgb[k * 3 + 2]) * t;
     }
     boxBlur(rgb, w, h, blurPasses > 3 ? 2 : 1, blurPasses);
+    if (targetLum > 0) {
+      // a fill that is darker than the real surface reads as a hole: lift it
+      let L = 0;
+      for (let k = 0; k < w * h; k++) L += 0.3 * rgb[k * 3] + 0.59 * rgb[k * 3 + 1] + 0.11 * rgb[k * 3 + 2];
+      L /= w * h;
+      if (L < targetLum && L > 0) { const g = targetLum / L; for (let k = 0; k < rgb.length; k++) rgb[k] = Math.min(1, rgb[k] * g); }
+    }
     return { x0: +x0.toFixed(3), z0: +z0.toFixed(3), x1: +x1.toFixed(3), z1: +z1.toFixed(3), width: w, height: h, rgb: toB64(rgb) };
   };
-  result.floor = { y: -0.02, ...top(-0.06, 0.12, 0.95, 0.25, { minLum: 0.7 }) };
+  result.floor = { y: -0.02, ...top(-0.06, 0.12, 0.95, 0.2, { minLum: 0.7, targetLum: 0.24 }) };
   // ceiling: colour from the top of the walls, continued inwards, a little darker in the middle
   result.ceiling = { y: +ceilingY.toFixed(3), ...top(ceilingY - 0.45, ceilingY + 0.3, 0.92, 0.15, { blurPasses: 5, toMean: 0.55 }) };
   return result;
