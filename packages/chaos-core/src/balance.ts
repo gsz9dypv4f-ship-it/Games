@@ -1,0 +1,317 @@
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║  CHAOS CLASH - BALANCE DATA                                          ║
+// ║  Every card's stats and every chaos modifier lives in this file.     ║
+// ║  Tweak numbers here; the rules code reads them, nothing is hidden.   ║
+// ║                                                                      ║
+// ║  Units:  distances in tiles (arena is 18 x 32), times in seconds,    ║
+// ║          speed in tiles per second, hp/damage in points.             ║
+// ╚══════════════════════════════════════════════════════════════════════╝
+
+export type CardId =
+  | 'scrapBot' | 'laserDrone' | 'streetBrawler' | 'alienSwarm' | 'hacker' | 'mechTitan'
+  | 'raptorRider' | 'gooMonster' | 'turret' | 'plasmaBomb' | 'freezePulse' | 'portal';
+
+export type Rarity = 'common' | 'rare' | 'epic';
+export type TargetKind = 'ground' | 'air' | 'both';
+
+export interface UnitStats {
+  hp: number;
+  damage: number;
+  /** seconds between attacks */
+  hitSpeed: number;
+  /** tiles per second (0 for buildings) */
+  speed: number;
+  /** attack reach in tiles beyond touching distance (<= 1 = melee) */
+  range: number;
+  /** how far it notices enemies */
+  sight: number;
+  /** body size (tiles) */
+  radius: number;
+  flying?: boolean;
+  /** what it can attack */
+  targets: TargetKind;
+  /** ignores units, goes for buildings/towers only */
+  buildingsOnly?: boolean;
+  /** how many spawn per card */
+  count?: number;
+  /** buildings: seconds until it expires */
+  lifetime?: number;
+}
+
+export interface SpellStats {
+  radius: number;
+  damage: number;
+  /** towers take this fraction of spell damage */
+  towerFactor: number;
+  /** seconds between cast and effect */
+  delay: number;
+  /** seconds enemies stay frozen */
+  freeze?: number;
+  /** Portal: own unit must be within this radius of the drop point */
+  pickup?: number;
+  /** Portal: how far forward it moves the unit */
+  jump?: number;
+}
+
+/**
+ * What a modifier changes. Numbers multiply or add to the card's stats; the
+ * named switches turn on special behaviour implemented in the rules code.
+ */
+export interface ModEffect {
+  hpMult?: number;
+  damageMult?: number;
+  speedMult?: number;
+  /** < 1 = attacks more often */
+  hitSpeedMult?: number;
+  rangeAdd?: number;
+  countAdd?: number;
+  radiusMult?: number;
+  /** spells: extra freeze seconds; buildings: extra lifetime seconds */
+  durationAdd?: number;
+  jumpAdd?: number;
+  pickupAdd?: number;
+  /** buildings / units start able to hit air */
+  targetsAir?: boolean;
+  /** absorbs this much damage first */
+  shield?: number;
+  // ---- special behaviours ----
+  /** Scrap Bot: spawn N mini-bots on death */
+  deathBurst?: number;
+  /** Laser Drone: each hit bounces to N more enemies at `chainFactor` damage */
+  chainBounces?: number;
+  chainFactor?: number;
+  /** Street Brawler: below half HP attack speed multiplied by this */
+  rageBelowHalf?: number;
+  /** Street Brawler: hits knock targets back (tiles) and stun (s) */
+  knockback?: number;
+  knockStun?: number;
+  /** Alien Swarm: death splash damage in radius 1 */
+  acidSplash?: number;
+  /** Alien Swarm: each death spawns a new alien, at most this many per card */
+  hiveMindCap?: number;
+  /** Hacker: building disable seconds multiplier */
+  disableMult?: number;
+  /** Hacker: damage multiplier vs buildings & towers */
+  buildingDamageMult?: number;
+  /** Hacker: take control of an enemy unit (max hp) every N seconds */
+  mindHackMaxHp?: number;
+  mindHackCooldown?: number;
+  /** Mech Titan: every hit stuns nearby enemy ground units */
+  stompRadius?: number;
+  stompStun?: number;
+  /** Raptor Rider: charge speed multiplier */
+  chargeSpeedMult?: number;
+  /** Raptor Rider: leaps over the river anywhere */
+  leap?: boolean;
+  /** Goo Monster: number of goos on death */
+  splitCount?: number;
+  /** Goo Monster: leaves slowing slime */
+  slimeTrail?: boolean;
+  /** Turret: hits up to N targets per shot */
+  multiShot?: number;
+  /** Plasma Bomb: push units away (tiles) */
+  shockwave?: number;
+  /** Plasma Bomb: burning zone: seconds and damage per second */
+  burnSeconds?: number;
+  burnDps?: number;
+  /** Freeze Pulse: frozen enemies take extra damage (multiplier) */
+  shatter?: number;
+  /** Freeze Pulse: towers & buildings freeze too */
+  freezeTowers?: boolean;
+  /** Portal: teleports up to N units */
+  portalUnits?: number;
+  /** Portal: drops the unit right next to the nearest enemy tower */
+  deepStrike?: boolean;
+}
+
+export interface ModDef {
+  id: string;
+  card: CardId;
+  rarity: Rarity;
+  name: string;
+  description: string;
+  effect: ModEffect;
+}
+
+export interface CardDef {
+  id: CardId;
+  name: string;
+  cost: number;
+  kind: 'unit' | 'building' | 'spell';
+  description: string;
+  /** simple icon (emoji) used by the placeholder UI */
+  icon: string;
+  unit?: UnitStats;
+  spell?: SpellStats;
+  modifiers: [ModDef, ModDef, ModDef];
+}
+
+const mods = (card: CardId, list: Array<Omit<ModDef, 'card' | 'id'> & { key: string }>): [ModDef, ModDef, ModDef] =>
+  list.map(({ key, ...m }) => ({ ...m, card, id: `${card}.${key}` })) as [ModDef, ModDef, ModDef];
+
+export const CARDS: Record<CardId, CardDef> = {
+  scrapBot: {
+    id: 'scrapBot', name: 'Scrap Bot', cost: 2, kind: 'unit', icon: '🤖',
+    description: 'Cheap melee robot. Great for distracting and finishing.',
+    unit: { hp: 330, damage: 85, hitSpeed: 1.0, speed: 1.3, range: 0.6, sight: 5.5, radius: 0.4, targets: 'ground' },
+    modifiers: mods('scrapBot', [
+      { key: 'plating', rarity: 'common', name: 'Reinforced Plating', description: '+25% HP', effect: { hpMult: 1.25 } },
+      { key: 'twin', rarity: 'rare', name: 'Twin Pack', description: 'Deploys 2 bots', effect: { countAdd: 1 } },
+      { key: 'burst', rarity: 'epic', name: 'Scrap Burst', description: 'Explodes into 3 mini-bots when destroyed', effect: { deathBurst: 3 } },
+    ]),
+  },
+  laserDrone: {
+    id: 'laserDrone', name: 'Laser Drone', cost: 3, kind: 'unit', icon: '🛸',
+    description: 'Flying ranged attacker. Hits ground and air.',
+    unit: { hp: 360, damage: 75, hitSpeed: 1.0, speed: 1.5, range: 4.5, sight: 6, radius: 0.45, flying: true, targets: 'both' },
+    modifiers: mods('laserDrone', [
+      { key: 'lens', rarity: 'common', name: 'Overclocked Lens', description: '+20% damage', effect: { damageMult: 1.2 } },
+      { key: 'shield', rarity: 'rare', name: 'Shield Matrix', description: 'Absorbs the first 250 damage', effect: { shield: 250 } },
+      { key: 'chain', rarity: 'epic', name: 'Chain Laser', description: 'Lasers bounce to 2 more enemies (60% damage)', effect: { chainBounces: 2, chainFactor: 0.6 } },
+    ]),
+  },
+  streetBrawler: {
+    id: 'streetBrawler', name: 'Street Brawler', cost: 3, kind: 'unit', icon: '🥊',
+    description: 'Tough melee fighter. Soaks damage for your push.',
+    unit: { hp: 950, damage: 115, hitSpeed: 1.4, speed: 1.0, range: 0.7, sight: 5.5, radius: 0.5, targets: 'ground' },
+    modifiers: mods('streetBrawler', [
+      { key: 'skin', rarity: 'common', name: 'Thick Skin', description: '+20% HP', effect: { hpMult: 1.2 } },
+      { key: 'rage', rarity: 'rare', name: 'Rage Mode', description: 'Attacks 50% faster below half HP', effect: { rageBelowHalf: 1.5 } },
+      { key: 'haymaker', rarity: 'epic', name: 'Haymaker', description: 'Hits knock enemies flying and stun them', effect: { knockback: 2.2, knockStun: 0.6 } },
+    ]),
+  },
+  alienSwarm: {
+    id: 'alienSwarm', name: 'Alien Swarm', cost: 3, kind: 'unit', icon: '👾',
+    description: '6 tiny, fast aliens. Shreds single targets, weak to splash.',
+    unit: { hp: 72, damage: 40, hitSpeed: 1.0, speed: 2.0, range: 0.5, sight: 5.5, radius: 0.25, targets: 'ground', count: 6 },
+    modifiers: mods('alienSwarm', [
+      { key: 'hyper', rarity: 'common', name: 'Hyperspeed', description: '+20% speed', effect: { speedMult: 1.2 } },
+      { key: 'acid', rarity: 'rare', name: 'Acid Blood', description: 'Each alien splashes 40 damage when it dies', effect: { acidSplash: 40 } },
+      { key: 'hive', rarity: 'epic', name: 'Hive Mind', description: 'Each death spawns a new alien (up to 8 per card)', effect: { hiveMindCap: 8 } },
+    ]),
+  },
+  hacker: {
+    id: 'hacker', name: 'Hacker', cost: 4, kind: 'unit', icon: '💻',
+    description: 'Ranged. Hits briefly disable enemy buildings and towers.',
+    unit: { hp: 480, damage: 95, hitSpeed: 1.2, speed: 1.0, range: 5, sight: 6, radius: 0.45, targets: 'both' },
+    modifiers: mods('hacker', [
+      { key: 'uplink', rarity: 'common', name: 'Faster Uplink', description: 'Disables buildings 60% longer', effect: { disableMult: 1.6 } },
+      { key: 'breach', rarity: 'rare', name: 'Firewall Breach', description: 'Double damage to buildings and towers', effect: { buildingDamageMult: 2 } },
+      { key: 'mind', rarity: 'epic', name: 'Mind Hack', description: 'Takes control of an enemy unit (up to 1600 HP) every 8 s', effect: { mindHackMaxHp: 1600, mindHackCooldown: 8 } },
+    ]),
+  },
+  mechTitan: {
+    id: 'mechTitan', name: 'Mech Titan', cost: 7, kind: 'unit', icon: '🦾',
+    description: 'Huge, slow tank. Only attacks buildings and towers.',
+    unit: { hp: 3800, damage: 210, hitSpeed: 1.6, speed: 0.6, range: 0.9, sight: 7, radius: 0.9, targets: 'ground', buildingsOnly: true },
+    modifiers: mods('mechTitan', [
+      { key: 'armor', rarity: 'common', name: 'Heavy Armor', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'rockets', rarity: 'rare', name: 'Rocket Fists', description: 'Punches from 3 tiles away', effect: { rangeAdd: 2.5 } },
+      { key: 'stomp', rarity: 'epic', name: 'Seismic Stomp', description: 'Every hit shakes the arena and stuns nearby enemies', effect: { stompRadius: 3, stompStun: 0.7 } },
+    ]),
+  },
+  raptorRider: {
+    id: 'raptorRider', name: 'Raptor Rider', cost: 4, kind: 'unit', icon: '🦖',
+    description: 'Fast. Charges buildings: after a run-up its first hit does double damage.',
+    unit: { hp: 1150, damage: 165, hitSpeed: 1.5, speed: 2.0, range: 0.7, sight: 7, radius: 0.6, targets: 'ground', buildingsOnly: true },
+    modifiers: mods('raptorRider', [
+      { key: 'claws', rarity: 'common', name: 'Sharper Claws', description: '+20% damage', effect: { damageMult: 1.2 } },
+      { key: 'sprint', rarity: 'rare', name: 'Sprint', description: 'Charges 40% faster', effect: { chargeSpeedMult: 2.1 } },
+      { key: 'leap', rarity: 'epic', name: 'River Leap', description: 'Leaps over the gap anywhere - no bridge needed', effect: { leap: true } },
+    ]),
+  },
+  gooMonster: {
+    id: 'gooMonster', name: 'Goo Monster', cost: 5, kind: 'unit', icon: '🟢',
+    description: 'Sturdy blob. Splits into 2 smaller goos when killed.',
+    unit: { hp: 1450, damage: 125, hitSpeed: 1.4, speed: 1.0, range: 0.8, sight: 5.5, radius: 0.75, targets: 'ground' },
+    modifiers: mods('gooMonster', [
+      { key: 'extra', rarity: 'common', name: 'Extra Goo', description: '+20% HP', effect: { hpMult: 1.2 } },
+      { key: 'triple', rarity: 'rare', name: 'Triple Split', description: 'Splits into 3 goos', effect: { splitCount: 3 } },
+      { key: 'slime', rarity: 'epic', name: 'Sticky Slime', description: 'Leaves slime that slows enemies', effect: { slimeTrail: true } },
+    ]),
+  },
+  turret: {
+    id: 'turret', name: 'Turret', cost: 4, kind: 'building', icon: '🗼',
+    description: 'Defensive building. Shoots ground units. Lasts 30 s.',
+    unit: { hp: 950, damage: 80, hitSpeed: 0.8, speed: 0, range: 5.5, sight: 5.5, radius: 0.8, targets: 'ground', lifetime: 30 },
+    modifiers: mods('turret', [
+      { key: 'battery', rarity: 'common', name: 'Extended Battery', description: 'Lasts 10 s longer', effect: { durationAdd: 10 } },
+      { key: 'aa', rarity: 'rare', name: 'Anti-Air Rounds', description: 'Can also shoot flying units', effect: { targetsAir: true } },
+      { key: 'omni', rarity: 'epic', name: 'Omni Barrage', description: 'Fires in all directions: hits up to 4 enemies per shot', effect: { multiShot: 4 } },
+    ]),
+  },
+  plasmaBomb: {
+    id: 'plasmaBomb', name: 'Plasma Bomb', cost: 4, kind: 'spell', icon: '💣',
+    description: 'Area damage anywhere. Towers take reduced damage.',
+    spell: { radius: 2.5, damage: 500, towerFactor: 0.35, delay: 0.7 },
+    modifiers: mods('plasmaBomb', [
+      { key: 'bigger', rarity: 'common', name: 'Bigger Blast', description: '+25% radius', effect: { radiusMult: 1.25 } },
+      { key: 'shock', rarity: 'rare', name: 'Shockwave', description: 'Blasts survivors 1.5 tiles away', effect: { shockwave: 1.5 } },
+      { key: 'inferno', rarity: 'epic', name: 'Inferno', description: 'Leaves a burning zone for 4 s', effect: { burnSeconds: 4, burnDps: 70 } },
+    ]),
+  },
+  freezePulse: {
+    id: 'freezePulse', name: 'Freeze Pulse', cost: 3, kind: 'spell', icon: '❄️',
+    description: 'Freezes enemy units and buildings in an area.',
+    spell: { radius: 2.5, damage: 70, towerFactor: 0.35, delay: 0, freeze: 3 },
+    modifiers: mods('freezePulse', [
+      { key: 'deep', rarity: 'common', name: 'Deep Freeze', description: '+1 s freeze', effect: { durationAdd: 1 } },
+      { key: 'shatter', rarity: 'rare', name: 'Shatter', description: 'Frozen enemies take 30% more damage', effect: { shatter: 1.3 } },
+      { key: 'zero', rarity: 'epic', name: 'Absolute Zero', description: 'Freezes towers too', effect: { freezeTowers: true } },
+    ]),
+  },
+  portal: {
+    id: 'portal', name: 'Portal', cost: 2, kind: 'spell', icon: '🌀',
+    description: 'Drop it on one of your units to teleport it 6 tiles forward.',
+    spell: { radius: 2.5, damage: 0, towerFactor: 0, delay: 0, pickup: 2.5, jump: 6 },
+    modifiers: mods('portal', [
+      { key: 'long', rarity: 'common', name: 'Long Jump', description: 'Teleports 2 tiles further', effect: { jumpAdd: 2 } },
+      { key: 'twin', rarity: 'rare', name: 'Twin Gate', description: 'Teleports up to 2 units', effect: { portalUnits: 2 } },
+      { key: 'deep', rarity: 'epic', name: 'Deep Strike', description: 'Sends the unit right next to the nearest enemy tower', effect: { deepStrike: true } },
+    ]),
+  },
+};
+
+export const CARD_IDS = Object.keys(CARDS) as CardId[];
+
+/** Spawned by modifiers / death effects (not playable cards). */
+export const TOKENS = {
+  miniBot: { hp: 110, damage: 35, hitSpeed: 1.0, speed: 1.5, range: 0.5, sight: 5, radius: 0.28, targets: 'ground' } as UnitStats,
+  smallGoo: { hp: 470, damage: 60, hitSpeed: 1.2, speed: 1.3, range: 0.6, sight: 5.5, radius: 0.45, targets: 'ground' } as UnitStats,
+};
+
+/** Towers. Side towers guard each lane; destroying the main tower wins instantly. */
+export const TOWERS = {
+  main: { hp: 3000, damage: 70, hitSpeed: 1.0, range: 7.5, radius: 1.6 },
+  side: { hp: 1750, damage: 55, hitSpeed: 0.8, range: 7.0, radius: 1.2 },
+};
+
+/** Energy (the play currency) and match timing. */
+export const RULES = {
+  energyStart: 5,
+  energyMax: 10,
+  /** seconds per energy point (normal speed) */
+  energySeconds: 2.8,
+  matchSeconds: 180,
+  /** last N seconds of regular time give double energy */
+  doubleEnergyLastSeconds: 60,
+  overtimeSeconds: 60,
+  /** a new chaos modifier choice every N seconds */
+  modifierEverySeconds: 45,
+  /** auto-pick after N seconds */
+  modifierChoiceSeconds: 8,
+  /** chance weights for each rarity in a modifier offer */
+  rarityWeights: { common: 60, rare: 30, epic: 10 } as Record<Rarity, number>,
+  /** seconds a unit spends deploying before it moves/attacks */
+  deploySeconds: 1,
+  /** projectile speed for ranged attacks (tiles/s) */
+  projectileSpeed: 12,
+  /** Hacker base building disable (s) */
+  hackerDisable: 1.0,
+  /** Raptor charge: tiles of run-up, speed multiplier while charging */
+  raptorChargeDistance: 2.5,
+  raptorChargeSpeedMult: 1.5,
+};
+
+export const ALL_MODS: ModDef[] = CARD_IDS.flatMap((id) => CARDS[id].modifiers);
+export const MOD_BY_ID: Record<string, ModDef> = Object.fromEntries(ALL_MODS.map((m) => [m.id, m]));
