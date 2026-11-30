@@ -1,264 +1,314 @@
-// Units, buildings and towers as stylised placeholder shapes (Phase 1).
-// Every unit type is ONE InstancedMesh (one draw call), recoloured per team.
+// Units, buildings and towers with the Phase 2 models + procedural animation.
+// Each (unit type, part, team) is ONE InstancedMesh, so 30+ units cost a few
+// dozen draw calls. Materials are shared by everything.
 import * as THREE from 'three/webgpu';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MOD_BY_ID, type Entity, type Simulation } from '@games/chaos-core';
+import { MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
+import { C, type AnimState, type BuiltPart, type Detail, type PartPose } from '../models/kit';
+import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, UNIT_VISUAL_SCALE, type UnitModelKind } from '../models';
+import { TOWER_SCALE } from '../models/towers';
 import { TEAM_COLORS, toWorld } from './world';
 
-type Kind = 'scrapBot' | 'miniBot' | 'laserDrone' | 'streetBrawler' | 'alienSwarm' | 'hacker' | 'mechTitan' | 'raptorRider' | 'gooMonster' | 'smallGoo' | 'turret';
-
-/** Colour a geometry with a vertex colour (multiplied by the team tint). */
-function tint(g: THREE.BufferGeometry, color: string, at?: [number, number, number], rot?: [number, number, number]): THREE.BufferGeometry {
-  const geo = g.index ? g.toNonIndexed() : g;
-  if (rot) geo.rotateX(rot[0]).rotateY(rot[1]).rotateZ(rot[2]);
-  if (at) geo.translate(...at);
-  const c = new THREE.Color(color);
-  const arr = new Float32Array(geo.attributes.position.count * 3);
-  for (let i = 0; i < arr.length; i += 3) { arr[i] = c.r; arr[i + 1] = c.g; arr[i + 2] = c.b; }
-  geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-  geo.deleteAttribute('uv');
-  return geo;
-}
-const W = '#ffffff', G = '#8a8aa0', D = '#3a3a52', V = '#fffbd0';
-
-/** Geometry for each unit type, sized for radius 1 (scaled by the unit's radius). */
-function shape(kind: Kind): THREE.BufferGeometry {
-  const B = THREE;
-  switch (kind) {
-    case 'scrapBot': case 'miniBot':
-      return mergeGeometries([
-        tint(new B.BoxGeometry(1.3, 1.1, 1.0), W, [0, 0.75, 0]),
-        tint(new B.BoxGeometry(0.9, 0.6, 0.8), G, [0, 1.6, 0]),
-        tint(new B.BoxGeometry(0.6, 0.15, 0.1), V, [0, 1.65, 0.42]),
-        tint(new B.CylinderGeometry(0.05, 0.05, 0.6), G, [0.25, 2.1, 0]),
-        tint(new B.BoxGeometry(0.35, 0.4, 0.35), D, [-0.4, 0.2, 0]), tint(new B.BoxGeometry(0.35, 0.4, 0.35), D, [0.4, 0.2, 0]),
-      ])!;
-    case 'laserDrone':
-      return mergeGeometries([
-        tint(new B.CylinderGeometry(1.0, 1.15, 0.28, 18), W),
-        tint(new B.SphereGeometry(0.45, 14, 10), G, [0, 0.2, 0]),
-        tint(new B.CylinderGeometry(0.12, 0.2, 0.5, 8), V, [0, -0.35, 0.3], [0.6, 0, 0]),
-        tint(new B.TorusGeometry(0.95, 0.06, 6, 24), V, [0, 0, 0], [Math.PI / 2, 0, 0]),
-      ])!;
-    case 'streetBrawler':
-      return mergeGeometries([
-        tint(new B.CylinderGeometry(0.62, 0.7, 1.6, 12), W, [0, 0.8, 0]),
-        tint(new B.SphereGeometry(0.42, 12, 10), G, [0, 1.95, 0]),
-        tint(new B.BoxGeometry(0.45, 0.45, 0.45), V, [-0.85, 1.1, 0.35]), tint(new B.BoxGeometry(0.45, 0.45, 0.45), V, [0.85, 1.1, 0.35]),
-      ])!;
-    case 'alienSwarm':
-      return mergeGeometries([
-        tint(new B.OctahedronGeometry(1.0), W, [0, 1.0, 0]),
-        tint(new B.SphereGeometry(0.3, 8, 6), V, [0.35, 1.3, 0.6]), tint(new B.SphereGeometry(0.3, 8, 6), V, [-0.35, 1.3, 0.6]),
-      ])!;
-    case 'hacker':
-      return mergeGeometries([
-        tint(new B.ConeGeometry(0.75, 1.7, 10), W, [0, 0.85, 0]),
-        tint(new B.SphereGeometry(0.38, 12, 10), G, [0, 1.95, 0]),
-        tint(new B.BoxGeometry(0.6, 0.12, 0.2), V, [0, 1.98, 0.3]),
-        tint(new B.BoxGeometry(0.8, 0.06, 0.55), D, [0, 1.15, 0.6], [0.3, 0, 0]),
-      ])!;
-    case 'mechTitan':
-      return mergeGeometries([
-        tint(new B.BoxGeometry(1.6, 1.3, 1.1), W, [0, 1.85, 0]),
-        tint(new B.BoxGeometry(0.75, 0.6, 0.75), G, [-1.2, 2.2, 0]), tint(new B.BoxGeometry(0.75, 0.6, 0.75), G, [1.2, 2.2, 0]),
-        tint(new B.BoxGeometry(0.5, 1.2, 0.5), D, [-1.2, 1.4, 0.1]), tint(new B.BoxGeometry(0.5, 1.2, 0.5), D, [1.2, 1.4, 0.1]),
-        tint(new B.BoxGeometry(0.55, 1.2, 0.6), G, [-0.45, 0.6, 0]), tint(new B.BoxGeometry(0.55, 1.2, 0.6), G, [0.45, 0.6, 0]),
-        tint(new B.BoxGeometry(0.9, 0.2, 0.1), V, [0, 2.1, 0.56]),
-      ])!;
-    case 'raptorRider':
-      return mergeGeometries([
-        tint(new B.BoxGeometry(0.8, 0.7, 1.7), W, [0, 0.9, 0]),
-        tint(new B.BoxGeometry(0.5, 0.5, 0.8), W, [0, 1.25, 1.1]),
-        tint(new B.ConeGeometry(0.22, 1.1, 6), G, [0, 0.95, -1.25], [-Math.PI / 2, 0, 0]),
-        tint(new B.BoxGeometry(0.2, 0.6, 0.2), D, [-0.25, 0.3, 0.3]), tint(new B.BoxGeometry(0.2, 0.6, 0.2), D, [0.25, 0.3, 0.3]),
-        tint(new B.SphereGeometry(0.3, 10, 8), V, [0, 1.6, -0.1]),
-      ])!;
-    case 'gooMonster': case 'smallGoo':
-      return mergeGeometries([
-        tint(new B.SphereGeometry(1.0, 18, 14), W, [0, 0.8, 0], [0, 0, 0]),
-        tint(new B.SphereGeometry(0.22, 8, 6), V, [0.35, 1.25, 0.8]), tint(new B.SphereGeometry(0.22, 8, 6), V, [-0.35, 1.25, 0.8]),
-      ])!.scale(1, 0.8, 1);
-    case 'turret':
-      return mergeGeometries([
-        tint(new B.CylinderGeometry(0.9, 1.05, 0.9, 10), G, [0, 0.45, 0]),
-        tint(new B.SphereGeometry(0.62, 14, 10), W, [0, 1.15, 0]),
-        tint(new B.BoxGeometry(0.22, 0.22, 1.2), D, [0, 1.2, 0.7]),
-        tint(new B.BoxGeometry(0.5, 0.08, 0.08), V, [0, 1.45, 0.4]),
-      ])!;
-  }
-}
-
-const KINDS: Kind[] = ['scrapBot', 'miniBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'hacker', 'mechTitan', 'raptorRider', 'gooMonster', 'smallGoo', 'turret'];
 const RARITY_COLOR = { common: new THREE.Color('#3dff8a'), rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('#ffcc3d') };
+const RANK = { common: 1, rare: 2, epic: 3 } as const;
 
-function kindOf(e: Entity): Kind | null {
-  if (e.variant === 'miniBot') return 'miniBot';
-  if (e.variant === 'smallGoo') return 'smallGoo';
-  return (e.card as Kind) ?? null;
+/** Shared materials (one lit, one glowing) for every model. */
+export function makeMaterials() {
+  return {
+    lit: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.55, metalness: 0.15 }),
+    glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+  };
 }
 
-export interface TowerView { group: THREE.Group; body: THREE.Mesh; top: THREE.Mesh; rubble: THREE.Mesh; destroyed: boolean; entityId: number }
+interface PartMeshes { part: BuiltPart; lit: (THREE.InstancedMesh | null)[]; glow: (THREE.InstancedMesh | null)[] }
+interface Visual {
+  born: number; phase: number; move: number; attack: number; yaw: number; lastX: number; lastY: number; seed: number;
+}
+
+export interface TowerView {
+  group: THREE.Group; parts: Map<string, THREE.Object3D>; rubble: THREE.Object3D; destroyed: boolean; entityId: number;
+  type: 'main' | 'side'; aim: number; recoil: number; lastShot: number;
+}
+
+const tmpM = new THREE.Matrix4(), tmpM2 = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
+const rootM = new THREE.Matrix4();
+const tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+
+function poseMatrix(pivot: THREE.Vector3, p: PartPose | undefined, out: THREE.Matrix4): THREE.Matrix4 {
+  if (!p) return out.identity();
+  tmpE.set(p.rx ?? 0, p.ry ?? 0, p.rz ?? 0, 'YXZ');
+  tmpQ.setFromEuler(tmpE);
+  const s = p.s ?? 1;
+  tmpS.set((p.sx ?? 1) * s, (p.sy ?? 1) * s, (p.sz ?? 1) * s);
+  // T(pivot + offset) * R * S * T(-pivot)
+  out.compose(tmpV.set(pivot.x + (p.px ?? 0), pivot.y + (p.py ?? 0), pivot.z + (p.pz ?? 0)), tmpQ, tmpS);
+  return out.multiply(tmpM2.makeTranslation(-pivot.x, -pivot.y, -pivot.z));
+}
 
 export class UnitRenderer {
-  private meshes = new Map<Kind, THREE.InstancedMesh>();
+  private kinds = new Map<UnitModelKind, PartMeshes[]>();
+  private visuals = new Map<number, Visual>();
+  private shadows: THREE.InstancedMesh;
   private rings: THREE.InstancedMesh;
   private auras: THREE.InstancedMesh;
   private barBg: THREE.InstancedMesh;
   private barFill: THREE.InstancedMesh;
   readonly towers = new Map<number, TowerView>();
-  private m = new THREE.Matrix4();
-  private q = new THREE.Quaternion();
-  private s = new THREE.Vector3();
-  private p = new THREE.Vector3();
-  private c = new THREE.Color();
-  private up = new THREE.Vector3(0, 1, 0);
+  private poses: Record<string, PartPose> = {};
+  private state: AnimState = { age: 0, phase: 0, move: 0, attack: 99, time: 0, seed: 0, deploy: 1, special: false };
+  /** titan footsteps etc. report here; the FX layer turns them into shake */
+  onStomp: ((x: number, y: number) => void) | null = null;
 
-  constructor(private scene: THREE.Scene, sim: Simulation) {
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.25, emissive: new THREE.Color('#1a1a2a') });
-    for (const k of KINDS) {
-      const max = k === 'alienSwarm' || k === 'miniBot' ? 80 : 40;
-      const im = new THREE.InstancedMesh(shape(k), mat, max);
-      im.count = 0;
-      im.frustumCulled = false;
-      im.setColorAt(0, new THREE.Color());
-      scene.add(im);
-      this.meshes.set(k, im);
+  constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean) {
+    const mats = makeMaterials();
+    for (const kind of Object.keys(UNIT_MODELS) as UnitModelKind[]) {
+      const max = kind === 'alienSwarm' || kind === 'miniBot' ? 90 : kind === 'smallGoo' ? 30 : 40;
+      const list: PartMeshes[] = [];
+      for (const part of builtUnit(kind, detail)) {
+        const pm: PartMeshes = { part, lit: [null, null], glow: [null, null] };
+        for (const team of [0, 1] as const) {
+          if (part.lit[team]) pm.lit[team] = this.instanced(part.lit[team]!, mats.lit, max, true);
+          if (part.glow[team]) pm.glow[team] = this.instanced(part.glow[team]!, mats.glow, max, false);
+        }
+        list.push(pm);
+      }
+      this.kinds.set(kind, list);
     }
-    const ringGeo = new THREE.RingGeometry(0.85, 1.05, 28).rotateX(-Math.PI / 2);
-    this.rings = new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }), 220);
-    this.auras = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }), 220);
-    for (const im of [this.rings, this.auras]) { im.count = 0; im.frustumCulled = false; im.setColorAt(0, new THREE.Color()); scene.add(im); }
+    const flat = (r: number) => new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2);
+    this.shadows = this.instanced(flat(1), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.28, depthWrite: false }), 240, false);
+    this.rings = this.instanced(new THREE.RingGeometry(0.86, 1.0, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false }), 240, false);
+    this.auras = this.instanced(flat(1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }), 240, false);
+    for (const im of [this.shadows, this.rings, this.auras]) { im.renderOrder = 1; im.setColorAt(0, new THREE.Color()); }
     const barGeo = new THREE.PlaneGeometry(1, 1);
-    this.barBg = new THREE.InstancedMesh(barGeo, new THREE.MeshBasicMaterial({ color: '#06060c', transparent: true, opacity: 0.75, depthTest: false }), 240);
-    this.barFill = new THREE.InstancedMesh(barGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false }), 240);
-    for (const im of [this.barBg, this.barFill]) { im.count = 0; im.frustumCulled = false; im.renderOrder = 10; scene.add(im); }
+    this.barBg = this.instanced(barGeo, new THREE.MeshBasicMaterial({ color: '#10152a', transparent: true, opacity: 0.85, depthTest: false }), 240, false);
+    this.barFill = this.instanced(barGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false }), 240, false);
+    this.barBg.renderOrder = 20; this.barFill.renderOrder = 21;
     this.barFill.setColorAt(0, new THREE.Color());
 
-    // towers: individual meshes (only 6)
+    // ---- towers (6 of them: plain meshes sharing the tower geometry) ----
     for (const t of sim.entities.filter((e) => e.kind === 'tower')) {
-      const main = t.towerType === 'main';
-      const r = t.radius;
-      const g = new THREE.Group();
-      const team = TEAM_COLORS[t.team];
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.85, r, main ? 3.4 : 2.6, 8), new THREE.MeshStandardMaterial({ color: '#2b2840', roughness: 0.5, metalness: 0.5, emissive: team.clone().multiplyScalar(0.15) }));
-      body.position.y = (main ? 3.4 : 2.6) / 2;
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.9, 0.6, 8), new THREE.MeshBasicMaterial({ color: team }));
-      top.position.y = (main ? 3.4 : 2.6) + 0.3;
-      const crown = new THREE.Mesh(new THREE.TorusGeometry(r * 0.95, 0.08, 6, 24).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: team }));
-      crown.position.y = (main ? 3.4 : 2.6) * 0.62;
-      const rubble = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.05, r * 1.15, 0.5, 7), new THREE.MeshStandardMaterial({ color: '#1b1a24', roughness: 1 }));
-      rubble.position.y = 0.25;
+      const type = t.towerType!;
+      const group = new THREE.Group();
+      const parts = new Map<string, THREE.Object3D>();
+      for (const bp of builtTower(type, detail)) {
+        const holder = new THREE.Group();
+        holder.position.copy(bp.pivot);
+        const inner = new THREE.Group();
+        inner.position.copy(bp.pivot).multiplyScalar(-1);
+        holder.add(inner);
+        if (bp.lit[t.team]) { const m = new THREE.Mesh(bp.lit[t.team]!, mats.lit); m.castShadow = shadowsOn; m.receiveShadow = shadowsOn; inner.add(m); }
+        if (bp.glow[t.team]) inner.add(new THREE.Mesh(bp.glow[t.team]!, mats.glow));
+        group.add(holder);
+        parts.set(bp.name, holder);
+      }
+      // rubble pile shown once destroyed
+      const rubble = new THREE.Group();
+      const rmat = new THREE.MeshStandardMaterial({ color: '#4a4d57', flatShading: true, roughness: 1 });
+      for (let i = 0; i < 9; i++) {
+        const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + (i % 3) * 0.15, 0), i % 3 === 0 ? new THREE.MeshStandardMaterial({ color: TEAM_COLORS[t.team], flatShading: true }) : rmat);
+        const a = i * 2.1;
+        m.position.set(Math.sin(a) * (0.3 + (i % 4) * 0.25), 0.2 + (i % 2) * 0.15, Math.cos(a) * (0.3 + (i % 4) * 0.25));
+        m.rotation.set(a, a * 0.7, 0);
+        m.castShadow = shadowsOn;
+        rubble.add(m);
+      }
       rubble.visible = false;
-      g.add(body, top, crown, rubble);
-      g.position.copy(toWorld(t.x, t.y));
-      scene.add(g);
-      this.towers.set(t.id, { group: g, body, top, rubble, destroyed: false, entityId: t.id });
+      group.add(rubble);
+      group.position.copy(toWorld(t.x, t.y));
+      group.scale.setScalar(TOWER_SCALE[type] * (t.radius / (type === 'main' ? 1.6 : 1.2)));
+      // blue faces the enemy (away from camera), red faces the camera
+      group.rotation.y = t.team === 0 ? Math.PI : 0;
+      scene.add(group);
+      this.towers.set(t.id, { group, parts, rubble, destroyed: false, entityId: t.id, type, aim: group.rotation.y, recoil: 0, lastShot: -9 });
     }
   }
 
-  /** Draw the current state. alpha blends between the last two sim ticks. */
-  update(sim: Simulation, alpha: number, time: number, camera: THREE.Camera) {
-    const counts = new Map<Kind, number>();
-    let rings = 0, auras = 0, bars = 0;
+  private instanced(geo: THREE.BufferGeometry, mat: THREE.Material, max: number, shadow: boolean): THREE.InstancedMesh {
+    const im = new THREE.InstancedMesh(geo, mat, max);
+    im.count = 0;
+    im.frustumCulled = false;
+    im.castShadow = shadow && this.shadowsOn;
+    im.setColorAt(0, new THREE.Color(1, 1, 1));
+    this.scene.add(im);
+    return im;
+  }
+
+  /** Feed simulation events (attacks start animations; tower shots recoil). */
+  onEvents(events: SimEvent[], time: number) {
+    for (const ev of events) {
+      if (ev.type === 'attack') {
+        const v = this.visuals.get(ev.id);
+        if (v) v.attack = time;
+        const tv = this.towers.get(ev.id);
+        if (tv) tv.lastShot = time;
+      }
+    }
+  }
+
+  update(sim: Simulation, alpha: number, time: number, dt: number, camera: THREE.Camera) {
+    const counts = new Map<string, number>();
+    let shadows = 0, rings = 0, auras = 0, bars = 0;
     const camQ = camera.quaternion;
     const camRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camQ);
-
-    const bar = (pos: THREE.Vector3, width: number, frac: number, color: THREE.Color) => {
-      if (bars >= 240) return;
-      this.m.compose(pos, camQ, this.s.set(width + 0.08, 0.2, 1));
-      this.barBg.setMatrixAt(bars, this.m);
-      const fill = this.p.copy(pos).addScaledVector(camRight, -(1 - frac) * width / 2);
-      this.m.compose(fill, camQ, this.s.set(Math.max(0.001, width * frac), 0.13, 1));
-      this.barFill.setMatrixAt(bars, this.m);
-      this.barFill.setColorAt(bars, color);
-      bars++;
-    };
+    const seen = new Set<number>();
+    const white = new THREE.Color(1, 1, 1), tint = new THREE.Color();
 
     for (const e of sim.entities) {
-      if (e.kind === 'tower') {
-        const tv = this.towers.get(e.id);
-        if (!tv) continue;
-        if (!e.alive && !tv.destroyed) {
-          tv.destroyed = true;
-          tv.body.visible = false; tv.top.visible = false; tv.group.children[2].visible = false; tv.rubble.visible = true;
-        }
-        if (tv.destroyed) continue;
-        // hacked / frozen look
-        const topMat = tv.top.material as THREE.MeshBasicMaterial;
-        if (e.frozen > 0) topMat.color.set('#bff6ff');
-        else if (e.disabled > 0) topMat.color.set(Math.floor(time * 12) % 2 ? '#ffffff' : '#222233');
-        else topMat.color.copy(TEAM_COLORS[e.team]);
-        if (e.lastHit < 3) (tv.body.material as THREE.MeshStandardMaterial).emissive.set('#ffffff').multiplyScalar(0.35);
-        else (tv.body.material as THREE.MeshStandardMaterial).emissive.copy(TEAM_COLORS[e.team]).multiplyScalar(0.15);
-        const h = e.towerType === 'main' ? 4.6 : 3.7;
-        bar(toWorld(e.x, e.y, h), e.towerType === 'main' ? 2.6 : 2, e.hp / e.maxHp, TEAM_COLORS[e.team]);
-        continue;
-      }
+      if (e.kind === 'tower') { this.updateTower(e, sim, time, dt); continue; }
       if (!e.alive) continue;
-      const kind = kindOf(e);
+      const kind = modelKind(e);
       if (!kind) continue;
-      const im = this.meshes.get(kind)!;
-      const i = counts.get(kind) ?? 0;
-      if (i >= im.instanceMatrix.count) continue;
-      counts.set(kind, i + 1);
+      const def = unitDef(kind);
+      seen.add(e.id);
       const x = e.px + (e.x - e.px) * alpha, y = e.py + (e.y - e.py) * alpha;
-      const fly = e.flying ? 1.6 + Math.sin(time * 3 + e.id) * 0.12 : 0;
-      const pos = toWorld(x, y, fly);
-      // face the walking direction (renderer only, so trig is fine here)
-      const yaw = Math.atan2(e.dirX, -e.dirY);
-      this.q.setFromAxisAngle(this.up, yaw);
-      // drawn 35% larger than the collision body so units read well on a phone
-      let r = e.radius * 1.35;
-      if (e.deployTicks > 0) r *= 0.6 + 0.4 * (1 - Math.min(1, e.deployTicks / 20));
-      const squash = kind === 'gooMonster' || kind === 'smallGoo' ? 1 + Math.sin(time * 5 + e.id) * 0.06 : 1;
-      this.m.compose(pos, this.q, this.s.set(r * squash, r / squash, r * squash));
-      im.setMatrixAt(i, this.m);
-      // team colour, hit flash, frozen/stunned tint
-      this.c.copy(TEAM_COLORS[e.team]);
-      if (e.frozen > 0) this.c.set('#bff6ff');
-      else if (e.stunned > 0) this.c.lerp(new THREE.Color('#ffffff'), 0.35);
-      if (e.lastHit < 2) this.c.lerp(new THREE.Color('#ffffff'), 0.7);
-      if (e.deployTicks > 0) this.c.multiplyScalar(0.6);
-      im.setColorAt(i, this.c);
-      // neon ring underfoot
-      if (rings < 220) {
-        this.m.compose(this.p.copy(pos).setY(0.03), new THREE.Quaternion(), this.s.set(r * 1.25, 1, r * 1.25));
-        this.rings.setMatrixAt(rings, this.m);
-        this.rings.setColorAt(rings, TEAM_COLORS[e.team]);
-        rings++;
+      let v = this.visuals.get(e.id);
+      if (!v) { v = { born: time, phase: 0, move: 0, attack: -99, yaw: Math.atan2(e.dirX, -e.dirY), lastX: x, lastY: y, seed: ((e.id * 2654435761) >>> 0) / 4294967296 }; this.visuals.set(e.id, v); }
+      // movement -> walk cycle
+      const moved = Math.hypot(x - v.lastX, y - v.lastY);
+      v.lastX = x; v.lastY = y;
+      const speedNow = dt > 0 ? moved / dt : 0;
+      v.move += ((speedNow > 0.15 ? 1 : 0) - v.move) * Math.min(1, dt * 8);
+      v.phase += moved * (kind === 'mechTitan' ? 3.2 : kind === 'alienSwarm' ? 9 : 6) / Math.max(0.4, e.radius);
+      // stomp shake for the titan on each footfall
+      if (kind === 'mechTitan' && v.move > 0.5 && Math.floor(v.phase / Math.PI) !== Math.floor((v.phase - moved * 3.2 / e.radius) / Math.PI)) this.onStomp?.(x, y);
+      // facing: walking direction, or the target while fighting
+      let wantYaw = Math.atan2(e.dirX, -e.dirY);
+      const target = e.targetId >= 0 ? sim.entity(e.targetId) : undefined;
+      if (target && (v.move < 0.3 || e.kind === 'building')) wantYaw = Math.atan2(target.x - x, -(target.y - y));
+      let dy = wantYaw - v.yaw;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      v.yaw += dy * Math.min(1, dt * 10);
+
+      // animation pose
+      const st = this.state;
+      st.age = time - v.born; st.phase = v.phase; st.move = v.move; st.attack = time - v.attack; st.time = time; st.seed = v.seed;
+      st.deploy = 1 - Math.min(1, e.deployTicks / 20); st.special = e.charging;
+      for (const k in this.poses) delete this.poses[k];
+      def.anim(st, this.poses);
+      // turrets aim the whole head instead of the body
+      let rootYaw = v.yaw;
+      if (kind === 'turret') { this.poses.head = { ...this.poses.head, ry: v.yaw }; rootYaw = 0; }
+
+      // root transform: spawn drop, hover, scale
+      const drop = st.age < 0.45 ? (st.age < 0.25 ? 3 * (1 - (st.age / 0.25) ** 2) : 0) : 0;
+      const land = st.age >= 0.25 && st.age < 0.45 ? 1 - 0.22 * Math.sin(((st.age - 0.25) / 0.2) * Math.PI) : 1;
+      const hover = def.hover ?? 0;
+      const scale = e.radius * def.scale * UNIT_VISUAL_SCALE;
+      tmpQ.setFromAxisAngle(UP, rootYaw);
+      const root = rootM.compose(toWorld(x, y, hover + drop), tmpQ, tmpS.set(scale / land ** 0.5, scale * land, scale / land ** 0.5));
+
+      // colour: hit flash / frozen / stunned / deploying
+      tint.copy(white);
+      if (e.frozen > 0) tint.setRGB(0.6, 0.9, 1.5);
+      else if (e.stunned > 0) tint.setRGB(1.25, 1.25, 1.1);
+      if (e.lastHit < 2) tint.setRGB(2.2, 2.2, 2.2);
+      if (e.deployTicks > 0) tint.multiplyScalar(0.75 + 0.25 * st.deploy);
+
+      const list = this.kinds.get(kind)!;
+      const key = `${kind}:${e.team}`;
+      const i = counts.get(key) ?? 0;
+      counts.set(key, i + 1);
+      for (const pm of list) {
+        const local = poseMatrix(pm.part.pivot, this.poses[pm.part.name], tmpM);
+        const world = tmpM2.multiplyMatrices(root, local);
+        for (const im of [pm.lit[e.team], pm.glow[e.team]]) {
+          if (!im || i >= im.instanceMatrix.count) continue;
+          im.setMatrixAt(i, world);
+          im.setColorAt(i, tint);
+        }
       }
-      // modifier aura: colour of the best rarity on this unit's card
-      if (e.mods.length && auras < 220) {
-        const best = e.mods.map((id) => MOD_BY_ID[id].rarity).sort((a, b) => (b === 'epic' ? 3 : b === 'rare' ? 2 : 1) - (a === 'epic' ? 3 : a === 'rare' ? 2 : 1))[0];
-        const pulse = 1.45 + Math.sin(time * 4 + e.id) * 0.12;
-        this.m.compose(this.p.copy(pos).setY(0.02), new THREE.Quaternion(), this.s.set(r * pulse, 1, r * pulse));
-        this.auras.setMatrixAt(auras, this.m);
-        this.auras.setColorAt(auras, RARITY_COLOR[best]);
-        auras++;
+      const ground = toWorld(x, y, 0.02);
+      const r = e.radius * 1.15;
+      if (shadows < 240) { this.shadows.setMatrixAt(shadows++, tmpM.compose(ground, tmpQ.identity(), tmpS.set(r * (hover ? 0.8 : 1.1), 1, r * (hover ? 0.8 : 1.1)))); }
+      if (rings < 240) {
+        this.rings.setMatrixAt(rings, tmpM.compose(tmpV.copy(ground).setY(0.03), tmpQ.identity(), tmpS.set(r, 1, r)));
+        this.rings.setColorAt(rings++, TEAM_COLORS[e.team]);
       }
-      // health bar when damaged (buildings always)
-      if (e.hp < e.maxHp || e.kind === 'building' || e.shield > 0) {
-        const top = (e.flying ? 1.6 : 0) + r * (kind === 'mechTitan' ? 2.9 : 2.4) + 0.35;
-        bar(toWorld(x, y, top), Math.max(0.8, Math.min(1.8, r * 2.2)), e.hp / e.maxHp, TEAM_COLORS[e.team]);
+      if (e.mods.length && auras < 240) {
+        const best = e.mods.map((id) => MOD_BY_ID[id].rarity).sort((a, b) => RANK[b] - RANK[a])[0];
+        const pulse = 1.35 + Math.sin(time * 4 + v.seed * 6) * 0.12;
+        this.auras.setMatrixAt(auras, tmpM.compose(tmpV.copy(ground).setY(0.04), tmpQ.identity(), tmpS.set(r * pulse, 1, r * pulse)));
+        this.auras.setColorAt(auras++, RARITY_COLOR[best]);
+      }
+      if ((e.hp < e.maxHp || e.kind === 'building' || e.shield > 0) && bars < 240) {
+        const top = hover + scale * def.height + 0.35;
+        const w = Math.max(0.9, Math.min(2, e.radius * 2.4));
+        const pos = toWorld(x, y, top);
+        this.barBg.setMatrixAt(bars, tmpM.compose(pos, camQ, tmpS.set(w + 0.1, 0.24, 1)));
+        const frac = Math.max(0, e.hp / e.maxHp);
+        this.barFill.setMatrixAt(bars, tmpM.compose(tmpV.copy(pos).addScaledVector(camRight, -(1 - frac) * w / 2), camQ, tmpS.set(Math.max(0.001, w * frac), 0.15, 1)));
+        this.barFill.setColorAt(bars++, TEAM_COLORS[e.team]);
       }
     }
-    for (const [k, im] of this.meshes) {
-      im.count = counts.get(k) ?? 0;
-      im.instanceMatrix.needsUpdate = true;
-      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    // write counts
+    for (const [kind, list] of this.kinds) {
+      for (const team of [0, 1] as const) {
+        const n = counts.get(`${kind}:${team}`) ?? 0;
+        for (const pm of list) for (const im of [pm.lit[team], pm.glow[team]]) {
+          if (!im) continue;
+          im.count = Math.min(n, im.instanceMatrix.count);
+          im.instanceMatrix.needsUpdate = true;
+          if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        }
+      }
     }
-    for (const [im, n] of [[this.rings, rings], [this.auras, auras]] as const) {
+    for (const [im, n] of [[this.shadows, shadows], [this.rings, rings], [this.auras, auras], [this.barBg, bars], [this.barFill, bars]] as const) {
       im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
     }
-    this.barBg.count = bars; this.barFill.count = bars;
-    this.barBg.instanceMatrix.needsUpdate = true; this.barFill.instanceMatrix.needsUpdate = true;
-    if (this.barFill.instanceColor) this.barFill.instanceColor.needsUpdate = true;
+    for (const id of this.visuals.keys()) if (!seen.has(id)) this.visuals.delete(id);
+  }
+
+  private updateTower(e: Entity, sim: Simulation, time: number, dt: number) {
+    const tv = this.towers.get(e.id);
+    if (!tv) return;
+    if (!e.alive) {
+      if (!tv.destroyed) {
+        tv.destroyed = true;
+        for (const p of tv.parts.values()) p.visible = false;
+        tv.rubble.visible = true;
+      }
+      return;
+    }
+    const disabled = e.disabled > 0;
+    const core = tv.parts.get('core');
+    if (core) {
+      const pulse = 1 + Math.sin(time * 3 + e.id) * 0.04;
+      core.scale.set(pulse, 1, pulse);
+      core.visible = !disabled || Math.floor(time * 12) % 2 === 0;
+    }
+    const ring = tv.parts.get('ring');
+    if (ring) { ring.rotation.y = time * 0.9; ring.position.y = 4.1 + Math.sin(time * 2) * 0.05; }
+    const dish = tv.parts.get('dish');
+    if (dish) dish.rotation.y = Math.sin(time * 0.4 + e.id) * 0.7;
+    // aim at the current target, recoil when firing
+    const target = e.targetId >= 0 ? sim.entity(e.targetId) : undefined;
+    const head = tv.parts.get('head');
+    if (head) {
+      let want = tv.aim;
+      if (target) want = Math.atan2(target.x - e.x, -(target.y - e.y)) - tv.group.rotation.y;
+      let d = want - tv.aim;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      tv.aim += d * Math.min(1, dt * 8);
+      head.rotation.y = tv.aim;
+      const since = time - tv.lastShot;
+      const recoil = since < 0.25 ? Math.sin((since / 0.25) * Math.PI) * 0.22 : 0;
+      head.position.set(-Math.sin(tv.aim) * recoil, 2.4, -Math.cos(tv.aim) * recoil);
+    }
+    // frozen look
+    const frozen = e.frozen > 0;
+    tv.group.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.userData.frozen !== frozen) o.userData.frozen = frozen; });
+  }
+
+  /** debris palette + death style for a dead unit (FX layer uses this) */
+  static deathInfo(e: { card: Entity['card']; variant: Entity['variant'] }) {
+    const kind = modelKind(e);
+    if (!kind) return null;
+    const d = unitDef(kind);
+    return { colors: d.debris.map((c) => (c === 'panel' ? C.panel : c)), style: d.death };
   }
 
   dispose() {
-    for (const im of this.meshes.values()) { this.scene.remove(im); im.geometry.dispose(); }
-    for (const im of [this.rings, this.auras, this.barBg, this.barFill]) { this.scene.remove(im); im.geometry.dispose(); }
+    for (const list of this.kinds.values()) for (const pm of list) for (const im of [...pm.lit, ...pm.glow]) if (im) this.scene.remove(im);
+    for (const im of [this.shadows, this.rings, this.auras, this.barBg, this.barFill]) this.scene.remove(im);
     for (const t of this.towers.values()) this.scene.remove(t.group);
   }
 }

@@ -1,6 +1,8 @@
-// Drag-to-deploy visuals: valid/invalid zone highlight and the ghost marker.
+// Drag-to-deploy visuals: your half glows green, invalid ground (enemy half,
+// river) gets a red overlay, plus a see-through preview of the unit itself.
 import * as THREE from 'three/webgpu';
 import { ARENA, CARDS, type CardId, type Simulation, type Team } from '@games/chaos-core';
+import { builtUnit, CARD_MODEL, unitDef, UNIT_VISUAL_SCALE } from '../models';
 import { toWorld } from './world';
 
 const GOOD = new THREE.Color('#3dff8a');
@@ -14,12 +16,16 @@ export class PlacementView {
   private ghostRing: THREE.Mesh;
   private ghostDisc: THREE.Mesh;
   private portalMarks: THREE.InstancedMesh;
+  private preview = new THREE.Group();
+  private previewMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false });
+  private previewCard: CardId | null = null;
 
   constructor(scene: THREE.Scene) {
     const zoneMat = (c: THREE.Color, o: number) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
     const halfDepth = ARENA.riverMin - 0.5;
     this.own = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width - 1, halfDepth).rotateX(-Math.PI / 2), zoneMat(GOOD, 0.13));
-    this.enemy = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width - 1, halfDepth).rotateX(-Math.PI / 2), zoneMat(BAD, 0.1));
+    // red covers the river and the whole enemy half
+    this.enemy = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width - 1, ARENA.height - halfDepth - 0.5).rotateX(-Math.PI / 2), zoneMat(BAD, 0.2));
     for (let i = 0; i < 2; i++) {
       const p = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width / 2 - 0.6, 4).rotateX(-Math.PI / 2), zoneMat(GOOD, 0.16));
       this.pockets.push(p);
@@ -29,7 +35,7 @@ export class PlacementView {
     this.ghostDisc = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: GOOD, transparent: true, opacity: 0.22, depthWrite: false }));
     this.portalMarks = new THREE.InstancedMesh(new THREE.RingGeometry(0.75, 0.9, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff3df2', transparent: true, opacity: 0.9, depthWrite: false }), 40);
     this.portalMarks.frustumCulled = false;
-    this.group.add(this.own, this.enemy, this.ghostRing, this.ghostDisc, this.portalMarks);
+    this.group.add(this.own, this.enemy, this.ghostRing, this.ghostDisc, this.portalMarks, this.preview);
     for (const m of this.group.children) m.renderOrder = 5;
     this.group.visible = false;
     scene.add(this.group);
@@ -41,7 +47,7 @@ export class PlacementView {
     const isSpell = def.kind === 'spell';
     this.group.visible = true;
     const ownCenter = team === 0 ? (ARENA.riverMin - 0.5) / 2 + 0.25 : ARENA.height - ((ARENA.riverMin - 0.5) / 2 + 0.25);
-    const enemyCenter = ARENA.height - ownCenter;
+    const enemyCenter = team === 0 ? (ARENA.height + ARENA.riverMin - 0.5) / 2 : (ARENA.height - ARENA.riverMin + 0.5) / 2;
     this.own.position.copy(toWorld(ARENA.width / 2, ownCenter, 0.03));
     this.enemy.position.copy(toWorld(ARENA.width / 2, enemyCenter, 0.03));
     this.own.visible = this.enemy.visible = !isSpell;
@@ -66,6 +72,7 @@ export class PlacementView {
         this.portalMarks.setMatrixAt(n++, new THREE.Matrix4().makeTranslation(toWorld(e.x, e.y, 0.06)).multiply(new THREE.Matrix4().makeScale(e.radius * 1.6, 1, e.radius * 1.6)));
       }
     }
+    this.setPreview(card, team);
     this.portalMarks.count = n;
     this.portalMarks.instanceMatrix.needsUpdate = true;
     this.ghostRing.visible = this.ghostDisc.visible = false;
@@ -80,14 +87,50 @@ export class PlacementView {
     (this.ghostRing.material as THREE.MeshBasicMaterial).color.copy(c);
     (this.ghostDisc.material as THREE.MeshBasicMaterial).color.copy(c);
     this.ghostRing.visible = this.ghostDisc.visible = true;
+    this.preview.visible = this.preview.children.length > 0;
+    this.preview.position.copy(p).setY(0);
+    this.previewMat.color.setRGB(1, valid ? 1 : 0.35, valid ? 1 : 0.35);
   }
 
   hideGhost() {
     this.ghostRing.visible = this.ghostDisc.visible = false;
+    this.preview.visible = false;
+  }
+
+  /** See-through copy of the unit(s) the card will spawn. */
+  private setPreview(card: CardId, team: Team) {
+    this.preview.visible = false;
+    if (this.previewCard === card) return;
+    this.previewCard = card;
+    this.preview.clear();
+    const kind = CARD_MODEL[card];
+    const unit = CARDS[card].unit;
+    if (!kind || !unit) return;
+    const def = unitDef(kind);
+    const count = unit.count ?? 1;
+    const scale = unit.radius * def.scale * UNIT_VISUAL_SCALE;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const r = count > 1 ? 0.55 : 0;
+      const g = new THREE.Group();
+      for (const part of builtUnit(kind, 'low')) {
+        const geo = part.lit[team] ?? part.lit[0];
+        const glow = part.glow[team];
+        if (geo) g.add(new THREE.Mesh(geo, this.previewMat));
+        if (glow) g.add(new THREE.Mesh(glow, this.previewMat));
+      }
+      g.scale.setScalar(scale);
+      g.position.set(Math.cos(a) * r, def.hover ?? 0, Math.sin(a) * r);
+      // face the enemy
+      g.rotation.y = team === 0 ? Math.PI : 0;
+      this.preview.add(g);
+    }
+    for (const c of this.preview.children) c.traverse((o) => { o.renderOrder = 6; });
   }
 
   hide() {
     this.group.visible = false;
+    this.preview.visible = false;
   }
 
   dispose() {

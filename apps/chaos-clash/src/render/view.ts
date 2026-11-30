@@ -7,6 +7,7 @@ import { createRenderer, detectCapabilities, DynamicResolution } from '@games/en
 import { fromWorld } from './world';
 
 export type Quality = 'low' | 'high';
+const UP = new THREE.Vector3(0, 1, 0);
 
 export class View {
   readonly scene = new THREE.Scene();
@@ -97,6 +98,24 @@ export class View {
     }
     place(d);
     this.baseCamPos.copy(cam.position);
+    this.fitDist = d;
+    this.fitDir.copy(dir);
+    this.fitTarget.copy(this.target);
+  }
+
+  private fitDist = 60;
+  private fitDir = new THREE.Vector3(0, 1, 1);
+  private fitTarget = new THREE.Vector3();
+  private menuPos = new THREE.Vector3();
+
+  /** Menu backdrop: drift slowly around the arena (the match camera is fixed). */
+  menuCamera(time: number) {
+    const a = Math.sin(time * 0.08) * 0.32;
+    this.menuPos.copy(this.fitDir).multiplyScalar(this.fitDist * 0.82).applyAxisAngle(UP, a);
+    this.menuPos.y += 2;
+    this.baseCamPos.copy(this.menuPos).add(this.fitTarget);
+    this.camera.position.copy(this.baseCamPos);
+    this.camera.lookAt(this.fitTarget.x, 0, this.fitTarget.z - 2);
   }
 
   private applySize() {
