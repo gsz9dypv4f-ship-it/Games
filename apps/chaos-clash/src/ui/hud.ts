@@ -350,6 +350,7 @@ export class Hud {
       const art = cardArt(d.card);
       this.ghost.innerHTML = art ? `<img src="${art}" alt="">` : CARDS[d.card].icon;
       this.hand.querySelector(`.cc-slot > [data-card="${d.card}"]`)?.classList.add('dragging');
+      this.offerBox.classList.add('faded'); // don't hide your half of the arena while placing
     }
     if (!d.moved) return;
     e.preventDefault();
@@ -367,6 +368,7 @@ export class Hud {
     if (!d || e.pointerId !== d.pointerId) return;
     this.dragging = null;
     this.ghost.hidden = true;
+    this.offerBox.classList.remove('faded');
     this.hand.querySelector('.dragging')?.classList.remove('dragging');
     if (!d.moved) {
       // tap: select the card, then tap the arena
@@ -380,6 +382,7 @@ export class Hud {
 
   private onCancel = () => {
     this.dragging = null;
+    this.offerBox.classList.remove('faded');
     this.ghost.hidden = true;
     this.placement.hide();
     this.hand.querySelector('.dragging')?.classList.remove('dragging');

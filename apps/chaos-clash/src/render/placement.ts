@@ -25,7 +25,7 @@ export class PlacementView {
     const halfDepth = ARENA.riverMin - 0.5;
     this.own = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width - 1, halfDepth).rotateX(-Math.PI / 2), zoneMat(GOOD, 0.13));
     // red covers the river and the whole enemy half
-    this.enemy = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width - 1, ARENA.height - halfDepth - 0.5).rotateX(-Math.PI / 2), zoneMat(BAD, 0.2));
+    this.enemy = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width - 1, ARENA.height - halfDepth - 0.5).rotateX(-Math.PI / 2), zoneMat(BAD, 0.3));
     for (let i = 0; i < 2; i++) {
       const p = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width / 2 - 0.6, 4).rotateX(-Math.PI / 2), zoneMat(GOOD, 0.16));
       this.pockets.push(p);
