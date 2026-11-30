@@ -3,7 +3,7 @@
 // (also tap-a-card-then-tap-the-arena).
 import { CARDS, ENERGY_UNIT, MOD_BY_ID, RULES, TICK_RATE, type CardId, type ModDef, type Simulation, type Team } from '@games/chaos-core';
 import * as THREE from 'three/webgpu';
-import { TOWER_HEIGHT, TOWER_SCALE } from '../models/towers';
+import { TOWER_HEIGHT, TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import type { PlacementView } from '../render/placement';
 import type { View } from '../render/view';
 import { toWorld } from '../render/world';
@@ -103,7 +103,7 @@ export class Hud {
       if (type === 'main') root.append(el('div', `cc-lvl lvl${t.team === team ? '' : ' red'}`, String(levels[t.team === team ? 0 : 1])), bar);
       else root.append(bar);
       barLayer.appendChild(root);
-      this.bars.push({ id: t.id, team: t.team, type, root, fill, num, top: toWorld(t.x, t.y, TOWER_HEIGHT[type] * TOWER_SCALE[type] + 0.5), shown: 1, dead: false });
+      this.bars.push({ id: t.id, team: t.team, type, root, fill, num, top: toWorld(t.x, t.y, TOWER_HEIGHT[type] * TOWER_SCALE[type] * TOWER_VISUAL + 0.4), shown: 1, dead: false });
     }
     // ---- top: plates, timer ----
     const top = el('div', 'cc-hud-top');
