@@ -11,7 +11,7 @@ export interface GapWall {
 export interface BackdropMap { width: number; height: number; rgb: string }
 export interface BackdropConfig {
   enabled: boolean;
-  sides: Array<BackdropMap & { side: string; axis: 'x' | 'z'; at: number; from: number; to: number }>;
+  sides: Array<BackdropMap & { side: string; axis: 'x' | 'z'; at: number; from: number; to: number; paint?: string }>;
   floor: BackdropMap & { y: number; x0: number; z0: number; x1: number; z1: number };
   ceiling: BackdropMap & { y: number; x0: number; z0: number; x1: number; z1: number };
 }
@@ -98,6 +98,26 @@ export function createBackdrop(b: BackdropConfig): THREE.Group {
     m.renderOrder = -3;
     m.name = `backdrop-${s.side}`;
     g.add(m);
+    if (s.paint) {
+      // Crisp skirting board and cornice in the room's paint colour, so plain
+      // stretches read as a real painted wall rather than a blur. Where the
+      // real scanned wall is in front, it simply covers them.
+      const paint = new THREE.Color(s.paint);
+      const trim = (height: number, depth: number, y: number, tint: number) => {
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(s.axis === 'x' ? depth : len, height, s.axis === 'x' ? len : depth),
+          new THREE.MeshBasicMaterial({ color: paint.clone().multiplyScalar(tint), fog: false }),
+        );
+        const inward = -Math.sign(s.at) * (depth / 2 + 0.005);
+        if (s.axis === 'x') box.position.set(s.at + inward, y, mid); else box.position.set(mid, y, s.at + inward);
+        box.renderOrder = -3;
+        g.add(box);
+      };
+      trim(0.13, 0.025, 0.065, 1.12);       // skirting board: a touch lighter than the wall
+      trim(0.012, 0.03, 0.135, 0.8);        // its shadow line on top
+      trim(0.09, 0.07, h - 0.045, 1.08);    // cornice
+      trim(0.015, 0.075, h - 0.1, 0.85);    // cornice shadow
+    }
   }
   for (const key of ['floor', 'ceiling'] as const) {
     const f = b[key];

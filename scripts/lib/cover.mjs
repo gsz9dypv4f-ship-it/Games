@@ -332,7 +332,7 @@ export function buildBackdrop(rx, ry, rz, data, room, ceilingY, opts = {}) {
     const at = s.at + s.sign * offset;
     result.sides.push({
       side: s.name, axis: s.axis, at: +at.toFixed(3), from: +a0.toFixed(3), to: +a1.toFixed(3),
-      width: cols, height: rows, rgb: toB64(rgb),
+      width: cols, height: rows, rgb: toB64(rgb), paint: hex(paint),
       covered: +(wgt.reduce((a, v) => a + (v > 0 ? 1 : 0), 0) / (cols * rows)).toFixed(2),
     });
   }
