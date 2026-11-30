@@ -330,6 +330,8 @@ export interface ModelDef {
   gait?: { legLen: number; swing: number };
 }
 
+const dropOut = { y: 0, squash: 1 };
+
 // small easing helpers for animations
 export const ease = {
   /** quick out-and-back curve for attacks: 0 -> 1 -> 0 over `dur` seconds */
@@ -347,9 +349,12 @@ export const ease = {
   /** spawn drop: height offset and vertical stretch (<1 squash, >1 stretch) for the first 0.6 s:
    *  falls stretched, squashes on landing, overshoots, settles */
   drop(age: number): { y: number; squash: number } {
-    if (age >= 0.6) return { y: 0, squash: 1 };
-    if (age < 0.22) { const t = age / 0.22; return { y: 3.2 * (1 - t * t), squash: 1 + 0.25 * t }; }
+    // returns a shared object (no allocation per call): read it straight away
+    const o = dropOut;
+    if (age >= 0.6) { o.y = 0; o.squash = 1; return o; }
+    if (age < 0.22) { const t = age / 0.22; o.y = 3.2 * (1 - t * t); o.squash = 1 + 0.25 * t; return o; }
     const u = (age - 0.22) / 0.38;
-    return { y: 0, squash: 1 - 0.32 * Math.cos(u * Math.PI * 1.5) * (1 - u) };
+    o.y = 0; o.squash = 1 - 0.32 * Math.cos(u * Math.PI * 1.5) * (1 - u);
+    return o;
   },
 };

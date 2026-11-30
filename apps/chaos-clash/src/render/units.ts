@@ -7,7 +7,7 @@ import { C, ease, type AnimState, type BuiltPart, type Detail, type PartPose } f
 import { makeMaterials } from './materials';
 import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, visualScale, type UnitModelKind } from '../models';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
-import { TEAM_COLORS, toWorld } from './world';
+import { TEAM_COLORS, toWorld, toWorldInto } from './world';
 
 const RARITY_COLOR = { common: new THREE.Color('#3dff8a'), rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('#ffcc3d') };
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
@@ -28,6 +28,24 @@ export interface TowerView {
 const tmpM = new THREE.Matrix4(), tmpM2 = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
 const rootM = new THREE.Matrix4();
 const tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+// per-frame scratch (the update loop allocates nothing)
+const WHITE = new THREE.Color(1, 1, 1), tint = new THREE.Color(), baseV = new THREE.Vector3(), groundV = new THREE.Vector3();
+const headPose: PartPose = {};
+
+function setInst(im: THREE.InstancedMesh | null, i: number, m: THREE.Matrix4) {
+  if (!im || i >= im.instanceMatrix.count) return;
+  im.setMatrixAt(i, m);
+  im.setColorAt(i, tint);
+}
+/** set an instanced mesh's draw count; only flags uploads when something is drawn */
+function setCount(im: THREE.InstancedMesh | null, n: number, always = false) {
+  if (!im) return;
+  const c = Math.min(n, im.instanceMatrix.count);
+  const was = im.count;
+  im.count = c;
+  if (!always) im.visible = c > 0;
+  if (c > 0 || was > 0) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+}
 
 function poseMatrix(pivot: THREE.Vector3, p: PartPose | undefined, out: THREE.Matrix4): THREE.Matrix4 {
   if (!p) return out.identity();
@@ -60,6 +78,8 @@ export class UnitRenderer {
   private barFill: THREE.InstancedMesh;
   readonly towers = new Map<number, TowerView>();
   private poses: Record<string, PartPose> = {};
+  private counts = new Map<UnitModelKind, [number, number]>();
+  private seen = new Set<number>();
   private state: AnimState = { age: 0, phase: 0, move: 0, attack: 99, time: 0, seed: 0, deploy: 1, special: false };
   /** titan footsteps etc. report here; the FX layer turns them into shake */
   onStomp: ((x: number, y: number) => void) | null = null;
@@ -81,6 +101,7 @@ export class UnitRenderer {
         list.push(pm);
       }
       this.kinds.set(kind, list);
+      this.counts.set(kind, [0, 0]);
     }
     const flat = (r: number) => new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2);
     this.shadows = this.instanced(flat(1), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.28, depthWrite: false }), 240, false);
@@ -160,10 +181,12 @@ export class UnitRenderer {
   }
 
   update(sim: Simulation, alpha: number, time: number, dt: number, _camera: THREE.Camera) {
-    const counts = new Map<string, number>();
-    let shadows = 0, rings = 0, auras = 0, bars = 0;
-    const seen = new Set<number>();
-    const white = new THREE.Color(1, 1, 1), tint = new THREE.Color();
+    const counts = this.counts;
+    for (const c of counts.values()) { c[0] = 0; c[1] = 0; }
+    let shadows = 0, rings = 0, auras = 0;
+    const bars = 0;
+    const seen = this.seen;
+    seen.clear();
 
     for (const e of sim.entities) {
       if (e.kind === 'tower') { this.updateTower(e, sim, time, dt); continue; }
@@ -205,7 +228,7 @@ export class UnitRenderer {
       def.anim(st, this.poses);
       // turrets aim the whole head instead of the body
       let rootYaw = v.yaw;
-      if (kind === 'turret') { this.poses.head = { ...this.poses.head, ry: v.yaw }; rootYaw = 0; }
+      if (kind === 'turret') { Object.assign(headPose, this.poses.head); headPose.ry = v.yaw; this.poses.head = headPose; rootYaw = 0; }
 
       // root transform: spawn drop (stretch, squash, overshoot), hover, hit knockback, scale
       const dr = ease.drop(st.age);
@@ -216,30 +239,25 @@ export class UnitRenderer {
       const kbDist = kb * Math.min(0.22, 0.08 + e.radius * 0.2) * (e.kind === 'building' ? 0 : 1);
       const land = dr.squash * (1 - kb * 0.06);
       tmpQ.setFromAxisAngle(UP, rootYaw);
-      const base = toWorld(x - Math.sin(rootYaw) * kbDist, y + Math.cos(rootYaw) * kbDist, hover + dr.y);
+      const base = toWorldInto(baseV, x - Math.sin(rootYaw) * kbDist, y + Math.cos(rootYaw) * kbDist, hover + dr.y);
       const root = rootM.compose(base, tmpQ, tmpS.set(scale / land ** 0.5, scale * land, scale / land ** 0.5));
 
       // colour: hit flash / frozen / stunned / deploying
-      tint.copy(white);
+      tint.copy(WHITE);
       if (e.frozen > 0) tint.setRGB(0.6, 0.9, 1.5);
       else if (e.stunned > 0) tint.setRGB(1.25, 1.25, 1.1);
       if (e.lastHit < 2) tint.setRGB(2.2, 2.2, 2.2);
       if (e.deployTicks > 0) tint.multiplyScalar(0.75 + 0.25 * st.deploy);
 
       const list = this.kinds.get(kind)!;
-      const key = `${kind}:${e.team}`;
-      const i = counts.get(key) ?? 0;
-      counts.set(key, i + 1);
+      const cnt = counts.get(kind)!;
+      const i = cnt[e.team]++;
       for (const pm of list) {
         const local = poseMatrix(pm.part.pivot, this.poses[pm.part.name], tmpM);
         const world = tmpM2.multiplyMatrices(root, local);
-        for (const im of [pm.lit[e.team], pm.glow[e.team], pm.outline[e.team]]) {
-          if (!im || i >= im.instanceMatrix.count) continue;
-          im.setMatrixAt(i, world);
-          im.setColorAt(i, tint);
-        }
+        setInst(pm.lit[e.team], i, world); setInst(pm.glow[e.team], i, world); setInst(pm.outline[e.team], i, world);
       }
-      const ground = toWorld(x, y, 0.02);
+      const ground = toWorldInto(groundV, x, y, 0.02);
       const r = e.radius * 1.15;
       if (shadows < 240) { this.shadows.setMatrixAt(shadows++, tmpM.compose(ground, tmpQ.identity(), tmpS.set(r * (hover ? 0.8 : 1.1), 1, r * (hover ? 0.8 : 1.1)))); }
       if (rings < 240) {
@@ -247,7 +265,8 @@ export class UnitRenderer {
         this.rings.setColorAt(rings++, TEAM_COLORS[e.team]);
       }
       if (e.mods.length && auras < 240) {
-        const best = e.mods.map((id) => MOD_BY_ID[id].rarity).sort((a, b) => RANK[b] - RANK[a])[0];
+        let best: 'common' | 'rare' | 'epic' = 'common';
+        for (const id of e.mods) { const r = MOD_BY_ID[id].rarity; if (RANK[r] > RANK[best]) best = r; }
         const pulse = 1.35 + Math.sin(time * 4 + v.seed * 6) * 0.12;
         this.auras.setMatrixAt(auras, tmpM.compose(tmpV.copy(ground).setY(0.04), tmpQ.identity(), tmpS.set(r * pulse, 1, r * pulse)));
         this.auras.setColorAt(auras++, RARITY_COLOR[best]);
@@ -256,20 +275,14 @@ export class UnitRenderer {
     }
     // write counts
     for (const [kind, list] of this.kinds) {
-      for (const team of [0, 1] as const) {
-        const n = counts.get(`${kind}:${team}`) ?? 0;
-        for (const pm of list) for (const im of [pm.lit[team], pm.glow[team], pm.outline[team]]) {
-          if (!im) continue;
-          im.count = Math.min(n, im.instanceMatrix.count);
-          im.visible = im.count > 0;
-          im.instanceMatrix.needsUpdate = true;
-          if (im.instanceColor) im.instanceColor.needsUpdate = true;
-        }
+      const cnt = counts.get(kind)!;
+      for (let team = 0; team < 2; team++) {
+        const n = cnt[team];
+        for (const pm of list) { setCount(pm.lit[team], n); setCount(pm.glow[team], n); setCount(pm.outline[team], n); }
       }
     }
-    for (const [im, n] of [[this.shadows, shadows], [this.rings, rings], [this.auras, auras], [this.barBg, bars], [this.barFill, bars]] as const) {
-      im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    }
+    setCount(this.shadows, shadows, true); setCount(this.rings, rings, true); setCount(this.auras, auras, true);
+    setCount(this.barBg, bars, true); setCount(this.barFill, bars, true);
     for (const id of this.visuals.keys()) if (!seen.has(id)) this.visuals.delete(id);
   }
 

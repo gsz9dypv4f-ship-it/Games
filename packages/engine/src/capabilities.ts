@@ -40,7 +40,7 @@ export function detectCapabilities(): Capabilities {
       maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
       const info = gl.getExtension('WEBGL_debug_renderer_info');
       gpuName = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      // (no loseContext(): on some GPUs that also tears down a WebGPU device in the same page)
     }
   } catch { /* no WebGL2 */ }
 
@@ -54,12 +54,16 @@ export function detectCapabilities(): Capabilities {
 }
 
 /** Resolves true only if a WebGPU adapter can actually be obtained. */
-export async function hasWebGPUAdapter(): Promise<boolean> {
+// Asked once per page and kept: requesting many adapters (and letting them be
+// garbage-collected) has been seen to drop the page's WebGPU instance.
+let adapterCheck: Promise<boolean> | null = null;
+let keptAdapter: unknown = null;
+export function hasWebGPUAdapter(): Promise<boolean> {
+  if (adapterCheck) return adapterCheck;
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
-  if (!gpu) return false;
-  try {
-    return !!(await gpu.requestAdapter());
-  } catch {
-    return false;
-  }
+  if (!gpu) return (adapterCheck = Promise.resolve(false));
+  adapterCheck = gpu.requestAdapter().then((a) => { keptAdapter = a; return !!a; }, () => false);
+  return adapterCheck;
 }
+/** for debugging: the adapter used for the check */
+export const webgpuAdapter = () => keptAdapter;

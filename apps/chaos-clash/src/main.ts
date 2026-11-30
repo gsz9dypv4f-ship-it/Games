@@ -4,8 +4,9 @@ import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
 import { Bot, CARD_IDS, Rng, type Difficulty } from '@games/chaos-core';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
-import { renderCardArt } from './render/cardArt';
+import { benchmark, decide, saveBackend, storedBackend, urlBackend, webgpuAvailable, type StoredBackend } from './render/backend';
 import { renderPortraits, renderTurnaroundMain } from './render/portraits';
+import { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
 import { View, type Quality } from './render/view';
 import { toWorld, type World } from './render/world';
@@ -24,6 +25,7 @@ declare global {
       backend: () => string;
       quality: () => Quality;
       artReady: () => boolean;
+      backendInfo?: () => { backend: string; note: string; stored: unknown };
       perf?: () => { fps: number; cpuMs: number; updateMs: number; worstMs: number; frames: number; pixelRatio: number; drawCalls: number; triangles: number; adaptive: { level: number; bloom: boolean; shadows: boolean; steps: number } };
       setAdaptive?: (on: boolean) => void;
       dropCardArt?: () => void;
@@ -85,8 +87,14 @@ async function main() {
   audio.setVolume(settings.volume);
   audio.setMusicVolume(settings.musicVolume);
 
+  // graphics backend: ?backend= override, else this device's remembered choice,
+  // else WebGPU where available (benchmarked against WebGL from the menu, below)
+  const forced = urlBackend();
+  const remembered = forced ? null : storedBackend();
+  let backendNote = forced ? `forced by ?backend=${forced}` : remembered ? `remembered: ${remembered.reason}` : 'not benchmarked yet';
   const view = new View(quality());
-  await view.init(phone);
+  await view.init(phone, (forced ?? remembered?.choice) === 'webgl');
+  if (!forced && !remembered && view.backend !== 'webgpu') { backendNote = 'no WebGPU in this browser'; saveBackend({ choice: 'webgl', reason: 'no WebGPU in this browser' }); }
   // if iOS drops the main graphics context, say so and offer a clean reload
   const lostBox = () => {
     if (phone.querySelector('.cc-lost')) return;
@@ -97,20 +105,40 @@ async function main() {
     phone.appendChild(d);
   };
   view.renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lostBox(); });
-  (view.renderer as unknown as { onDeviceLost?: () => void }).onDeviceLost = lostBox;
+  // a WebGPU crash: switch to WebGL right away (same scene, same look), and
+  // remember to use WebGL on this device from now on
+  let recovering = false;
+  const watchDevice = () => {
+    (view.renderer as unknown as { onDeviceLost?: () => void }).onDeviceLost = () => {
+      if (view.backend !== 'webgpu' || recovering) { lostBox(); return; }
+      recovering = true;
+      if (!forced) saveBackend({ choice: 'webgl', reason: 'WebGPU device was lost, switched to WebGL' });
+      backendNote = 'WebGPU device lost: switched to WebGL';
+      view.switchBackend(true).then(() => { recovering = false; watchDevice(); if (!artReady || !hasAllArt(CARD_IDS)) void loadArt(); }, () => lostBox());
+    };
+  };
+  watchDevice();
   progress(0.35);
   phone.appendChild(ui);
   let worldQuality = quality();
-  let world: World = buildSunnyWorld(view.scene, worldQuality, view.renderer);
-  view.setShadows = (on) => world.setShadows?.(on);
-  progress(0.55);
-  // card portraits are rendered from the 3D models (separate small WebGL canvas)
-  await new Promise((r) => setTimeout(r, 0));
-  // portraits: main renderer + the game's own materials; fall back to the small offscreen renderer
+  // the battle arena is only needed once a battle starts: built right after the menu shows
+  let world: World | null = null;
+  const ensureWorld = () => {
+    if (!world) world = buildSunnyWorld(view.scene, worldQuality, view.renderer);
+    return world;
+  };
+  view.setShadows = (on) => world?.setShadows?.(on);
+  progress(0.6);
   view.resize(phone.clientWidth || 390, phone.clientHeight || 700); // real canvas size before drawing portraits
-  try { setCardArt(await renderPortraits(view.renderer)); } catch (err) { console.warn('main-renderer portraits failed', err); }
-  if (!hasAllArt(CARD_IDS)) { try { setCardArt(renderCardArt()); } catch (err) { console.warn('card art failed', err); } }
-  progress(0.9);
+  let artReady = false;
+  // card portraits are rendered from the 3D models with the main renderer, after the menu is up
+  const loadArt = async () => {
+    try { setCardArt(await renderPortraits(view.renderer)); } catch (err) { console.warn('main-renderer portraits failed', err); }
+    // fallback (separate small WebGL renderer, loaded only if needed)
+    if (!hasAllArt(CARD_IDS)) { try { const { renderCardArt } = await import('./render/cardArt'); setCardArt(renderCardArt()); } catch (err) { console.warn('card art failed', err); } }
+    artReady = true;
+    menus.refreshArt();
+  };
 
   let match: Match | null = null;
   let frames = 0;
@@ -141,9 +169,10 @@ async function main() {
       view.setQuality(q);
       if (q !== worldQuality && !match) {
         // rebuild the arena for the new graphics tier
-        world.group.removeFromParent();
+        world?.group.removeFromParent();
         worldQuality = q;
-        world = buildSunnyWorld(view.scene, q, view.renderer);
+        world = null;
+        ensureWorld();
       }
     },
     start: (d: Difficulty) => startMatch(d),
@@ -154,6 +183,7 @@ async function main() {
   function startMatch(difficulty: Difficulty) {
     lastDifficulty = difficulty;
     match?.dispose();
+    ensureWorld();
     menus.show(null);
     const seed = rng.nextU32();
     const botName = `${BOT_NAMES[seed % BOT_NAMES.length]} Bot`;
@@ -205,18 +235,69 @@ async function main() {
   resize();
   progress(1);
   setTimeout(() => { loading.classList.add('hidden'); setTimeout(() => loading.remove(), 450); }, 150);
+  performance.mark('cc-menu-visible');
+  // the rest loads in the background, one piece per idle moment
+  const idle = (f: () => void, ms = 60) => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 800 }) : f()), ms);
+  idle(() => { void loadArt().then(() => idle(() => { if (!match) { ensureWorld(); } })); });
+
+  // first visit with WebGPU available: measure both backends on a busy battle
+  // (while the player is in the menu), keep the faster, remember it
+  let benchInfo: StoredBackend | null = remembered;
+  let benchRunning = false;
+  const runBench = async () => {
+    if (forced || remembered || view.backend !== 'webgpu' || !(await webgpuAvailable())) return;
+    const busy = () => inBattle || document.hidden;
+    const w = phone.clientWidth, h = phone.clientHeight, q = quality();
+    benchRunning = true;
+    view.leaveSlot();
+    const gpu = await benchmark('webgpu', q, w, h, 1.6, busy, { view, world: ensureWorld() });
+    benchRunning = false;
+    resize();
+    if (gpu.error === 'aborted') return;
+    const gl = await benchmark('webgl', q, w, h, 1.6, busy);
+    if (gl.error === 'aborted') return;
+    const d = decide(gpu, gl);
+    saveBackend({ ...d, webgpu: gpu, webgl: gl });
+    benchInfo = { ...d, webgpu: gpu, webgl: gl, at: Date.now(), ua: navigator.userAgent };
+    backendNote = `benchmarked: ${d.reason}`;
+    if (d.choice === 'webgl' && !inBattle) await view.switchBackend(true);
+  };
+  const params = new URLSearchParams(location.search);
+  if (!navigator.webdriver || params.has('bench')) setTimeout(() => { void runBench(); }, params.has('bench') ? 300 : 2500);
 
   // frame timing (read by the frame-rate test): JS time spent per frame
   const perf = { frames: 0, cpuMs: 0, updateMs: 0, worstMs: 0, start: performance.now() };
+  const overlay = params.has('perf') ? new PerfOverlay(root, {
+    backend: () => view.backend,
+    backendNote: () => backendNote,
+    drawCalls: () => view.stats.drawCalls,
+    triangles: () => view.stats.triangles,
+    pixelRatio: () => view.renderer.getPixelRatio(),
+    adaptive: () => view.adaptive.level,
+    units: () => match ? match.sim.entities.filter((e) => e.alive && e.kind !== 'tower').length : 0,
+  }) : null;
   const loop = new Loop((dt, time) => {
+    if (benchRunning) return;
     const t0 = performance.now();
-    world.update(dt, time);
+    if (world && (match || !menus.coversScreen)) world.update(dt, time);
     if (match) match.frame(dt, time);
     else view.menuCamera(time);
     const t1 = performance.now();
-    // the main menu is opaque (it has its own small arena diorama): skip the big render
-    if (match || !menus.coversScreen) view.render(dt, match?.shake ?? 0);
+    // the main menu is opaque: the canvas either draws the battle, or (Battle tab)
+    // moves over the diorama slot and draws the arena tile there
+    if (!match && menus.dioramaShown) {
+      const d = menus.dioramaView, r = d.slot.getBoundingClientRect(), pr = phone.getBoundingClientRect();
+      const box = (d.slot.closest('.cc-pages') ?? phone).getBoundingClientRect();
+      if (r.width > 4 && r.height > 4 && r.right > pr.left && r.left < pr.right) {
+        d.update(time, r.width / r.height);
+        view.renderInto(d.scene, d.camera, { x: r.left - pr.left, y: r.top - pr.top, w: r.width, h: r.height }, box.top - r.top, r.bottom - box.bottom);
+      }
+    } else {
+      view.leaveSlot();
+      if (world && (match || !menus.coversScreen)) view.render(dt, match?.shake ?? 0);
+    }
     const ms = performance.now() - t0;
+    overlay?.frame(ms);
     perf.frames++; perf.cpuMs += ms; perf.updateMs += t1 - t0; perf.worstMs = Math.max(perf.worstMs, ms);
     frames++;
     if (window.__chaos) window.__chaos.frames = frames;
@@ -241,7 +322,8 @@ async function main() {
     autopilot: (d: Difficulty) => { if (match) match.autopilot = new Bot(ME, d, 4242); },
     backend: () => view.backend,
     quality: () => worldQuality,
-    artReady: () => hasAllArt(CARD_IDS),
+    artReady: () => artReady && hasAllArt(CARD_IDS),
+    backendInfo: () => ({ backend: view.backend, note: backendNote, stored: benchInfo }),
     perf: () => ({ fps: (perf.frames * 1000) / (performance.now() - perf.start), cpuMs: perf.cpuMs / Math.max(1, perf.frames), updateMs: perf.updateMs / Math.max(1, perf.frames), worstMs: perf.worstMs, frames: perf.frames, pixelRatio: view.renderer.getPixelRatio(), drawCalls: view.stats.drawCalls, triangles: view.stats.triangles, adaptive: { ...view.adaptive } }),
     setAdaptive: (on: boolean) => { view.adaptiveOn = on; },
     dropCardArt: () => clearCardArt(),

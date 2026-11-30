@@ -58,7 +58,14 @@ export class Match {
       toggleMute: () => opts.toggleMute(),
       sound: (n) => audio.play(n),
     }, opts.names, opts.levels, opts.muted, opts.trophies);
+    // compile every unit / effect shader now, in the background, so nothing
+    // stutters the first time it appears mid-fight
+    const done = this.fx.prewarm();
+    this.warm = view.warmUp().finally(done);
   }
+
+  /** resolves once all battle shaders are compiled (tests / perf overlay) */
+  warm: Promise<void>;
 
   /** Called every animation frame. */
   frame(dt: number, time: number) {

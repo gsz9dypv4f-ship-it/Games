@@ -102,8 +102,16 @@ export class Menus {
     if (which !== 'main') { this.closeSheet(); this.closeModes(); }
     if (which === 'main') { this.buildTopbar(); this.buildBattle(); this.buildCards(); }
     this.current = which;
-    this.diorama.setVisible(which === 'main' && this.tab === 'battle');
   }
+
+  /** card pictures finished loading in the background: redraw the pages that show cards */
+  refreshArt() {
+    this.buildBattle(); this.buildCards(); this.buildShop();
+  }
+
+  /** the battle-tab diorama: shown when the main menu is on the Battle tab with nothing on top */
+  get dioramaShown() { return this.current === 'main' && this.tab === 'battle' && this.sheet.hidden && this.modes.hidden; }
+  get dioramaView() { return this.diorama; }
 
   /** The menu covers the whole screen (the 3D battle view needn't render). */
   get coversScreen() { return this.current === 'main'; }
@@ -120,7 +128,6 @@ export class Menus {
       if (animate && id === tab) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); }
     }
     if (!animate) requestAnimationFrame(() => { this.track.style.transition = ''; });
-    this.diorama.setVisible(this.current === 'main' && tab === 'battle');
   }
 
   private swipe(box: HTMLElement) {
@@ -191,7 +198,7 @@ export class Menus {
     head.append(prof, side);
     // arena diorama + name + trophy road bar
     const stage = el('div', 'cc-stage');
-    stage.appendChild(this.diorama.canvas);
+    stage.appendChild(this.diorama.slot);
     stage.appendChild(el('div', 'cc-arena-title', `<div class="t outline">${ARENAS.sunny.name}</div><div class="sub">Arena 1</div>`));
     const frac = Math.min(1, this.s.trophies / NEXT_ARENA_AT);
     const road = el('div', 'cc-road', `${ICON.trophy}<div class="bar"><i style="width:${frac * 100}%"></i><b>${this.s.trophies}/${NEXT_ARENA_AT}</b></div><span class="next">${ICON.lock} ${ARENAS.neon.name}</span>`);
