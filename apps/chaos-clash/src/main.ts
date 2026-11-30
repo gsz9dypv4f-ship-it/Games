@@ -73,7 +73,8 @@ async function main() {
   let frames = 0;
   const resize = () => {
     view.bottomInset = match ? match.hud.trayFraction() : 0.05;
-    view.topInset = match ? 0.105 : 0.05;
+    // the opponent / timer boxes may overlap the empty grass behind the enemy main tower
+    view.topInset = match ? match.hud.topFraction() * 0.4 : 0.05;
     view.resize(phone.clientWidth, phone.clientHeight);
   };
   new ResizeObserver(resize).observe(phone);
@@ -124,6 +125,7 @@ async function main() {
       quality: worldQuality,
       names,
       levels: [lvl, botLvl],
+      trophies: [settings.trophies, Math.max(0, settings.trophies + ((seed % 61) - 30))],
       muted: !settings.sound,
       toggleMute: () => {
         settings.sound = !settings.sound;
@@ -137,6 +139,7 @@ async function main() {
         if (match) match.hud.root.hidden = true;
         const delta = result.winner === ME ? 30 : result.winner === null ? 0 : -Math.min(20, settings.trophies);
         settings.trophies = Math.max(0, settings.trophies + delta);
+        if (result.winner === ME) settings.coins += 25; // placeholder reward until the Phase 3 economy
         saveSettings(settings);
         menus.showResults(result, sim, ME, names, delta, () => startMatch(lastDifficulty), () => endToMenu());
       },
@@ -163,7 +166,8 @@ async function main() {
     if (match) match.frame(dt, time);
     else view.menuCamera(time);
     const t1 = performance.now();
-    view.render(dt, match?.shake ?? 0);
+    // the main menu is opaque (it has its own small arena diorama): skip the big render
+    if (match || !menus.coversScreen) view.render(dt, match?.shake ?? 0);
     const ms = performance.now() - t0;
     perf.frames++; perf.cpuMs += ms; perf.updateMs += t1 - t0; perf.worstMs = Math.max(perf.worstMs, ms);
     frames++;

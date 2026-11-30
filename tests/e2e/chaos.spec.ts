@@ -10,8 +10,9 @@ async function shot(page: Page, project: string, name: string) {
 }
 
 /** Drag from a hand card to a point on the arena (mouse or real touch). */
-async function dragCard(page: Page, index: number, to: { x: number; y: number }, touch: boolean) {
-  const card = page.locator('.cc-slot > .cc-card').nth(index);
+async function dragCard(page: Page, cardId: string, to: { x: number; y: number }, touch: boolean) {
+  const card = page.locator(`.cc-slot > .cc-card[data-card="${cardId}"]`);
+  await expect(card).toBeVisible();
   const b = (await card.boundingBox())!;
   const from = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   if (!touch) {
@@ -53,7 +54,9 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
   await page.waitForFunction(() => window.__chaos && (window.__chaos.frames > 2 || window.__chaos.error), null, { timeout: 60_000 });
   expect(await page.evaluate(() => window.__chaos!.error)).toBeUndefined();
   await expect(page.getByRole('button', { name: 'Battle vs Bot' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /1v1 Friends/ })).toBeDisabled();
+  // top bar: level, coins, gems
+  await expect(page.getByLabel('Coins')).toBeVisible();
+  await expect(page.getByLabel('Gems')).toBeVisible();
   await page.waitForFunction(() => window.__chaos!.artReady(), null, { timeout: 30_000 });
   await shot(page, info.project.name, '1-menu');
 
@@ -82,7 +85,12 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
     await page.mouse.up();
   }
   await expect(page.getByRole('tab', { name: 'Battle tab' })).toHaveAttribute('aria-selected', 'true');
+  // difficulty lives in the Game Modes screen
+  await page.getByRole('button', { name: 'Game modes' }).click();
+  await expect(page.getByRole('dialog', { name: 'Game modes' })).toBeVisible();
+  await expect(page.getByLabel('1v1 Friends (coming soon)')).toBeVisible();
   await page.locator('[data-difficulty="normal"]').click();
+  await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Battle vs Bot' }).click();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');
   await expect(page.locator('.cc-slot > .cc-card')).toHaveCount(4);
@@ -93,9 +101,9 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
   const COSTS: Record<string, number> = { scrapBot: 2, laserDrone: 3, streetBrawler: 3, alienSwarm: 3, hacker: 4, mechTitan: 7, raptorRider: 4, gooMonster: 5, turret: 4 };
   const cheapest = await page.evaluate((costs) => {
     const s = window.__chaos!.match()!.sim;
-    return s.players[0].hand.findIndex((c: string) => c in costs && costs[c] <= s.energyOf(0));
+    return s.players[0].hand.find((c: string) => c in costs && costs[c] <= s.energyOf(0)) ?? '';
   }, COSTS);
-  expect(cheapest).toBeGreaterThanOrEqual(0);
+  expect(cheapest).not.toBe('');
   const spot = await arenaPoint(page, 9, 8);
   await dragCard(page, cheapest, spot, touch);
   await page.waitForFunction(() => window.__chaos!.match()!.sim.players[0].cardsPlayed >= 1, null, { timeout: 10_000 });
@@ -112,7 +120,9 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
     return s.players[0].hand.findIndex((c: string) => c in costs && costs[c] <= energy);
   });
   expect(idx).toBeGreaterThanOrEqual(0);
-  const card = page.locator('.cc-slot > .cc-card').nth(idx);
+  const hand: string[] = await page.evaluate(() => window.__chaos!.match()!.sim.players[0].hand);
+  const card = page.locator(`.cc-slot > .cc-card[data-card="${hand[idx]}"]`);
+  await expect(card).toBeVisible();
   if (touch) await card.tap(); else await card.click();
   await expect(card).toHaveClass(/selected/);
   const spot2 = await arenaPoint(page, 4, 10);
@@ -142,6 +152,7 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
   // ---- play again, then leave to the main menu ----
   await page.getByRole('button', { name: /Play again/ }).click();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match' && window.__chaos!.match()!.sim.tick < 200);
+  await page.getByRole('button', { name: 'Match options' }).click();
   await page.getByRole('button', { name: 'Leave match' }).click();
   await expect(page.getByRole('button', { name: 'Battle vs Bot' })).toBeVisible();
 

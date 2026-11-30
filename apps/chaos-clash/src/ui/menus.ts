@@ -1,9 +1,18 @@
-// Main menu (bottom tab bar: Shop, Cards, Battle, Events, Friends), the
-// card info / settings sheets and the results screen.
+// Main menu, laid out for clarity (structure inspired by the references,
+// art all our own):
+//  - top bar: player level, coins and gems in rounded pills
+//  - pages: Shop, Cards, Battle, Friends, Events (swipe or tap)
+//  - bottom tab bar: big icons, the selected tab raised + labelled with swipe arrows
+//  - Battle: player name + trophies, 3D arena diorama, trophy progress bar,
+//    big Battle button with a deck shortcut and a Game Modes button
+//  - Cards: deck (2 rows of 4) with level + upgrade progress, average elixir, collection
+//  - Shop / Friends / Events / Game Modes: polished "coming soon" previews
 import { CARD_IDS, CARDS, type CardId, type Difficulty, type MatchResult, type Simulation, type Team } from '@games/chaos-core';
+import { Diorama } from '../render/diorama';
 import { ARENAS } from '../render/world';
 import { levelFor, type Settings } from '../settings';
-import { cardEl, el } from './hud';
+import { cardArt } from './art';
+import { CARD_LEVEL, cardEl, el } from './hud';
 import { ICON } from './icons';
 
 export interface MenuCallbacks {
@@ -17,10 +26,14 @@ const TABS = [
   { id: 'shop', label: 'Shop', icon: ICON.shop },
   { id: 'cards', label: 'Cards', icon: ICON.cards },
   { id: 'battle', label: 'Battle', icon: ICON.swords },
-  { id: 'events', label: 'Events', icon: ICON.events },
   { id: 'friends', label: 'Friends', icon: ICON.friends },
+  { id: 'events', label: 'Events', icon: ICON.events },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
+
+/** Trophies needed to unlock the next arena (placeholder for Phase 3). */
+const NEXT_ARENA_AT = 400;
+const BOT_FRIENDS: Array<[string, number]> = [['Sprocket', 1240], ['Gizmo', 980], ['Rivet', 760], ['Widget', 510], ['Dynamo', 330]];
 
 function button(html: string, cls: string, onClick: () => void): HTMLButtonElement {
   const b = el('button', `cc-btn ${cls}`, html);
@@ -30,21 +43,27 @@ function button(html: string, cls: string, onClick: () => void): HTMLButtonEleme
   return b;
 }
 
+const soon = (txt = 'Coming soon') => `<span class="cc-soon">${txt}</span>`;
+const ribbon = (txt: string, cls = '') => `<div class="cc-ribbon ${cls}"><span>${txt}</span></div>`;
+
 export class Menus {
   readonly menu = el('div', 'cc-menu');
   readonly results = el('div', 'cc-results');
   private sheet = el('div', 'cc-sheet');
+  private modes = el('div', 'cc-modes');
   private track = el('div', 'cc-track');
+  private topbar = el('div', 'cc-mtop');
   private tabButtons = new Map<TabId, HTMLButtonElement>();
   private pages = new Map<TabId, HTMLDivElement>();
   private tab: TabId = 'battle';
-  private trophyEls: HTMLElement[] = [];
   private swapCard: CardId | null = null;
+  private diorama = new Diorama();
   current: string | null = null;
 
   constructor(parent: HTMLElement, private s: Settings, private cb: MenuCallbacks) {
     this.results.hidden = true;
     this.sheet.hidden = true;
+    this.modes.hidden = true;
     this.sheet.addEventListener('click', (e) => { if (e.target === this.sheet) this.closeSheet(); });
     parent.append(this.menu, this.results, this.sheet);
     const pagesBox = el('div', 'cc-pages');
@@ -57,7 +76,7 @@ export class Menus {
       page.dataset.tab = t.id;
       this.pages.set(t.id, page);
       this.track.appendChild(page);
-      const b = el('button', `cc-tab ${t.id}`, `${t.id === 'battle' ? `<span class="ico">${t.icon}</span>` : t.icon}<span>${t.label}</span>`);
+      const b = el('button', `cc-tab ${t.id}`, `<span class="arr l">◀</span><span class="ico">${t.icon}</span><span class="lb">${t.label}</span><span class="arr r">▶</span>`);
       b.type = 'button';
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-label', `${t.label} tab`);
@@ -65,25 +84,29 @@ export class Menus {
       this.tabButtons.set(t.id, b);
       bar.appendChild(b);
     }
-    this.menu.append(pagesBox, bar);
+    this.menu.append(this.topbar, pagesBox, bar, this.modes);
     this.swipe(pagesBox);
+    this.buildTopbar();
     this.buildBattle();
     this.buildCards();
-    this.buildSoon('shop', ICON.shop, 'Shop', 'Card packs, skins and emotes will show up here in a later update.');
-    this.buildSoon('events', ICON.events, 'Events', 'Special challenges with wild rules are on the way.');
+    this.buildShop();
     this.buildFriends();
+    this.buildEvents();
+    this.buildModes();
     this.go('battle', false);
   }
 
   show(which: 'main' | 'results' | null) {
     this.menu.hidden = which !== 'main';
     this.results.hidden = which !== 'results';
-    if (which !== 'main') this.closeSheet();
-    if (which === 'main') { this.refreshTrophies(); this.buildCards(); }
+    if (which !== 'main') { this.closeSheet(); this.closeModes(); }
+    if (which === 'main') { this.buildTopbar(); this.buildBattle(); this.buildCards(); }
     this.current = which;
+    this.diorama.setVisible(which === 'main' && this.tab === 'battle');
   }
 
-  /** Whether the menu is showing its Battle tab (3D arena in the background). */
+  /** The menu covers the whole screen (the 3D battle view needn't render). */
+  get coversScreen() { return this.current === 'main'; }
   get onBattleTab() { return this.current === 'main' && this.tab === 'battle'; }
 
   go(tab: TabId, animate = true) {
@@ -94,6 +117,7 @@ export class Menus {
     for (const [id, b] of this.tabButtons) b.setAttribute('aria-selected', String(id === tab));
     for (const [id, p] of this.pages) p.setAttribute('aria-hidden', String(id !== tab));
     if (!animate) requestAnimationFrame(() => { this.track.style.transition = ''; });
+    this.diorama.setVisible(this.current === 'main' && tab === 'battle');
   }
 
   private swipe(box: HTMLElement) {
@@ -126,86 +150,97 @@ export class Menus {
     box.addEventListener('pointercancel', end);
   }
 
+  // ------------------------------------------------------------ top bar
+
+  private buildTopbar() {
+    const lvl = levelFor(this.s.trophies);
+    const xp = this.s.trophies % 100;
+    this.topbar.innerHTML = '';
+    const pill = (cls: string, icon: string, inner: string, label: string) => {
+      const p = el('div', `cc-mpill ${cls}`, `<span class="ic">${icon}</span>${inner}`);
+      p.setAttribute('aria-label', label);
+      return p;
+    };
+    this.topbar.append(
+      pill('lvl', `<span class="lvnum">${lvl}</span>`, `<span class="xp"><i style="width:${xp}%"></i><b>${xp}/100</b></span>`, `Level ${lvl}`),
+      pill('coin', ICON.coin, `<b>${this.s.coins.toLocaleString('en-GB')}</b><span class="plus">+</span>`, 'Coins'),
+      pill('gem', ICON.gem, `<b>${this.s.gems}</b><span class="plus">+</span>`, 'Gems'),
+    );
+  }
+
   // ------------------------------------------------------------ Battle tab
-
-  private topBar(): HTMLDivElement {
-    const top = el('div', 'cc-topbar');
-    const player = el('div', 'cc-player');
-    const lvl = el('div', 'cc-lvl', String(levelFor(this.s.trophies)));
-    player.append(lvl, el('div', 't', this.s.name));
-    const trophies = el('div', 'cc-pill');
-    trophies.setAttribute('aria-label', 'Trophies');
-    const n = el('span', '', String(this.s.trophies));
-    trophies.innerHTML = ICON.trophy;
-    trophies.appendChild(n);
-    this.trophyEls.push(n, lvl);
-    const gear = el('button', 'cc-iconbtn', ICON.gear);
-    gear.type = 'button';
-    gear.setAttribute('aria-label', 'Settings');
-    gear.addEventListener('click', () => { this.cb.click(); this.openSettings(); });
-    top.append(player, trophies, gear);
-    return top;
-  }
-
-  private refreshTrophies() {
-    for (let i = 0; i < this.trophyEls.length; i += 2) {
-      this.trophyEls[i].textContent = String(this.s.trophies);
-      this.trophyEls[i + 1].textContent = String(levelFor(this.s.trophies));
-    }
-  }
 
   private buildBattle() {
     const p = this.pages.get('battle')!;
     p.innerHTML = '';
-    this.trophyEls = [];
-    p.appendChild(this.topBar());
-    const arena = el('div', 'cc-arena-name', `<div class="t outline">${ARENAS.sunny.name}</div><div class="sub">Arena 1 · ${ICON.lock.replace('<svg', '<svg width="12" height="12" style="vertical-align:-1px"')} ${ARENAS.neon.name} unlocks later</div>`);
-    const diff = el('div', 'cc-diff');
-    diff.setAttribute('role', 'group');
-    diff.setAttribute('aria-label', 'Bot difficulty');
-    const battle = button('Battle<div style="font-family:var(--body);font-size:13px;margin-top:-2px">vs Bot</div>', 'sun cc-battlebtn', () => { this.cb.click(); this.cb.start(this.s.difficulty); });
+    const head = el('div', 'cc-bhead');
+    const prof = el('div', 'cc-profile', `<div class="nm">${this.s.name}</div><div class="sub">Level ${levelFor(this.s.trophies)}</div><div class="tro">${ICON.trophy}<b>${this.s.trophies}</b></div>`);
+    const side = el('div', 'cc-bhead-btns');
+    const gear = el('button', 'cc-iconbtn', ICON.gear);
+    gear.type = 'button';
+    gear.setAttribute('aria-label', 'Settings');
+    gear.addEventListener('click', () => { this.cb.click(); this.openSettings(); });
+    const fr = el('button', 'cc-iconbtn', ICON.friends);
+    fr.type = 'button';
+    fr.setAttribute('aria-label', 'Friends');
+    fr.addEventListener('click', () => { this.cb.tab(); this.go('friends'); });
+    side.append(fr, gear);
+    head.append(prof, side);
+    // arena diorama + name + trophy road bar
+    const stage = el('div', 'cc-stage');
+    stage.appendChild(this.diorama.canvas);
+    stage.appendChild(el('div', 'cc-arena-title', `<div class="t outline">${ARENAS.sunny.name}</div><div class="sub">Arena 1</div>`));
+    const frac = Math.min(1, this.s.trophies / NEXT_ARENA_AT);
+    const road = el('div', 'cc-road', `${ICON.trophy}<div class="bar"><i style="width:${frac * 100}%"></i><b>${this.s.trophies}/${NEXT_ARENA_AT}</b></div><span class="next">${ICON.lock} ${ARENAS.neon.name}</span>`);
+    road.setAttribute('aria-label', `Trophy road: ${this.s.trophies} of ${NEXT_ARENA_AT} to unlock ${ARENAS.neon.name}`);
+    // battle row: deck shortcut, Battle, game modes
+    const row = el('div', 'cc-battlerow');
+    const deckBtn = el('button', 'cc-deckbtn');
+    deckBtn.type = 'button';
+    deckBtn.setAttribute('aria-label', 'Deck');
+    const first = this.s.deck[0];
+    const art = cardArt(first);
+    deckBtn.innerHTML = `${art ? `<img src="${art}" alt="">` : ''}<span class="lv">1</span>`;
+    deckBtn.addEventListener('click', () => { this.cb.tab(); this.go('cards'); });
+    const diffName = this.s.difficulty[0].toUpperCase() + this.s.difficulty.slice(1);
+    const battle = button(`Battle<div class="sub">${ICON.swords}vs Bot · ${diffName}</div>`, 'sun cc-battlebtn', () => { this.cb.click(); this.cb.start(this.s.difficulty); });
     battle.setAttribute('aria-label', 'Battle vs Bot');
-    for (const lvl of ['easy', 'normal', 'hard'] as Difficulty[]) {
-      const b = el('button', '', lvl[0].toUpperCase() + lvl.slice(1));
-      b.type = 'button';
-      b.dataset.difficulty = lvl;
-      b.setAttribute('aria-pressed', String(lvl === this.s.difficulty));
-      b.addEventListener('click', () => {
-        this.cb.click();
-        this.s.difficulty = lvl;
-        this.cb.settingsChanged(this.s);
-        for (const x of diff.children) x.setAttribute('aria-pressed', String(x === b));
-      });
-      diff.appendChild(b);
-    }
-    const friends = el('div', 'cc-friends');
-    for (const label of ['1v1 Friends', '2v2 Friends']) {
-      const b = button(`${label}<span class="cc-soon">SOON</span>`, 'small', () => undefined);
-      b.disabled = true;
-      b.setAttribute('aria-label', `${label} (coming soon)`);
-      friends.appendChild(b);
-    }
-    const chests = el('div', 'cc-chests');
-    chests.setAttribute('aria-label', 'Chest slots (coming in a later update)');
-    for (let i = 0; i < 4; i++) chests.appendChild(el('div', 'cc-chest', `${ICON.chest}<span>Chest slot</span>`));
-    p.append(arena, diff, battle, friends, chests);
+    const modesBtn = el('button', 'cc-modesbtn', `${ICON.trophy}<span>Modes</span>`);
+    modesBtn.type = 'button';
+    modesBtn.setAttribute('aria-label', 'Game modes');
+    modesBtn.addEventListener('click', () => { this.cb.click(); this.openModes(); });
+    row.append(deckBtn, battle, modesBtn);
+    p.append(head, stage, road, row);
   }
 
   // ------------------------------------------------------------ Cards tab
 
+  /** Deck/collection card with its level band and upgrade progress (placeholders until Phase 3). */
+  private deckCard(id: CardId, inDeck: boolean): HTMLDivElement {
+    const wrap = el('div', 'cc-dcard');
+    const c = cardEl(id);
+    c.classList.add('lvl');
+    c.appendChild(el('span', 'lvband', `Level ${CARD_LEVEL}`));
+    wrap.appendChild(c);
+    wrap.appendChild(el('div', 'cc-prog', `<span class="ar">${ICON.up}</span><div class="bar"><i style="width:0%"></i><b>0/2</b></div>`));
+    if (inDeck && this.swapCard) c.classList.add('wiggle');
+    return wrap;
+  }
+
   private buildCards() {
     const p = this.pages.get('cards')!;
     p.innerHTML = '';
-    p.appendChild(el('div', 't outline', '<span style="font-size:28px">Cards</span>'));
+    p.insertAdjacentHTML('beforeend', `<div class="cc-header">${ICON.cards}<span>Battle Deck</span></div>`);
     const avg = (this.s.deck.reduce((a, c) => a + CARDS[c].cost, 0) / 8).toFixed(1);
-    const deckBox = el('div', 'cc-section');
-    deckBox.innerHTML = `<h3>Battle deck <small>Average elixir: ${avg}</small></h3>`;
+    if (this.swapCard) {
+      const tip = el('div', 'cc-tip', `<b>Tap a card in your deck to swap in ${CARDS[this.swapCard].name}.</b>`);
+      tip.appendChild(button('Cancel', 'small red', () => { this.swapCard = null; this.buildCards(); }));
+      p.append(tip);
+    }
     const deckGrid = el('div', 'cc-grid4 cc-deck');
     for (const id of this.s.deck) {
-      const c = cardEl(id);
-      c.classList.add('in-deck');
-      if (this.swapCard) c.classList.add('wiggle');
-      c.addEventListener('click', () => {
+      const w = this.deckCard(id, true);
+      w.querySelector('.cc-card')!.addEventListener('click', () => {
         this.cb.click();
         if (this.swapCard) {
           this.s.deck = this.s.deck.map((d) => (d === id ? this.swapCard! : d));
@@ -214,27 +249,19 @@ export class Menus {
           this.buildCards();
         } else this.cardInfo(id, true);
       });
-      deckGrid.appendChild(c);
+      deckGrid.appendChild(w);
     }
-    deckBox.appendChild(deckGrid);
-    const rest = CARD_IDS.filter((c) => !this.s.deck.includes(c));
-    const coll = el('div', 'cc-section');
-    coll.innerHTML = `<h3>Collection <small>${CARD_IDS.length} cards</small></h3>`;
+    p.append(deckGrid, el('div', 'cc-avg', `${ICON.drop}<b>${avg}</b><span>Average elixir</span>`));
+    p.insertAdjacentHTML('beforeend', ribbon('Collection', 'blue'));
     const collGrid = el('div', 'cc-grid4 cc-collection');
-    for (const id of rest) {
-      const c = cardEl(id);
+    for (const id of CARD_IDS.filter((c) => !this.s.deck.includes(c))) {
+      const w = this.deckCard(id, false);
+      const c = w.querySelector('.cc-card')!;
       if (id === this.swapCard) c.classList.add('selected');
       c.addEventListener('click', () => { this.cb.click(); this.cardInfo(id, false); });
-      collGrid.appendChild(c);
+      collGrid.appendChild(w);
     }
-    coll.appendChild(collGrid);
-    if (this.swapCard) {
-      const tip = el('div', 'cc-section', `<b>Tap a card in your deck to swap in ${CARDS[this.swapCard].name}.</b>`);
-      tip.appendChild(button('Cancel', 'small red', () => { this.swapCard = null; this.buildCards(); }));
-      tip.style.display = 'flex'; tip.style.alignItems = 'center'; tip.style.justifyContent = 'space-between'; tip.style.gap = '8px';
-      p.append(tip);
-    }
-    p.append(deckBox, coll);
+    p.append(collGrid, el('div', 'cc-foot', `${CARD_IDS.length} of ${CARD_IDS.length} cards found · card levels arrive in a later update`));
   }
 
   private cardInfo(id: CardId, inDeck: boolean) {
@@ -261,26 +288,110 @@ export class Menus {
     this.openSheet(box, `${def.name} info`);
   }
 
-  // ------------------------------------------------------------ other tabs
+  // ------------------------------------------------------------ Shop
 
-  private buildSoon(tab: TabId, icon: string, title: string, text: string) {
-    const p = this.pages.get(tab)!;
+  private buildShop() {
+    const p = this.pages.get('shop')!;
     p.innerHTML = '';
-    const s = el('div', 'cc-soonpage', `${icon}<div class="t outline">${title}</div><span class="cc-soon" style="font-size:14px">COMING SOON</span><p>${text}</p>`);
-    p.appendChild(s);
+    const art = (id: CardId) => cardArt(id) ?? '';
+    p.insertAdjacentHTML('beforeend', `${ribbon('Daily Deals')}<div class="cc-subline">New deals every day · ${soon()}</div>`);
+    const deals = el('div', 'cc-deals');
+    deals.innerHTML = `
+      <div class="cc-deal free"><div class="t">Pouch of Coins</div><div class="pic">${ICON.bag}<b>500</b></div><div class="price">FREE!</div></div>
+      <div class="cc-deal"><div class="t">Scrap Bot<small class="common">Common</small></div><div class="pic card"><img src="${art('scrapBot')}" alt=""><b>x10</b></div><div class="cc-prog"><span class="ar">${ICON.up}</span><div class="bar"><i style="width:0%"></i><b>0/2</b></div></div><div class="price">100 ${ICON.coin}</div></div>
+      <div class="cc-deal"><div class="t">Mech Titan<small class="rare">Rare</small></div><div class="pic card"><img src="${art('mechTitan')}" alt=""><b>x2</b></div><div class="cc-prog"><span class="ar">${ICON.up}</span><div class="bar"><i style="width:0%"></i><b>0/2</b></div></div><div class="price">250 ${ICON.coin}</div></div>`;
+    p.appendChild(deals);
+    p.insertAdjacentHTML('beforeend', `${ribbon('Special Offer!')}<div class="cc-subline">Ends in: 6d 15h · ${soon()}</div>`);
+    const offer = el('div', 'cc-offerpanel');
+    offer.innerHTML = `<div class="items">
+      <div class="it gold">${ICON.coin}<b>2000</b></div><div class="it gold">${ICON.gem}<b>50</b></div>
+      ${(['raptorRider', 'gooMonster', 'hacker', 'laserDrone'] as CardId[]).map((c) => `<div class="it"><img src="${art(c)}" alt=""><b>x20</b></div>`).join('')}
+      </div><div class="buy">${soon('Shop opens in Phase 3')}</div>`;
+    p.appendChild(offer);
   }
+
+  // ------------------------------------------------------------ Friends (social)
 
   private buildFriends() {
-    this.buildSoon('friends', ICON.friends, 'Friends', 'Battle your friends 1v1 or team up 2v2. Coming in a later update.');
-    const p = this.pages.get('friends')!.firstElementChild!;
-    const row = el('div', 'cc-friends');
-    for (const label of ['1v1 Friends', '2v2 Friends']) {
-      const b = button(`${label}<span class="cc-soon">SOON</span>`, 'small', () => undefined);
-      b.disabled = true;
-      row.appendChild(b);
-    }
-    p.appendChild(row);
+    const p = this.pages.get('friends')!;
+    p.innerHTML = '';
+    const board = el('div', 'cc-board');
+    board.innerHTML = `<div class="b">${ICON.shield}<span>2v2</span></div><div class="b">${ICON.swords}<span>Clubs</span></div><div class="b">${ICON.chat}<span>Chat</span></div>`;
+    p.appendChild(board);
+    const panel = el('div', 'cc-social');
+    panel.innerHTML = `<div class="hd"><span>Friends</span>${soon()}</div>
+      <div class="sec">Online</div><div class="empty">Invite friends to battle them here.</div>
+      <div class="sec">Leaderboard</div>
+      ${BOT_FRIENDS.map(([n, t], i) => `<div class="row">${ICON.user}<div class="who"><b>${n} Bot</b><small>${i === 0 ? 'Practice partner' : 'Bot'}</small></div><div class="tro">${ICON.trophy}<b>${t}</b></div></div>`).join('')}
+      <div class="row me">${ICON.user}<div class="who"><b>${this.s.name}</b><small>You</small></div><div class="tro">${ICON.trophy}<b>${this.s.trophies}</b></div></div>`;
+    const btns = el('div', 'cc-social-btns');
+    const q = button(`Quickplay`, 'small', () => undefined);
+    const a = button(`+ Add Friends!`, 'small green', () => undefined);
+    q.disabled = a.disabled = true;
+    q.setAttribute('aria-label', 'Quickplay (coming soon)');
+    a.setAttribute('aria-label', 'Add Friends (coming soon)');
+    btns.append(q, a);
+    panel.appendChild(btns);
+    p.appendChild(panel);
   }
+
+  private buildEvents() {
+    const p = this.pages.get('events')!;
+    p.innerHTML = '';
+    p.insertAdjacentHTML('beforeend', `${ribbon('Events')}<div class="cc-subline">Special challenges with wild rules · ${soon()}</div>`);
+    for (const [t, d, c] of [['Double Chaos', 'Chaos upgrades every 20 seconds', 'purple'], ['Swarm Party', 'Every deck gets the Alien Swarm', 'green'], ['Titan Clash', 'Start with 10 elixir', 'blue']]) {
+      p.insertAdjacentHTML('beforeend', `<div class="cc-ticket ${c} locked"><div class="main"><div class="t">${t}</div><div class="d">${d}</div></div><div class="stub">${ICON.lock}</div></div>`);
+    }
+  }
+
+  // ------------------------------------------------------------ Game modes (slides up)
+
+  private buildModes() {
+    const m = this.modes;
+    m.innerHTML = '';
+    m.setAttribute('role', 'dialog');
+    m.setAttribute('aria-label', 'Game modes');
+    const close = el('button', 'cc-modes-close', ICON.chevDown);
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', () => { this.cb.click(); this.closeModes(); });
+    m.append(close, el('div', 'cc-modes-title', 'Game Modes'));
+    const list = el('div', 'cc-modes-list');
+    // Trophy road vs bot with difficulty
+    const tr = el('div', 'cc-ticket blue');
+    tr.innerHTML = `<div class="main"><div class="t">Battle vs Bot</div><div class="d">${ICON.trophy}<b>${this.s.trophies}</b> · win +30, lose -20</div></div><div class="stub">${ICON.trophy}</div>`;
+    const diff = el('div', 'cc-diff');
+    diff.setAttribute('role', 'group');
+    diff.setAttribute('aria-label', 'Bot difficulty');
+    for (const lvl of ['easy', 'normal', 'hard'] as Difficulty[]) {
+      const b = el('button', '', lvl[0].toUpperCase() + lvl.slice(1));
+      b.type = 'button';
+      b.dataset.difficulty = lvl;
+      b.setAttribute('aria-pressed', String(lvl === this.s.difficulty));
+      b.addEventListener('click', () => {
+        this.cb.click();
+        this.s.difficulty = lvl;
+        this.cb.settingsChanged(this.s);
+        for (const x of diff.children) x.setAttribute('aria-pressed', String(x === b));
+        this.buildBattle();
+      });
+      diff.appendChild(b);
+    }
+    tr.querySelector('.main')!.appendChild(diff);
+    list.appendChild(tr);
+    for (const [t, d] of [['1v1 Friends', 'Challenge a friend'], ['2v2 Friends', 'Team up with a friend']]) {
+      const b = el('div', 'cc-ticket purple locked');
+      b.innerHTML = `<div class="main"><div class="t">${t}</div><div class="d">${d} · ${soon()}</div></div><div class="stub">${ICON.friends}</div>`;
+      b.setAttribute('aria-label', `${t} (coming soon)`);
+      list.appendChild(b);
+    }
+    list.insertAdjacentHTML('beforeend', '<div class="cc-divider"><span>Competitive Modes</span></div>');
+    list.insertAdjacentHTML('beforeend', `<div class="cc-ticket dark locked"><div class="main center"><div class="t">Ranked</div><div class="d">Unlocks at 1000 trophies</div></div><div class="stub">${ICON.lock}</div></div>`);
+    m.appendChild(list);
+  }
+
+  openModes() { this.buildModes(); this.modes.hidden = false; this.current = 'main'; }
+  closeModes() { this.modes.hidden = true; }
 
   // ------------------------------------------------------------ sheets
 
@@ -332,9 +443,8 @@ export class Menus {
     seg('Music', [['on', 'On'], ['off', 'Off']], () => (this.s.music ? 'on' : 'off'), (v) => { this.s.music = v === 'on'; });
     slider('Music volume', () => this.s.musicVolume, (v) => { this.s.musicVolume = v; });
     seg('Graphics', [['auto', 'Auto'], ['low', 'Low'], ['high', 'High']], () => this.s.quality, (v) => { this.s.quality = v as Settings['quality']; });
-    const arenaRow = el('div', 'cc-setting', `<span>Arena</span><span style="font-size:14px">${ARENAS.sunny.name} · <span style="opacity:.6">${ARENAS.neon.name} (locked)</span></span>`);
-    box.appendChild(arenaRow);
-    box.appendChild(el('p', '', '<small>Auto picks Low graphics on phones and older devices (fewer effects, no shadows, smoother).</small>'));
+    box.appendChild(el('div', 'cc-setting', `<span>Arena</span><span style="font-size:14px">${ARENAS.sunny.name} · <span style="opacity:.6">${ARENAS.neon.name} (locked)</span></span>`));
+    box.appendChild(el('p', '', '<small>Auto picks Low graphics on phones and older devices (simpler models, no glow, smoother).</small>'));
     const row = el('div', 'cc-row');
     row.appendChild(button('Done', 'green', () => this.closeSheet()));
     box.appendChild(row);
@@ -355,8 +465,7 @@ export class Menus {
     const them: Team = me === 0 ? 1 : 0;
     vs.innerHTML = `<div class="side"><div class="name">${names[0]}</div>${crowns(result.stars[me], '#ffcf33')}</div><div class="t outline" style="font-size:22px">VS</div><div class="side"><div class="name">${names[1]}</div>${crowns(result.stars[them], '#ff8a95')}</div>`;
     d.append(vs);
-    const tro = el('div', 'cc-trophy outline', `${ICON.trophy.replace('<svg', '<svg width="28" height="28" style="vertical-align:-5px"')} ${trophyDelta >= 0 ? '+' : ''}${trophyDelta}`);
-    d.append(tro);
+    d.append(el('div', 'cc-trophy outline', `${ICON.trophy.replace('<svg', '<svg width="28" height="28" style="vertical-align:-5px"')} ${trophyDelta >= 0 ? '+' : ''}${trophyDelta}`));
     const p = sim.players[me];
     const mods = Object.values(p.mods).flat().length;
     d.append(el('div', 'stat', `Cards played: ${p.cardsPlayed} · Elixir spent: ${p.energySpent} · Chaos upgrades: ${mods} · Time: ${Math.floor(result.tick / 20 / 60)}:${String(Math.floor(result.tick / 20) % 60).padStart(2, '0')}`));

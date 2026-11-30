@@ -20,6 +20,7 @@ export const C = {
   orange: '#ff8a1f', red: '#ff2a2a', black: '#1c1c22', skin: '#e0a170', hair: '#6b3d22', cloth: '#2c2d36', leather: '#6a4426',
   purple: '#6d2c9e', purpleDark: '#47186e', lime: '#9dff2f', bone: '#e8dcc0', eyeGreen: '#2bd35c', goo: '#8fe62c', gooDark: '#5fb81a', yellow: '#ffe14d',
   goblin: '#7fb83a', cable: '#d42a2a', brown: '#6b4a2b',
+  hoodie: '#b5392c', hoodieDark: '#7e2420', hoodieTrim: '#ff8a3d', coat: '#5d2e95', coatDark: '#3d1c66', teal: '#22d3c5',
 } as const;
 
 const TEAM_PANEL = ['#9fd0ff', '#ffadad'];
@@ -265,6 +266,9 @@ export interface ModelDef {
   /** colours used for death debris */
   debris: string[];
   death: 'shatter' | 'splat' | 'pop' | 'poof';
+  /** walking: hip height (model units) and leg swing (radians) — the walk
+   *  cycle advances with distance travelled so planted feet don't slide */
+  gait?: { legLen: number; swing: number };
 }
 
 // small easing helpers for animations

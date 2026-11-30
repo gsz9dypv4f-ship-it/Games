@@ -14,17 +14,22 @@ function part(k: Kit, name: string, pivot: V3, fn: () => void): PartSpec {
   return { name, pivot, pieces: k.take() };
 }
 
-/** Shared biped walk: legs swing, arms counter-swing, body bobs and sways. */
-function bipedWalk(s: Parameters<AnimFn>[0], o: Parameters<AnimFn>[1], swing = 0.6, bob = 0.08) {
-  const w = sin(s.phase) * swing * s.move;
-  o.legL = { rx: w };
-  o.legR = { rx: -w };
-  o.armL = { rx: -w * 0.7, rz: 0.04 };
-  o.armR = { rx: w * 0.7, rz: -0.04 };
-  const breathe = sin(s.time * 2.2 + s.seed * 6);
-  // bounce: squash a touch at the bottom of each step
-  const step = Math.abs(sin(s.phase));
-  o.body = { py: step * bob * s.move + breathe * 0.02, sy: 1 + breathe * 0.015 - (1 - step) * 0.04 * s.move, rz: sin(s.phase) * 0.05 * s.move };
+/** Shared biped walk. `s.phase` advances with distance walked (see gait), so
+ *  a full cycle (2 steps) covers exactly two strides: planted feet don't slide.
+ *  Legs swing ±swing, the swinging foot lifts, the body is highest when the
+ *  legs pass each other and dips at each heel strike, arms counter-swing and
+ *  the body leans into the movement. */
+function bipedWalk(s: Parameters<AnimFn>[0], o: Parameters<AnimFn>[1], swing = 0.6, bob = 0.08, lift = 0.08) {
+  const m = s.move;
+  const sw = sin(s.phase), cw = cos(s.phase);
+  const w = sw * swing * m;
+  o.legL = { rx: w, py: Math.max(0, -cw) * lift * m };
+  o.legR = { rx: -w, py: Math.max(0, cw) * lift * m };
+  o.armL = { rx: -w * 0.8, rz: 0.05 };
+  o.armR = { rx: w * 0.8, rz: -0.05 };
+  const breathe = sin(s.time * 2.2 + s.seed * 6) * (1 - m);
+  const passing = Math.abs(cw); // 1 when legs pass each other, 0 at heel strike
+  o.body = { py: (passing - 0.5) * bob * m + breathe * 0.02, sy: 1 + breathe * 0.015 - (1 - passing) * 0.03 * m, rz: sw * 0.05 * m, rx: 0.08 * m };
 }
 
 // ------------------------------------------------------------------ Scrap Bot
@@ -109,9 +114,9 @@ function scrapBotParts(k: Kit): PartSpec[] {
 }
 
 const scrapBot: ModelDef = {
-  build: scrapBotParts, height: 2.6, scale: 1.25, debris: [C.rust, C.metal, C.rustDark, C.metalDark], death: 'shatter',
+  gait: { legLen: 0.55, swing: 0.6 }, build: scrapBotParts, height: 2.6, scale: 1.25, debris: [C.rust, C.metal, C.rustDark, C.metalDark], death: 'shatter',
   anim(s, o) {
-    bipedWalk(s, o, 0.75, 0.12);
+    bipedWalk(s, o, 0.6, 0.12, 0.1); // stubby legs: short, bouncy steps
     const a = ease.strike(s.attack, 0.5);
     o.armL = { rx: (o.armL?.rx ?? 0) - a * 1.7, rz: a * 0.35 }; // wrench overhead swing
     o.body = { ...o.body, rx: a * 0.18, ry: sin(s.time * 1.3 + s.seed * 9) * 0.06 * (1 - s.move) + a * 0.15 };
@@ -162,76 +167,77 @@ const laserDrone: ModelDef = {
 
 // ------------------------------------------------------------------ Street Brawler
 function brawlerParts(k: Kit): PartSpec[] {
+  // bulky bruiser: huge shoulders and fists, warm dark-red hoodie with orange trim
+  const H = C.hoodie, HD = C.hoodieDark, T = C.hoodieTrim;
   return [
     part(k, 'body', [0, 1.1, 0], () => {
-      // broad chest in a black tank top, open light hoodie-vest over it
-      k.box(0.7, 0.68, 0.4, C.cloth, [0, 1.33, 0.02]);
+      k.box(0.9, 0.74, 0.5, C.cloth, [0, 1.34, 0.03]); // broad chest in a black tank top
       for (const sx of [1, -1]) {
-        k.box(0.22, 0.7, 0.46, P, [sx * 0.36, 1.35, 0]);
-        k.box(0.03, 0.62, 0.03, C.metal, [sx * 0.24, 1.32, 0.25], undefined, false, 0.01); // zip
-        k.box(0.1, 0.07, 0.03, C.panel, [sx * 0.08, 1.52, 0.23], [0, 0, sx * -0.5], false, 0.01); // chest chevrons
+        k.box(0.3, 0.78, 0.56, H, [sx * 0.47, 1.36, 0]); // hoodie sides
+        k.box(0.06, 0.7, 0.04, T, [sx * 0.31, 1.33, 0.29], undefined, false, 0.015); // orange zip trim
+        k.chunk(0.46, 0.3, 0.6, H, [sx * 0.56, 1.66, 0]); // massive shoulders
       }
-      k.box(0.8, 0.6, 0.12, P, [0, 1.38, -0.23]);
-      k.flat([[-0.18, 0.06], [0, -0.06], [0.18, 0.06], [0.18, -0.02], [0, -0.14], [-0.18, -0.02]], 0.03, C.dark, [0, 1.3, -0.3]); // back chevron
-      k.box(0.72, 0.15, 0.44, C.dark, [0, 1.0, 0]); // belt
-      k.box(0.12, 0.1, 0.05, C.metal, [0, 1.0, 0.23]);
-      k.box(0.06, 0.3, 0.03, P, [0.12, 0.86, 0.22]); // hanging strap
-      // big head: square jaw, spiky brown hair, scar plaster
-      k.cyl(0.13, 0.15, 0.16, C.skin, [0, 1.68, 0.04]);
-      k.sphere(0.3, C.skin, [0, 1.92, 0.07], [0.95, 1.05, 0.95]);
-      k.box(0.36, 0.2, 0.26, C.skin, [0, 1.76, 0.12]);
-      k.box(0.3, 0.05, 0.08, C.hair, [0, 2.0, 0.3], [0.25, 0, 0], false, 0.02); // brow
-      for (const sx of [1, -1]) k.sphere(0.035, C.black, [sx * 0.09, 1.93, 0.33]);
-      k.sphere(0.05, C.skin, [0, 1.87, 0.36]);
-      k.box(0.08, 0.05, 0.02, C.panel, [0.15, 1.86, 0.3], [0, 0.4, 0], false, 0.01); // plaster
+      k.box(1.02, 0.66, 0.14, H, [0, 1.4, -0.28]); // back
+      k.flat([[-0.22, 0.07], [0, -0.07], [0.22, 0.07], [0.22, -0.02], [0, -0.16], [-0.22, -0.02]], 0.03, T, [0, 1.36, -0.36]); // back chevron
+      k.box(0.9, 0.16, 0.54, HD, [0, 0.98, 0]); // hoodie hem
+      k.box(0.14, 0.11, 0.05, C.metal, [0, 0.98, 0.28]);
+      // head: square jaw, spiky brown hair, plaster
+      k.cyl(0.15, 0.18, 0.16, C.skin, [0, 1.76, 0.05]);
+      k.sphere(0.3, C.skin, [0, 2.0, 0.08], [0.98, 1.02, 0.95]);
+      k.box(0.4, 0.22, 0.28, C.skin, [0, 1.84, 0.13]);
+      k.box(0.32, 0.06, 0.08, C.hair, [0, 2.08, 0.31], [0.25, 0, 0], false, 0.02);
+      for (const sx of [1, -1]) k.sphere(0.035, C.black, [sx * 0.09, 2.01, 0.34]);
+      k.sphere(0.05, C.skin, [0, 1.95, 0.37]);
+      k.box(0.08, 0.05, 0.02, C.panel, [0.16, 1.94, 0.31], [0, 0.4, 0], false, 0.01);
       for (const [x, z, rx, rz] of [[0.08, 0.15, 0.5, -0.4], [-0.1, 0.12, 0.4, 0.3], [0.02, 0.0, 0.1, 0], [0.16, -0.05, -0.2, -0.7], [-0.16, -0.05, -0.2, 0.7]]) {
-        k.cone(0.12, 0.26, C.hair, [x, 2.17, z + 0.05], [rx, 0, rz], 5);
+        k.cone(0.12, 0.26, C.hair, [x, 2.25, z + 0.06], [rx, 0, rz], 5);
       }
-      // hood: an open shell around the back of the head + thick collar
-      k.shell(0.38, P, [0, 1.92, 0.0], PI / 2 + 0.75, PI * 2 - 1.5, PI * 0.72, [1.08, 1.12, 1.05]);
-      k.torus(0.3, 0.09, P, [0, 1.64, -0.02], [PI / 2 + 0.15, 0, 0], false, PI * 2);
+      // big hood bunched behind the head + thick collar
+      k.shell(0.42, H, [0, 1.98, -0.02], PI / 2 + 0.8, PI * 2 - 1.6, PI * 0.7, [1.12, 1.08, 1.05]);
+      k.torus(0.34, 0.11, H, [0, 1.7, -0.02], [PI / 2 + 0.15, 0, 0]);
+      k.torus(0.34, 0.03, T, [0, 1.72, 0.0], [PI / 2 + 0.15, 0, 0], false, PI);
     }),
-    // robot arm (+x) with glowing shoulder ring and knuckles
-    part(k, 'armL', [0.5, 1.58, 0], () => {
-      k.sphere(0.25, C.metal, [0.56, 1.57, 0]);
-      k.cyl(0.13, 0.13, 0.05, C.dark, [0.8, 1.58, 0], [0, 0, PI / 2]);
-      k.torus(0.12, 0.03, G, [0.82, 1.58, 0], [0, PI / 2, 0], true);
-      k.cyl(0.13, 0.12, 0.34, C.metalDark, [0.62, 1.28, 0]);
-      k.sphere(0.13, C.dark, [0.63, 1.08, 0]);
-      k.chunk(0.32, 0.36, 0.34, C.metal, [0.65, 0.88, 0.02]);
-      k.box(0.22, 0.2, 0.06, P, [0.65, 0.9, 0.19]);
-      k.bolts([0.55, 1.0, 0.19], [0.75, 1.0, 0.19], 2, C.metalDark);
-      k.chunk(0.36, 0.32, 0.36, C.dark, [0.66, 0.62, 0.04]);
-      for (const x of [0.55, 0.66, 0.77]) k.light(0.08, 0.08, 0.05, G, [x, 0.66, 0.23]);
+    // robot arm (+x): glowing shoulder ring, giant fist with glowing knuckles
+    part(k, 'armL', [0.62, 1.62, 0], () => {
+      k.sphere(0.27, C.metal, [0.7, 1.6, 0]);
+      k.torus(0.13, 0.035, G, [0.97, 1.6, 0], [0, PI / 2, 0], true);
+      k.cyl(0.15, 0.14, 0.34, C.metalDark, [0.76, 1.3, 0]);
+      k.sphere(0.15, C.dark, [0.77, 1.1, 0]);
+      k.chunk(0.36, 0.38, 0.38, C.metal, [0.79, 0.9, 0.02]);
+      k.box(0.24, 0.22, 0.06, P, [0.79, 0.92, 0.21]);
+      k.chunk(0.46, 0.4, 0.46, C.dark, [0.8, 0.6, 0.05]); // huge fist
+      for (const x of [0.66, 0.8, 0.94]) k.light(0.1, 0.1, 0.05, G, [x, 0.65, 0.29]);
     }),
-    // muscular human arm (-x): wrist wrap, fingerless glove with glowing knuckles
-    part(k, 'armR', [-0.5, 1.58, 0], () => {
-      k.sphere(0.24, C.skin, [-0.56, 1.55, 0]);
-      k.capsule(0.15, 0.22, C.skin, [-0.6, 1.27, 0.02]);
-      k.capsule(0.13, 0.2, C.skin, [-0.64, 0.98, 0.05]);
-      k.cyl(0.135, 0.135, 0.14, P, [-0.65, 0.82, 0.05]);
-      k.chunk(0.32, 0.28, 0.32, C.dark, [-0.66, 0.64, 0.07]);
-      for (const x of [-0.56, -0.66, -0.76]) k.light(0.08, 0.07, 0.05, G, [x, 0.67, 0.24]);
+    // muscular human arm (-x): wrist wrap (team), fingerless glove, big fist
+    part(k, 'armR', [-0.62, 1.62, 0], () => {
+      k.sphere(0.27, C.skin, [-0.7, 1.58, 0]);
+      k.capsule(0.17, 0.22, C.skin, [-0.75, 1.28, 0.02]);
+      k.capsule(0.15, 0.2, C.skin, [-0.79, 0.98, 0.05]);
+      k.cyl(0.155, 0.155, 0.15, P, [-0.8, 0.82, 0.05]);
+      k.chunk(0.44, 0.38, 0.44, C.dark, [-0.81, 0.6, 0.07]);
+      for (const x of [-0.67, -0.81, -0.95]) k.light(0.1, 0.09, 0.05, G, [x, 0.64, 0.3]);
     }),
-    ...[1, -1].map((sx) => part(k, sx > 0 ? 'legL' : 'legR', [sx * 0.19, 0.95, 0], () => {
-      k.capsule(0.18, 0.5, C.cloth, [sx * 0.19, 0.58, 0]); // baggy cargo pants
-      k.box(0.14, 0.18, 0.07, C.dark, [sx * 0.33, 0.6, 0.06], [0, sx * 0.6, 0]);
-      k.box(0.3, 0.2, 0.46, P, [sx * 0.19, 0.12, 0.07]); // chunky sneakers
-      k.box(0.32, 0.06, 0.48, C.dark, [sx * 0.19, 0.03, 0.07], undefined, false, 0.02);
-      k.box(0.31, 0.06, 0.18, C.dark, [sx * 0.19, 0.17, 0.05], undefined, false, 0.02);
+    ...[1, -1].map((sx) => part(k, sx > 0 ? 'legL' : 'legR', [sx * 0.22, 0.95, 0], () => {
+      k.capsule(0.21, 0.48, C.cloth, [sx * 0.22, 0.58, 0]); // baggy cargo pants
+      k.box(0.15, 0.2, 0.08, C.dark, [sx * 0.39, 0.6, 0.06], [0, sx * 0.6, 0]);
+      k.box(0.34, 0.22, 0.5, P, [sx * 0.22, 0.12, 0.07]); // chunky sneakers (team)
+      k.box(0.36, 0.06, 0.52, C.dark, [sx * 0.22, 0.03, 0.07], undefined, false, 0.02);
     })),
   ];
 }
 
 const streetBrawler: ModelDef = {
-  build: brawlerParts, height: 2.35, scale: 1.55, debris: [C.cloth, C.panel, C.metal], death: 'poof',
+  gait: { legLen: 0.95, swing: 0.5 }, build: brawlerParts, height: 2.35, scale: 1.55, debris: [C.hoodie, C.cloth, C.metal], death: 'poof',
   anim(s, o) {
-    bipedWalk(s, o, 0.6, 0.08);
+    bipedWalk(s, o, 0.5, 0.09, 0.1); // confident stride: chest up, shoulders roll
+    o.armL = { rx: (o.armL?.rx ?? 0) * 1.2, rz: 0.12 };
+    o.armR = { rx: (o.armR?.rx ?? 0) * 1.2, rz: -0.12 };
+    o.body = { ...o.body, ry: sin(s.phase) * 0.14 * s.move, rx: 0.02 * s.move };
     const a = ease.strike(s.attack, 0.45);
     // alternate punches: seed + time picks the arm
     const left = Math.floor(s.time * 0.7 + s.seed * 4) % 2 === 1;
     if (left) o.armL = { rx: -a * 1.55, pz: a * 0.3 }; else o.armR = { rx: -a * 1.55, pz: a * 0.3 };
-    o.body = { ...o.body, ry: (left ? -1 : 1) * a * 0.3, rx: a * 0.08 };
+    o.body = { ...o.body, ry: (o.body?.ry ?? 0) + (left ? -1 : 1) * a * 0.3, rx: (o.body?.rx ?? 0) + a * 0.08 };
   },
 };
 
@@ -270,10 +276,11 @@ function alienParts(k: Kit): PartSpec[] {
 }
 
 const alienSwarm: ModelDef = {
-  build: alienParts, height: 1.2, scale: 1.7, debris: [C.purple, C.lime], death: 'pop',
+  gait: { legLen: 0.5, swing: 0.4 }, build: alienParts, height: 1.2, scale: 1.7, debris: [C.purple, C.lime], death: 'pop',
   anim(s, o) {
-    const f = s.time * 18 + s.seed * 10;
-    const m = Math.max(0.25, s.move);
+    // skitter: leg sets alternate with distance walked (+ a little idle twitch)
+    const f = s.phase * 1.0 + (1 - s.move) * s.time * 6 + s.seed * 10;
+    const m = Math.max(0.2, s.move);
     o.legsA = { rx: sin(f) * 0.35 * m, py: Math.max(0, sin(f)) * 0.07 * m };
     o.legsB = { rx: -sin(f) * 0.35 * m, py: Math.max(0, -sin(f)) * 0.07 * m };
     const a = ease.strike(s.attack, 0.3);
@@ -283,60 +290,59 @@ const alienSwarm: ModelDef = {
 
 // ------------------------------------------------------------------ Hacker
 function hackerParts(k: Kit): PartSpec[] {
+  // slim techie: long purple coat with teal trim, tall antenna backpack and a
+  // big glowing holo-keyboard held flat in front (readable from above)
+  const CO = C.coat, CD = C.coatDark, TL = C.teal;
   return [
     part(k, 'body', [0, 1.1, 0], () => {
-      k.box(0.62, 0.64, 0.38, C.black, [0, 1.3, 0]); // jacket
-      for (const sx of [1, -1]) k.box(0.08, 0.62, 0.4, P, [sx * 0.28, 1.3, 0]); // light trims
-      k.light(0.14, 0.1, 0.04, G, [0, 1.38, 0.2]); // chest light
-      k.box(0.66, 0.1, 0.42, P, [0, 1.0, 0]);
-      k.box(0.03, 0.5, 0.03, C.metal, [0.05, 1.28, 0.2], undefined, false, 0.01); // zip
-      // hood (team light) around a dark face with a glowing visor
-      k.sphere(0.32, C.darker, [0, 1.88, 0.04], [1, 1.08, 1]);
-      k.shell(0.37, P, [0, 1.9, -0.02], PI / 2 + 0.7, PI * 2 - 1.4, PI * 0.74, [1.06, 1.12, 1.06]);
-      k.torus(0.28, 0.08, P, [0, 1.62, -0.02], [PI / 2 + 0.15, 0, 0]);
-      k.light(0.42, 0.12, 0.06, G, [0, 1.92, 0.33]); // visor
-      k.light(0.18, 0.06, 0.04, G, [0, 1.76, 0.33]); // mask light
-      k.box(0.2, 0.08, 0.22, C.panel, [0.08, 2.2, 0.12], [0.4, 0, -0.4]); // hair tuft
-      // backpack: antenna, light strip, red cables
-      k.box(0.5, 0.52, 0.28, C.dark, [0, 1.36, -0.34]);
-      k.box(0.38, 0.14, 0.05, P, [0, 1.54, -0.49]);
-      k.light(0.24, 0.1, 0.03, G, [0, 1.3, -0.49]);
-      k.bolts([-0.18, 1.18, -0.48], [0.18, 1.18, -0.48], 3, C.metal);
-      k.cyl(0.03, 0.03, 0.62, C.metalDark, [0.17, 1.88, -0.38]);
-      k.light(0.07, 0.14, 0.07, G, [0.17, 2.14, -0.38]);
-      k.tube([[0.22, 1.2, -0.3], [0.34, 1.05, -0.1], [0.3, 1.18, 0.1], [0.2, 1.12, 0.22]], 0.025, C.cable);
-      k.tube([[-0.22, 1.2, -0.3], [-0.34, 1.05, -0.1], [-0.3, 1.18, 0.1], [-0.2, 1.12, 0.22]], 0.025, C.cable);
-      for (const sx of [1, -1]) k.box(0.06, 0.5, 0.05, C.leather, [sx * 0.18, 1.4, 0.2], undefined, false, 0.015); // straps
+      k.box(0.5, 0.6, 0.32, CO, [0, 1.32, 0]); // slim torso
+      k.cyl(0.27, 0.36, 0.5, CO, [0, 0.86, 0], undefined, 10); // coat skirt flaring to the knees
+      for (const sx of [1, -1]) k.box(0.05, 0.98, 0.04, TL, [sx * 0.12, 1.1, 0.19], [0.06, 0, 0], false, 0.015); // teal trims
+      k.box(0.54, 0.08, 0.36, TL, [0, 1.0, 0]);
+      k.light(0.12, 0.09, 0.04, G, [0, 1.42, 0.17]); // chest light (team)
+      // hood with a dark face and a glowing visor (team)
+      k.sphere(0.27, C.darker, [0, 1.86, 0.04], [1, 1.08, 1]);
+      k.shell(0.32, CO, [0, 1.88, -0.02], PI / 2 + 0.7, PI * 2 - 1.4, PI * 0.74, [1.05, 1.15, 1.06]);
+      k.torus(0.24, 0.06, TL, [0, 1.62, -0.02], [PI / 2 + 0.15, 0, 0]);
+      k.light(0.36, 0.11, 0.06, G, [0, 1.9, 0.29]);
+      k.light(0.16, 0.05, 0.04, G, [0, 1.75, 0.29]);
+      // backpack with a TALL antenna and blinking tip, red cables
+      k.box(0.42, 0.5, 0.26, CD, [0, 1.36, -0.3]);
+      k.box(0.3, 0.12, 0.05, TL, [0, 1.54, -0.44]);
+      k.bolts([-0.14, 1.18, -0.44], [0.14, 1.18, -0.44], 3, C.metal);
+      k.cyl(0.03, 0.035, 1.1, C.metalDark, [0.14, 2.12, -0.34]);
+      k.cyl(0.02, 0.02, 0.6, C.metalDark, [-0.12, 1.86, -0.34]);
+      k.sphere(0.08, G, [0.14, 2.7, -0.34], undefined, true);
+      k.sphere(0.05, TL, [-0.12, 2.18, -0.34], undefined, true);
+      k.tube([[0.2, 1.2, -0.3], [0.3, 1.05, -0.1], [0.27, 1.18, 0.1], [0.18, 1.12, 0.22]], 0.022, C.cable);
+      k.tube([[-0.2, 1.2, -0.3], [-0.3, 1.05, -0.1], [-0.27, 1.18, 0.1], [-0.18, 1.12, 0.22]], 0.022, C.cable);
     }),
-    // floating holo keyboard + side screens
-    part(k, 'keyboard', [0, 1.15, 0.5], () => {
-      k.light(0.98, 0.03, 0.36, G, [0, 1.15, 0.54], [0.25, 0, 0]);
-      k.detailOnly(() => {
-        for (let i = 0; i < 4; i++) k.box(0.9, 0.012, 0.012, C.darker, [0, 1.17, 0.42 + i * 0.08], [0.25, 0, 0], false, 0);
-        k.light(0.28, 0.22, 0.02, G, [-0.64, 1.34, 0.44], [0, 0.5, 0]);
-        k.light(0.28, 0.22, 0.02, G, [0.64, 1.34, 0.44], [0, -0.5, 0]);
-      });
+    // big floating holo keyboard, almost flat, plus side screens
+    part(k, 'keyboard', [0, 1.18, 0.55], () => {
+      k.light(1.3, 0.035, 0.5, G, [0, 1.18, 0.6], [0.12, 0, 0]);
+      for (let i = 0; i < 4; i++) k.box(1.2, 0.012, 0.014, C.coatDark, [0, 1.2, 0.43 + i * 0.11], [0.12, 0, 0], false, 0);
+      k.light(0.34, 0.26, 0.02, G, [-0.82, 1.42, 0.48], [0, 0.55, 0]);
+      k.light(0.34, 0.26, 0.02, G, [0.82, 1.42, 0.48], [0, -0.55, 0]);
     }),
-    ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.37, 1.56, 0], () => {
-      k.sphere(0.14, C.black, [sx * 0.38, 1.54, 0]);
-      k.limb([sx * 0.4, 1.5, 0], [sx * 0.4, 1.2, 0.3], 0.095, C.black);
-      k.cyl(0.1, 0.1, 0.08, P, [sx * 0.4, 1.22, 0.27], [PI / 2 - 0.8, 0, 0]);
-      k.sphere(0.09, C.skin, [sx * 0.4, 1.16, 0.36]);
+    ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.3, 1.56, 0], () => {
+      k.sphere(0.11, CO, [sx * 0.3, 1.54, 0]);
+      k.limb([sx * 0.31, 1.5, 0], [sx * 0.33, 1.22, 0.32], 0.075, CO);
+      k.cyl(0.085, 0.085, 0.07, TL, [sx * 0.33, 1.24, 0.29], [PI / 2 - 0.8, 0, 0]);
+      k.sphere(0.075, C.skin, [sx * 0.33, 1.19, 0.38]);
     })),
-    ...[1, -1].map((sx) => part(k, sx > 0 ? 'legL' : 'legR', [sx * 0.16, 0.95, 0], () => {
-      k.capsule(0.14, 0.52, C.black, [sx * 0.16, 0.56, 0]);
-      k.box(0.14, 0.14, 0.06, P, [sx * 0.16, 0.52, 0.14]); // knee pad
-      k.box(0.26, 0.2, 0.42, P, [sx * 0.16, 0.11, 0.06]);
-      k.box(0.28, 0.06, 0.44, C.dark, [sx * 0.16, 0.03, 0.06], undefined, false, 0.02);
-      k.light(0.12, 0.04, 0.04, G, [sx * 0.16, 0.16, 0.28]);
+    ...[1, -1].map((sx) => part(k, sx > 0 ? 'legL' : 'legR', [sx * 0.12, 0.95, 0], () => {
+      k.capsule(0.1, 0.56, C.black, [sx * 0.12, 0.54, 0]); // skinny jeans
+      k.box(0.2, 0.17, 0.36, P, [sx * 0.12, 0.1, 0.05]); // light sneakers (team)
+      k.box(0.22, 0.05, 0.38, C.dark, [sx * 0.12, 0.03, 0.05], undefined, false, 0.02);
+      k.light(0.1, 0.04, 0.04, G, [sx * 0.12, 0.14, 0.23]);
     })),
   ];
 }
 
 const hacker: ModelDef = {
-  build: hackerParts, height: 2.35, scale: 1.55, debris: [C.black, C.panel], death: 'poof',
+  gait: { legLen: 0.95, swing: 0.34 }, build: hackerParts, height: 2.75, scale: 1.55, debris: [C.coat, C.teal, C.black], death: 'poof',
   anim(s, o) {
-    bipedWalk(s, o, 0.5, 0.06);
+    bipedWalk(s, o, 0.34, 0.1, 0.07); // quick, light, bouncy steps
     const a = ease.strike(s.attack, 0.5);
     // typing: hands tap the holo keyboard
     const type = sin(s.time * 16 + s.seed * 5) * 0.08 * (1 - s.move);
@@ -394,14 +400,14 @@ function titanParts(k: Kit): PartSpec[] {
 }
 
 const mechTitan: ModelDef = {
-  build: titanParts, height: 2.85, scale: 1.25, debris: [C.panel, C.dark, C.orange, C.metalDark], death: 'shatter',
+  gait: { legLen: 1.1, swing: 0.45 }, build: titanParts, height: 2.85, scale: 1.25, debris: [C.panel, C.dark, C.orange, C.metalDark], death: 'shatter',
   anim(s, o) {
     // heavy stomp: slow swing, body drops and squashes on each step
     const w = sin(s.phase) * 0.45 * s.move;
-    const land = Math.abs(cos(s.phase));
-    o.legL = { rx: w };
-    o.legR = { rx: -w };
-    o.body = { py: -land * 0.12 * s.move + sin(s.time * 1.5 + s.seed) * 0.02, rz: sin(s.phase) * 0.05 * s.move, sy: 1 - land * 0.03 * s.move };
+    const strike = Math.abs(sin(s.phase)) ** 3; // heel strike = legs fully apart
+    o.legL = { rx: w, py: Math.max(0, -cos(s.phase)) * 0.14 * s.move };
+    o.legR = { rx: -w, py: Math.max(0, cos(s.phase)) * 0.14 * s.move };
+    o.body = { py: -strike * 0.16 * s.move + sin(s.time * 1.5 + s.seed) * 0.02, rz: sin(s.phase) * 0.07 * s.move, sy: 1 - strike * 0.05 * s.move, rx: 0.05 * s.move };
     const a = ease.strike(s.attack, 0.65);
     // double-fist slam (raises first, then smashes down)
     o.armL = { rx: -w * 0.5 - a * 1.4 };
@@ -462,16 +468,18 @@ function raptorParts(k: Kit): PartSpec[] {
 }
 
 const raptorRider: ModelDef = {
-  build: raptorParts, height: 2.15, scale: 1.3, debris: [C.panel, C.orange, C.metalDark, C.goblin], death: 'shatter',
+  gait: { legLen: 0.86, swing: 0.8 }, build: raptorParts, height: 2.15, scale: 1.3, debris: [C.panel, C.orange, C.metalDark, C.goblin], death: 'shatter',
   anim(s, o) {
-    const speed = s.special ? 1.6 : 1;
-    const w = sin(s.phase * speed) * 0.85 * s.move;
-    o.legL = { rx: w };
-    o.legR = { rx: -w };
+    // bounding run: legs nearly together (a hop), the body rises and pitches
+    // each bound, the tail swings to balance
+    const ph = s.phase;
+    o.legL = { rx: sin(ph) * 0.8 * s.move, py: Math.max(0, -cos(ph)) * 0.12 * s.move };
+    o.legR = { rx: sin(ph - 0.6) * 0.8 * s.move, py: Math.max(0, -cos(ph - 0.6)) * 0.12 * s.move };
     const lean = s.move * 0.12 + (s.special ? 0.14 : 0);
-    const bob = Math.abs(sin(s.phase * speed)) * 0.13 * s.move;
-    o.body = { py: bob, rx: lean, sy: 1 - (1 - Math.abs(sin(s.phase * speed))) * 0.03 * s.move };
-    o.tail = { ry: sin(s.phase * speed * 0.5 + s.time) * 0.28, rx: lean, py: bob };
+    const air = Math.max(0, -cos(ph - 0.3));
+    const bob = air * 0.22 * s.move;
+    o.body = { py: bob, rx: lean - sin(ph) * 0.06 * s.move, sy: 1 + (air - 0.5) * 0.06 * s.move };
+    o.tail = { ry: sin(ph * 0.5 + s.time) * 0.22, rx: lean + sin(ph) * 0.12 * s.move, py: bob };
     const a = ease.strike(s.attack, 0.4);
     o.head = { rx: -a * 0.55 + sin(s.phase) * 0.06 * s.move + lean, pz: a * 0.28, py: bob };
   },
@@ -530,7 +538,7 @@ function gooParts(k: Kit): PartSpec[] {
 }
 
 const gooMonster: ModelDef = {
-  build: gooParts, height: 1.95, scale: 0.98, debris: [C.goo, C.panel], death: 'splat',
+  gait: { legLen: 0.7, swing: 0.5 }, build: gooParts, height: 1.95, scale: 0.98, debris: [C.goo, C.panel], death: 'splat',
   anim(s, o) {
     const t = s.time * 4 + s.seed * 9;
     const sq = sin(t) * 0.06 + sin(s.phase * 2) * 0.06 * s.move;

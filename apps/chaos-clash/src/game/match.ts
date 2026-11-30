@@ -17,6 +17,7 @@ export interface MatchOptions {
   quality: 'low' | 'high';
   names: [string, string];
   levels: [number, number];
+  trophies: [number, number];
   onEnd(result: MatchResult, sim: Simulation): void;
   onQuit(): void;
   toggleMute(): boolean;
@@ -56,7 +57,7 @@ export class Match {
       quit: () => opts.onQuit(),
       toggleMute: () => opts.toggleMute(),
       sound: (n) => audio.play(n),
-    }, opts.names, opts.levels, opts.muted);
+    }, opts.names, opts.levels, opts.muted, opts.trophies);
   }
 
   /** Called every animation frame. */
@@ -84,7 +85,7 @@ export class Match {
     const alpha = this.ended ? 1 : this.acc / DT;
     this.units.update(this.sim, alpha, time, dt, this.view.camera);
     this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
-    this.hud.update(dt);
+    this.hud.update(dt, alpha);
   }
 
   /** One fixed simulation step (bot thinks first, like a player reacting). */
@@ -113,6 +114,7 @@ export class Match {
   private onEvents(events: SimEvent[]) {
     this.fx.onEvents(events, this.sim, ME);
     this.units.onEvents(events, this.time);
+    this.hud.onEvents(events);
     for (const ev of events) {
       switch (ev.type) {
         case 'played': if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;

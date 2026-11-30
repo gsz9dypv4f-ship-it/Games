@@ -21,10 +21,13 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
 3. Knock down the red **main tower** to win instantly. Otherwise whoever earned more **crowns** (towers destroyed) when the 3:00 clock runs out wins. If it's tied, there's 1 minute of overtime where the first tower destroyed wins.
 
 **Menu (tab bar at the bottom: tap or swipe):**
-- *Battle*: pick Easy / Normal / Hard, then press the big **Battle** button. It shows your trophies (+30 for a win, -20 for a loss), the arena in 3D, and 4 chest slots (placeholders for later).
-- *Cards*: your 8-card deck plus the rest of the collection. Tap a card for its stats and the 3 chaos upgrades it can roll, press **Use**, then tap the deck card to swap out.
-- *Shop*, *Events*, *Friends*: coming soon.
+- Top bar: your level, coins and gems (coins and gems are placeholders until the shop arrives in Phase 3; a win gives +25 coins).
+- *Battle*: your name and trophies, a 3D model of the current arena, the trophy road to the next arena, and the big **Battle** button. The card on its left opens your deck; **Modes** on its right lets you pick the bot's difficulty (Easy / Normal / Hard). Friend battles and Ranked show as coming soon.
+- *Cards*: your 8-card deck (2 rows of 4, average elixir underneath) and the rest of the collection. Tap a card for its stats and the 3 chaos upgrades it can roll, press **Use**, then tap the deck card to swap out. Card levels show "Level 1" until card upgrades arrive.
+- *Shop*, *Friends*, *Events*: previews of what's coming.
 - The gear button opens *Settings*: mute, volume, music, music volume, graphics (Auto / Low / High).
+
+**Battle screen:** the opponent's name and trophies are top-left and the timer top-right. Health bars: enemy towers show theirs above the tower, yours below; main towers show only a level badge until they're hit; units get a small bar only once damaged. When a card is played its name pops up for a moment. In the bottom panel, the **⋯** button has sound and *Leave match*.
 
 **Art:** every unit and tower is a stylised 3D model built in code from the concept art in `apps/chaos-clash/concept` (`apps/chaos-clash/src/models`): rounded shapes, soft toon shading, a dark outline, a rim light and glowing parts (with bloom on High graphics). The card pictures are rendered from those same models when the game loads. All sounds are generated in code (no audio files).
 

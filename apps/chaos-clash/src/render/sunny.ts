@@ -1,5 +1,5 @@
 // "Sunny Park" arena: bright, clean and readable. Neon only as accents
-// (bridge rails, tower pads, lanterns). Sun shadows on both tiers, sharper on high.
+// (bridge rails, lanterns, corner caps). Sun shadows on both tiers, sharper on high.
 import * as THREE from 'three/webgpu';
 import { ARENA } from '@games/chaos-core';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -84,34 +84,38 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   meadow.receiveShadow = shadows;
   group.add(meadow);
 
-  // mowed field: 2-tile stripes, thousands of little blades, soft patches, clover
-  const grassTex = (seed: number) => tex(1024, 1024, (g) => {
+  // calm, readable ground: two-tone 1x1 checker, lanes as soft lighter
+  // strips from each side tower to its bridge, lighter squares under towers
+  const PX = 64; // texture pixels per tile
+  const grassTex = (y0: number, y1: number, seed: number, team: 0 | 1) => tex(W * PX, (y1 - y0) * PX, (g) => {
     const r = seeded(seed);
-    const bands = 7.5; // 15 tiles / 2
-    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#79c957' : '#86d663'; g.fillRect(0, (i * 1024) / bands, 1024, 1024 / bands + 1); }
-    for (let i = 0; i < 26; i++) {
-      const x = r() * 1024, y = r() * 1024, rad = 40 + r() * 120;
-      const grad = g.createRadialGradient(x, y, 0, x, y, rad);
-      const c = r() < 0.5 ? '70,150,50' : '170,225,110';
-      grad.addColorStop(0, `rgba(${c},0.16)`); grad.addColorStop(1, `rgba(${c},0)`);
-      g.fillStyle = grad; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    const rows = y1 - y0;
+    const X = (x: number) => x * PX, Y = (y: number) => (y1 - y) * PX; // sim -> canvas (canvas top = far end)
+    for (let j = 0; j < rows; j++) for (let i = 0; i < W; i++) {
+      g.fillStyle = (i + j + (team ? 1 : 0)) % 2 ? '#86c95c' : '#8fd165';
+      g.fillRect(i * PX, j * PX, PX, PX);
     }
+    const light = (x0: number, ya: number, x1: number, yb: number, a = 0.16) => {
+      g.fillStyle = `rgba(240,255,200,${a})`;
+      g.fillRect(X(x0), Y(Math.max(ya, yb)), (x1 - x0) * PX, Math.abs(yb - ya) * PX);
+    };
+    const yTower = team ? H - 6.5 : 6.5, yMain = team ? H - 3 : 3;
+    const yRiver = team ? ARENA.riverMax : ARENA.riverMin;
+    for (const lx of ARENA.bridges) light(lx - 0.6, yTower, lx + 0.6, yRiver); // lanes
+    light(ARENA.bridges[0] + 0.6, yTower - 0.6, ARENA.bridges[1] - 0.6, yTower + 0.6, 0.1); // cross path
+    for (const [tx, ty, half] of [[9, yMain, 2.2], [ARENA.bridges[0], yTower, 1.7], [ARENA.bridges[1], yTower, 1.7]]) light(tx - half, ty - half, tx + half, ty + half, 0.12);
+    // fine grass texture so it isn't flat colour
     g.lineCap = 'round';
-    for (let i = 0; i < 9000; i++) {
-      const x = r() * 1024, y = r() * 1024, len = 3 + r() * 6, lean = (r() - 0.5) * 3;
-      const light = r() < 0.5;
-      g.strokeStyle = light ? `rgba(190,240,130,${0.25 + r() * 0.3})` : `rgba(45,125,40,${0.2 + r() * 0.3})`;
-      g.lineWidth = 1.2 + r() * 1.2;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + lean, y - len); g.stroke();
-    }
-    for (let i = 0; i < 60; i++) {
-      const x = r() * 1024, y = r() * 1024;
-      g.fillStyle = r() < 0.7 ? 'rgba(255,255,255,0.75)' : 'rgba(255,220,80,0.8)';
-      for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + (r() - 0.5) * 8, y + (r() - 0.5) * 8, 2.2, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < (W * rows) * 22; i++) {
+      const x = r() * W * PX, y = r() * rows * PX;
+      g.strokeStyle = r() < 0.5 ? `rgba(60,130,40,${0.12 + r() * 0.12})` : `rgba(210,245,150,${0.12 + r() * 0.12})`;
+      g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 2, y - 3 - r() * 3); g.stroke();
     }
   });
   const field = (y0: number, y1: number, seed: number) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, y1 - y0), new THREE.MeshLambertMaterial({ map: grassTex(seed) }));
+    const team = y0 > ARENA.riverCenter ? 1 : 0;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, y1 - y0), new THREE.MeshLambertMaterial({ map: grassTex(y0, y1, seed, team) }));
     m.rotation.x = -Math.PI / 2;
     m.position.set(0, 0, (wz(y0) + wz(y1)) / 2);
     m.receiveShadow = shadows;
@@ -119,66 +123,6 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   };
   field(0, ARENA.riverMin, 9);
   field(ARENA.riverMax, H, 13);
-
-  // ---- lanes: sandy stone paths, from each side tower to its bridge ----
-  // clean cobblestone path: rounded stones with shading, sandy joints
-  const pathTex = tex(512, 1024, (g) => {
-    g.fillStyle = '#cdb98c'; g.fillRect(0, 0, 512, 1024);
-    const r = seeded(17);
-    const rowH = 128;
-    for (let row = 0; row < 1024 / rowH; row++) {
-      let x = row % 2 ? -64 : 0;
-      while (x < 512) {
-        const w = 110 + r() * 40;
-        const sx = x + 6, sy = row * rowH + 6, sw = w - 12, sh = rowH - 12;
-        const base = 228 + Math.floor(r() * 16);
-        const grad = g.createLinearGradient(sx, sy, sx, sy + sh);
-        grad.addColorStop(0, `rgb(${base + 12},${base + 2},${base - 34})`);
-        grad.addColorStop(1, `rgb(${base - 22},${base - 32},${base - 70})`);
-        g.fillStyle = grad;
-        g.beginPath(); g.roundRect(sx, sy, sw, sh, 26); g.fill();
-        g.strokeStyle = 'rgba(255,255,240,0.55)'; g.lineWidth = 4;
-        g.beginPath(); g.roundRect(sx + 4, sy + 4, sw - 8, sh - 8, 22); g.stroke();
-        for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(150,120,70,0.18)'; g.beginPath(); g.arc(sx + r() * sw, sy + r() * sh, 3 + r() * 5, 0, Math.PI * 2); g.fill(); }
-        x += w;
-      }
-    }
-  }, [1, 4]);
-  const pathMat = new THREE.MeshStandardMaterial({ map: pathTex, roughness: 1 });
-  const edgeMat = new THREE.MeshStandardMaterial({ color: '#c9b58a', roughness: 1 });
-  for (const bx of ARENA.bridges) {
-    for (const [y0, y1] of [[5.2, ARENA.riverMin], [ARENA.riverMax, H - 5.2]]) {
-      const len = y1 - y0;
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(2.2, len), pathMat.clone());
-      (p.material as THREE.MeshStandardMaterial).map = pathTex.clone();
-      (p.material as THREE.MeshStandardMaterial).map!.repeat.set(1, len / 8.8);
-      (p.material as THREE.MeshStandardMaterial).map!.needsUpdate = true;
-      p.rotation.x = -Math.PI / 2;
-      p.position.set(wx(bx), 0.012, (wz(y0) + wz(y1)) / 2);
-      p.receiveShadow = shadows;
-      group.add(p);
-      for (const s of [-1, 1]) {
-        const e = new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.1, len, 1, 0.04), edgeMat);
-        e.position.set(wx(bx) + s * 1.12, 0.02, (wz(y0) + wz(y1)) / 2);
-        e.receiveShadow = shadows;
-        group.add(e);
-      }
-    }
-  }
-  // tower pads with a team-colour neon inlay
-  const padMat = new THREE.MeshStandardMaterial({ map: pathTex, roughness: 1 });
-  const towerSpots: Array<[number, number, number, number]> = [[9, 3, 2.5, 0], [3.5, 6.5, 2.0, 0], [14.5, 6.5, 2.0, 0], [9, H - 3, 2.5, 1], [3.5, H - 6.5, 2.0, 1], [14.5, H - 6.5, 2.0, 1]];
-  for (const [x, y, r, team] of towerSpots) {
-    const pad = new THREE.Mesh(new THREE.CircleGeometry(r, 40), padMat);
-    pad.rotation.x = -Math.PI / 2;
-    pad.position.set(wx(x), 0.015, wz(y));
-    pad.receiveShadow = shadows;
-    group.add(pad);
-    const inlay = new THREE.Mesh(new THREE.RingGeometry(r - 0.16, r - 0.04, 48), new THREE.MeshBasicMaterial({ color: team ? '#ff5a6a' : '#3aa8ff', toneMapped: false }));
-    inlay.rotation.x = -Math.PI / 2;
-    inlay.position.set(wx(x), 0.02, wz(y));
-    group.add(inlay);
-  }
 
   // ---- river ----
   const waterTex = tex(512, 128, (g) => {

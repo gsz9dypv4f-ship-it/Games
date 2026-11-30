@@ -26,7 +26,7 @@ function toonRamp() {
 }
 
 /** Same look as in game: soft toon shading, glowing parts and a dark outline. */
-function modelGroup(parts: BuiltPart[], team: 0 | 1, outlineWidth = 0.035): THREE.Group {
+export function modelGroup(parts: BuiltPart[], team: 0 | 1, outlineWidth = 0.035): THREE.Group {
   const g = new THREE.Group();
   const lit = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp() });
   const glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });

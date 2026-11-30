@@ -90,14 +90,15 @@ export class View {
     const cam = this.camera;
     cam.aspect = this.width / this.height;
     const portrait = this.height > this.width;
-    // narrow lens + classic tilted view from behind your towers: little
-    // perspective squeeze, so the far side stays big
-    cam.fov = portrait ? 30 : 26;
-    const tilt = THREE.MathUtils.degToRad(portrait ? 57 : 62);
+    // narrow lens, almost top-down with a slight tilt from behind your
+    // towers: the far side stays as big as the near side
+    cam.fov = portrait ? 22 : 20;
+    const tilt = THREE.MathUtils.degToRad(54);
     const dir = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt));
     // fit the playing field edge to edge (just the field, not the meadow),
     // plus the top of the enemy main tower at the far end
-    const hw = ARENA.width / 2 + 0.15, hd = ARENA.height / 2;
+    // a sliver of the outermost columns may run off the sides so the arena is bigger
+    const hw = ARENA.width / 2 - 0.55, hd = ARENA.height / 2 + 0.1;
     const corners = [
       new THREE.Vector3(-hw, 0, hd), new THREE.Vector3(hw, 0, hd),
       new THREE.Vector3(-hw, 0, -hd), new THREE.Vector3(hw, 0, -hd),

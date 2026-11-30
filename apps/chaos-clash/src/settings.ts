@@ -12,13 +12,16 @@ export interface Settings {
   /** Phase 2 placeholder progression (real rewards arrive with Phase 3) */
   trophies: number;
   name: string;
+  /** placeholder currencies (shown in the top bar; the economy arrives in Phase 3) */
+  coins: number;
+  gems: number;
 }
 
 export const DEFAULT_DECK: CardId[] = ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'mechTitan', 'turret', 'plasmaBomb', 'freezePulse'];
 const KEY = 'chaos-clash.settings.v1';
 
 export function loadSettings(): Settings {
-  const base: Settings = { deck: DEFAULT_DECK.slice(), sound: true, music: true, volume: 0.8, musicVolume: 0.5, quality: 'auto', difficulty: 'normal', trophies: 0, name: 'You' };
+  const base: Settings = { deck: DEFAULT_DECK.slice(), sound: true, music: true, volume: 0.8, musicVolume: 0.5, quality: 'auto', difficulty: 'normal', trophies: 0, name: 'You', coins: 500, gems: 25 };
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return base;
@@ -31,6 +34,8 @@ export function loadSettings(): Settings {
     if (unit(v.musicVolume)) base.musicVolume = v.musicVolume!;
     if (v.quality === 'auto' || v.quality === 'low' || v.quality === 'high') base.quality = v.quality;
     if (v.difficulty === 'easy' || v.difficulty === 'normal' || v.difficulty === 'hard') base.difficulty = v.difficulty;
+    if (typeof v.coins === 'number' && v.coins >= 0 && v.coins < 1e9) base.coins = Math.floor(v.coins);
+    if (typeof v.gems === 'number' && v.gems >= 0 && v.gems < 1e7) base.gems = Math.floor(v.gems);
     if (typeof v.trophies === 'number' && v.trophies >= 0 && v.trophies < 1e6) base.trophies = Math.floor(v.trophies);
   } catch { /* storage blocked: defaults */ }
   return base;
