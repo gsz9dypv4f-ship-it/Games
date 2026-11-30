@@ -203,14 +203,19 @@ if (!args['no-ceiling-haze']) {
   // and walls reach the floor; flakes floating in the air don't, so they can't
   // protect themselves.
   const groundGrid = buildWalkGrid(pre, data.opacity, est.bounds, { cellSize: 0.1, bodyMin: 0.05, bodyMax: 0.7 });
-  const hzA = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], groundGrid, ceilingY, { start: Number(args['haze-start']) });
+  // ...plus anything genuinely dense at body height (walls hung with pictures,
+  // shelves): 3x the normal threshold, which scattered flakes never reach.
+  const denseGrid = buildWalkGrid(pre, data.opacity, est.bounds, { cellSize: 0.1, minCount: preGrid.threshold * 3 });
+  const protectGrid = { ...groundGrid, solid: groundGrid.solid.map((v, i) => v | denseGrid.solid[i]) };
+  log(`Protected columns: ${groundGrid.solid.reduce((a, b) => a + b, 0)} standing on the floor, ${denseGrid.solid.reduce((a, b) => a + b, 0)} dense at body height`);
+  const hzA = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], protectGrid, ceilingY, { start: Number(args['haze-start']) });
   // Second pass for the top of the room: only things that really reach that high
   // (walls, chimney breast, tall shelves) protect the splats above them.
   const tallGrid = buildWalkGrid(pre, data.opacity, est.bounds, { cellSize: 0.1, bodyMin: 1.8, bodyMax: 2.4 });
   const hzB = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], tallGrid, ceilingY, { start: 2.0, protect: 0.3 });
   // Third pass: flakes floating in open air above clear floor (from knee height up).
   // Anything standing on the floor makes its cells "solid" and is protected.
-  const hzC = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], groundGrid, ceilingY, { start: 0.9, protect: 0.2 });
+  const hzC = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], protectGrid, ceilingY, { start: 0.9, protect: 0.25 });
   const hz = { keep: hzA.keep.map((k, i) => k & hzB.keep[i] & hzC.keep[i]), removed: 0 };
   for (let i = 0; i < hz.keep.length; i++) if (!hz.keep[i]) hz.removed++;
   log(`Ceiling haze: removing ${hz.removed.toLocaleString()} splats hanging in open air (over clear floor above 0.9 m, above 2.0 m away from walls) (${((100 * hz.removed) / data.count).toFixed(1)}%)`);
