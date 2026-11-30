@@ -11,6 +11,7 @@ import { TEAM_COLORS, toWorld } from './world';
 
 const RARITY_COLOR = { common: new THREE.Color('#3dff8a'), rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('#ffcc3d') };
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
+const SMALL_UNITS = new Set<UnitModelKind>(['alienSwarm', 'miniBot', 'laserDrone']);
 
 interface PartMeshes { part: BuiltPart; lit: (THREE.InstancedMesh | null)[]; glow: (THREE.InstancedMesh | null)[]; outline: (THREE.InstancedMesh | null)[] }
 interface Visual {
@@ -61,9 +62,11 @@ export class UnitRenderer {
       for (const part of builtUnit(kind, detail)) {
         const pm: PartMeshes = { part, lit: [null, null], glow: [null, null], outline: [null, null] };
         for (const team of [0, 1] as const) {
-          if (part.lit[team]) pm.lit[team] = this.instanced(part.lit[team]!, mats.lit, max, true);
+          // low tier: units rely on their soft blob shadow (no shadow-map pass),
+          // and small units skip the outline shell
+          if (part.lit[team]) pm.lit[team] = this.instanced(part.lit[team]!, mats.lit, max, detail === 'high');
           if (part.glow[team]) pm.glow[team] = this.instanced(part.glow[team]!, mats.glow, max, false);
-          if (part.outline) pm.outline[team] = this.instanced(part.outline, mats.outline, max, false);
+          if (part.outline && !(detail === 'low' && SMALL_UNITS.has(kind))) pm.outline[team] = this.instanced(part.outline, mats.outline, max, false);
         }
         list.push(pm);
       }

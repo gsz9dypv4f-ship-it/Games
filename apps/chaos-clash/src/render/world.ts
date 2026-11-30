@@ -30,6 +30,8 @@ export interface World {
   group: THREE.Group;
   update(dt: number, time: number): void;
   setRain(count: number): void;
+  /** sun shadow map on/off (adaptive quality) */
+  setShadows?(on: boolean): void;
 }
 
 /** The original neon rooftop (kept as a later unlockable arena). */
