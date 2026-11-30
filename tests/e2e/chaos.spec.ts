@@ -49,6 +49,11 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('dialog', (d) => d.accept());
+  // an existing (Phase 2) player: their old save migrates to the new profile with
+  // every card their arena drops (2000 trophies = Alien World, so Portal is owned)
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 2000, coins: 500, gems: 25, deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'mechTitan', 'turret', 'plasmaBomb', 'freezePulse'] }));
+  });
 
   await page.goto(URL);
   await page.waitForFunction(() => window.__chaos && (window.__chaos.frames > 2 || window.__chaos.error), null, { timeout: 60_000 });
@@ -70,7 +75,7 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
   await expect(page.locator('.cc-deck .wiggle')).toHaveCount(8);
   await page.locator('.cc-deck [data-card="freezePulse"]').click();
   await shot(page, info.project.name, '2-cards');
-  const deck = await page.evaluate(() => JSON.parse(localStorage.getItem('chaos-clash.settings.v1')!).deck);
+  const deck = await page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('chaos-clash.profile.v2')!).data).deck);
   expect(deck).toContain('portal');
   expect(deck).not.toContain('freezePulse');
   expect(deck).toHaveLength(8);
@@ -85,11 +90,11 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
     await page.mouse.up();
   }
   await expect(page.getByRole('tab', { name: 'Battle tab' })).toHaveAttribute('aria-selected', 'true');
-  // difficulty lives in the Game Modes screen
+  // the bot's difficulty now rises with trophies (shown in Game Modes)
   await page.getByRole('button', { name: 'Game modes' }).click();
   await expect(page.getByRole('dialog', { name: 'Game modes' })).toBeVisible();
   await expect(page.getByLabel('1v1 Friends (coming soon)')).toBeVisible();
-  await page.locator('[data-difficulty="normal"]').click();
+  await expect(page.getByRole('dialog', { name: 'Game modes' })).toContainText('Hard');
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Battle vs Bot' }).click();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');

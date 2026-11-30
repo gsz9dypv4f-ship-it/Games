@@ -713,3 +713,5 @@ button.cc-road { appearance: none; color: inherit; font: inherit; cursor: pointe
 .cc-battlebtn .cc-tutbubble::after { left: 40%; }
 .cc-chestopen.opened .title:first-child { visibility: hidden; }
 .cc-chestopen .reveal { top: 44%; }
+/* card back (trophy road cosmetic) shows on an empty hand slot */
+.cc-battle .cc-empty { background: repeating-linear-gradient(45deg, var(--cb1, rgba(9, 14, 40, 0.45)) 0 8px, var(--cb2, rgba(9, 14, 40, 0.45)) 8px 10px); opacity: 0.85; }

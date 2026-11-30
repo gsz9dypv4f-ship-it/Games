@@ -1,7 +1,7 @@
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './ui/style.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { applyBattle, arenaIndex, botDifficultyFor, botLevels, Bot, CARD_IDS, cardLevel, cardPool, Rng, STARTER_DECK, towerLevel, type Difficulty, type Profile } from '@games/chaos-core';
+import { applyBattle, ARENAS, COSMETICS, arenaIndex, botDifficultyFor, botLevels, Bot, CARD_IDS, cardLevel, cardPool, Rng, STARTER_DECK, towerLevel, type Difficulty, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
@@ -129,8 +129,12 @@ async function main() {
   let worldQuality = quality();
   // the battle arena is only needed once a battle starts: built right after the menu shows
   let world: World | null = null;
+  let worldArena = '';
+  // the arena you're in (by trophies) decides the battle world
   const ensureWorld = () => {
-    if (!world) world = buildSunnyWorld(view.scene, worldQuality, view.renderer);
+    const arena = ARENAS[arenaIndex(profile.trophies)].id;
+    if (world && worldArena !== arena) { world.group.removeFromParent(); world = null; }
+    if (!world) { world = buildSunnyWorld(view.scene, worldQuality, view.renderer, arena); worldArena = arena; }
     return world;
   };
   view.setShadows = (on) => world?.setShadows?.(on);
@@ -215,6 +219,8 @@ async function main() {
       cardLevels: [myLevels, bLevels],
       trophies: [profile.trophies, Math.max(0, profile.trophies + ((seed % 61) - 30))],
       muted: !settings.sound,
+      towerSkin: profile.cosmetics.towerSkin === 'skin.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.towerSkin)?.colors ?? null,
+      cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,
       toggleMute: () => {
         settings.sound = !settings.sound;
         saveSettings(settings);

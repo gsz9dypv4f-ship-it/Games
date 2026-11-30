@@ -25,6 +25,9 @@ export interface MatchOptions {
   onQuit(): void;
   toggleMute(): boolean;
   muted: boolean;
+  /** cosmetics: tower skin + card back colours (null = classic) */
+  towerSkin?: [string, string] | null;
+  cardBack?: [string, string] | null;
 }
 
 export const ME: Team = 0;
@@ -49,7 +52,7 @@ export class Match {
     this.sim = new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels });
     this.bot = new Bot(1, opts.difficulty, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
-    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true);
+    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null);
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality);
     this.units.onStomp = (x, y) => this.fx.stomp(x, y);
@@ -64,6 +67,7 @@ export class Match {
       toggleMute: () => opts.toggleMute(),
       sound: (n) => audio.play(n),
     }, opts.names, opts.levels, opts.muted, opts.trophies);
+    if (opts.cardBack) { this.hud.root.style.setProperty('--cb1', opts.cardBack[0]); this.hud.root.style.setProperty('--cb2', opts.cardBack[1]); }
     // compile every unit / effect shader now, in the background, so nothing
     // stutters the first time it appears mid-fight
     const done = this.fx.prewarm();

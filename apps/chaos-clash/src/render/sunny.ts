@@ -1,5 +1,6 @@
 // "Sunny Park" arena: bright, clean and readable. Neon only as accents
 // (bridge rails, lanterns, corner caps). Sun shadows on both tiers, sharper on high.
+import { THEMES, type ArenaId, type SmallProp, type TallProp } from './arenaThemes';
 import * as THREE from 'three/webgpu';
 import { ARENA, towerSpots } from '@games/chaos-core';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -78,6 +79,49 @@ function batchStatic(root: THREE.Object3D) {
 
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
+/** the big props standing around the field: trees, rooftop AC units, tyre stacks, crystals, lab tanks */
+function tallPropGeometry(kind: TallProp): { trunk: THREE.BufferGeometry; crown: THREE.BufferGeometry } {
+  const ni = (gs: THREE.BufferGeometry[]) => mergeGeometries(gs.map((g) => (g.index ? g.toNonIndexed() : g)))!;
+  if (kind === 'box') return {
+    trunk: new THREE.BoxGeometry(1.9, 0.18, 1.5).translate(0, 0.09, 0),
+    crown: ni([new RoundedBoxGeometry(1.6, 1.0, 1.3, 2, 0.12).translate(0, 0.68, 0), new THREE.CylinderGeometry(0.42, 0.42, 0.1, 16).translate(0, 1.22, 0), new RoundedBoxGeometry(0.5, 0.6, 0.5, 1, 0.08).translate(0.5, 1.45, -0.3)]),
+  };
+  if (kind === 'tires') return {
+    trunk: new THREE.CylinderGeometry(0.2, 0.2, 0.05, 8).translate(0, 0.02, 0),
+    crown: ni([0, 1, 2, 3].map((i) => new THREE.TorusGeometry(0.62 - i * 0.04, 0.26, 8, 16).rotateX(Math.PI / 2).translate((i % 2) * 0.12, 0.26 + i * 0.46, (i % 3) * 0.06))),
+  };
+  if (kind === 'crystal') return {
+    trunk: new THREE.CylinderGeometry(0.55, 0.75, 0.35, 7).translate(0, 0.17, 0),
+    crown: ni([[0, 2.4, 0, 0], [0.4, 1.6, 0.2, 0.4], [-0.35, 1.8, -0.2, -0.45], [0.1, 1.3, -0.4, -0.2]].map(([x, h, z, tilt]) => new THREE.ConeGeometry(0.32, h, 6).translate(0, h / 2, 0).rotateZ(tilt).rotateX(tilt * 0.5).translate(x, 0.2, z))),
+  };
+  if (kind === 'tank') return {
+    trunk: new THREE.CylinderGeometry(0.78, 0.85, 0.3, 16).translate(0, 0.15, 0),
+    crown: ni([new THREE.CylinderGeometry(0.62, 0.62, 1.8, 16).translate(0, 1.2, 0), new THREE.SphereGeometry(0.62, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 2.1, 0), new THREE.TorusGeometry(0.64, 0.06, 6, 20).rotateX(Math.PI / 2).translate(0, 0.75, 0)]),
+  };
+  return {
+    trunk: new THREE.CylinderGeometry(0.16, 0.26, 1.3, 10).translate(0, 0.65, 0),
+    // puffy crown: overlapping balls
+    crown: ni([
+      new THREE.SphereGeometry(0.95, 16, 12).translate(0, 1.95, 0),
+      new THREE.SphereGeometry(0.7, 14, 10).translate(0.55, 1.6, 0.2),
+      new THREE.SphereGeometry(0.65, 14, 10).translate(-0.45, 1.65, -0.25),
+      new THREE.SphereGeometry(0.55, 12, 9).translate(0.1, 2.6, 0.05),
+    ]),
+  };
+}
+
+/** small props at the field edges: bushes, boxes (AC units / scrap / consoles), pods */
+function smallPropGeometry(kind: SmallProp): THREE.BufferGeometry {
+  const ni = (gs: THREE.BufferGeometry[]) => mergeGeometries(gs.map((g) => (g.index ? g.toNonIndexed() : g)))!;
+  if (kind === 'box') return ni([new RoundedBoxGeometry(0.8, 0.6, 0.7, 1, 0.08), new RoundedBoxGeometry(0.5, 0.42, 0.5, 1, 0.06).translate(0.55, -0.08, 0.1)]);
+  if (kind === 'pod') return ni([new THREE.SphereGeometry(0.42, 12, 9).scale(1, 1.3, 1), new THREE.SphereGeometry(0.3, 10, 8).scale(1, 1.4, 1).translate(0.45, -0.08, 0.1), new THREE.SphereGeometry(0.24, 10, 8).scale(1, 1.5, 1).translate(-0.38, -0.12, -0.05)]);
+  return ni([
+    new THREE.SphereGeometry(0.5, 12, 9),
+    new THREE.SphereGeometry(0.38, 10, 8).translate(0.42, -0.08, 0.1),
+    new THREE.SphereGeometry(0.34, 10, 8).translate(-0.4, -0.1, -0.05),
+  ]);
+}
+
 function seeded(seed: number) {
   let s = seed;
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -87,11 +131,13 @@ function seeded(seed: number) {
 const wx = (x: number) => x - W / 2;
 const wz = (y: number) => ARENA.riverCenter - y;
 
-export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', renderer?: THREE.WebGPURenderer): World {
+/** Build an arena (Sunny Park by default; other arenas swap colours and prop shapes, see arenaThemes.ts). */
+export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', renderer?: THREE.WebGPURenderer, arena: ArenaId = 'sunny'): World {
+  const T = THEMES[arena];
   const group = new THREE.Group();
   scene.add(group);
-  scene.background = new THREE.Color('#9fdcff');
-  scene.fog = new THREE.Fog('#bfe8ff', 110, 220);
+  scene.background = new THREE.Color(T.sky);
+  scene.fog = new THREE.Fog(T.fog, 110, 220);
   // real sun shadows on both tiers (sharper map on high)
   const shadows = true;
   if (renderer) {
@@ -101,9 +147,9 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   const rnd = seeded(42);
 
   // ---- light: soft sky + warm sun ----
-  const hemi = new THREE.HemisphereLight('#fff3dc', '#7a9a4e', 1.65);
+  const hemi = new THREE.HemisphereLight(T.hemi[0], T.hemi[1], T.hemi[2]);
   group.add(hemi);
-  const sun = new THREE.DirectionalLight('#ffe6bf', 2.5);
+  const sun = new THREE.DirectionalLight(T.sun[0], T.sun[1]);
   sun.position.set(-9, 26, 14);
   sun.target.position.set(0, 0, 0);
   sun.castShadow = shadows;
@@ -121,18 +167,18 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   // ---- ground: outer meadow + mowed arena field ----
   const meadow = new THREE.Mesh(new THREE.PlaneGeometry(140, 160), new THREE.MeshStandardMaterial({
     map: tex(512, 512, (g) => {
-      g.fillStyle = '#63b84b'; g.fillRect(0, 0, 512, 512);
+      g.fillStyle = T.meadow; g.fillRect(0, 0, 512, 512);
       const r = seeded(3);
       for (let i = 0; i < 30; i++) {
         const x = r() * 512, y = r() * 512, rad = 30 + r() * 80;
         const grad = g.createRadialGradient(x, y, 0, x, y, rad);
-        grad.addColorStop(0, r() < 0.5 ? 'rgba(60,140,45,0.3)' : 'rgba(150,210,90,0.3)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+        grad.addColorStop(0, r() < 0.5 ? `rgba(${T.meadowSpots[0]},0.3)` : `rgba(${T.meadowSpots[1]},0.3)`); grad.addColorStop(1, 'rgba(0,0,0,0)');
         g.fillStyle = grad; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
       }
       g.lineCap = 'round';
       for (let i = 0; i < 3000; i++) {
         const x = r() * 512, y = r() * 512;
-        g.strokeStyle = r() < 0.5 ? 'rgba(40,120,40,0.35)' : 'rgba(175,225,115,0.35)';
+        g.strokeStyle = r() < 0.5 ? `rgba(${T.meadowBlades[0]},0.35)` : `rgba(${T.meadowBlades[1]},0.35)`;
         g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y - 4 - r() * 5); g.stroke();
       }
     }, [14, 16]), roughness: 1,
@@ -158,11 +204,11 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     const rows = y1 - y0;
     const X = (x: number) => x * PX, Y = (y: number) => (y1 - y) * PX; // sim -> canvas (canvas top = far end)
     for (let j = 0; j < rows; j++) for (let i = 0; i < W; i++) {
-      g.fillStyle = (i + j + (team ? 1 : 0)) % 2 ? '#86c95c' : '#8fd165';
+      g.fillStyle = (i + j + (team ? 1 : 0)) % 2 ? T.checker[0] : T.checker[1];
       g.fillRect(i * PX, j * PX, PX, PX);
     }
     const light = (x0: number, ya: number, x1: number, yb: number, a = 0.16) => {
-      g.fillStyle = `rgba(240,255,200,${a})`;
+      g.fillStyle = `rgba(${T.lane},${a})`;
       g.fillRect(X(x0), Y(Math.max(ya, yb)), (x1 - x0) * PX, Math.abs(yb - ya) * PX);
     };
     const spots = towerSpots(team);
@@ -178,7 +224,8 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
       for (let k = 0; k < 7; k++) { // lumpy outline: several overlapping soft blobs
         const ox = X0 + (r() - 0.5) * R * 0.8, oy = Y0 + (r() - 0.5) * R * 0.6, rr = R * (0.45 + r() * 0.45);
         const gr = g.createRadialGradient(ox, oy, 0, ox, oy, rr);
-        gr.addColorStop(0, `rgba(196,170,112,${a})`); gr.addColorStop(0.6, `rgba(176,170,100,${a * 0.55})`); gr.addColorStop(1, 'rgba(160,170,90,0)');
+        const [wr, wg, wb] = T.worn;
+        gr.addColorStop(0, `rgba(${wr},${wg},${wb},${a})`); gr.addColorStop(0.6, `rgba(${wr - 20},${wg},${wb - 12},${a * 0.55})`); gr.addColorStop(1, `rgba(${wr - 36},${wg},${wb - 22},0)`);
         g.fillStyle = gr; g.fillRect(ox - rr, oy - rr, rr * 2, rr * 2);
       }
       for (let k = 0; k < 22; k++) { // a few pebbles in the dirt
@@ -192,7 +239,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     for (const lx of ARENA.bridges) for (const side of [-1, 1]) {
       const y0 = Math.min(yTower, yRiver), y1 = Math.max(yTower, yRiver);
       for (let yy = y0; yy < y1; yy += 0.12) {
-        g.fillStyle = r() < 0.5 ? 'rgba(240,255,200,0.12)' : 'rgba(80,140,50,0.14)';
+        g.fillStyle = r() < 0.5 ? `rgba(${T.lane},0.12)` : `rgba(${T.tuftDark},0.14)`;
         g.beginPath(); g.ellipse(X(lx + side * (0.6 + (r() - 0.5) * 0.12)), Y(yy), 3 + r() * 5, 2 + r() * 4, 0, 0, Math.PI * 2); g.fill();
       }
     }
@@ -204,9 +251,9 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
       const cx = X(x), cy = Y(y);
       for (let b = 0; b < 7; b++) {
         const ang = -Math.PI / 2 + (r() - 0.5) * 1.3, len = 5 + r() * 7;
-        g.strokeStyle = `rgba(62,128,44,${0.35 + r() * 0.2})`; g.lineWidth = 2;
+        g.strokeStyle = `rgba(${T.tuftDark},${0.35 + r() * 0.2})`; g.lineWidth = 2;
         g.beginPath(); g.moveTo(cx + (r() - 0.5) * 6, cy); g.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len); g.stroke();
-        g.strokeStyle = 'rgba(214,248,150,0.45)'; g.lineWidth = 1.2;
+        g.strokeStyle = `rgba(${T.tuftLight},0.45)`; g.lineWidth = 1.2;
         g.beginPath(); g.moveTo(cx + Math.cos(ang) * len * 0.6, cy + Math.sin(ang) * len * 0.6); g.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len); g.stroke();
       }
     }
@@ -214,7 +261,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     g.lineCap = 'round';
     for (let i = 0; i < (W * rows) * 22; i++) {
       const x = r() * W * PX, y = r() * rows * PX;
-      g.strokeStyle = r() < 0.5 ? `rgba(60,130,40,${0.12 + r() * 0.12})` : `rgba(210,245,150,${0.12 + r() * 0.12})`;
+      g.strokeStyle = r() < 0.5 ? `rgba(${T.tuftDark},${0.12 + r() * 0.12})` : `rgba(${T.tuftLight},${0.12 + r() * 0.12})`;
       g.lineWidth = 1.4;
       g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 2, y - 3 - r() * 3); g.stroke();
     }
@@ -233,7 +280,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   // ---- river ----
   const waterTex = tex(512, 128, (g) => {
     const grad = g.createLinearGradient(0, 0, 0, 128);
-    grad.addColorStop(0, '#3cc0ee'); grad.addColorStop(0.5, '#1f93d8'); grad.addColorStop(1, '#3cc0ee');
+    grad.addColorStop(0, T.water[0]); grad.addColorStop(0.5, T.water[1]); grad.addColorStop(1, T.water[0]);
     g.fillStyle = grad; g.fillRect(0, 0, 512, 128);
     const r = seeded(31);
     for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(20,90,170,0.25)'; g.beginPath(); g.ellipse(r() * 512, r() * 128, 30 + r() * 40, 4 + r() * 5, 0, 0, Math.PI * 2); g.fill(); }
@@ -249,7 +296,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
       g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 4, x + w, y); g.stroke();
     }
   }, [10, 1]);
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(120, ARENA.riverMax - ARENA.riverMin + 0.6), new THREE.MeshStandardMaterial({ map: waterTex, roughness: 0.2, metalness: 0.05, emissive: '#0b4a7a', emissiveIntensity: 0.3 }));
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(120, ARENA.riverMax - ARENA.riverMin + 0.6), new THREE.MeshStandardMaterial({ map: waterTex, roughness: 0.2, metalness: 0.05, emissive: T.waterEmissive, emissiveIntensity: T.waterGlow }));
   water.rotation.x = -Math.PI / 2;
   water.position.set(0, -0.32, 0);
   group.add(water);
@@ -260,13 +307,13 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   // stone banks
   // stone river banks: a strip of rounded stones of different sizes and tones
   const bankTex = tex(1024, 64, (g) => {
-    g.fillStyle = '#8f8a7c'; g.fillRect(0, 0, 1024, 64);
+    g.fillStyle = T.bank; g.fillRect(0, 0, 1024, 64);
     const r = seeded(77);
     for (let x = 0; x < 1024;) {
       const w = 26 + r() * 30, h = 34 + r() * 24, y = 32 - h / 2 + (r() - 0.5) * 6;
-      const shade = 190 + Math.floor(r() * 40);
+      const base = new THREE.Color(T.bank).offsetHSL(0, 0, 0.18 + r() * 0.12);
       const gr = g.createLinearGradient(0, y, 0, y + h);
-      gr.addColorStop(0, `rgb(${shade + 20},${shade + 14},${shade})`); gr.addColorStop(1, `rgb(${shade - 50},${shade - 54},${shade - 62})`);
+      gr.addColorStop(0, `#${base.clone().offsetHSL(0, 0, 0.08).getHexString()}`); gr.addColorStop(1, `#${base.clone().offsetHSL(0, 0, -0.2).getHexString()}`);
       g.fillStyle = gr; g.beginPath(); g.roundRect(x + 2, y, w - 4, h, 12); g.fill();
       x += w;
     }
@@ -286,11 +333,11 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
 
   // ---- bridges: arched wooden decks on stone footings, rope-and-post rails,
   //      a thin neon strip under each rail and glowing lanterns ----
-  const plankA = new THREE.MeshToonMaterial({ color: '#c58a4f' });
-  const plankB = new THREE.MeshToonMaterial({ color: '#b27943' });
-  const woodDark = new THREE.MeshToonMaterial({ color: '#7d5131' });
-  const stone = new THREE.MeshToonMaterial({ color: '#d7d0c0' });
-  const neon = new THREE.MeshBasicNodeMaterial({ color: '#45f0ff', toneMapped: false });
+  const plankA = new THREE.MeshToonMaterial({ color: T.plank[0] });
+  const plankB = new THREE.MeshToonMaterial({ color: T.plank[1] });
+  const woodDark = new THREE.MeshToonMaterial({ color: T.woodDark });
+  const stone = new THREE.MeshToonMaterial({ color: T.stone });
+  const neon = new THREE.MeshBasicNodeMaterial({ color: T.neon, toneMapped: false });
   neon.mrtNode = bloomOn();
   for (const bx of ARENA.bridges) {
     const x = wx(bx), span = ARENA.riverMax - ARENA.riverMin + 1.4, width = ARENA.bridgeHalfWidth * 2 + 0.3;
@@ -339,7 +386,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   }
 
   // ---- arena border: low stone curb with neon corner caps ----
-  const curbMat = new THREE.MeshStandardMaterial({ color: '#e3dccd', roughness: 0.85, flatShading: true });
+  const curbMat = new THREE.MeshStandardMaterial({ color: T.curb, roughness: 0.85, flatShading: true });
   const curb = (w: number, d: number, x: number, z: number) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, d), curbMat);
     m.position.set(x, 0.15, z);
@@ -366,17 +413,12 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
 
   // ---- scenery: trees, bushes, flowers, rocks (instanced) ----
   const treeCount = quality === 'high' ? 70 : 36;
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.26, 1.3, 10).translate(0, 0.65, 0), new THREE.MeshToonMaterial({ color: '#8a5a33' }), treeCount);
-  // puffy crown: three overlapping balls
-  const crownGeo = mergeGeometries([
-    new THREE.SphereGeometry(0.95, 16, 12).translate(0, 1.95, 0),
-    new THREE.SphereGeometry(0.7, 14, 10).translate(0.55, 1.6, 0.2),
-    new THREE.SphereGeometry(0.65, 14, 10).translate(-0.45, 1.65, -0.25),
-    new THREE.SphereGeometry(0.55, 12, 9).translate(0.1, 2.6, 0.05),
-  ].map((g) => g.toNonIndexed()));
+  const tall = tallPropGeometry(T.tall);
+  const trunks = new THREE.InstancedMesh(tall.trunk, new THREE.MeshToonMaterial({ color: T.trunk }), treeCount);
+  const crownGeo = tall.crown;
   const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshToonMaterial({ color: '#ffffff' }), treeCount);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
-  const greens = ['#3f9e3a', '#4fb247', '#5cbf4a', '#3a8f45'];
+  const greens = T.crowns;
   let ti = 0;
   while (ti < treeCount) {
     const x = (rnd() - 0.5) * 60, z = (rnd() - 0.5) * 80;
@@ -394,15 +436,11 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   }
   trunks.castShadow = crowns.castShadow = shadows;
   group.add(trunks, crowns);
-  const bushGeo = mergeGeometries([
-    new THREE.SphereGeometry(0.5, 12, 9),
-    new THREE.SphereGeometry(0.38, 10, 8).translate(0.42, -0.08, 0.1),
-    new THREE.SphereGeometry(0.34, 10, 8).translate(-0.4, -0.1, -0.05),
-  ].map((g) => g.toNonIndexed()));
-  const bushes = new THREE.InstancedMesh(bushGeo, new THREE.MeshToonMaterial({ color: '#4caa43' }), 40);
+  const bushGeo = smallPropGeometry(T.small);
+  const bushes = new THREE.InstancedMesh(bushGeo, new THREE.MeshToonMaterial({ color: T.smallColor }), 40);
   bushes.setColorAt(0, new THREE.Color());
   const flowers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 160);
-  const flowerColors = ['#ff6a8a', '#ffd23d', '#ffffff', '#b98bff', '#ff9f3d'];
+  const flowerColors = T.dots;
   for (let i = 0; i < 40; i++) {
     const side = rnd() < 0.5 ? -1 : 1;
     const x = side * (W / 2 + 1 + rnd() * 3), z = (rnd() - 0.5) * (H + 4);
@@ -423,7 +461,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
 
   // ---- edge decorations (outside the play area): white picket fence along
   //      the long sides, rock clusters, mushrooms and lamp posts ----
-  const fenceMat = new THREE.MeshToonMaterial({ color: '#f6f1e6' });
+  const fenceMat = new THREE.MeshToonMaterial({ color: T.fence });
   const posts: THREE.Vector3[] = [];
   for (const sx of [-1, 1]) for (let z = -H / 2 - 1; z <= H / 2 + 1; z += 1.1) {
     if (Math.abs(z) < 1.9) continue; // not over the river
@@ -447,12 +485,12 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     const sc = 0.35 + rnd() * 0.6;
     q.setFromEuler(new THREE.Euler(rnd(), rnd() * 6, rnd()));
     rocks.setMatrixAt(i, m.compose(pv.set(x, sc * 0.15, z), q, sv.set(sc * (0.9 + rnd() * 0.8), sc * (0.5 + rnd() * 0.5), sc * (0.8 + rnd() * 0.5))));
-    rocks.setColorAt(i, new THREE.Color().setHSL(0.08 + rnd() * 0.05, 0.08 + rnd() * 0.1, 0.62 + rnd() * 0.18));
+    rocks.setColorAt(i, new THREE.Color().setHSL(T.rock[0] + rnd() * 0.05, T.rock[1] + rnd() * 0.1, T.rock[2] - 0.08 + rnd() * 0.18));
   }
   rocks.castShadow = shadows;
   group.add(rocks);
-  const mushStem = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 0.22, 8).translate(0, 0.11, 0), new THREE.MeshToonMaterial({ color: '#f3ead6' }), 18);
-  const mushCap = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.2, 0), new THREE.MeshToonMaterial({ color: '#ff5a5a' }), 18);
+  const mushStem = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 0.22, 8).translate(0, 0.11, 0), new THREE.MeshToonMaterial({ color: T.mushStem }), 18);
+  const mushCap = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.2, 0), new THREE.MeshToonMaterial({ color: T.mushCap }), 18);
   for (let i = 0; i < 18; i++) {
     const side = rnd() < 0.5 ? -1 : 1;
     const x = side * (W / 2 + 1.5 + rnd() * 2.5), z = (rnd() - 0.5) * (H + 4);
@@ -461,7 +499,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     mushStem.setMatrixAt(i, m); mushCap.setMatrixAt(i, m);
   }
   group.add(mushStem, mushCap);
-  const lampMat = new THREE.MeshToonMaterial({ color: '#3a4256' });
+  const lampMat = new THREE.MeshToonMaterial({ color: T.lamp });
   for (const sx of [-1, 1]) for (const z of [-H / 2 + 7, H / 2 - 7]) {
     const lamp = new THREE.Group();
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 2.2, 10), lampMat);
@@ -519,9 +557,9 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     group.add(strip);
   }
   // ---- hand-placed props in the corners (outside the field): crates, barrels, a cart ----
-  const crateMat = new THREE.MeshToonMaterial({ color: '#b8834c' });
-  const bandMat = new THREE.MeshToonMaterial({ color: '#5b5a60' });
-  const barrelMat = new THREE.MeshToonMaterial({ color: '#9c6638' });
+  const crateMat = new THREE.MeshToonMaterial({ color: T.crate });
+  const bandMat = new THREE.MeshToonMaterial({ color: T.band });
+  const barrelMat = new THREE.MeshToonMaterial({ color: T.barrel });
   const props: Array<[number, number, string, number, number]> = [
     [-W / 2 - 2.2, H / 2 - 2.5, 'crate', 0.7, 0.3], [-W / 2 - 1.7, H / 2 - 3.3, 'crate', 0.5, -0.4], [-W / 2 - 2.4, H / 2 - 3.4, 'barrel', 0.45, 0],
     [W / 2 + 2.1, H / 2 - 4.5, 'barrel', 0.5, 0], [W / 2 + 2.6, H / 2 - 5.1, 'barrel', 0.42, 0], [W / 2 + 1.9, H / 2 - 5.4, 'crate', 0.55, 0.6],
@@ -565,13 +603,13 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   const birdGeo = new THREE.BufferGeometry();
   birdGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.3, 0.06, 0, 0, 0, 0.08, 0, 0, -0.04, 0.3, 0.06, 0, 0, 0, -0.04, 0, 0, 0.08], 3));
   birdGeo.computeVertexNormals();
-  const birdCount = quality === 'high' ? 6 : 3;
+  const birdCount = !T.birds ? 0 : quality === 'high' ? 6 : 3;
   const birds = new THREE.InstancedMesh(birdGeo, new THREE.MeshBasicMaterial({ color: '#3a3f4a', side: THREE.DoubleSide }), birdCount);
   birds.frustumCulled = false;
   group.add(birds);
-  const cloudMat = new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 1, emissive: '#ffffff', emissiveIntensity: 0.35 });
+  const cloudMat = new THREE.MeshStandardMaterial({ color: T.cloud ?? '#ffffff', flatShading: true, roughness: 1, emissive: T.cloud ?? '#ffffff', emissiveIntensity: 0.35 });
   const clouds: THREE.Group[] = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < (T.cloud ? 6 : 0); i++) {
     const c = new THREE.Group();
     // one mesh per cloud (4 puffs merged): 1 draw call instead of 4
     const puffs: THREE.BufferGeometry[] = [];

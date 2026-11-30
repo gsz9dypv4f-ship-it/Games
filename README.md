@@ -11,7 +11,7 @@ Landing page listing all projects: https://gsz9dypv4f-ship-it.github.io/Games/
 
 ---
 
-## Chaos Clash (Step 1: super polish + optimisation)
+## Chaos Clash (Step 2: economy & progression)
 
 An original lane-battle game. Destroy the enemy's towers across the river; every 45 seconds you pick a **chaos upgrade** that changes one of your cards for the rest of the match.
 
@@ -34,6 +34,29 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
 **Arena:** 21 × 38 tiles (bigger than before so units have room). Towers: main 3500 HP / 80 damage, side 2050 HP / 62 damage.
 
 **Sound:** real recorded sound effects (CC0 packs, see Credits) layered with small sounds made in code (a low thump, a sparkle, a brass sting). Every unit has its own deploy, attack and death sound. Menu and battle have different music; the battle music speeds up and brightens at Double Elixir and again at Overtime, with a short sting at each start. Files: `apps/chaos-clash/public/audio` (all clips are in one file, `sfx.mp3`, with timings in `sfx.json`; rebuilt by `scripts/chaos-audio/build_sprite.py`).
+
+**Progression (no real money anywhere):**
+- **Currencies:** coins and gems, earned from chests, the trophy road, daily quests and achievements.
+- **Card rarities:** Common, Rare, Epic, Legendary, plus Mythic and GOD for cards that come later. Each rarity has its own frame; Mythic and GOD frames are animated.
+  - A Mythic unit on the field shows an ability button (2 elixir, then a cooldown).
+  - GOD cards only drop from the Chaos Chest, at a tiny chance.
+  - A deck can hold at most 1 Mythic and 1 GOD.
+- **Card levels 1-10:** each level is about +10% HP and damage. Upgrades cost copies and coins: rarer cards need fewer copies but more coins.
+- **Player level:** comes from upgrades and wins. Your towers fight at your player level.
+- **Chests:** 4 slots, and a win gives the next chest from a fixed cycle.
+  - Wooden 3h, Silver 8h, Gold 12h, Legendary 24h, Chaos 24h (very rare).
+  - Only one chest unlocks at a time, and timers keep running while the game is closed.
+  - Gems open a chest early (1 gem per 10 minutes left).
+- **Trophies:** a win is +30 and a loss -20, but you never drop below your current arena's start.
+- **Arenas:** Sunny Park (0), Neon Rooftop (400), Junkyard (1000), Alien World (2000), Lab (3500). Each arena unlocks new card drops.
+- **Bots:** they get harder as you climb, and their card levels match yours.
+- **Trophy road:** chests, coins, gems, arenas, tower skins and card backs.
+- **Quests and achievements:** 3 daily quests that reset at midnight, plus one-off achievements.
+- **Saving:** progress is saved on the device (versioned, with migrations; old saves carry over).
+  - Settings → Save code moves your progress to another device. Edited codes are refused.
+- **New players:** a short tutorial covers your first battle, first chest and first upgrade.
+- **Where the code lives:** all the rules (and their tests) are in `packages/chaos-core/src/economy.ts` and `save.ts`.
+- **Progression check:** a simulated "200 games" run writes `test-results/chaos-progression.md`.
 
 **Graphics backend:** the game draws with three.js' WebGPURenderer. Where the browser offers WebGPU (Chrome on ChromeOS / desktop, Safari on recent iOS) it starts on WebGPU; the first time, while you're in the menu, it quietly benchmarks a busy 36-unit battle on WebGPU and on WebGL2 and keeps the faster one for that device (remembered for 30 days). If WebGPU ever crashes, the game switches to WebGL2 on the spot and remembers that. Same materials and look on both. Add `?perf` to the address to see frame rate, frame time, draw calls and which backend is in use (and why); `?backend=webgl` or `?backend=webgpu` forces one, `?rebench` measures again.
 
