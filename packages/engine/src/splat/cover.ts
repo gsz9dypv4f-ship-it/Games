@@ -8,7 +8,16 @@ export interface GapWall {
   color: string;
 }
 
+export interface BackdropMap { width: number; height: number; rgb: string }
+export interface BackdropConfig {
+  enabled: boolean;
+  sides: Array<BackdropMap & { side: string; axis: 'x' | 'z'; at: number; from: number; to: number }>;
+  floor: BackdropMap & { y: number; x0: number; z0: number; x1: number; z1: number };
+  ceiling: BackdropMap & { y: number; x0: number; z0: number; x1: number; z1: number };
+}
+
 export interface CoverConfig {
+  backdrop?: BackdropConfig | null;
   ceiling?: { enabled: boolean; y: number; color: string } | null;
   floor?: { enabled: boolean; color: string } | null;
   gapWalls?: { enabled: boolean; shade: number; walls: GapWall[] } | null;
@@ -49,6 +58,61 @@ function material(color: string, map: THREE.Texture, multiply = 1): THREE.MeshBa
   });
 }
 
+/** base64 RGB (row 0 first) -> RGBA DataTexture, optionally flipping rows. */
+function mapTexture(m: BackdropMap, flipRows = false): THREE.DataTexture {
+  const bin = atob(m.rgb);
+  const data = new Uint8Array(m.width * m.height * 4);
+  for (let y = 0; y < m.height; y++) {
+    const sy = flipRows ? m.height - 1 - y : y;
+    for (let x = 0; x < m.width; x++) {
+      const s = (sy * m.width + x) * 3, d = (y * m.width + x) * 4;
+      data[d] = bin.charCodeAt(s); data[d + 1] = bin.charCodeAt(s + 1); data[d + 2] = bin.charCodeAt(s + 2); data[d + 3] = 255;
+    }
+  }
+  const t = new THREE.DataTexture(data, m.width, m.height, THREE.RGBAFormat);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.needsUpdate = true;
+  return t;
+}
+
+/**
+ * A closed, colour-matched box just behind the scanned walls (plus floor and
+ * ceiling). Anywhere the scan has a hole you see the room's own colours,
+ * blurred, instead of black. Drawn before the splats so real detail sits on top.
+ */
+export function createBackdrop(b: BackdropConfig): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'backdrop';
+  g.visible = b.enabled;
+  const mat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, fog: false });
+  const h = b.ceiling.y;
+  for (const s of b.sides) {
+    const len = s.to - s.from;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, h), mat(mapTexture(s)));
+    const mid = (s.from + s.to) / 2;
+    if (s.axis === 'x') { m.rotation.y = -Math.PI / 2; m.position.set(s.at, h / 2, mid); } // texture u runs along +z
+    else m.position.set(mid, h / 2, s.at); // texture u runs along +x
+    m.renderOrder = -3;
+    m.name = `backdrop-${s.side}`;
+    g.add(m);
+  }
+  for (const key of ['floor', 'ceiling'] as const) {
+    const f = b[key];
+    const w = f.x1 - f.x0, d = f.z1 - f.z0;
+    // floor plane faces up (rows must be flipped), ceiling faces down
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(mapTexture(f, key === 'floor')));
+    m.rotation.x = key === 'floor' ? -Math.PI / 2 : Math.PI / 2;
+    m.position.set((f.x0 + f.x1) / 2, f.y, (f.z0 + f.z1) / 2);
+    m.renderOrder = -3;
+    m.name = `backdrop-${key}`;
+    g.add(m);
+  }
+  return g;
+}
+
 /**
  * Builds the cover meshes. Returns a group with named children
  * ("ceiling", "floor", "gapWalls") so they can be toggled individually.
@@ -56,6 +120,7 @@ function material(color: string, map: THREE.Texture, multiply = 1): THREE.MeshBa
 export function createCoverMeshes(cover: CoverConfig, room: RoomBox): THREE.Group {
   const group = new THREE.Group();
   group.name = 'cover';
+  if (cover.backdrop) group.add(createBackdrop(cover.backdrop));
   const w = room.max[0] - room.min[0], d = room.max[2] - room.min[2];
   const cx = (room.min[0] + room.max[0]) / 2, cz = (room.min[2] + room.max[2]) / 2;
 
