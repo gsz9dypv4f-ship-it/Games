@@ -25,10 +25,18 @@ export default defineConfig({
     // iPhone-sized, touch, iOS user agent - rendered by Chromium (WebKit isn't installed here).
     { name: 'iphone', use: { ...devices['iPhone 14'], browserName: 'chromium', deviceScaleFactor: 2 } },
   ],
-  webServer: {
-    command: 'npx vite preview --config apps/room/vite.config.ts apps/room --port 4173 --strictPort',
-    url: 'http://localhost:4173/',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: 'npx vite preview --config apps/room/vite.config.ts apps/room --port 4173 --strictPort',
+      url: 'http://localhost:4173/',
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: 'npx vite preview --config apps/chaos-clash/vite.config.ts apps/chaos-clash --port 4174 --strictPort',
+      url: 'http://localhost:4174/',
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
 });

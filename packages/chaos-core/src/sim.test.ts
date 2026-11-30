@@ -1,0 +1,517 @@
+import { describe, expect, it } from 'vitest';
+import { inRiver, onBridge, type Team } from './arena';
+import { ALL_MODS, CARDS, MOD_BY_ID, RULES, TOWERS, type CardId } from './balance';
+import { Bot, botController } from './bot';
+import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, OVERTIME_TICKS, Simulation, ticks, type Entity } from './sim';
+
+const DECK_A: CardId[] = ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'hacker', 'mechTitan', 'raptorRider', 'gooMonster'];
+const DECK_B: CardId[] = ['turret', 'plasmaBomb', 'freezePulse', 'portal', 'scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm'];
+const ALL: CardId[] = Object.keys(CARDS) as CardId[];
+
+const mk = (seed = 1, decks: [CardId[], CardId[]] = [DECK_A, DECK_B]) => new Simulation({ seed, decks });
+const run = (s: Simulation, n: number) => { for (let i = 0; i < n; i++) s.step(); };
+/** Put a card in a team's hand (swapping with whatever is there) so play commands can be tested. */
+function toHand(s: Simulation, team: Team, card: CardId) {
+  const p = s.players[team];
+  if (p.hand.includes(card)) return;
+  const qi = p.queue.indexOf(card);
+  if (qi < 0) throw new Error(`${card} not in deck`);
+  [p.hand[0], p.queue[qi]] = [p.queue[qi], p.hand[0]];
+}
+/** A spot on blue's side out of every tower's range: good for unit-vs-unit tests. */
+const NEUTRAL = { x: 9, y: 12 };
+const freezeTowers = (s: Simulation) => { for (const t of s.entities) if (t.kind === 'tower') { t.disabled = 1e9; } };
+
+describe('energy', () => {
+  it('starts at 5, gains 1 every 2.8 s and caps at 10', () => {
+    const s = mk();
+    expect(s.energyOf(0)).toBe(RULES.energyStart);
+    run(s, ENERGY_UNIT);
+    expect(s.energyOf(0)).toBe(RULES.energyStart + 1);
+    run(s, ENERGY_UNIT * 20);
+    expect(s.energyOf(0)).toBe(RULES.energyMax);
+  });
+  it('doubles in the last 60 s', () => {
+    const s = mk();
+    s.tick = DOUBLE_START;
+    s.setEnergy(0, 0);
+    run(s, ENERGY_UNIT / 2);
+    expect(s.energyOf(0)).toBe(1);
+    expect(s.doubleEnergy).toBe(true);
+  });
+});
+
+describe('playing cards', () => {
+  it('spends energy and cycles the card (hand of 4 + next card)', () => {
+    const s = mk();
+    const p = s.players[0];
+    const card = p.hand[1];
+    const next = p.queue[0];
+    s.setEnergy(0, 10);
+    const x = CARDS[card].kind === 'spell' ? 9 : 9, y = card === 'portal' ? 12 : 8;
+    if (card === 'portal') s.debugSpawn(0, 'scrapBot', 9, 12);
+    s.queue({ tick: s.tick, team: 0, type: 'play', card, x, y });
+    s.step();
+    expect(s.energyOf(0)).toBeCloseTo(10 - CARDS[card].cost + 1 / ENERGY_UNIT, 5);
+    expect(p.hand[1]).toBe(next);
+    expect(p.queue[p.queue.length - 1]).toBe(card);
+    expect(p.hand.length).toBe(4);
+  });
+  it('rejects cards you cannot afford', () => {
+    const s = mk();
+    toHand(s, 0, 'mechTitan');
+    s.queue({ tick: 0, team: 0, type: 'play', card: 'mechTitan', x: 9, y: 8 });
+    s.step();
+    expect(s.events.some((e) => e.type === 'rejected' && e.reason === 'not enough energy')).toBe(true);
+  });
+  it('units go on your own half only; spells anywhere; Portal needs one of your units', () => {
+    const s = mk();
+    toHand(s, 0, 'scrapBot');
+    expect(s.canPlay(0, 'scrapBot', 9, 8).ok).toBe(true);
+    expect(s.canPlay(0, 'scrapBot', 9, 20).ok).toBe(false);   // enemy half
+    expect(s.canPlay(0, 'scrapBot', 9, 16).ok).toBe(false);   // the gap
+    expect(s.canPlay(0, 'scrapBot', 9, 3).ok).toBe(false);    // on top of own main tower
+    const r = mk(1, [DECK_B, DECK_A]);
+    toHand(r, 0, 'plasmaBomb');
+    r.setEnergy(0, 10);
+    expect(r.canPlay(0, 'plasmaBomb', 9, 28).ok).toBe(true);
+    toHand(r, 0, 'portal');
+    expect(r.canPlay(0, 'portal', 9, 12).ok).toBe(false);
+    r.debugSpawn(0, 'scrapBot', 9, 12);
+    expect(r.canPlay(0, 'portal', 9.5, 12).ok).toBe(true);
+  });
+  it('a destroyed enemy side tower opens that lane for deploying', () => {
+    const s = mk();
+    toHand(s, 0, 'scrapBot');
+    s.setEnergy(0, 10);
+    expect(s.canPlay(0, 'scrapBot', 3, 19).ok).toBe(false);
+    const left = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
+    left.alive = false;
+    expect(s.canPlay(0, 'scrapBot', 3, 19).ok).toBe(true);
+    expect(s.canPlay(0, 'scrapBot', 15, 19).ok).toBe(false);
+  });
+});
+
+describe('damage and targeting', () => {
+  it('towers shoot enemy units in range', () => {
+    const s = mk();
+    const [bot] = s.debugSpawn(1, 'streetBrawler', 3.5, 11);
+    run(s, 40);
+    expect(bot.hp).toBeLessThan(bot.maxHp);
+  });
+  it('Mech Titan ignores units and goes for buildings', () => {
+    const s = mk();
+    freezeTowers(s);
+    const [titan] = s.debugSpawn(0, 'mechTitan', NEUTRAL.x, NEUTRAL.y);
+    s.debugSpawn(1, 'streetBrawler', NEUTRAL.x, NEUTRAL.y + 1.5);
+    run(s, 10);
+    const target = s.entity(titan.targetId)!;
+    expect(target.kind).not.toBe('unit');
+  });
+  it('ground melee units cannot hit flying units; drones can hit ground', () => {
+    const s = mk();
+    freezeTowers(s);
+    const [brawler] = s.debugSpawn(0, 'streetBrawler', NEUTRAL.x, NEUTRAL.y);
+    const [drone] = s.debugSpawn(1, 'laserDrone', NEUTRAL.x, NEUTRAL.y + 1);
+    run(s, 40);
+    expect(drone.hp).toBe(drone.maxHp);
+    expect(brawler.hp).toBeLessThan(brawler.maxHp);
+  });
+  it('ground units only cross the gap on a bridge', () => {
+    const s = mk();
+    const units = [...s.debugSpawn(0, 'scrapBot', 9, 12), ...s.debugSpawn(0, 'streetBrawler', 12, 13)];
+    for (let i = 0; i < 400; i++) {
+      s.step();
+      for (const u of units) if (u.alive && inRiver(u.y)) expect(onBridge(u.x)).toBe(true);
+    }
+    expect(units.some((u) => u.y > 17)).toBe(true);
+  });
+  it('flying units fly straight over the gap', () => {
+    const s = mk();
+    const [drone] = s.debugSpawn(0, 'laserDrone', 9, 12);
+    let overGap = false;
+    for (let i = 0; i < 200; i++) { s.step(); if (inRiver(drone.y) && !onBridge(drone.x)) overGap = true; }
+    expect(overGap).toBe(true);
+  });
+  it('spells hit towers for reduced damage', () => {
+    const s = mk(1, [DECK_B, DECK_A]);
+    const tower = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
+    s.debugSpawn(0, 'plasmaBomb', tower.x, tower.y);
+    run(s, ticks(1));
+    expect(tower.maxHp - tower.hp).toBe(Math.round(CARDS.plasmaBomb.spell!.damage * CARDS.plasmaBomb.spell!.towerFactor));
+  });
+  it('Goo Monster splits into 2 when killed; Turret expires', () => {
+    const s = mk();
+    const [goo] = s.debugSpawn(0, 'gooMonster', NEUTRAL.x, NEUTRAL.y);
+    goo.hp = 1;
+    s.debugSpawn(1, 'scrapBot', NEUTRAL.x, NEUTRAL.y + 1.2);
+    run(s, 40);
+    expect(s.entities.filter((e) => e.variant === 'smallGoo' && e.team === 0).length).toBe(2);
+    const r = mk(1, [DECK_B, DECK_A]);
+    const [turret] = r.debugSpawn(0, 'turret', 9, 10);
+    run(r, ticks(30) + 2);
+    expect(turret.alive).toBe(false);
+  });
+  it('Hacker hits briefly disable towers', () => {
+    const s = mk();
+    const tower = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
+    s.debugSpawn(0, 'hacker', tower.x, tower.y - 6.5);
+    let disabled = false;
+    for (let i = 0; i < 120; i++) { s.step(); if (tower.disabled > 0) disabled = true; }
+    expect(disabled).toBe(true);
+  });
+});
+
+// ------------------------------------------------------------------ modifiers
+/** Fresh sim where every card is in both decks' reach: two decks covering all 12 cards. */
+function modSim(card: CardId, seed = 3) {
+  const deckWith = (c: CardId) => {
+    const rest = ALL.filter((x) => x !== c).slice(0, 7);
+    return [c, ...rest];
+  };
+  return new Simulation({ seed, decks: [deckWith(card), deckWith('scrapBot')] });
+}
+const hits = (s: Simulation, id: number) => s.events.filter((e) => e.type === 'hit' && e.id === id).map((e) => (e as { amount: number }).amount);
+
+describe('every chaos modifier does what it says', () => {
+  const base = (card: CardId) => CARDS[card].unit!;
+  const cases: Record<string, (s: Simulation) => void> = {
+    'scrapBot.plating': (s) => { const [u] = s.debugSpawn(0, 'scrapBot', 9, 10); expect(u.maxHp).toBe(Math.round(base('scrapBot').hp * 1.25)); },
+    'scrapBot.twin': (s) => { expect(s.debugSpawn(0, 'scrapBot', 9, 10).length).toBe(2); },
+    'scrapBot.burst': (s) => {
+      const [u] = s.debugSpawn(0, 'scrapBot', NEUTRAL.x, NEUTRAL.y); u.hp = 1; freezeTowers(s);
+      s.debugSpawn(1, 'streetBrawler', NEUTRAL.x, NEUTRAL.y + 1); run(s, 40);
+      expect(s.entities.filter((e) => e.variant === 'miniBot' && e.team === 0).length).toBe(3);
+    },
+    'laserDrone.lens': (s) => { const [u] = s.debugSpawn(0, 'laserDrone', 9, 10); expect(u.damage).toBe(Math.round(base('laserDrone').damage * 1.2)); },
+    'laserDrone.shield': (s) => {
+      const [u] = s.debugSpawn(0, 'laserDrone', NEUTRAL.x, NEUTRAL.y); freezeTowers(s);
+      expect(u.shield).toBe(250);
+      s.debugSpawn(1, 'laserDrone', NEUTRAL.x, NEUTRAL.y + 3); run(s, 30);
+      expect(u.hp).toBe(u.maxHp); expect(u.shield).toBeLessThan(250);
+    },
+    'laserDrone.chain': (s) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'laserDrone', NEUTRAL.x, NEUTRAL.y);
+      const foes = [...s.debugSpawn(1, 'scrapBot', 9, 15), ...s.debugSpawn(1, 'scrapBot', 10.2, 15), ...s.debugSpawn(1, 'scrapBot', 7.8, 15)];
+      for (const f of foes) f.deployTicks = 1e9; // stand still in a group
+      let beams = 0;
+      for (let i = 0; i < 40; i++) { s.step(); beams += s.events.filter((e) => e.type === 'beam').length; }
+      expect(beams).toBeGreaterThanOrEqual(2);
+      expect(foes.filter((f) => f.hp < f.maxHp).length).toBe(3);
+    },
+    'streetBrawler.skin': (s) => { const [u] = s.debugSpawn(0, 'streetBrawler', 9, 10); expect(u.maxHp).toBe(Math.round(base('streetBrawler').hp * 1.2)); },
+    'streetBrawler.rage': (s) => {
+      freezeTowers(s);
+      const [u] = s.debugSpawn(0, 'streetBrawler', NEUTRAL.x, NEUTRAL.y); u.hp = u.maxHp * 0.4;
+      const [foe] = s.debugSpawn(1, 'mechTitan', NEUTRAL.x, NEUTRAL.y + 1.6);
+      void foe;
+      let gaps: number[] = []; let last = -1;
+      for (let i = 0; i < 120; i++) { s.step(); if (hits(s, foe.id).length) { if (last >= 0) gaps.push(s.tick - last); last = s.tick; } }
+      gaps = gaps.filter((g) => g > 0);
+      expect(Math.min(...gaps)).toBe(Math.round(ticks(base('streetBrawler').hitSpeed) / 1.5));
+    },
+    'streetBrawler.haymaker': (s) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'streetBrawler', NEUTRAL.x, NEUTRAL.y);
+      const [foe] = s.debugSpawn(1, 'gooMonster', NEUTRAL.x, NEUTRAL.y + 1.4);
+      let knocked = false, stunned = false;
+      for (let i = 0; i < 60; i++) { s.step(); if (s.events.some((e) => e.type === 'knock' && e.id === foe.id)) knocked = true; if (foe.stunned > 0) stunned = true; }
+      expect(knocked && stunned).toBe(true);
+    },
+    'alienSwarm.hyper': (s) => { const [u] = s.debugSpawn(0, 'alienSwarm', 9, 10); expect(u.speed).toBeCloseTo((base('alienSwarm').speed * 1.2) / 20, 8); },
+    'alienSwarm.acid': (s) => {
+      freezeTowers(s);
+      const aliens = s.debugSpawn(0, 'alienSwarm', NEUTRAL.x, NEUTRAL.y);
+      const [foe] = s.debugSpawn(1, 'mechTitan', NEUTRAL.x, NEUTRAL.y + 0.8);
+      for (const a of aliens) a.hp = 1;
+      s.debugSpawn(1, 'plasmaBomb', NEUTRAL.x, NEUTRAL.y);
+      const before = foe.hp; run(s, 20);
+      expect(before - foe.hp).toBeGreaterThanOrEqual(40);
+    },
+    'alienSwarm.hive': (s) => {
+      freezeTowers(s);
+      const aliens = s.debugSpawn(0, 'alienSwarm', NEUTRAL.x, NEUTRAL.y);
+      for (const a of aliens) a.hp = 1;
+      // kill the whole swarm repeatedly with bombs; new aliens keep coming, at most 8
+      let spawned = 0;
+      for (let k = 0; k < 6; k++) {
+        s.debugSpawn(1, 'plasmaBomb', NEUTRAL.x, NEUTRAL.y);
+        for (let i = 0; i < 30; i++) { s.step(); spawned += s.events.filter((e) => e.type === 'spawn' && e.team === 0).length; }
+        for (const e of s.entities) if (e.team === 0 && e.kind === 'unit') e.hp = 1;
+      }
+      expect(spawned).toBe(8);
+    },
+    'hacker.uplink': (s) => {
+      const tower = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
+      s.debugSpawn(0, 'hacker', tower.x, tower.y - 6.5);
+      let max = 0; for (let i = 0; i < 120; i++) { s.step(); max = Math.max(max, tower.disabled); }
+      expect(max).toBe(Math.round(ticks(RULES.hackerDisable) * 1.6));
+    },
+    'hacker.breach': (s) => {
+      const tower = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
+      s.debugSpawn(0, 'hacker', tower.x, tower.y - 6.5);
+      let amounts: number[] = []; for (let i = 0; i < 120; i++) { s.step(); amounts = amounts.concat(hits(s, tower.id)); }
+      expect(amounts[0]).toBe(base('hacker').damage * 2);
+    },
+    'hacker.mind': (s) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'hacker', NEUTRAL.x, NEUTRAL.y);
+      const [foe] = s.debugSpawn(1, 'streetBrawler', NEUTRAL.x, NEUTRAL.y + 4);
+      let hacked = false; for (let i = 0; i < 60; i++) { s.step(); if (s.events.some((e) => e.type === 'hack')) hacked = true; }
+      expect(hacked).toBe(true);
+      expect(foe.team).toBe(0);
+    },
+    'mechTitan.armor': (s) => { const [u] = s.debugSpawn(0, 'mechTitan', 9, 10); expect(u.maxHp).toBe(Math.round(base('mechTitan').hp * 1.15)); },
+    'mechTitan.rockets': (s) => { const [u] = s.debugSpawn(0, 'mechTitan', 9, 10); expect(u.range).toBeCloseTo(base('mechTitan').range + 2.5, 8); },
+    'mechTitan.stomp': (s) => {
+      const tower = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
+      tower.disabled = 1e9;
+      s.debugSpawn(0, 'mechTitan', tower.x, tower.y - 2.8);
+      const [foe] = s.debugSpawn(1, 'scrapBot', tower.x + 1.5, tower.y - 2.5);
+      foe.deployTicks = 1e9; // stands still
+      let stomped = false, stunned = false;
+      for (let i = 0; i < 60; i++) { s.step(); if (s.events.some((e) => e.type === 'stomp')) stomped = true; if (foe.stunned > 0) stunned = true; }
+      expect(stomped && stunned).toBe(true);
+    },
+    'raptorRider.claws': (s) => { const [u] = s.debugSpawn(0, 'raptorRider', 9, 10); expect(u.damage).toBe(Math.round(base('raptorRider').damage * 1.2)); },
+    'raptorRider.sprint': (s) => {
+      const [u] = s.debugSpawn(0, 'raptorRider', 3.5, 9);
+      let fastest = 0;
+      for (let i = 0; i < 60; i++) { const y0 = u.y; s.step(); fastest = Math.max(fastest, Math.abs(u.y - y0)); }
+      expect(fastest).toBeCloseTo((base('raptorRider').speed / 20) * 2.1, 2);
+    },
+    'raptorRider.leap': (s) => {
+      const [u] = s.debugSpawn(0, 'raptorRider', 9, 13);
+      let leapt = false;
+      for (let i = 0; i < 80; i++) { s.step(); if (inRiver(u.y) && !onBridge(u.x)) leapt = true; }
+      expect(leapt).toBe(true);
+    },
+    'gooMonster.extra': (s) => { const [u] = s.debugSpawn(0, 'gooMonster', 9, 10); expect(u.maxHp).toBe(Math.round(base('gooMonster').hp * 1.2)); },
+    'gooMonster.triple': (s) => {
+      freezeTowers(s);
+      const [goo] = s.debugSpawn(0, 'gooMonster', NEUTRAL.x, NEUTRAL.y); goo.hp = 1;
+      s.debugSpawn(1, 'scrapBot', NEUTRAL.x, NEUTRAL.y + 1.2); run(s, 40);
+      expect(s.entities.filter((e) => e.variant === 'smallGoo' && e.team === 0).length).toBe(3);
+    },
+    'gooMonster.slime': (s) => {
+      freezeTowers(s);
+      const [goo] = s.debugSpawn(0, 'gooMonster', NEUTRAL.x, NEUTRAL.y);
+      run(s, 25);
+      expect(s.zones.some((z) => z.kind === 'slime')).toBe(true);
+      const [foe] = s.debugSpawn(1, 'scrapBot', goo.x, goo.y + 0.5);
+      foe.deployTicks = 5; run(s, 2);
+      expect(foe.slowed).toBeGreaterThan(0);
+    },
+    'turret.battery': (s) => { const [u] = s.debugSpawn(0, 'turret', 9, 10, false); expect(u.lifetime).toBe(ticks(40)); },
+    'turret.aa': (s) => {
+      const [u] = s.debugSpawn(0, 'turret', NEUTRAL.x, NEUTRAL.y);
+      expect(u.hitsAir).toBe(true);
+      freezeTowers(s);
+      const [drone] = s.debugSpawn(1, 'laserDrone', NEUTRAL.x, NEUTRAL.y + 4); drone.deployTicks = 1e9;
+      run(s, 40); expect(drone.hp).toBeLessThan(drone.maxHp);
+    },
+    'turret.omni': (s) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'turret', NEUTRAL.x, NEUTRAL.y);
+      for (const [dx, dy] of [[-2, 2], [2, 2], [0, 3], [0, -3]]) { const [f] = s.debugSpawn(1, 'streetBrawler', NEUTRAL.x + dx, NEUTRAL.y + dy); f.deployTicks = 1e9; }
+      let maxShots = 0; for (let i = 0; i < 40; i++) { s.step(); maxShots = Math.max(maxShots, s.events.filter((e) => e.type === 'shot' && e.team === 0).length); }
+      expect(maxShots).toBe(4);
+    },
+    'plasmaBomb.bigger': (s) => {
+      s.debugSpawn(0, 'plasmaBomb', 9, 20);
+      const r = s.events.find((e) => e.type === 'spell') as { radius: number };
+      expect(r.radius).toBeCloseTo(CARDS.plasmaBomb.spell!.radius * 1.25, 8);
+    },
+    'plasmaBomb.shock': (s) => {
+      const [foe] = s.debugSpawn(1, 'mechTitan', 9, 20); foe.deployTicks = 1e9;
+      s.debugSpawn(0, 'plasmaBomb', 9, 19);
+      const y0 = foe.y; run(s, 20);
+      expect(foe.y).toBeGreaterThan(y0 + 0.3);
+    },
+    'plasmaBomb.inferno': (s) => {
+      const [foe] = s.debugSpawn(1, 'mechTitan', 9, 20); foe.deployTicks = 1e9;
+      s.debugSpawn(0, 'plasmaBomb', 9, 20);
+      run(s, 15);
+      const afterBlast = foe.hp;
+      expect(s.zones.some((z) => z.kind === 'burn')).toBe(true);
+      run(s, 40);
+      expect(foe.hp).toBeLessThan(afterBlast);
+    },
+    'freezePulse.deep': (s) => {
+      const [foe] = s.debugSpawn(1, 'streetBrawler', 9, 20);
+      s.debugSpawn(0, 'freezePulse', 9, 20);
+      expect(foe.frozen).toBe(ticks(CARDS.freezePulse.spell!.freeze! + 1));
+    },
+    'freezePulse.shatter': (s) => {
+      const [foe] = s.debugSpawn(1, 'mechTitan', 9, 20); foe.deployTicks = 1e9;
+      s.debugSpawn(0, 'freezePulse', 9, 20);
+      expect(foe.maxHp - foe.hp).toBe(CARDS.freezePulse.spell!.damage); // the freeze itself isn't boosted
+      s.debugSpawn(0, 'plasmaBomb', 9, 20);
+      const before = foe.hp; run(s, 15);
+      expect(before - foe.hp).toBe(Math.round(CARDS.plasmaBomb.spell!.damage * 1.3));
+    },
+    'freezePulse.zero': (s) => {
+      const tower = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
+      s.debugSpawn(0, 'freezePulse', tower.x, tower.y);
+      expect(tower.frozen).toBeGreaterThan(0);
+    },
+    'portal.long': (s) => {
+      const [u] = s.debugSpawn(0, 'scrapBot', 3.5, 5);
+      s.debugSpawn(0, 'portal', 3.5, 5);
+      expect(u.y).toBeCloseTo(5 + CARDS.portal.spell!.jump! + 2, 8);
+    },
+    'portal.twin': (s) => {
+      const units = [...s.debugSpawn(0, 'scrapBot', 3, 5), ...s.debugSpawn(0, 'streetBrawler', 4, 5)];
+      s.debugSpawn(0, 'portal', 3.5, 5);
+      expect(s.events.filter((e) => e.type === 'teleport').length).toBe(2);
+      void units;
+    },
+    'portal.deep': (s) => {
+      const [u] = s.debugSpawn(0, 'scrapBot', 3.5, 8);
+      s.debugSpawn(0, 'portal', 3.5, 8);
+      const tower = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
+      expect(Math.hypot(u.x - tower.x, u.y - tower.y)).toBeLessThan(tower.radius + u.radius + 1);
+    },
+  };
+
+  it('has a test for all 36 modifiers', () => {
+    expect(ALL_MODS.length).toBe(36);
+    expect(Object.keys(cases).sort()).toEqual(ALL_MODS.map((m) => m.id).sort());
+  });
+  for (const mod of ALL_MODS) {
+    it(`${mod.rarity.padEnd(6)} ${mod.id}: ${mod.description}`, () => {
+      const s = modSim(mod.card);
+      s.grantMod(0, mod.id);
+      cases[mod.id](s);
+    });
+  }
+  it('modifiers stack (multipliers multiply)', () => {
+    const s = modSim('scrapBot');
+    s.grantMod(0, 'scrapBot.plating');
+    s.grantMod(0, 'scrapBot.twin');
+    const units = s.debugSpawn(0, 'scrapBot', 9, 10);
+    expect(units.length).toBe(2);
+    expect(units[0].maxHp).toBe(Math.round(330 * 1.25));
+  });
+});
+
+describe('chaos modifier offers', () => {
+  it('every 45 s both players get 2 different options from their own deck', () => {
+    const s = mk();
+    run(s, MOD_INTERVAL + 1);
+    for (const p of s.players) {
+      expect(p.offer).not.toBeNull();
+      const [a, b] = p.offer!.options;
+      expect(a).not.toBe(b);
+      for (const id of [a, b]) expect(p.deck).toContain(MOD_BY_ID[id].card);
+    }
+  });
+  it('a pick applies the modifier; no pick = auto-pick after 8 s', () => {
+    const s = mk();
+    run(s, MOD_INTERVAL + 1);
+    const offer = s.players[0].offer!;
+    s.queue({ tick: s.tick, team: 0, type: 'pickMod', offerId: offer.id, choice: 1 });
+    s.step();
+    const chosen = MOD_BY_ID[offer.options[1]];
+    expect(s.players[0].mods[chosen.card]).toContain(chosen.id);
+    expect(s.players[1].offer).not.toBeNull();
+    run(s, MOD_CHOICE_TICKS);
+    expect(s.players[1].offer).toBeNull();
+    expect(Object.values(s.players[1].mods).flat().length).toBe(1);
+  });
+});
+
+describe('winning, time-up and overtime', () => {
+  const kill = (s: Simulation, team: Team, type: 'main' | 'side') => {
+    const t = s.entities.find((e) => e.team === team && e.towerType === type && e.alive)!;
+    t.hp = 1;
+    s.debugSpawn(team === 0 ? 1 : 0, 'plasmaBomb', t.x, t.y);
+    for (let i = 0; i < 20 && !s.result; i++) s.step();
+    return t;
+  };
+  it('destroying the main tower wins instantly with 3 stars', () => {
+    const s = mk(1, [DECK_B, DECK_A]);
+    kill(s, 1, 'main');
+    expect(s.result).toMatchObject({ winner: 0, reason: 'main tower', stars: [3, 0] });
+  });
+  it('more towers destroyed wins at time-up', () => {
+    const s = mk(1, [DECK_B, DECK_A]);
+    kill(s, 1, 'side');
+    s.tick = MATCH_TICKS - 1;
+    s.step();
+    expect(s.result).toMatchObject({ winner: 0, reason: 'more towers' });
+  });
+  it('tied at time-up -> overtime; first tower destroyed wins', () => {
+    const s = mk(1, [DECK_B, DECK_A]);
+    s.tick = MATCH_TICKS - 1;
+    s.step();
+    expect(s.result).toBeNull();
+    expect(s.overtime).toBe(true);
+    kill(s, 1, 'side');
+    expect(s.result).toMatchObject({ winner: 0, reason: 'overtime tower' });
+  });
+  it('still tied after overtime -> draw', () => {
+    const s = mk();
+    s.tick = MATCH_TICKS - 1;
+    s.step();
+    s.tick = MATCH_TICKS + OVERTIME_TICKS - 1;
+    s.step();
+    expect(s.result).toMatchObject({ winner: null, reason: 'draw' });
+  });
+  it('tower stats come from the balance file', () => {
+    const s = mk();
+    expect(s.towers(0).find((t) => t.towerType === 'main')!.maxHp).toBe(TOWERS.main.hp);
+  });
+});
+
+describe('determinism', () => {
+  const play = (seed: number) => {
+    const s = mk(seed);
+    const ctrl = botController([new Bot(0, 'hard', seed + 1), new Bot(1, 'normal', seed + 2)]);
+    const hashes: string[] = [];
+    while (!s.result && s.tick < MATCH_TICKS + OVERTIME_TICKS + 5) { ctrl(s); s.step(); if (s.tick % 200 === 0) hashes.push(s.hash()); }
+    return { s, hashes };
+  };
+  it('same seed + same commands = identical match, tick by tick', () => {
+    const a = play(42), b = play(42);
+    expect(a.hashes).toEqual(b.hashes);
+    expect(a.s.result).toEqual(b.s.result);
+    expect(a.s.hash()).toBe(b.s.hash());
+  });
+  it('replaying only the recorded commands reproduces the match exactly', () => {
+    const a = play(7);
+    const r = mk(7);
+    for (const c of a.s.log) r.queue(c);
+    r.runToEnd();
+    expect(r.hash()).toBe(a.s.hash());
+    expect(r.result).toEqual(a.s.result);
+  });
+  it('a different seed gives a different match', () => {
+    expect(play(1).s.hash()).not.toBe(play(2).s.hash());
+  });
+});
+
+describe('bot', () => {
+  it('Hard beats Easy most of the time (same rules, no cheating)', () => {
+    let hardWins = 0;
+    for (let i = 0; i < 30; i++) {
+      const s = new Simulation({ seed: 500 + i, decks: [DECK_A, DECK_A] });
+      const hardTeam = (i % 2) as Team;
+      const r = s.runToEnd(botController([new Bot(hardTeam, 'hard', i), new Bot((1 - hardTeam) as Team, 'easy', i + 77)]));
+      if (r.winner === hardTeam) hardWins++;
+    }
+    expect(hardWins).toBeGreaterThanOrEqual(20);
+  });
+  it('only sends legal commands for its own team', () => {
+    const s = mk(9);
+    const bot = new Bot(1, 'hard', 3);
+    for (let i = 0; i < 2000 && !s.result; i++) {
+      for (const c of bot.think(s)) { expect(c.team).toBe(1); s.queue(c); }
+      s.step();
+    }
+    expect(s.players[1].cardsPlayed).toBeGreaterThan(5);
+  });
+});
+
+void (0 as unknown as Entity);

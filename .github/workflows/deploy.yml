@@ -33,7 +33,7 @@ jobs:
       - name: Install headless Chromium for Playwright
         run: npx playwright install --with-deps chromium
       - name: Browser tests (headless Chromium, desktop + iPhone size)
-        run: npx playwright test smoke enter --trace off
+        run: npx playwright test smoke enter chaos --trace off
       - name: Keep test screenshots / failures
         if: always()
         uses: actions/upload-artifact@v7
@@ -64,14 +64,19 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Build the room app for /<repo>/room/
-        run: npm run build
+        run: npm run build -w apps/room
         env:
           BASE_PATH: /${{ github.event.repository.name }}/room/
+      - name: Build Chaos Clash for /<repo>/chaos-clash/
+        run: npm run build -w apps/chaos-clash
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/chaos-clash/
       - name: Assemble site (landing page + projects)
         run: |
           mkdir -p _site
           cp -r site/. _site/
           cp -r apps/room/dist _site/room
+          cp -r apps/chaos-clash/dist _site/chaos-clash
           touch _site/.nojekyll
           big=$(find _site -type f -size +95M)
           if [ -n "$big" ]; then echo "Over the 100 MB GitHub Pages file limit: $big"; exit 1; fi

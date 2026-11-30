@@ -8,12 +8,13 @@
   ],
   "scripts": {
     "dev": "npm run dev -w apps/room",
-    "build": "npm run build -w apps/room",
+    "build": "npm run build -w apps/room && npm run build -w apps/chaos-clash",
     "preview": "npm run preview -w apps/room",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
-    "splat": "node scripts/process-splat.mjs"
+    "splat": "node scripts/process-splat.mjs",
+    "dev:chaos": "npm run dev -w apps/chaos-clash"
   },
   "engines": {
     "node": ">=22.12.0"
