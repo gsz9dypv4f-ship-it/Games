@@ -414,7 +414,7 @@ export function chooseSpawn(grid, { radius = 0.25, nearWall = true, avoid = null
     for (let i = 0; i < w * h; i++) {
       if (!reach[i]) continue;
       const clr = d[i] * cellSize;
-      if (clr < Math.max(0.35, radius + 0.1) || clr > 0.8) continue;
+      if (clr < Math.max(0.55, radius + 0.25) || clr > 1.1) continue;
       const [px, pz] = centre(i);
       const toMid = Math.hypot(mx - px, mz - pz);
       if (toMid < 0.5) continue;
