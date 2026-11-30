@@ -20,7 +20,14 @@ export interface Capabilities {
 
 let cached: Capabilities | null = null;
 
+let cachedCaps: Capabilities | null = null;
+/** Probed once per page (the probe creates and drops a WebGL context). */
 export function detectCapabilities(): Capabilities {
+  if (cachedCaps) return cachedCaps;
+  return (cachedCaps = probeCapabilities());
+}
+
+function probeCapabilities(): Capabilities {
   if (cached) return cached;
   const ua = navigator.userAgent;
   // iPadOS reports itself as Mac; detect via touch points.
@@ -40,7 +47,7 @@ export function detectCapabilities(): Capabilities {
       maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
       const info = gl.getExtension('WEBGL_debug_renderer_info');
       gpuName = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-      // (no loseContext(): on some GPUs that also tears down a WebGPU device in the same page)
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
   } catch { /* no WebGL2 */ }
 

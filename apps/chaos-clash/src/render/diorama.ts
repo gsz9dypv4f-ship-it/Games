@@ -91,7 +91,7 @@ export class Diorama {
     // frame the whole tile: closer on tall slots, further on wide ones
     const cam = this.camera;
     cam.aspect = aspect;
-    const fitH = 13.2, fitW = 9.4; // world extents to keep in view
+    const fitH = 11.2, fitW = 8.3; // world extents to keep in view (tight: the tile fills its slot)
     const vFov = THREE.MathUtils.degToRad(cam.fov);
     const distH = fitH / 2 / Math.tan(vFov / 2);
     const distW = fitW / 2 / (Math.tan(vFov / 2) * aspect);

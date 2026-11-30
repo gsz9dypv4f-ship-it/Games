@@ -33,6 +33,9 @@ type TabId = (typeof TABS)[number]['id'];
 
 /** Trophies needed to unlock the next arena (placeholder for Phase 3). */
 const NEXT_ARENA_AT = 400;
+// small inline glyphs for the social action buttons (same outlined style as the other icons)
+const BOLT = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M13 2 4 14h7l-2 8 9-12h-7z" fill="#fff3a0" stroke="#17203a" stroke-width="2" stroke-linejoin="round"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z" fill="#fff" stroke="#17203a" stroke-width="2" stroke-linejoin="round"/></svg>';
 const BOT_FRIENDS: Array<[string, number]> = [['Sprocket', 1240], ['Gizmo', 980], ['Rivet', 760], ['Widget', 510], ['Dynamo', 330]];
 
 function button(html: string, cls: string, onClick: () => void): HTMLButtonElement {
@@ -198,8 +201,8 @@ export class Menus {
     head.append(prof, side);
     // arena diorama + name + trophy road bar
     const stage = el('div', 'cc-stage');
-    stage.appendChild(this.diorama.slot);
     stage.appendChild(el('div', 'cc-arena-title', `<div class="t outline">${ARENAS.sunny.name}</div><div class="sub">Arena 1</div>`));
+    stage.appendChild(this.diorama.slot);
     const frac = Math.min(1, this.s.trophies / NEXT_ARENA_AT);
     const road = el('div', 'cc-road', `${ICON.trophy}<div class="bar"><i style="width:${frac * 100}%"></i><b>${this.s.trophies}/${NEXT_ARENA_AT}</b></div><span class="next">${ICON.lock} ${ARENAS.neon.name}</span>`);
     road.setAttribute('aria-label', `Trophy road: ${this.s.trophies} of ${NEXT_ARENA_AT} to unlock ${ARENAS.neon.name}`);
@@ -220,7 +223,8 @@ export class Menus {
     modesBtn.setAttribute('aria-label', 'Game modes');
     modesBtn.addEventListener('click', () => { this.cb.click(); this.openModes(); });
     row.append(deckBtn, battle, modesBtn);
-    p.append(head, stage, road, row);
+    stage.appendChild(road); // trophy road sits on the diorama's base, like a plaque
+    p.append(head, stage, row);
   }
 
   // ------------------------------------------------------------ Cards tab
@@ -230,7 +234,7 @@ export class Menus {
     const wrap = el('div', 'cc-dcard');
     const c = cardEl(id);
     c.classList.add('lvl');
-    c.appendChild(el('span', 'lvband', `Level ${CARD_LEVEL}`));
+    c.appendChild(el('span', `lvband ${CARDS[id].kind}`, `Level ${CARD_LEVEL}`)); // band coloured by card type
     wrap.appendChild(c);
     wrap.appendChild(el('div', 'cc-prog', `<span class="ar">${ICON.up}</span><div class="bar"><i style="width:0%"></i><b>0/2</b></div>`));
     if (inDeck && this.swapCard) c.classList.add('wiggle');
@@ -329,14 +333,17 @@ export class Menus {
     board.innerHTML = `<div class="b">${ICON.shield}<span>2v2</span></div><div class="b">${ICON.swords}<span>Clubs</span></div><div class="b">${ICON.chat}<span>Chat</span></div>`;
     p.appendChild(board);
     const panel = el('div', 'cc-social');
-    panel.innerHTML = `<div class="hd"><span>Friends</span>${soon()}</div>
+    // reference layout: title bar with small tool buttons, a darker inset list, action buttons at the bottom
+    panel.innerHTML = `<div class="hd"><span>Friends</span>${soon()}<span class="tools"><i aria-hidden="true">${ICON.up}</i></span></div>
+      <div class="inset">
       <div class="sec">Online</div><div class="empty">Invite friends to battle them here.</div>
       <div class="sec">Leaderboard</div>
-      ${BOT_FRIENDS.map(([n, t], i) => `<div class="row">${ICON.user}<div class="who"><b>${n} Bot</b><small>${i === 0 ? 'Practice partner' : 'Bot'}</small></div><div class="tro">${ICON.trophy}<b>${t}</b></div></div>`).join('')}
-      <div class="row me">${ICON.user}<div class="who"><b>${this.s.name}</b><small>You</small></div><div class="tro">${ICON.trophy}<b>${this.s.trophies}</b></div></div>`;
+      ${BOT_FRIENDS.map(([n, t], i) => `<div class="row"><span class="av">${ICON.user}</span><div class="who"><b>${n} Bot</b><small>${i === 0 ? 'Practice partner' : 'Bot'}</small></div><div class="tro">${ICON.trophy}<b>${t}</b></div></div>`).join('')}
+      <div class="row me"><span class="av">${ICON.user}</span><div class="who"><b>${this.s.name}</b><small>You</small></div><div class="tro">${ICON.trophy}<b>${this.s.trophies}</b></div></div>
+      </div>`;
     const btns = el('div', 'cc-social-btns');
-    const q = button(`Quickplay`, 'small', () => undefined);
-    const a = button(`+ Add Friends!`, 'small green', () => undefined);
+    const q = button(`<span class="bolt" aria-hidden="true">${BOLT}</span>Quickplay`, 'small', () => undefined);
+    const a = button(`<span class="plus" aria-hidden="true">${PLUS}</span>Add Friends!`, 'small green', () => undefined);
     q.disabled = a.disabled = true;
     q.setAttribute('aria-label', 'Quickplay (coming soon)');
     a.setAttribute('aria-label', 'Add Friends (coming soon)');

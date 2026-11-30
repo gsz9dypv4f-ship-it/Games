@@ -445,3 +445,78 @@ html.cc-locked body { position: fixed; inset: 0; }
   font: 600 10px/1.3 ui-monospace, Menlo, monospace; white-space: pre; pointer-events: none; max-width: calc(100vw - 8px); overflow: hidden; }
 /* the game canvas laid over the Battle-tab diorama slot (transparent background) */
 .cc-canvas.slot { inset: auto; z-index: 1; pointer-events: none; }
+
+/* ---- step 1: battle HUD matched to the reference proportions ---- */
+.cc-btop { top: var(--sat); left: 0; right: 0; }
+.cc-opp { background: none; padding: 4px 8px; gap: 0; }
+.cc-opp .nm { font-size: 18px; color: #ff7fae; }
+.cc-opp .cl { font-family: var(--title); font-size: 13px; color: #fff; line-height: 1.1; text-shadow: 0 1.5px 0 #0d1230, 1px 0 0 #0d1230, -1px 0 0 #0d1230, 0 -1px 0 #0d1230; }
+.cc-opp .tr { font-size: 15px; color: #ffe27a; margin-top: 1px; }
+.cc-opp .tr span { color: #fff; }
+.cc-time { border-radius: 0 0 0 12px; border: 0; border-left: 2px solid rgba(0,0,0,0.5); border-bottom: 2px solid rgba(0,0,0,0.5); background: rgba(8, 10, 24, 0.78); padding: 3px 9px 4px 10px; min-width: 78px; box-shadow: inset 0 -2px 0 rgba(255,255,255,0.08); }
+.cc-time .lb { font-size: 12px; color: #ffd23d; }
+.cc-time .tt { font-size: 25px; }
+/* tower bars: level badge + thin bar, the number sits above the bar */
+.cc-tbar { gap: 3px; align-items: flex-end; }
+.cc-tbar .bar { height: 9px; width: 62px; border-radius: 3px; border-width: 1.5px; overflow: visible; background: rgba(13, 18, 48, 0.8); }
+.cc-tbar.main .bar { width: 72px; }
+.cc-tbar .fill, .cc-tbar .chip { border-radius: 2px; }
+.cc-tbar .num { inset: auto auto 100% 0; padding: 0 0 1px 1px; font-size: 13px; height: auto; }
+.cc-tbar .cc-lv { width: 19px; height: 19px; font-size: 12px; }
+/* bottom panel: brighter royal blue like the reference, lighter left column */
+.cc-battle { --hudbg: #2a63c9; --hudbg2: #1d4aa3; }
+.cc-panel { grid-template-columns: 18% 1fr; background: linear-gradient(180deg, #4f86e6, var(--hudbg) 10%, var(--hudbg2)); }
+.cc-pleft { background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.06)); border-radius: 10px; padding: 4px 0 6px; margin: -2px 0 2px; }
+/* "Max: 10" under the elixir count, at the left (reference layout) */
+.cc-elixir .max { right: auto; left: 2px; top: auto; bottom: -11px; transform: none; font-size: 10px; }
+.cc-elixir { margin-bottom: 9px; }
+
+/* ---- step 1: menus matched to the reference ---- */
+/* big diamond tiles with bevelled edges + a soft vignette (reference menu backdrop) */
+.cc-menu { background-color: #2a56c0;
+  background-image: radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(8, 18, 70, 0.55) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='76'%3E%3Cpath d='M38 2 74 38 38 74 2 38Z' fill='%23ffffff' fill-opacity='0.05' stroke='%23081a5c' stroke-opacity='0.45' stroke-width='3'/%3E%3Cpath d='M38 7 69 38' stroke='%23ffffff' stroke-opacity='0.16' stroke-width='2'/%3E%3Cpath d='M7 38 38 7' stroke='%23ffffff' stroke-opacity='0.1' stroke-width='2'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #3a6fdc, #1f45a6);
+  background-size: 100% 100%, 76px 76px, 100% 100%; background-position: 0 0, 50% 0, 0 0; }
+/* battle tab: title, compact diorama, trophy road attached under it */
+.cc-stage { justify-content: flex-start; gap: 0; min-height: 230px; }
+.cc-arena-title { position: static; margin-top: 2px; }
+.cc-arena-title .t { font-size: 24px; }
+.cc-diorama { flex: 1 1 0; width: 92%; height: auto; min-height: 150px; max-height: 360px; }
+.cc-stage .cc-road { width: 80%; margin-top: -6px; padding: 5px 8px; border-radius: 12px; background: linear-gradient(180deg, rgba(14, 26, 78, 0.92), rgba(9, 16, 52, 0.92)); border: 2px solid #0a1440; box-shadow: 0 3px 0 rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.12); }
+/* tab bar: big icons like the reference */
+.cc-tabbar { height: calc(70px + var(--sab)); }
+.cc-tab .ico svg { width: 42px; height: 42px; }
+.cc-tab[aria-selected='true'] .ico svg { transform: scale(1.12) translateY(-3px); }
+/* profile as a notched ribbon banner hanging from the left edge */
+.cc-profile { margin-left: -12px; padding: 7px 26px 7px 14px; border: 0; border-radius: 0; min-width: 64%;
+  background: linear-gradient(180deg, #9a5ae8, #6a2fc0 55%, #5a24a8); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%);
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.25), inset 0 -4px 0 rgba(0,0,0,0.25); }
+/* deck: each card sits in a dark frame with its progress bar (reference), the deck on a darker panel */
+.cc-deck { padding: 8px; border-radius: 16px; background: rgba(6, 14, 52, 0.5); box-shadow: inset 0 2px 6px rgba(0,0,0,0.35); }
+.cc-dcard { padding: 5px 5px 6px; border-radius: 12px; background: linear-gradient(180deg, #1f3577, #142457); border: 2px solid #0a1238; box-shadow: inset 0 2px 0 rgba(255,255,255,0.12), 0 2px 0 rgba(0,0,0,0.3); }
+.cc-card .lvband { font-size: 13px; padding: 2px 0 3px; border-top: 2px solid rgba(13, 18, 48, 0.7); }
+.cc-card .lvband.unit { background: linear-gradient(180deg, #5fb0ff, #2f74e0); }
+.cc-card .lvband.building { background: linear-gradient(180deg, #ffbe5c, #e0801e); }
+.cc-card .lvband.spell { background: linear-gradient(180deg, #c78bff, #8a3fe0); }
+.cc-prog .bar { height: 13px; }
+.cc-prog .bar i { background: linear-gradient(180deg, #7cc4ff, #2f86f0); }
+/* social: inset list, avatar circles, gold trophies, action buttons (reference layout) */
+.cc-social .hd .tools { display: flex; gap: 6px; }
+.cc-social .hd .tools i { width: 30px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: linear-gradient(180deg, #9d86ff, #6f55e0); border: 2px solid #0d1230; box-shadow: 0 2px 0 #0d1230; opacity: 0.8; }
+.cc-social .hd .tools svg { width: 18px; height: 18px; }
+.cc-social .inset { display: flex; flex-direction: column; gap: 7px; padding: 8px 8px 10px; border-radius: 12px; background: linear-gradient(180deg, #3d2690, #4a2fa8); box-shadow: inset 0 3px 6px rgba(0,0,0,0.35); }
+.cc-social .row { padding: 8px 10px 8px 8px; min-height: 60px; }
+.cc-social .av { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, #8f9bb8, #66708c); border: 2px solid #0d1230; }
+.cc-social .av svg { width: 28px; height: 28px; }
+.cc-social .tro { background: none; padding: 0; color: #17203a; }
+.cc-social .tro svg { width: 28px; height: 28px; }
+.cc-social .tro b { font-size: 18px; color: #fff; text-shadow: 0 2px 0 #0d1230, 1px 0 0 #0d1230, -1px 0 0 #0d1230, 0 -1px 0 #0d1230; }
+.cc-social-btns .cc-btn { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 17px; }
+.cc-social-btns .cc-btn svg { display: block; }
+/* game modes: ticket notches on the stub edge, the current mode glows (reference) */
+.cc-ticket { position: relative; }
+.cc-ticket::before, .cc-ticket::after { content: ''; position: absolute; right: -11px; width: 18px; height: 18px; border-radius: 50%; background: #0f1f5c; border: 3px solid #0d1230; z-index: 2; }
+.cc-ticket::before { top: 22%; } .cc-ticket::after { bottom: 22%; }
+.cc-modes-list .cc-ticket:first-child { box-shadow: 0 0 0 3px #d7efff, 0 0 18px 4px rgba(110, 190, 255, 0.75), 0 4px 0 #0d1230; }
+.cc-modes-list .cc-ticket:first-child .stub { background: rgba(255,255,255,0.22); }

@@ -167,61 +167,78 @@ const laserDrone: ModelDef = {
 
 // ------------------------------------------------------------------ Street Brawler
 function brawlerParts(k: Kit): PartSpec[] {
-  // bulky bruiser: huge shoulders and fists, warm dark-red hoodie with orange trim
+  // heroic bruiser (concept: street-brawler.png): V-shaped torso in a black tank
+  // top under an open hoodie vest, huge deltoids, one muscled arm and one
+  // robot arm with glowing knuckles, small head with a strong jaw and swept
+  // hair, baggy cargo pants, chunky sneakers. Rounded forms, no hard blocks.
   const H = C.hoodie, HD = C.hoodieDark, T = C.hoodieTrim;
   return [
     part(k, 'body', [0, 1.1, 0], () => {
-      k.box(0.9, 0.74, 0.5, C.cloth, [0, 1.34, 0.03]); // broad chest in a black tank top
+      // torso: wide chest tapering to the waist
+      k.blob(0.5, C.cloth, [0, 1.4, 0.02], [1.02, 0.86, 0.62]);
+      k.blob(0.34, C.cloth, [0, 1.06, 0.0], [1.05, 0.7, 0.75]);
+      k.sphere(0.2, C.cloth, [0.15, 1.5, 0.17], [1.1, 0.7, 0.55]); // pecs
+      k.sphere(0.2, C.cloth, [-0.15, 1.5, 0.17], [1.1, 0.7, 0.55]);
+      k.box(0.3, 0.035, 0.02, C.dark, [0, 1.32, 0.31], undefined, false, 0.01); // tank-top stripes
+      k.box(0.3, 0.035, 0.02, C.dark, [0, 1.25, 0.31], undefined, false, 0.01);
+      // open hoodie vest: rounded side panels, zip trim, hem and a deep hood
       for (const sx of [1, -1]) {
-        k.box(0.3, 0.78, 0.56, H, [sx * 0.47, 1.36, 0]); // hoodie sides
-        k.box(0.06, 0.7, 0.04, T, [sx * 0.31, 1.33, 0.29], undefined, false, 0.015); // orange zip trim
-        k.chunk(0.46, 0.3, 0.6, H, [sx * 0.56, 1.66, 0]); // massive shoulders
+        k.box(0.2, 0.72, 0.52, H, [sx * 0.46, 1.36, -0.04], [0, 0, -sx * 0.12], false, 0.09);
+        k.box(0.05, 0.64, 0.04, T, [sx * 0.35, 1.34, 0.23], [0, 0, -sx * 0.12], false, 0.02);
+        k.sphere(0.27, H, [sx * 0.55, 1.68, 0], [1.1, 0.8, 1.05]); // vest shoulder over the deltoid
       }
-      k.box(1.02, 0.66, 0.14, H, [0, 1.4, -0.28]); // back
-      k.flat([[-0.22, 0.07], [0, -0.07], [0.22, 0.07], [0.22, -0.02], [0, -0.16], [-0.22, -0.02]], 0.03, T, [0, 1.36, -0.36]); // back chevron
-      k.box(0.9, 0.16, 0.54, HD, [0, 0.98, 0]); // hoodie hem
-      k.box(0.14, 0.11, 0.05, C.metal, [0, 0.98, 0.28]);
-      // head: square jaw, spiky brown hair, plaster
-      k.cyl(0.15, 0.18, 0.16, C.skin, [0, 1.76, 0.05]);
-      k.sphere(0.3, C.skin, [0, 2.0, 0.08], [0.98, 1.02, 0.95]);
-      k.box(0.4, 0.22, 0.28, C.skin, [0, 1.84, 0.13]);
-      k.box(0.32, 0.06, 0.08, C.hair, [0, 2.08, 0.31], [0.25, 0, 0], false, 0.02);
-      for (const sx of [1, -1]) k.sphere(0.035, C.black, [sx * 0.09, 2.01, 0.34]);
-      k.sphere(0.05, C.skin, [0, 1.95, 0.37]);
-      k.box(0.08, 0.05, 0.02, C.panel, [0.16, 1.94, 0.31], [0, 0.4, 0], false, 0.01);
-      for (const [x, z, rx, rz] of [[0.08, 0.15, 0.5, -0.4], [-0.1, 0.12, 0.4, 0.3], [0.02, 0.0, 0.1, 0], [0.16, -0.05, -0.2, -0.7], [-0.16, -0.05, -0.2, 0.7]]) {
-        k.cone(0.12, 0.26, C.hair, [x, 2.25, z + 0.06], [rx, 0, rz], 5);
+      k.box(0.98, 0.62, 0.16, H, [0, 1.38, -0.27], undefined, false, 0.08); // back panel
+      k.flat([[-0.2, 0.07], [0, -0.07], [0.2, 0.07], [0.2, -0.02], [0, -0.16], [-0.2, -0.02]], 0.03, T, [0, 1.36, -0.36]);
+      k.torus(0.4, 0.07, HD, [0, 0.98, 0], [PI / 2, 0, 0]); // hem band
+      k.box(0.13, 0.1, 0.05, C.metal, [0, 0.96, 0.4], undefined, false, 0.02); // belt buckle
+      // neck + head
+      k.cyl(0.13, 0.17, 0.18, C.skin, [0, 1.78, 0.04]);
+      k.blob(0.25, C.skin, [0, 2.0, 0.06], [0.92, 1.05, 0.95]);
+      k.blob(0.2, C.skin, [0, 1.88, 0.13], [1.05, 0.7, 0.9]); // square jaw
+      for (const sx of [1, -1]) {
+        k.sphere(0.06, C.skin, [sx * 0.23, 1.98, 0.03], [0.5, 1, 0.8]); // ears
+        k.sphere(0.034, C.black, [sx * 0.085, 2.02, 0.29]); // eyes
+        k.box(0.12, 0.035, 0.04, C.hair, [sx * 0.09, 2.08, 0.28], [0, 0, sx * -0.25], false, 0.012); // stern brows
       }
-      // big hood bunched behind the head + thick collar
-      k.shell(0.42, H, [0, 1.98, -0.02], PI / 2 + 0.8, PI * 2 - 1.6, PI * 0.7, [1.12, 1.08, 1.05]);
-      k.torus(0.34, 0.11, H, [0, 1.7, -0.02], [PI / 2 + 0.15, 0, 0]);
-      k.torus(0.34, 0.03, T, [0, 1.72, 0.0], [PI / 2 + 0.15, 0, 0], false, PI);
+      k.sphere(0.045, C.skin, [0, 1.96, 0.32], [0.8, 1, 1]); // nose
+      k.box(0.1, 0.05, 0.02, C.panel, [0.16, 1.92, 0.27], [0, 0.4, 0], false, 0.01); // plaster
+      // swept-back hair: a big quiff and sides
+      k.blob(0.21, C.hair, [0, 2.18, 0.04], [1.05, 0.55, 1.15]);
+      k.blob(0.14, C.hair, [0.02, 2.24, 0.2], [1.2, 0.7, 0.9], -1, [0.5, 0, 0]);
+      k.cone(0.09, 0.22, C.hair, [0.06, 2.3, 0.22], [0.9, 0, -0.2], 6);
+      k.cone(0.08, 0.2, C.hair, [-0.08, 2.28, 0.17], [0.7, 0, 0.3], 6);
+      // hood bunched behind the neck
+      k.shell(0.32, H, [0, 1.86, -0.1], PI / 2 + 0.9, PI * 2 - 1.8, PI * 0.55, [1.1, 0.9, 0.95]);
+      k.torus(0.3, 0.1, H, [0, 1.7, -0.03], [PI / 2 + 0.2, 0, 0]);
     }),
-    // robot arm (+x): glowing shoulder ring, giant fist with glowing knuckles
+    // robot arm (+x): rounded plates, glowing shoulder ring, giant fist with glowing knuckles
     part(k, 'armL', [0.62, 1.62, 0], () => {
-      k.sphere(0.27, C.metal, [0.7, 1.6, 0]);
+      k.sphere(0.25, C.metal, [0.72, 1.6, 0]);
       k.torus(0.13, 0.035, G, [0.97, 1.6, 0], [0, PI / 2, 0], true);
-      k.cyl(0.15, 0.14, 0.34, C.metalDark, [0.76, 1.3, 0]);
-      k.sphere(0.15, C.dark, [0.77, 1.1, 0]);
-      k.chunk(0.36, 0.38, 0.38, C.metal, [0.79, 0.9, 0.02]);
-      k.box(0.24, 0.22, 0.06, P, [0.79, 0.92, 0.21]);
-      k.chunk(0.46, 0.4, 0.46, C.dark, [0.8, 0.6, 0.05]); // huge fist
-      for (const x of [0.66, 0.8, 0.94]) k.light(0.1, 0.1, 0.05, G, [x, 0.65, 0.29]);
+      k.capsule(0.14, 0.2, C.metalDark, [0.77, 1.3, 0]);
+      k.sphere(0.14, C.dark, [0.78, 1.1, 0.01]);
+      k.capsule(0.17, 0.18, C.metal, [0.8, 0.9, 0.02]);
+      k.box(0.22, 0.2, 0.06, P, [0.8, 0.92, 0.2], undefined, false, 0.04);
+      k.box(0.44, 0.38, 0.44, C.dark, [0.81, 0.6, 0.05], undefined, false, 0.13); // huge fist
+      for (const x of [0.67, 0.81, 0.95]) k.light(0.1, 0.1, 0.05, G, [x, 0.66, 0.28]);
     }),
-    // muscular human arm (-x): wrist wrap (team), fingerless glove, big fist
+    // muscled human arm (-x): deltoid, bicep bulge, forearm, wrap (team), glove
     part(k, 'armR', [-0.62, 1.62, 0], () => {
-      k.sphere(0.27, C.skin, [-0.7, 1.58, 0]);
-      k.capsule(0.17, 0.22, C.skin, [-0.75, 1.28, 0.02]);
-      k.capsule(0.15, 0.2, C.skin, [-0.79, 0.98, 0.05]);
-      k.cyl(0.155, 0.155, 0.15, P, [-0.8, 0.82, 0.05]);
-      k.chunk(0.44, 0.38, 0.44, C.dark, [-0.81, 0.6, 0.07]);
-      for (const x of [-0.67, -0.81, -0.95]) k.light(0.1, 0.09, 0.05, G, [x, 0.64, 0.3]);
+      k.sphere(0.25, C.skin, [-0.71, 1.58, 0]);
+      k.capsule(0.16, 0.2, C.skin, [-0.76, 1.3, 0.02]);
+      k.sphere(0.15, C.skin, [-0.75, 1.32, 0.09], [0.9, 1.1, 0.8]); // bicep
+      k.capsule(0.15, 0.2, C.skin, [-0.8, 0.99, 0.05]);
+      k.cyl(0.155, 0.155, 0.14, P, [-0.81, 0.82, 0.05]);
+      k.box(0.42, 0.36, 0.42, C.dark, [-0.82, 0.6, 0.07], undefined, false, 0.13);
+      for (const x of [-0.68, -0.82, -0.96]) k.light(0.1, 0.09, 0.05, G, [x, 0.65, 0.29]);
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'legL' : 'legR', [sx * 0.22, 0.95, 0], () => {
-      k.capsule(0.21, 0.48, C.cloth, [sx * 0.22, 0.58, 0]); // baggy cargo pants
-      k.box(0.15, 0.2, 0.08, C.dark, [sx * 0.39, 0.6, 0.06], [0, sx * 0.6, 0]);
-      k.box(0.34, 0.22, 0.5, P, [sx * 0.22, 0.12, 0.07]); // chunky sneakers (team)
-      k.box(0.36, 0.06, 0.52, C.dark, [sx * 0.22, 0.03, 0.07], undefined, false, 0.02);
+      k.capsule(0.2, 0.4, C.cloth, [sx * 0.22, 0.62, 0]); // baggy cargo pants
+      k.capsule(0.19, 0.08, C.cloth, [sx * 0.22, 0.32, 0.02]); // bunched at the ankle
+      k.box(0.13, 0.18, 0.08, C.dark, [sx * 0.4, 0.62, 0.06], [0, sx * 0.6, 0], false, 0.03); // pocket
+      k.box(0.34, 0.24, 0.52, P, [sx * 0.22, 0.13, 0.07], undefined, false, 0.1); // chunky sneakers (team)
+      k.box(0.37, 0.07, 0.55, '#f2f2f2', [sx * 0.22, 0.04, 0.07], undefined, false, 0.03); // white sole
+      k.box(0.2, 0.04, 0.2, C.dark, [sx * 0.22, 0.2, 0.22], undefined, false, 0.015); // laces
     })),
   ];
 }
@@ -295,8 +312,8 @@ function hackerParts(k: Kit): PartSpec[] {
   const CO = C.coat, CD = C.coatDark, TL = C.teal;
   return [
     part(k, 'body', [0, 1.1, 0], () => {
-      k.box(0.5, 0.6, 0.32, CO, [0, 1.32, 0]); // slim torso
-      k.cyl(0.27, 0.36, 0.5, CO, [0, 0.86, 0], undefined, 10); // coat skirt flaring to the knees
+      k.blob(0.3, CO, [0, 1.33, 0], [0.92, 1.0, 0.62]); // slim torso (rounded)
+      k.lathe([[0.25, 0.3], [0.29, 0.1], [0.36, -0.18], [0.37, -0.22]], CO, [0, 0.98, 0]); // coat skirt flaring to the knees
       for (const sx of [1, -1]) k.box(0.05, 0.98, 0.04, TL, [sx * 0.12, 1.1, 0.19], [0.06, 0, 0], false, 0.015); // teal trims
       k.box(0.54, 0.08, 0.36, TL, [0, 1.0, 0]);
       k.light(0.12, 0.09, 0.04, G, [0, 1.42, 0.17]); // chest light (team)
@@ -307,7 +324,7 @@ function hackerParts(k: Kit): PartSpec[] {
       k.light(0.36, 0.11, 0.06, G, [0, 1.9, 0.29]);
       k.light(0.16, 0.05, 0.04, G, [0, 1.75, 0.29]);
       // backpack with a TALL antenna and blinking tip, red cables
-      k.box(0.42, 0.5, 0.26, CD, [0, 1.36, -0.3]);
+      k.box(0.42, 0.5, 0.26, CD, [0, 1.36, -0.3], undefined, false, 0.08);
       k.box(0.3, 0.12, 0.05, TL, [0, 1.54, -0.44]);
       k.bolts([-0.14, 1.18, -0.44], [0.14, 1.18, -0.44], 3, C.metal);
       k.cyl(0.03, 0.035, 1.1, C.metalDark, [0.14, 2.12, -0.34]);
@@ -331,8 +348,9 @@ function hackerParts(k: Kit): PartSpec[] {
       k.sphere(0.075, C.skin, [sx * 0.33, 1.19, 0.38]);
     })),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'legL' : 'legR', [sx * 0.12, 0.95, 0], () => {
-      k.capsule(0.1, 0.56, C.black, [sx * 0.12, 0.54, 0]); // skinny jeans
-      k.box(0.2, 0.17, 0.36, P, [sx * 0.12, 0.1, 0.05]); // light sneakers (team)
+      k.capsule(0.11, 0.5, C.black, [sx * 0.12, 0.55, 0]); // jeans
+      k.capsule(0.12, 0.06, C.black, [sx * 0.12, 0.27, 0.01]); // bunched at the boot
+      k.box(0.21, 0.18, 0.38, P, [sx * 0.12, 0.1, 0.05], undefined, false, 0.08); // light sneakers (team)
       k.box(0.22, 0.05, 0.38, C.dark, [sx * 0.12, 0.03, 0.05], undefined, false, 0.02);
       k.light(0.1, 0.04, 0.04, G, [sx * 0.12, 0.14, 0.23]);
     })),
@@ -418,51 +436,60 @@ const mechTitan: ModelDef = {
 
 // ------------------------------------------------------------------ Raptor Rider
 function raptorParts(k: Kit): PartSpec[] {
+  // robo-raptor (concept master sheet): light armour plates with orange
+  // stripes over a dark frame, big skull with an open toothy jaw, strong
+  // digitigrade legs, long tapering tail; goblin rider with goggles and ears
   return [
     part(k, 'body', [0, 1.0, 0], () => {
-      // robo-raptor torso
-      k.chunk(0.66, 0.58, 1.22, P, [0, 1.06, 0]);
-      k.box(0.52, 0.28, 1.1, C.metalDark, [0, 0.8, 0]);
-      for (const z of [-0.32, 0, 0.32]) k.box(0.68, 0.08, 0.1, C.orange, [0, 1.27, z]); // stripes
-      k.bolts([0.34, 1.0, -0.4], [0.34, 1.0, 0.4], 4, C.metalDark);
-      k.bolts([-0.34, 1.0, -0.4], [-0.34, 1.0, 0.4], 4, C.metalDark);
-      for (const sx of [1, -1]) k.limb([sx * 0.16, 0.9, 0.5], [sx * 0.15, 0.72, 0.72], 0.05, C.dark); // tiny arms
-      // goblin rider: jacket, backpack, big ears, orange goggles
-      k.box(0.38, 0.38, 0.32, C.leather, [0, 1.52, -0.1]);
-      k.box(0.32, 0.34, 0.2, C.brown, [0, 1.54, -0.34]);
-      for (const sx of [1, -1]) k.box(0.05, 0.36, 0.04, C.black, [sx * 0.12, 1.55, 0.07], undefined, false, 0.01);
-      k.sphere(0.22, C.goblin, [0, 1.88, 0.03]);
-      k.sphere(0.06, C.goblin, [0, 1.84, 0.25]); // nose
+      k.blob(0.5, P, [0, 1.08, 0.05], [0.82, 0.72, 1.35]); // armoured torso
+      k.blob(0.42, C.metalDark, [0, 0.9, 0.02], [0.8, 0.6, 1.3]); // dark under-frame
+      for (const z of [-0.36, -0.06, 0.24]) k.box(0.62, 0.07, 0.1, C.orange, [0, 1.36 - Math.abs(z) * 0.1, z], [0.1, 0, 0], false, 0.03); // stripes
       for (const sx of [1, -1]) {
-        k.cone(0.08, 0.34, C.goblin, [sx * 0.28, 1.95, -0.02], [0, 0, -sx * 1.2], 6);
-        k.torus(0.075, 0.028, C.orange, [sx * 0.09, 1.95, 0.2]);
-        k.sphere(0.055, '#9ff6ff', [sx * 0.09, 1.95, 0.21], [1, 1, 0.4], true);
-        k.limb([sx * 0.2, 1.62, 0.02], [sx * 0.16, 1.38, 0.28], 0.05, C.goblin); // arms on the reins
+        k.bolts([sx * 0.4, 1.02, -0.36], [sx * 0.4, 1.02, 0.36], 4, C.metalDark);
+        k.limb([sx * 0.2, 0.95, 0.56], [sx * 0.18, 0.78, 0.76], 0.05, C.dark); // little arms
+        k.cone(0.03, 0.1, C.bone, [sx * 0.18, 0.72, 0.8], [PI * 0.8, 0, 0], 4);
       }
-      k.shell(0.24, C.leather, [0, 1.9, 0.0], 0, PI * 2, PI * 0.42); // leather cap
-      k.box(0.34, 0.05, 0.05, C.leather, [0, 1.95, 0.18], undefined, false, 0.01); // goggle strap
+      // saddle + goblin rider
+      k.box(0.44, 0.1, 0.42, C.leather, [0, 1.42, -0.08], undefined, false, 0.04);
+      k.blob(0.2, C.leather, [0, 1.6, -0.1], [1.05, 1.1, 0.9]); // jacket
+      k.box(0.3, 0.32, 0.2, C.brown, [0, 1.64, -0.33], undefined, false, 0.06); // backpack
+      k.box(0.32, 0.06, 0.06, C.orange, [0, 1.74, -0.43], undefined, false, 0.02);
+      k.blob(0.19, C.goblin, [0, 1.92, 0.0], [1.1, 0.95, 1.0]); // head
+      k.blob(0.07, C.goblin, [0, 1.86, 0.2], [0.9, 0.8, 1.3]); // big nose
+      for (const sx of [1, -1]) {
+        k.cone(0.09, 0.4, C.goblin, [sx * 0.29, 1.98, -0.04], [0, 0, -sx * 1.25], 6); // long ears
+        k.torus(0.07, 0.026, C.orange, [sx * 0.08, 2.0, 0.17]);
+        k.sphere(0.05, '#9ff6ff', [sx * 0.08, 2.0, 0.18], [1, 1, 0.4], true);
+        k.limb([sx * 0.17, 1.66, 0.02], [sx * 0.14, 1.48, 0.28], 0.045, C.goblin); // hands on the reins
+      }
+      k.shell(0.2, C.leather, [0, 1.98, -0.01], 0, PI * 2, PI * 0.45); // leather cap
+      k.box(0.32, 0.045, 0.05, C.leather, [0, 2.0, 0.15], undefined, false, 0.01);
     }),
     part(k, 'head', [0, 1.2, 0.6], () => {
-      k.limb([0, 1.18, 0.55], [0, 1.38, 0.82], 0.15, P);
-      k.chunk(0.36, 0.28, 0.58, P, [0, 1.44, 1.02]); // head
-      k.box(0.3, 0.1, 0.48, C.dark, [0, 1.25, 1.04]); // jaw
-      k.detailOnly(() => { for (const x of [-0.1, 0, 0.1]) k.cone(0.03, 0.09, C.bone, [x, 1.32, 1.22], [PI, 0, 0], 4); });
+      k.limb([0, 1.16, 0.55], [0, 1.4, 0.86], 0.16, P); // neck
+      k.blob(0.33, P, [0, 1.52, 1.0], [0.88, 0.78, 1.15]); // big skull
+      k.box(0.38, 0.2, 0.42, P, [0, 1.48, 1.32], [0.12, 0, 0], false, 0.09); // snout
+      k.box(0.32, 0.09, 0.5, C.dark, [0, 1.24, 1.2], [-0.32, 0, 0], false, 0.04); // open lower jaw
+      k.box(0.28, 0.05, 0.38, '#b02a2a', [0, 1.33, 1.2], [-0.16, 0, 0], false, 0.02); // mouth
       for (const sx of [1, -1]) {
-        k.sphere(0.065, C.red, [sx * 0.16, 1.5, 1.12], undefined, true); // red eyes (stay red)
-        k.box(0.05, 0.08, 0.2, C.orange, [sx * 0.12, 1.6, 0.9], [0.3, 0, 0]); // crest
+        for (const z of [1.14, 1.28, 1.42]) k.cone(0.032, 0.11, C.bone, [sx * 0.14, 1.36, z], [PI, 0, 0], 4); // top teeth
+        for (const z of [1.16, 1.32]) k.cone(0.028, 0.09, C.bone, [sx * 0.12, 1.24, z], [0, 0, 0], 4); // bottom teeth
+        k.sphere(0.075, C.red, [sx * 0.2, 1.62, 1.08], undefined, true); // red eyes (stay red)
+        k.box(0.06, 0.08, 0.28, C.orange, [sx * 0.12, 1.76, 0.92], [0.25, 0, 0], false, 0.02); // crest
       }
     }),
     part(k, 'tail', [0, 1.0, -0.6], () => {
-      k.limb([0, 1.02, -0.6], [0, 1.08, -1.0], 0.2, P, 0.15);
-      k.limb([0, 1.08, -1.0], [0, 1.16, -1.45], 0.15, P, 0.08);
-      k.box(0.2, 0.07, 0.26, C.orange, [0, 1.25, -0.95]);
-      k.cone(0.08, 0.2, C.metalDark, [0, 1.17, -1.55], [-PI / 2, 0, 0]);
+      k.limb([0, 1.02, -0.55], [0, 1.08, -1.0], 0.21, P, 0.15);
+      k.limb([0, 1.08, -1.0], [0, 1.14, -1.45], 0.15, C.metalDark, 0.09);
+      k.limb([0, 1.14, -1.45], [0, 1.2, -1.85], 0.09, P, 0.03);
+      for (const z of [-0.85, -1.25, -1.65]) k.torus(0.16 - (Math.abs(z) - 0.85) * 0.12, 0.03, C.orange, [0, 1.08 + (Math.abs(z) - 0.85) * 0.12, z], undefined, false);
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'legL' : 'legR', [sx * 0.26, 0.86, 0], () => {
-      k.chunk(0.2, 0.48, 0.36, P, [sx * 0.29, 0.66, 0.05]);
-      k.limb([sx * 0.29, 0.45, -0.05], [sx * 0.29, 0.12, -0.12], 0.07, C.metalDark);
-      k.box(0.24, 0.09, 0.36, C.dark, [sx * 0.29, 0.05, 0.04]);
-      for (const dx of [-0.07, 0.07]) k.cone(0.035, 0.13, C.bone, [sx * 0.29 + dx, 0.04, 0.25], [PI / 2, 0, 0], 5);
+      k.blob(0.24, P, [sx * 0.3, 0.74, 0.0], [0.75, 1.1, 1.0]); // big thigh
+      k.sphere(0.09, C.metal, [sx * 0.32, 0.48, -0.1]); // knee joint
+      k.limb([sx * 0.32, 0.48, -0.1], [sx * 0.31, 0.16, -0.16], 0.075, C.metalDark); // shin, bent back
+      k.box(0.2, 0.08, 0.34, C.dark, [sx * 0.31, 0.06, 0.02], undefined, false, 0.03); // foot
+      for (const dx of [-0.07, 0, 0.07]) k.cone(0.03, 0.14, C.bone, [sx * 0.31 + dx, 0.05, 0.22], [PI / 2, 0, 0], 5); // claws
     })),
   ];
 }

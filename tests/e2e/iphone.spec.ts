@@ -121,6 +121,8 @@ test('battle hand shows 4 cards + Next, and the battle never scrolls', async ({ 
 test('cards fall back to name + icon + cost when portraits are missing', async ({ page }) => {
   test.setTimeout(180_000);
   await boot(page);
+  // portraits load in the background after the menu shows: wait for them, then drop them
+  await page.waitForFunction(() => window.__chaos!.artReady(), null, { timeout: 120_000 });
   await page.evaluate(() => window.__chaos!.dropCardArt!()); // as if iOS refused the portrait renderer
   await page.getByRole('button', { name: 'Battle vs Bot' }).tap();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');

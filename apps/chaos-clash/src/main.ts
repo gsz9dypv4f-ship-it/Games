@@ -145,7 +145,8 @@ async function main() {
   const resize = () => {
     view.bottomInset = match ? match.hud.trayFraction() : 0.05;
     // the opponent / timer boxes may overlap the empty grass behind the enemy main tower
-    view.topInset = match ? match.hud.topFraction() * 0.22 : 0.05;
+    // like the reference, the field runs up under the opponent name / timer (they float over the far fence)
+    view.topInset = match ? 0.006 : 0.05;
     view.resize(phone.clientWidth, phone.clientHeight);
   };
   new ResizeObserver(resize).observe(phone);

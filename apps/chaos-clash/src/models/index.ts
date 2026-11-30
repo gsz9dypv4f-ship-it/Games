@@ -12,7 +12,8 @@ export { UNIT_MODELS, type UnitModelKind };
 export const UNIT_VISUAL_SCALE = 2.0;
 const VISUAL: Partial<Record<UnitModelKind, number>> = {
   streetBrawler: 1.75, hacker: 1.6, raptorRider: 2.15, mechTitan: 1.44, gooMonster: 1.75, smallGoo: 1.75,
-  alienSwarm: 1.85, laserDrone: 2.1, turret: 1.75,
+  // small units are drawn a bit bigger again so they're easy to spot on a phone
+  alienSwarm: 2.15, laserDrone: 2.4, miniBot: 2.3, turret: 1.75,
 };
 export function visualScale(kind: UnitModelKind): number {
   return VISUAL[kind] ?? UNIT_VISUAL_SCALE;

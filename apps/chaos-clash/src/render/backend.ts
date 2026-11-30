@@ -15,8 +15,10 @@ import { UnitRenderer } from './units';
 import { View, type Quality } from './view';
 import type { World } from './world';
 
-export type BackendChoice = 'webgpu' | 'webgl';
-export interface BenchResult { fps: number; cpuMs: number; frames: number; ok: boolean; error?: string; backend?: string; drawCalls?: number }
+import type { BackendChoice } from './backendChoice';
+export type { BackendChoice };
+import type { BenchResult } from './backendChoice';
+export type { BenchResult };
 export interface StoredBackend { choice: BackendChoice; reason: string; at: number; ua: string; webgpu?: BenchResult; webgl?: BenchResult }
 
 const KEY = 'chaos-clash.backend.v1';
@@ -117,12 +119,4 @@ export async function benchmark(kind: BackendChoice, quality: Quality, w: number
   }
 }
 
-/** WebGPU wins ties: it keeps it only if it's at least ~95% as fast as WebGL. */
-export function decide(gpu: BenchResult, gl: BenchResult): { choice: BackendChoice; reason: string } {
-  if (!gpu.ok) return { choice: 'webgl', reason: `WebGPU failed (${gpu.error ?? 'error'})` };
-  if (!gl.ok) return { choice: 'webgpu', reason: 'WebGL benchmark failed' };
-  // frame rate first; if both are capped at the same rate, less CPU per frame wins
-  const close = Math.abs(gpu.fps - gl.fps) <= Math.max(1, gl.fps * 0.05);
-  if (close) return gpu.cpuMs <= gl.cpuMs * 1.1 ? { choice: 'webgpu', reason: `same fps, WebGPU ${gpu.cpuMs} ms vs WebGL ${gl.cpuMs} ms CPU` } : { choice: 'webgl', reason: `same fps, WebGL lighter on CPU (${gl.cpuMs} vs ${gpu.cpuMs} ms)` };
-  return gpu.fps > gl.fps ? { choice: 'webgpu', reason: `WebGPU faster (${gpu.fps} vs ${gl.fps} fps)` } : { choice: 'webgl', reason: `WebGL faster (${gl.fps} vs ${gpu.fps} fps)` };
-}
+export { decide } from './backendChoice';

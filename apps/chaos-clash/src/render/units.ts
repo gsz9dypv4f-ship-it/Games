@@ -105,7 +105,7 @@ export class UnitRenderer {
     }
     const flat = (r: number) => new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2);
     this.shadows = this.instanced(flat(1), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.28, depthWrite: false }), 240, false);
-    this.rings = this.instanced(new THREE.RingGeometry(0.86, 1.0, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false }), 240, false);
+    this.rings = this.instanced(new THREE.RingGeometry(0.74, 1.0, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false }), 240, false);
     this.auras = this.instanced(flat(1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }), 240, false);
     for (const im of [this.shadows, this.rings, this.auras]) { im.renderOrder = 1; im.setColorAt(0, new THREE.Color()); }
     const barGeo = new THREE.PlaneGeometry(1, 1);
@@ -258,7 +258,9 @@ export class UnitRenderer {
         setInst(pm.lit[e.team], i, world); setInst(pm.glow[e.team], i, world); setInst(pm.outline[e.team], i, world);
       }
       const ground = toWorldInto(groundV, x, y, 0.02);
-      const r = e.radius * 1.15;
+      // small units get a wider, bolder team ring so they stand out
+      const small = SMALL_UNITS.has(kind);
+      const r = e.radius * (small ? 1.5 : 1.15);
       if (shadows < 240) { this.shadows.setMatrixAt(shadows++, tmpM.compose(ground, tmpQ.identity(), tmpS.set(r * (hover ? 0.8 : 1.1), 1, r * (hover ? 0.8 : 1.1)))); }
       if (rings < 240) {
         this.rings.setMatrixAt(rings, tmpM.compose(tmpV.copy(ground).setY(0.03), tmpQ.identity(), tmpS.set(r, 1, r)));
