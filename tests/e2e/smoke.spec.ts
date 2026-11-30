@@ -17,9 +17,12 @@ test.describe('smoke (tiny test scan)', () => {
     // stand-ins for unscanned areas are built from scan.json
     const cover = await page.evaluate(() => {
       const c = window.__room!.cover;
-      return c ? { ceiling: !!c.getObjectByName('ceiling'), floor: !!c.getObjectByName('floor'), walls: c.getObjectByName('gapWalls')?.children.length ?? 0 } : null;
+      const b = c?.getObjectByName('backdrop');
+      return c ? { backdrop: !!b && b.visible, backdropParts: b?.children.length ?? 0, ceiling: !!c.getObjectByName('ceiling'), floor: !!c.getObjectByName('floor') } : null;
     });
-    expect(cover).toMatchObject({ ceiling: true, floor: true });
+    // closed, colour-matched backdrop: 4 walls + floor + ceiling (+ skirting/cornice trims)
+    expect(cover).toMatchObject({ backdrop: true, ceiling: true, floor: true });
+    expect(cover!.backdropParts).toBeGreaterThanOrEqual(6);
     expect(errors).toEqual([]);
   });
 

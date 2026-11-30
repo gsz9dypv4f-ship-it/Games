@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS module
-import { findInnerFloaters, detectCover, blockNearGaps } from './cover.mjs';
+import { findInnerFloaters, detectCover, blockNearGaps, inpaint, buildBackdrop, findCeilingHaze } from './cover.mjs';
 
 function cloud(points: number[][], opacity: number[], size = 0.02) {
   const n = points.length;
@@ -67,5 +67,55 @@ describe('gap detection', () => {
     expect(n).toBeGreaterThan(150);
     expect(grid.blocked[20 * 40 + 39]).toBe(1); // next to the gap
     expect(grid.blocked[20 * 40 + 5]).toBe(0);  // far side of the room
+  });
+});
+
+describe('backdrop colour maps', () => {
+  it('inpaint fills every empty cell from its neighbours', () => {
+    const w = 5, h = 3;
+    const rgb = new Float32Array(w * h * 3), wgt = new Float32Array(w * h);
+    rgb.set([1, 0, 0], 0); wgt[0] = 1;              // red at top-left
+    rgb.set([0, 0, 1], (w * h - 1) * 3); wgt[w * h - 1] = 1; // blue at bottom-right
+    const dist = inpaint(rgb, wgt, w, h);
+    expect(Array.from(dist).every((d) => Number.isFinite(d))).toBe(true);
+    expect(rgb[0]).toBe(1); // known cells untouched
+    const mid = (1 * w + 2) * 3;
+    expect(rgb[mid] + rgb[mid + 2]).toBeGreaterThan(0.5); // blend of the two
+  });
+  it('builds a closed box whose walls take the colour of the real wall behind furniture', () => {
+    const pts: number[][] = [], op: number[] = [], col: number[] = [];
+    const room = { min: [-2, 0, -2], max: [2, 2.5, 2] };
+    for (let i = 0; i < 8000; i++) { // green wall at x = -2
+      pts.push([-2, rand() * 2.5, rand() * 4 - 2]); op.push(0.9); col.push(0, 0.8, 0);
+    }
+    for (let i = 0; i < 3000; i++) { // red sofa 0.6 m in front of it, lower half only
+      pts.push([-1.4, rand() * 0.8, rand() * 2 - 1]); op.push(0.9); col.push(0.8, 0, 0);
+    }
+    const n = pts.length;
+    const rx = Float32Array.from(pts.map((p) => p[0])), ry = Float32Array.from(pts.map((p) => p[1])), rz = Float32Array.from(pts.map((p) => p[2]));
+    const data = { count: n, opacity: Float32Array.from(op), scale: new Float32Array(n * 3).fill(0.02), color: Float32Array.from(col) };
+    const b = buildBackdrop(rx, ry, rz, data, room, 2.5);
+    expect(b.sides.map((s: { side: string }) => s.side).sort()).toEqual(['maxX', 'maxZ', 'minX', 'minZ']);
+    const minX = b.sides.find((s: { side: string }) => s.side === 'minX');
+    expect(minX.at).toBeLessThan(-2); // just behind the real wall
+    const px = Buffer.from(minX.rgb, 'base64');
+    // sample a lower-middle pixel: behind the sofa it must still be the wall's green, not the sofa's red
+    const x = Math.floor(minX.width / 2), y = 2;
+    const i = (y * minX.width + x) * 3;
+    expect(px[i + 1]).toBeGreaterThan(px[i]);
+    expect(b.floor.width).toBeGreaterThan(10);
+    expect(b.ceiling.y).toBe(2.5);
+  });
+});
+
+describe('ceiling haze', () => {
+  it('removes splats floating over open floor but keeps those above furniture and at the ceiling', () => {
+    const grid = { width: 40, height: 40, cellSize: 0.1, origin: [-2, -2], blocked: new Uint8Array(1600), solid: new Uint8Array(1600) };
+    for (let z = 0; z < 40; z++) grid.solid[z * 40 + 0] = 1; // a wall/shelf along x = -2
+    const pts = [[0, 2.4, 0], [-1.95, 2.4, 0], [0, 3.05, 0], [0, 1.5, 0]];
+    const rx = Float32Array.from(pts.map((p) => p[0])), ry = Float32Array.from(pts.map((p) => p[1])), rz = Float32Array.from(pts.map((p) => p[2]));
+    const { keep, removed } = findCeilingHaze(rx, ry, rz, grid, 3.1);
+    expect(Array.from(keep)).toEqual([0, 1, 1, 1]);
+    expect(removed).toBe(1);
   });
 });

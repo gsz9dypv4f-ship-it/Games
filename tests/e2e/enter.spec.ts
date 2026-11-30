@@ -51,7 +51,8 @@ test.describe('entering the room', () => {
     await touchDrag(page, [vp.width - 80, 300], [vp.width - 200, 300], 300); // look: drag left
     await framesPass(page, 2);
     const looked = await camState(page);
-    expect(Math.abs(looked.yaw - walked.yaw)).toBeGreaterThan(0.1);
+    const dy = looked.yaw - walked.yaw;
+    expect(Math.abs(Math.atan2(Math.sin(dy), Math.cos(dy)))).toBeGreaterThan(0.1);
     expect(errors).toEqual([]);
   });
 
@@ -93,7 +94,9 @@ test.describe('entering the room', () => {
       for (let i = 0; i < 5; i++) document.dispatchEvent(new MouseEvent('mousemove', { movementX: 40, movementY: 0, bubbles: true }));
     });
     await framesPass(page, 2);
-    expect((await camState(page)).yaw).toBeLessThan(y0 - 0.1); // moved right -> turned right
+    // moved right -> turned right (yaw decreases); compare as an angle so wrapping at 180 deg is fine
+    const turned = Math.atan2(Math.sin((await camState(page)).yaw - y0), Math.cos((await camState(page)).yaw - y0));
+    expect(turned).toBeLessThan(-0.1);
     expect(errors).toEqual([]);
   });
 
@@ -112,7 +115,8 @@ test.describe('entering the room', () => {
     await page.mouse.move(840, 360, { steps: 8 });
     await page.mouse.up();
     await framesPass(page, 2);
-    expect(Math.abs((await camState(page)).yaw - y0)).toBeGreaterThan(0.1);
+    const d = (await camState(page)).yaw - y0;
+    expect(Math.abs(Math.atan2(Math.sin(d), Math.cos(d)))).toBeGreaterThan(0.1);
   });
 
   test('entering works even if pointer lock and motion permission fail', async ({ page }, info) => {

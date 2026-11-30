@@ -8,7 +8,16 @@ export interface GapWall {
   color: string;
 }
 
+export interface BackdropMap { width: number; height: number; rgb: string }
+export interface BackdropConfig {
+  enabled: boolean;
+  sides: Array<BackdropMap & { side: string; axis: 'x' | 'z'; at: number; from: number; to: number; paint?: string }>;
+  floor: BackdropMap & { y: number; x0: number; z0: number; x1: number; z1: number };
+  ceiling: BackdropMap & { y: number; x0: number; z0: number; x1: number; z1: number };
+}
+
 export interface CoverConfig {
+  backdrop?: BackdropConfig | null;
   ceiling?: { enabled: boolean; y: number; color: string } | null;
   floor?: { enabled: boolean; color: string } | null;
   gapWalls?: { enabled: boolean; shade: number; walls: GapWall[] } | null;
@@ -49,6 +58,113 @@ function material(color: string, map: THREE.Texture, multiply = 1): THREE.MeshBa
   });
 }
 
+/** Small deterministic noise so the grain looks the same every visit. */
+function hash(x: number, y: number): number {
+  let h = (x * 374761393 + y * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+/**
+ * base64 RGB colour map (row 0 first) -> texture, upscaled smoothly and given
+ * a fine plaster-like grain so it reads as a surface in focus, not a blur.
+ */
+function mapTexture(m: BackdropMap, flipRows = false, grain = 0.05, scale = 8): THREE.Texture {
+  const bin = atob(m.rgb);
+  const small = document.createElement('canvas');
+  small.width = m.width; small.height = m.height;
+  const sctx = small.getContext('2d')!;
+  const img = sctx.createImageData(m.width, m.height);
+  for (let y = 0; y < m.height; y++) {
+    // canvas rows run top-down; texture v runs bottom-up, so row 0 goes last
+    const sy = flipRows ? y : m.height - 1 - y;
+    for (let x = 0; x < m.width; x++) {
+      const s = (sy * m.width + x) * 3, d = (y * m.width + x) * 4;
+      img.data[d] = bin.charCodeAt(s); img.data[d + 1] = bin.charCodeAt(s + 1); img.data[d + 2] = bin.charCodeAt(s + 2); img.data[d + 3] = 255;
+    }
+  }
+  sctx.putImageData(img, 0, 0);
+  const big = document.createElement('canvas');
+  big.width = m.width * scale; big.height = m.height * scale;
+  const ctx = big.getContext('2d')!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(small, 0, 0, big.width, big.height);
+  if (grain > 0) {
+    const data = ctx.getImageData(0, 0, big.width, big.height);
+    for (let y = 0; y < big.height; y++) for (let x = 0; x < big.width; x++) {
+      // two octaves: fine speckle + soft mottling
+      const n = (hash(x, y) - 0.5) * 0.6 + (hash(x >> 2, y >> 2) - 0.5) * 0.4;
+      const k = 1 + n * grain * 2;
+      const i = (y * big.width + x) * 4;
+      data.data[i] = Math.min(255, data.data[i] * k);
+      data.data[i + 1] = Math.min(255, data.data[i + 1] * k);
+      data.data[i + 2] = Math.min(255, data.data[i + 2] * k);
+    }
+    ctx.putImageData(data, 0, 0);
+  }
+  const t = new THREE.CanvasTexture(big);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+
+/**
+ * A closed, colour-matched box just behind the scanned walls (plus floor and
+ * ceiling). Anywhere the scan has a hole you see the room's own colours,
+ * blurred, instead of black. Drawn before the splats so real detail sits on top.
+ */
+export function createBackdrop(b: BackdropConfig): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'backdrop';
+  g.visible = b.enabled;
+  const mat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, fog: false });
+  const h = b.ceiling.y;
+  for (const s of b.sides) {
+    const len = s.to - s.from;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, h), mat(mapTexture(s)));
+    const mid = (s.from + s.to) / 2;
+    if (s.axis === 'x') { m.rotation.y = -Math.PI / 2; m.position.set(s.at, h / 2, mid); } // texture u runs along +z
+    else m.position.set(mid, h / 2, s.at); // texture u runs along +x
+    m.renderOrder = -3;
+    m.name = `backdrop-${s.side}`;
+    g.add(m);
+    if (s.paint) {
+      // Crisp skirting board and cornice in the room's paint colour, so plain
+      // stretches read as a real painted wall rather than a blur. Where the
+      // real scanned wall is in front, it simply covers them.
+      const paint = new THREE.Color(s.paint);
+      const trim = (height: number, depth: number, y: number, tint: number) => {
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(s.axis === 'x' ? depth : len, height, s.axis === 'x' ? len : depth),
+          new THREE.MeshBasicMaterial({ color: paint.clone().multiplyScalar(tint), fog: false }),
+        );
+        const inward = -Math.sign(s.at) * (depth / 2 + 0.005);
+        if (s.axis === 'x') box.position.set(s.at + inward, y, mid); else box.position.set(mid, y, s.at + inward);
+        box.renderOrder = -3;
+        g.add(box);
+      };
+      trim(0.13, 0.025, 0.065, 1.12);       // skirting board: a touch lighter than the wall
+      trim(0.012, 0.03, 0.135, 0.8);        // its shadow line on top
+      trim(0.09, 0.07, h - 0.045, 1.08);    // cornice
+      trim(0.015, 0.075, h - 0.1, 0.85);    // cornice shadow
+    }
+  }
+  for (const key of ['floor', 'ceiling'] as const) {
+    const f = b[key];
+    const w = f.x1 - f.x0, d = f.z1 - f.z0;
+    // floor plane faces up (rows must be flipped), ceiling faces down
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(mapTexture(f, key === 'floor', key === 'floor' ? 0.08 : 0.03)));
+    m.rotation.x = key === 'floor' ? -Math.PI / 2 : Math.PI / 2;
+    m.position.set((f.x0 + f.x1) / 2, f.y, (f.z0 + f.z1) / 2);
+    m.renderOrder = -3;
+    m.name = `backdrop-${key}`;
+    g.add(m);
+  }
+  return g;
+}
+
 /**
  * Builds the cover meshes. Returns a group with named children
  * ("ceiling", "floor", "gapWalls") so they can be toggled individually.
@@ -56,6 +172,7 @@ function material(color: string, map: THREE.Texture, multiply = 1): THREE.MeshBa
 export function createCoverMeshes(cover: CoverConfig, room: RoomBox): THREE.Group {
   const group = new THREE.Group();
   group.name = 'cover';
+  if (cover.backdrop) group.add(createBackdrop(cover.backdrop));
   const w = room.max[0] - room.min[0], d = room.max[2] - room.min[2];
   const cx = (room.min[0] + room.max[0]) / 2, cz = (room.min[2] + room.max[2]) / 2;
 

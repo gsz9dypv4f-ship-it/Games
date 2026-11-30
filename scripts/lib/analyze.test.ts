@@ -129,8 +129,8 @@ describe('walk grid + spawn', () => {
     const grid = buildWalkGrid(pts, data.opacity, e.bounds, { cellSize: 0.1 });
     const s = chooseSpawn(grid, { radius: 0.25 });
     expect(s.mode).toBe('wall');
-    expect(s.clearance).toBeGreaterThanOrEqual(0.35);
-    expect(s.clearance).toBeLessThanOrEqual(0.8);
+    expect(s.clearance).toBeGreaterThanOrEqual(0.55);
+    expect(s.clearance).toBeLessThanOrEqual(1.1);
     expect(s.view).toBeGreaterThan(2); // long clear view across a 5 x 4 m room
     // facing roughly toward the room centre (0, 0)
     const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw);

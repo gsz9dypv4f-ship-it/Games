@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Matrix4, Euler, Quaternion, Vector3 } from 'three';
 import { readSplatPly, filterSplatPly } from './lib/ply.mjs';
-import { findInnerFloaters, detectCover, blockNearGaps } from './lib/cover.mjs';
+import { findInnerFloaters, detectCover, blockNearGaps, buildBackdrop, findCeilingHaze } from './lib/cover.mjs';
 import { estimateRoom, sourceToRoom, buildWalkGrid, chooseSpawn, encodeBits, roomFootprint, percentile } from './lib/analyze.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -47,6 +47,8 @@ const { values: args } = parseArgs({
     'outlier-radius': { type: 'string', default: '0.12' }, // metres
     'outlier-min': { type: 'string', default: '3' }, // neighbours needed within the radius
     'no-cover': { type: 'boolean', default: false }, // don't add ceiling / gap walls
+    'no-ceiling-haze': { type: 'boolean', default: false }, // keep the smeared ceiling splats
+    'haze-start': { type: 'string', default: '2.0' }, // metres: remove haze above open floor from here up
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -189,12 +191,49 @@ if (!args['no-inner-clean']) {
   data = await readSplatPly(source);
   roomCols = toRoomColumns(data);
 }
+// Ceiling haze: splats smeared through the air above open floor.
+if (!args['no-ceiling-haze']) {
+  const pre = [];
+  for (let i = 0; i < data.count; i++) pre.push([roomCols[0][i], roomCols[1][i], roomCols[2][i]]);
+  const preGrid = buildWalkGrid(pre, data.opacity, est.bounds, { cellSize: 0.1 });
+  const heights = [];
+  for (let i = 0; i < data.count; i += 3) if (data.opacity[i] > 0.3) heights.push(roomCols[1][i]);
+  const ceilingY = Math.max(est.bounds.max[1], percentile(heights, 99.5));
+  // "Grounded" map: columns with real stuff near the floor (5-70 cm). Furniture
+  // and walls reach the floor; flakes floating in the air don't, so they can't
+  // protect themselves.
+  const groundGrid = buildWalkGrid(pre, data.opacity, est.bounds, { cellSize: 0.1, bodyMin: 0.05, bodyMax: 0.7 });
+  // ...plus anything genuinely dense at body height (walls hung with pictures,
+  // shelves): 3x the normal threshold, which scattered flakes never reach.
+  const denseGrid = buildWalkGrid(pre, data.opacity, est.bounds, { cellSize: 0.1, minCount: preGrid.threshold * 3 });
+  const protectGrid = { ...groundGrid, solid: groundGrid.solid.map((v, i) => v | denseGrid.solid[i]) };
+  log(`Protected columns: ${groundGrid.solid.reduce((a, b) => a + b, 0)} standing on the floor, ${denseGrid.solid.reduce((a, b) => a + b, 0)} dense at body height`);
+  const hzA = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], protectGrid, ceilingY, { start: Number(args['haze-start']) });
+  // Second pass for the top of the room: only things that really reach that high
+  // (walls, chimney breast, tall shelves) protect the splats above them.
+  const tallGrid = buildWalkGrid(pre, data.opacity, est.bounds, { cellSize: 0.1, bodyMin: 1.8, bodyMax: 2.4 });
+  const hzB = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], tallGrid, ceilingY, { start: 2.0, protect: 0.3 });
+  // Third pass: flakes floating in open air above clear floor (from knee height up).
+  // Anything standing on the floor makes its cells "solid" and is protected.
+  const hzC = findCeilingHaze(roomCols[0], roomCols[1], roomCols[2], protectGrid, ceilingY, { start: 0.9, protect: 0.25 });
+  const hz = { keep: hzA.keep.map((k, i) => k & hzB.keep[i] & hzC.keep[i]), removed: 0 };
+  for (let i = 0; i < hz.keep.length; i++) if (!hz.keep[i]) hz.removed++;
+  log(`Ceiling haze: removing ${hz.removed.toLocaleString()} splats hanging in open air (over clear floor above 0.9 m, above 2.0 m away from walls) (${((100 * hz.removed) / data.count).toFixed(1)}%)`);
+  const hazePly = join(cacheDir, 'final-nohaze.ply');
+  await filterSplatPly(source, hazePly, (i) => hz.keep[i] === 1);
+  source = hazePly;
+  data = await readSplatPly(source);
+  roomCols = toRoomColumns(data);
+}
+
 let cover = null;
 if (!args['no-cover']) {
   cover = detectCover(roomCols[0], roomCols[1], roomCols[2], data, est.bounds);
   log(`Ceiling at ${cover.ceiling.y} m (${cover.ceiling.color}), floor ${cover.floor.color}, walls ${cover.wallColor}`);
   for (const [side, map] of Object.entries(cover.stats.sides)) log(`  wall coverage ${side.padEnd(4)} ${map}`);
   for (const g of cover.gaps) log(`  unscanned: ${g.side} ${g.length} m from (${g.x1}, ${g.z1}) to (${g.x2}, ${g.z2}), colour ${g.color}`);
+  cover.backdrop = buildBackdrop(roomCols[0], roomCols[1], roomCols[2], data, est.bounds, cover.ceiling.y);
+  for (const sd of cover.backdrop.sides) log(`  backdrop ${sd.side.padEnd(4)} at ${sd.at} (${sd.width}x${sd.height} px, ${Math.round(sd.covered * 100)}% from real scan)`);
 }
 
 // Walk grid from all splats inside the crop.
@@ -206,7 +245,7 @@ for (let i = 0; i < data.count; i++) {
 }
 const grid = buildWalkGrid(pts, ops, est.bounds, { cellSize: 0.1 });
 if (cover?.gaps.length) log(`Blocked ${blockNearGaps(grid, cover.gaps, 0.5)} walk cells next to unscanned walls`);
-const spawn = chooseSpawn(grid, { radius: 0.25, avoid: cover?.fog ?? null });
+const spawn = chooseSpawn(grid, { radius: 0.3, avoid: cover?.fog ?? null });
 const blockedCount = grid.blocked.reduce((a, b) => a + b, 0);
 log(`Walk grid ${grid.width}x${grid.height} @ ${grid.cellSize} m, threshold ${grid.threshold.toFixed(2)}, ${spawn.reachableCells} walkable cells, ${blockedCount} blocked`);
 log(`Spawn (${spawn.mode}) at [${spawn.spawn.map((v) => v.toFixed(2))}], ${spawn.clearance.toFixed(2)} m from the nearest obstacle, facing ${(spawn.yaw * 180 / Math.PI).toFixed(0)} deg with ${spawn.view.toFixed(1)} m clear view`);
@@ -283,14 +322,18 @@ const scan = {
   },
   cleanup: innerStats,
   cover: cover && {
-    ceiling: { enabled: true, ...cover.ceiling },
-    floor: { enabled: true, ...cover.floor },
-    gapWalls: { enabled: true, shade: cover.gapShade, walls: cover.gaps },
-    fog: cover.fog ? { enabled: true, ...cover.fog } : null,
+    // The backdrop (colour-matched box around the room) replaces the older flat stand-ins,
+    // which stay available in ?debug for comparison.
+    backdrop: cover.backdrop ? { enabled: true, ...cover.backdrop } : null,
+    ceiling: { enabled: !cover.backdrop, ...cover.ceiling },
+    floor: { enabled: !cover.backdrop, ...cover.floor },
+    gapWalls: { enabled: !cover.backdrop, shade: cover.gapShade, walls: cover.gaps },
+    // the haze is off by default now that the backdrop covers the gaps (toggle in ?debug)
+    fog: cover.fog ? { ...cover.fog, enabled: false } : null,
   },
   camera: {
     eyeHeight: previous?.camera?.eyeHeight ?? 1.6,
-    radius: previous?.camera?.radius ?? 0.25,
+    radius: Math.max(0.3, previous?.camera?.radius ?? 0.3),
     inset: previous?.camera?.inset ?? inset,
     spawn: spawn.spawn.map((v) => +v.toFixed(3)),
     yawDeg: +deg(spawn.yaw).toFixed(1),
