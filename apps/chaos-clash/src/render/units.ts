@@ -3,25 +3,20 @@
 // dozen draw calls. Materials are shared by everything.
 import * as THREE from 'three/webgpu';
 import { MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
-import { C, type AnimState, type BuiltPart, type Detail, type PartPose } from '../models/kit';
-import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, UNIT_VISUAL_SCALE, type UnitModelKind } from '../models';
-import { TOWER_SCALE } from '../models/towers';
+import { C, ease, type AnimState, type BuiltPart, type Detail, type PartPose } from '../models/kit';
+import { makeMaterials } from './materials';
+import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, visualScale, type UnitModelKind } from '../models';
+import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { TEAM_COLORS, toWorld } from './world';
 
 const RARITY_COLOR = { common: new THREE.Color('#3dff8a'), rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('#ffcc3d') };
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
 
-/** Shared materials (one lit, one glowing) for every model. */
-export function makeMaterials() {
-  return {
-    lit: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.55, metalness: 0.15 }),
-    glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
-  };
-}
-
-interface PartMeshes { part: BuiltPart; lit: (THREE.InstancedMesh | null)[]; glow: (THREE.InstancedMesh | null)[] }
+interface PartMeshes { part: BuiltPart; lit: (THREE.InstancedMesh | null)[]; glow: (THREE.InstancedMesh | null)[]; outline: (THREE.InstancedMesh | null)[] }
 interface Visual {
   born: number; phase: number; move: number; attack: number; yaw: number; lastX: number; lastY: number; seed: number;
+  /** time of the last hit taken (knockback + squash) */
+  hit: number;
 }
 
 export interface TowerView {
@@ -64,10 +59,11 @@ export class UnitRenderer {
       const max = kind === 'alienSwarm' || kind === 'miniBot' ? 90 : kind === 'smallGoo' ? 30 : 40;
       const list: PartMeshes[] = [];
       for (const part of builtUnit(kind, detail)) {
-        const pm: PartMeshes = { part, lit: [null, null], glow: [null, null] };
+        const pm: PartMeshes = { part, lit: [null, null], glow: [null, null], outline: [null, null] };
         for (const team of [0, 1] as const) {
           if (part.lit[team]) pm.lit[team] = this.instanced(part.lit[team]!, mats.lit, max, true);
           if (part.glow[team]) pm.glow[team] = this.instanced(part.glow[team]!, mats.glow, max, false);
+          if (part.outline) pm.outline[team] = this.instanced(part.outline, mats.outline, max, false);
         }
         list.push(pm);
       }
@@ -97,6 +93,7 @@ export class UnitRenderer {
         holder.add(inner);
         if (bp.lit[t.team]) { const m = new THREE.Mesh(bp.lit[t.team]!, mats.lit); m.castShadow = shadowsOn; m.receiveShadow = shadowsOn; inner.add(m); }
         if (bp.glow[t.team]) inner.add(new THREE.Mesh(bp.glow[t.team]!, mats.glow));
+        if (bp.outline) inner.add(new THREE.Mesh(bp.outline, mats.outline));
         group.add(holder);
         parts.set(bp.name, holder);
       }
@@ -114,7 +111,7 @@ export class UnitRenderer {
       rubble.visible = false;
       group.add(rubble);
       group.position.copy(toWorld(t.x, t.y));
-      group.scale.setScalar(TOWER_SCALE[type] * (t.radius / (type === 'main' ? 1.6 : 1.2)));
+      group.scale.setScalar(TOWER_SCALE[type] * TOWER_VISUAL * (t.radius / (type === 'main' ? 1.6 : 1.2)));
       // blue faces the enemy (away from camera), red faces the camera
       group.rotation.y = t.team === 0 ? Math.PI : 0;
       scene.add(group);
@@ -135,6 +132,10 @@ export class UnitRenderer {
   /** Feed simulation events (attacks start animations; tower shots recoil). */
   onEvents(events: SimEvent[], time: number) {
     for (const ev of events) {
+      if (ev.type === 'hit') {
+        const v = this.visuals.get(ev.id);
+        if (v && ev.amount > 0) v.hit = time;
+      }
       if (ev.type === 'attack') {
         const v = this.visuals.get(ev.id);
         if (v) v.attack = time;
@@ -161,7 +162,7 @@ export class UnitRenderer {
       seen.add(e.id);
       const x = e.px + (e.x - e.px) * alpha, y = e.py + (e.y - e.py) * alpha;
       let v = this.visuals.get(e.id);
-      if (!v) { v = { born: time, phase: 0, move: 0, attack: -99, yaw: Math.atan2(e.dirX, -e.dirY), lastX: x, lastY: y, seed: ((e.id * 2654435761) >>> 0) / 4294967296 }; this.visuals.set(e.id, v); }
+      if (!v) { v = { born: time, phase: 0, move: 0, attack: -99, yaw: Math.atan2(e.dirX, -e.dirY), lastX: x, lastY: y, seed: ((e.id * 2654435761) >>> 0) / 4294967296, hit: -99 }; this.visuals.set(e.id, v); }
       // movement -> walk cycle
       const moved = Math.hypot(x - v.lastX, y - v.lastY);
       v.lastX = x; v.lastY = y;
@@ -188,13 +189,17 @@ export class UnitRenderer {
       let rootYaw = v.yaw;
       if (kind === 'turret') { this.poses.head = { ...this.poses.head, ry: v.yaw }; rootYaw = 0; }
 
-      // root transform: spawn drop, hover, scale
-      const drop = st.age < 0.45 ? (st.age < 0.25 ? 3 * (1 - (st.age / 0.25) ** 2) : 0) : 0;
-      const land = st.age >= 0.25 && st.age < 0.45 ? 1 - 0.22 * Math.sin(((st.age - 0.25) / 0.2) * Math.PI) : 1;
+      // root transform: spawn drop (stretch, squash, overshoot), hover, hit knockback, scale
+      const dr = ease.drop(st.age);
       const hover = def.hover ?? 0;
-      const scale = e.radius * def.scale * UNIT_VISUAL_SCALE;
+      const scale = e.radius * def.scale * visualScale(kind);
+      const since = time - v.hit;
+      const kb = since < 0.22 ? Math.sin((since / 0.22) * Math.PI) : 0;
+      const kbDist = kb * Math.min(0.22, 0.08 + e.radius * 0.2) * (e.kind === 'building' ? 0 : 1);
+      const land = dr.squash * (1 - kb * 0.06);
       tmpQ.setFromAxisAngle(UP, rootYaw);
-      const root = rootM.compose(toWorld(x, y, hover + drop), tmpQ, tmpS.set(scale / land ** 0.5, scale * land, scale / land ** 0.5));
+      const base = toWorld(x - Math.sin(rootYaw) * kbDist, y + Math.cos(rootYaw) * kbDist, hover + dr.y);
+      const root = rootM.compose(base, tmpQ, tmpS.set(scale / land ** 0.5, scale * land, scale / land ** 0.5));
 
       // colour: hit flash / frozen / stunned / deploying
       tint.copy(white);
@@ -210,7 +215,7 @@ export class UnitRenderer {
       for (const pm of list) {
         const local = poseMatrix(pm.part.pivot, this.poses[pm.part.name], tmpM);
         const world = tmpM2.multiplyMatrices(root, local);
-        for (const im of [pm.lit[e.team], pm.glow[e.team]]) {
+        for (const im of [pm.lit[e.team], pm.glow[e.team], pm.outline[e.team]]) {
           if (!im || i >= im.instanceMatrix.count) continue;
           im.setMatrixAt(i, world);
           im.setColorAt(i, tint);
@@ -243,9 +248,10 @@ export class UnitRenderer {
     for (const [kind, list] of this.kinds) {
       for (const team of [0, 1] as const) {
         const n = counts.get(`${kind}:${team}`) ?? 0;
-        for (const pm of list) for (const im of [pm.lit[team], pm.glow[team]]) {
+        for (const pm of list) for (const im of [pm.lit[team], pm.glow[team], pm.outline[team]]) {
           if (!im) continue;
           im.count = Math.min(n, im.instanceMatrix.count);
+          im.visible = im.count > 0;
           im.instanceMatrix.needsUpdate = true;
           if (im.instanceColor) im.instanceColor.needsUpdate = true;
         }
@@ -307,7 +313,7 @@ export class UnitRenderer {
   }
 
   dispose() {
-    for (const list of this.kinds.values()) for (const pm of list) for (const im of [...pm.lit, ...pm.glow]) if (im) this.scene.remove(im);
+    for (const list of this.kinds.values()) for (const pm of list) for (const im of [...pm.lit, ...pm.glow, ...pm.outline]) if (im) this.scene.remove(im);
     for (const im of [this.shadows, this.rings, this.auras, this.barBg, this.barFill]) this.scene.remove(im);
     for (const t of this.towers.values()) this.scene.remove(t.group);
   }
