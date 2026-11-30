@@ -16,7 +16,10 @@ export interface MatchOptions {
   seed: number;
   quality: 'low' | 'high';
   names: [string, string];
+  /** player levels (= tower levels) */
   levels: [number, number];
+  /** card levels per side */
+  cardLevels: [Partial<Record<CardId, number>>, Partial<Record<CardId, number>>];
   trophies: [number, number];
   onEnd(result: MatchResult, sim: Simulation): void;
   onQuit(): void;
@@ -34,6 +37,8 @@ export class Match {
   private fx: FxRenderer;
   private placement: PlacementView;
   private acc = 0;
+  /** cards the player deployed this match (quests / stats) */
+  readonly deployed: Partial<Record<CardId, number>> = {};
   /** TEST/DEMO HOOK: a bot that plays the human side */
   autopilot: Bot | null = null;
   private endTimer = -1;
@@ -41,7 +46,7 @@ export class Match {
   private time = 0;
 
   constructor(private view: View, uiParent: HTMLElement, private opts: MatchOptions) {
-    this.sim = new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck] });
+    this.sim = new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels });
     this.bot = new Bot(1, opts.difficulty, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
     this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true);
@@ -55,6 +60,7 @@ export class Match {
         if (offer) { this.sim.queue({ tick: this.sim.tick, team: ME, type: 'pickMod', offerId: offer.id, choice }); audio.play('pick'); }
       },
       quit: () => opts.onQuit(),
+      ability: (card) => this.sim.queue({ tick: this.sim.tick, team: ME, type: 'ability', card }),
       toggleMute: () => opts.toggleMute(),
       sound: (n) => audio.play(n),
     }, opts.names, opts.levels, opts.muted, opts.trophies);
@@ -124,7 +130,7 @@ export class Match {
     this.hud.onEvents(events);
     for (const ev of events) {
       switch (ev.type) {
-        case 'played': if (ev.team === ME) audio.play('place'); if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;
+        case 'played': if (ev.team === ME) { audio.play('place'); this.deployed[ev.card] = (this.deployed[ev.card] ?? 0) + 1; } if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;
         case 'attack': {
           const e = this.sim.entity(ev.id);
           if (!e) break;

@@ -79,6 +79,18 @@ export class Diorama {
     s.add(this.island);
   }
 
+  private arena = 'sunny';
+  /** show another arena's tile (rebuilt on change) */
+  setArena(id: string) {
+    if (id === this.arena) return;
+    this.arena = id;
+    this.island.clear();
+    this.parts.clear();
+    this.rings.length = 0;
+    this.scene.clear();
+    this.build();
+  }
+
   /** animate (call before drawing) */
   update(time: number, aspect: number) {
     this.island.rotation.y = Math.sin(time * 0.25) * 0.14;

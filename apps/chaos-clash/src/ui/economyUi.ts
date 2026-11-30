@@ -1,0 +1,218 @@
+// Economy screens: chest pictures, the chest-opening sequence, the trophy road,
+// daily quests + achievements, toasts and tab badges. Rules come from
+// @games/chaos-core (economy.ts); this file only draws them.
+import {
+  ACHIEVEMENTS, achievementProgress, ARENAS, CARDS, CHESTS, COSMETICS, msToReset, questDef, questProgress, RARITY, TROPHY_ROAD,
+  type ChestKind, type ChestReward, type Profile, type RoadReward,
+} from '@games/chaos-core';
+import { cardEl, el } from './hud';
+import { ICON } from './icons';
+
+// ------------------------------------------------------------------ chest art
+
+const CHEST_COLORS: Record<ChestKind, { body: string; dark: string; band: string; lock: string; glow?: string }> = {
+  wooden: { body: '#c0834a', dark: '#7d5131', band: '#8f9aa6', lock: '#e8e2d0' },
+  silver: { body: '#d5dde8', dark: '#7c8796', band: '#5a6474', lock: '#ffffff' },
+  gold: { body: '#ffcf3a', dark: '#c98a00', band: '#8a5a00', lock: '#fff3a0', glow: '#ffe680' },
+  legendary: { body: '#8c4cf0', dark: '#4a1f9e', band: '#3df0e0', lock: '#ffe680', glow: '#9ff6ff' },
+  chaos: { body: '#ff3df2', dark: '#5a1678', band: '#2a1766', lock: '#ffe14d', glow: '#ff9cf8' },
+};
+
+/** a chunky chest in the same outlined style as the other icons; `open` lifts the lid */
+export function chestSvg(kind: ChestKind, open = false): string {
+  const c = CHEST_COLORS[kind];
+  const O = 'stroke="#17203a" stroke-width="3" stroke-linejoin="round"';
+  const lid = open
+    ? `<g transform="translate(0 -14) rotate(-14 10 26)"><path d="M6 26a26 14 0 0 1 52 0z" fill="${c.body}" ${O}/><path d="M6 26h52" ${O}/></g>`
+    : `<path d="M6 28a26 15 0 0 1 52 0z" fill="${c.body}" ${O}/><path d="M14 16v12M50 16v12" stroke="${c.band}" stroke-width="5"/><path d="M6 28a26 15 0 0 1 52 0z" fill="none" ${O}/>`;
+  const bolt = kind === 'chaos' ? `<path d="M34 34l-6 9h5l-3 8 8-11h-5l3-6z" fill="${c.lock}" stroke="#17203a" stroke-width="1.5" stroke-linejoin="round"/>` : `<rect x="27" y="30" width="10" height="12" rx="2" fill="${c.lock}" ${O.replace('3', '2')}/>`;
+  return `<svg viewBox="0 0 64 60" class="cc-chest-svg ${kind}" aria-hidden="true">${c.glow ? `<ellipse cx="32" cy="34" rx="30" ry="24" fill="${c.glow}" opacity="0.35"/>` : ''}
+    <path d="M6 28h52v24a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="${c.body}" ${O}/><path d="M6 44h52" stroke="${c.dark}" stroke-width="4"/>
+    <path d="M14 28v28M50 28v28" stroke="${c.band}" stroke-width="5"/><path d="M6 28h52v24a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="none" ${O}/>
+    ${open ? `<ellipse cx="32" cy="28" rx="22" ry="5" fill="#fff6c8"/>` : ''}${lid}${bolt}</svg>`;
+}
+
+export const fmtTime = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : m > 0 ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${s}s`;
+};
+
+// ------------------------------------------------------------------ small helpers
+
+export function toast(parent: HTMLElement, html: string, cls = '') {
+  const t = el('div', `cc-toast ${cls}`, html);
+  t.setAttribute('role', 'status');
+  parent.appendChild(t);
+  setTimeout(() => t.classList.add('out'), 1900);
+  setTimeout(() => t.remove(), 2400);
+}
+
+export function setBadge(target: HTMLElement, n: number) {
+  let b = target.querySelector(':scope > .cc-badge') as HTMLElement | null;
+  if (n <= 0) { b?.remove(); return; }
+  if (!b) { b = el('span', 'cc-badge'); target.appendChild(b); }
+  b.textContent = n > 9 ? '9+' : String(n);
+}
+
+const rewardHtml = (r: RoadReward): { icon: string; text: string } => {
+  if (r.type === 'coins') return { icon: ICON.coin, text: `${r.amount} coins` };
+  if (r.type === 'gems') return { icon: ICON.gem, text: `${r.amount} gems` };
+  if (r.type === 'chest') return { icon: chestSvg(r.chest), text: CHESTS[r.chest].name };
+  if (r.type === 'arena') return { icon: ICON.flag, text: `${ARENAS[r.arena].name} unlocked` };
+  const c = COSMETICS.find((x) => x.id === r.id)!;
+  return { icon: c.kind === 'towerSkin' ? `<svg viewBox="0 0 24 24"><path d="M6 21h12l-1-9H7z" fill="${c.colors[0]}" stroke="#17203a" stroke-width="1.8"/><path d="M8 12V5h2v2h4V5h2v7" fill="${c.colors[1]}" stroke="#17203a" stroke-width="1.8" stroke-linejoin="round"/></svg>` : `<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="${c.colors[0]}" stroke="#17203a" stroke-width="1.8"/><path d="M12 7l2 4-2 4-2-4z" fill="${c.colors[1]}"/></svg>`, text: `${c.kind === 'towerSkin' ? 'Tower skin' : 'Card back'}: ${c.name}` };
+};
+
+// ------------------------------------------------------------------ chest opening
+
+/**
+ * Full-screen chest opening: the chest drops in and bounces, tap to open (lid
+ * pops, flash), then coins, gems and each card stack fly out one by one with a
+ * rarity reveal; ends on a summary of everything.
+ */
+export function openChestSequence(parent: HTMLElement, kind: ChestKind, reward: ChestReward, sound: (n: 'offer' | 'pick' | 'click' | 'win') => void, done: () => void) {
+  const root = el('div', `cc-chestopen ${kind}`);
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-label', `${CHESTS[kind].name} opening`);
+  const stage = el('div', 'stage');
+  const chest = el('div', 'chest drop', chestSvg(kind));
+  const hint = el('div', 'hint', 'Tap to open!');
+  const title = el('div', 'title outline', CHESTS[kind].name);
+  const counter = el('div', 'left');
+  stage.append(title, chest, hint, counter);
+  root.appendChild(stage);
+  parent.appendChild(root);
+  type Item = { html: string; cls: string; label: string; sub?: string; rarity?: string };
+  const items: Item[] = [];
+  if (reward.coins) items.push({ html: `<div class="big">${ICON.coin}</div>`, cls: 'coins', label: `+${reward.coins}`, sub: 'Coins' });
+  if (reward.gems) items.push({ html: `<div class="big">${ICON.gem}</div>`, cls: 'gems', label: `+${reward.gems}`, sub: 'Gems' });
+  for (const s of reward.cards) items.push({ html: cardEl(s.card).outerHTML, cls: `card r-${s.rarity}`, label: `x${s.count}`, sub: `${RARITY[s.rarity].name}${s.isNew ? ' · NEW!' : ''}`, rarity: s.rarity });
+  let i = -1;
+  let opened = false;
+  const showSummary = () => {
+    stage.innerHTML = '';
+    stage.append(el('div', 'title outline', 'You got'));
+    const grid = el('div', 'sum');
+    if (reward.coins) grid.appendChild(el('div', 'it', `${ICON.coin}<b>${reward.coins}</b>`));
+    if (reward.gems) grid.appendChild(el('div', 'it', `${ICON.gem}<b>${reward.gems}</b>`));
+    for (const s of reward.cards) {
+      const c = el('div', `it card r-${s.rarity}`);
+      c.innerHTML = cardEl(s.card).outerHTML + `<b>x${s.count}</b>${s.isNew ? '<i>NEW</i>' : ''}`;
+      grid.appendChild(c);
+    }
+    stage.appendChild(grid);
+    const ok = el('button', 'cc-btn green', 'OK');
+    ok.type = 'button';
+    ok.addEventListener('click', (e) => { e.stopPropagation(); sound('click'); root.classList.add('out'); setTimeout(() => { root.remove(); done(); }, 220); });
+    stage.appendChild(ok);
+    ok.focus();
+  };
+  const next = () => {
+    i++;
+    if (i >= items.length) { showSummary(); return; }
+    const it = items[i];
+    const card = el('div', `reveal ${it.cls}`, `${it.html}<div class="lb outline">${it.label}</div>${it.sub ? `<div class="sub">${it.sub}</div>` : ''}`);
+    stage.querySelector('.reveal')?.remove();
+    stage.appendChild(card);
+    counter.textContent = items.length - i - 1 > 0 ? `${items.length - i - 1} more` : '';
+    if (it.rarity === 'legendary' || it.rarity === 'mythic' || it.rarity === 'god') sound('win');
+    else if (it.rarity === 'epic') sound('pick');
+    else sound('click');
+  };
+  root.addEventListener('click', () => {
+    if (!opened) {
+      opened = true;
+      root.classList.add('opened');
+      chest.innerHTML = chestSvg(kind, true);
+      chest.classList.remove('drop');
+      chest.classList.add('pop');
+      hint.remove();
+      stage.appendChild(el('div', 'flash'));
+      sound('offer');
+      setTimeout(next, 380);
+      return;
+    }
+    if (i < items.length) next();
+  });
+  setTimeout(() => sound('click'), 260);
+}
+
+// ------------------------------------------------------------------ trophy road
+
+/** Full-screen trophy road: a path from 0 up to the top milestone, newest at the bottom, scrolled to you. */
+export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, node: HTMLElement) => void) {
+  box.innerHTML = '';
+  const list = el('div', 'cc-roadlist');
+  const top = TROPHY_ROAD[TROPHY_ROAD.length - 1].trophies;
+  // highest first (the road climbs up the screen)
+  const nodes = TROPHY_ROAD.map((m, i) => ({ m, i })).reverse();
+  for (const { m, i } of nodes) {
+    const reached = p.bestTrophies >= m.trophies;
+    const claimed = p.road.claimed.includes(i);
+    const r = rewardHtml(m.reward);
+    const arena = m.reward.type === 'arena' ? ARENAS[m.reward.arena] : null;
+    const node = el('div', `node ${reached ? 'reached' : 'locked'}${claimed ? ' claimed' : ''}${arena ? ' arena' : ''}`);
+    node.dataset.index = String(i);
+    node.innerHTML = `<div class="tro">${ICON.trophy}<b>${m.trophies}</b></div>
+      <div class="rw">${arena ? `<div class="ar outline">${arena.name}</div><div class="cards">${arena.cards.map((c) => `<span title="${CARDS[c].name}">${cardEl(c).outerHTML}</span>`).join('')}</div>` : `<span class="ic">${r.icon}</span><span class="tx">${r.text}</span>`}</div>`;
+    const act = el('div', 'act');
+    if (claimed) act.innerHTML = '<span class="done" aria-label="Claimed">✓</span>';
+    else if (reached) {
+      const b = el('button', 'cc-btn small green', 'Claim');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Claim ${r.text}`);
+      b.addEventListener('click', () => claim(i, node));
+      act.appendChild(b);
+    } else act.innerHTML = `<span class="lock">${ICON.lock}</span>`;
+    node.appendChild(act);
+    list.appendChild(node);
+  }
+  // the path: a vertical track filled up to the player's trophies
+  const frac = Math.min(1, p.trophies / top);
+  box.append(el('div', 'cc-roadtrack', `<i style="height:${(frac * 100).toFixed(1)}%"></i>`), list);
+}
+
+// ------------------------------------------------------------------ quests
+
+export function buildQuests(page: HTMLElement, p: Profile, now: number, claimQ: (id: string) => void, claimA: (id: string) => void) {
+  page.innerHTML = '';
+  const tz = new Date(now).getTimezoneOffset();
+  page.insertAdjacentHTML('beforeend', `<div class="cc-ribbon"><span>Daily Quests</span></div><div class="cc-subline">New quests in <b class="cc-reset">${fmtTime(msToReset(now, tz))}</b></div>`);
+  const qs = el('div', 'cc-quests');
+  for (const q of p.quests.list) {
+    const d = questDef(q.id);
+    if (!d) continue;
+    const prog = questProgress(p, q);
+    const done = prog >= d.goal;
+    const row = el('div', `cc-quest${done ? ' done' : ''}${q.claimed ? ' claimed' : ''}`);
+    row.innerHTML = `<div class="tx"><b>${d.text}</b><div class="bar"><i style="width:${(prog / d.goal) * 100}%"></i><span>${prog}/${d.goal}</span></div></div>
+      <div class="rw">${d.coins ? `<span>${ICON.coin}${d.coins}</span>` : ''}${d.gems ? `<span>${ICON.gem}${d.gems}</span>` : ''}</div>`;
+    const act = el('div', 'act');
+    if (q.claimed) act.innerHTML = '<span class="done">✓</span>';
+    else if (done) { const b = el('button', 'cc-btn small green', 'Claim'); b.type = 'button'; b.setAttribute('aria-label', `Claim ${d.text}`); b.addEventListener('click', () => claimQ(q.id)); act.appendChild(b); }
+    row.appendChild(act);
+    qs.appendChild(row);
+  }
+  page.appendChild(qs);
+  page.insertAdjacentHTML('beforeend', '<div class="cc-ribbon blue"><span>Achievements</span></div>');
+  const as = el('div', 'cc-quests ach');
+  // claimable first, then in progress, then claimed
+  const order = ACHIEVEMENTS.slice().sort((a, b) => {
+    const s = (x: typeof a) => (p.achievements[x.id]?.claimed ? 2 : achievementProgress(p, x) >= x.goal ? 0 : 1);
+    return s(a) - s(b);
+  });
+  for (const a of order) {
+    const prog = achievementProgress(p, a);
+    const claimed = !!p.achievements[a.id]?.claimed;
+    const done = prog >= a.goal;
+    const row = el('div', `cc-quest${done ? ' done' : ''}${claimed ? ' claimed' : ''}`);
+    row.innerHTML = `<div class="tx"><b>${a.text}</b><div class="bar"><i style="width:${(prog / a.goal) * 100}%"></i><span>${prog}/${a.goal}</span></div></div><div class="rw"><span>${ICON.gem}${a.gems}</span></div>`;
+    const act = el('div', 'act');
+    if (claimed) act.innerHTML = '<span class="done">✓</span>';
+    else if (done) { const b = el('button', 'cc-btn small green', 'Claim'); b.type = 'button'; b.setAttribute('aria-label', `Claim ${a.text}`); b.addEventListener('click', () => claimA(a.id)); act.appendChild(b); }
+    row.appendChild(act);
+    as.appendChild(row);
+  }
+  page.appendChild(as);
+}

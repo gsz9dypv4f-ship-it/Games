@@ -76,6 +76,14 @@ export class Bot {
       this.handledOffer = me.offer.id;
       out.push({ tick: at, team: this.team, type: 'pickMod', offerId: me.offer.id, choice: this.chooseMod(sim, me.offer.options) });
     }
+    // Mythic ability: use it as soon as it's ready and the unit is in a fight
+    // (easy bots wait a while longer before pressing it)
+    for (const card of me.deck) {
+      if (!CARDS[card].ability || !sim.canUseAbility(this.team, card).ok) continue;
+      if (this.difficulty === 'easy' && this.rng.int(4) !== 0) continue;
+      const busy = sim.entities.some((e) => e.alive && e.team === this.team && e.card === card && e.targetId >= 0);
+      if (busy) { out.push({ tick: at, team: this.team, type: 'ability', card }); break; }
+    }
     if (sim.tick - this.lastAct < this.profile.period || sim.result) return out;
     this.lastAct = sim.tick;
     const play = this.decide(sim);

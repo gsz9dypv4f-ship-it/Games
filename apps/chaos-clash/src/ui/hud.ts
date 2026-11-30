@@ -20,7 +20,7 @@ import { cardArt } from './art';
 import { cardGlyph, ICON, RARITY_GLYPH } from './icons';
 
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
-/** Cards have no levels in the rules yet (Phase 3); everything shows level 1. */
+/** fallback level shown where no player data is at hand */
 export const CARD_LEVEL = 1;
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] {
@@ -61,6 +61,8 @@ export interface HudCallbacks {
   quit(): void;
   toggleMute(): boolean;
   sound(name: 'click' | 'deny' | 'offer' | 'draw1' | 'elixirFull'): void;
+  /** Mythic card ability button */
+  ability(card: CardId): void;
 }
 
 interface TowerBar { tf?: string; id: number; team: Team; type: 'main' | 'side'; root: HTMLDivElement; bar: HTMLDivElement; fill: HTMLDivElement; num: HTMLSpanElement; anchor: THREE.Vector3; below: boolean; shown: number; dead: boolean }
@@ -178,7 +180,12 @@ export class Hud {
     bar.append(this.elixirFill, el('div', 'ticks'));
     this.elixirBox.append(drop, bar, el('div', 'max', 'Max: 10'));
     this.elixirBox.setAttribute('aria-label', 'Elixir');
-    right.append(this.hand, this.elixirBox);
+    // Mythic ability button (above the hand, only while a Mythic unit is on the field)
+    this.abilityBtn = el('button', 'cc-ability');
+    this.abilityBtn.type = 'button';
+    this.abilityBtn.hidden = true;
+    this.abilityBtn.addEventListener('click', () => { if (this.abilityCard) cb.ability(this.abilityCard); });
+    right.append(this.abilityBtn, this.hand, this.elixirBox);
     this.offerBox = el('div', 'cc-offer');
     this.offerBox.hidden = true;
     this.offerBox.setAttribute('role', 'dialog');
@@ -264,7 +271,8 @@ export class Hud {
       if (ev.type !== 'played') continue;
       const def = CARDS[ev.card];
       const mine = ev.team === this.team;
-      const root = el('div', `cc-deploy ${mine ? 'blue' : 'red'}`, `<div class="n">${def.name}</div><div class="l">Lvl ${CARD_LEVEL}</div>`);
+      const lv = this.getSim().players[ev.team].levels[ev.card] ?? CARD_LEVEL;
+      const root = el('div', `cc-deploy ${mine ? 'blue' : 'red'}`, `<div class="n">${def.name}</div><div class="l">Lvl ${lv}</div>`);
       this.overlay.appendChild(root);
       const h = def.unit ? 2.6 : 1.2;
       this.popups.push({ root, world: toWorld(ev.x, ev.y, h), born: this.clock });
@@ -280,10 +288,29 @@ export class Hud {
     return { x: r.left - rr.left + ((this.proj.x + 1) / 2) * r.width, y: r.top - rr.top + ((1 - this.proj.y) / 2) * r.height };
   }
 
+  private abilityBtn: HTMLButtonElement;
+  private abilityCard: CardId | null = null;
+  private abilityKey = '';
+
   update(dt = 1 / 60, alpha = 1) {
     this.clock += dt;
     const sim = this.getSim();
     const me = sim.players[this.team], them = sim.players[this.team === 0 ? 1 : 0];
+    // Mythic ability: show while one of my Mythic units is alive; greyed while cooling down / short of elixir
+    const mythic = me.deck.find((c) => CARDS[c].ability && sim.entities.some((e) => e.alive && e.team === this.team && e.card === c && e.kind !== 'tower')) ?? null;
+    let key = '';
+    if (mythic) {
+      const ab = CARDS[mythic].ability!;
+      const cd = Math.ceil(sim.abilityCooldown(this.team, mythic) / TICK_RATE);
+      const ok = sim.canUseAbility(this.team, mythic).ok;
+      key = `${mythic}|${cd}|${ok}`;
+      if (key !== this.abilityKey) {
+        this.abilityBtn.innerHTML = `<span class="nm">${ab.name}</span><span class="cost">${ab.cost ?? 2}</span>${cd > 0 ? `<span class="cd">${cd}</span>` : ''}`;
+        this.abilityBtn.disabled = !ok;
+        this.abilityBtn.setAttribute('aria-label', `${ab.name} ability (${ab.cost ?? 2} elixir)${cd > 0 ? `, ready in ${cd} s` : ''}`);
+      }
+    }
+    if (key !== this.abilityKey) { this.abilityKey = key; this.abilityCard = mythic; this.abilityBtn.hidden = !mythic; }
     // timer
     const left = Math.max(0, sim.timeLeftTicks);
     const secs = Math.ceil(left / TICK_RATE);
@@ -417,6 +444,8 @@ export class Hud {
         this.overlay.appendChild(root);
         ub = this.unitBars[n] = { root, fill, lvl, team: -1 };
       }
+      const elv = String(e.card ? sim.players[e.team].levels[e.card] ?? CARD_LEVEL : CARD_LEVEL);
+      if (ub.lvl.textContent !== elv) ub.lvl.textContent = elv;
       if (ub.team !== e.team) {
         ub.team = e.team;
         const mine = e.team === this.team;
