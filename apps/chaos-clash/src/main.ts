@@ -22,7 +22,7 @@ declare global {
       backend: () => string;
       quality: () => Quality;
       artReady: () => boolean;
-      perf?: () => { fps: number; cpuMs: number; worstMs: number; frames: number; pixelRatio: number };
+      perf?: () => { fps: number; cpuMs: number; updateMs: number; worstMs: number; frames: number; pixelRatio: number };
       perfReset?: () => void;
       error?: string;
       frames: number;
@@ -73,7 +73,7 @@ async function main() {
   let frames = 0;
   const resize = () => {
     view.bottomInset = match ? match.hud.trayFraction() : 0.05;
-    view.topInset = match ? 0.085 : 0.05;
+    view.topInset = match ? 0.105 : 0.05;
     view.resize(phone.clientWidth, phone.clientHeight);
   };
   new ResizeObserver(resize).observe(phone);
@@ -156,15 +156,16 @@ async function main() {
   setTimeout(() => { loading.classList.add('hidden'); setTimeout(() => loading.remove(), 450); }, 150);
 
   // frame timing (read by the frame-rate test): JS time spent per frame
-  const perf = { frames: 0, cpuMs: 0, worstMs: 0, start: performance.now() };
+  const perf = { frames: 0, cpuMs: 0, updateMs: 0, worstMs: 0, start: performance.now() };
   const loop = new Loop((dt, time) => {
     const t0 = performance.now();
     world.update(dt, time);
     if (match) match.frame(dt, time);
     else view.menuCamera(time);
+    const t1 = performance.now();
     view.render(dt, match?.shake ?? 0);
     const ms = performance.now() - t0;
-    perf.frames++; perf.cpuMs += ms; perf.worstMs = Math.max(perf.worstMs, ms);
+    perf.frames++; perf.cpuMs += ms; perf.updateMs += t1 - t0; perf.worstMs = Math.max(perf.worstMs, ms);
     frames++;
     if (window.__chaos) window.__chaos.frames = frames;
   });
@@ -188,8 +189,8 @@ async function main() {
     backend: () => view.backend,
     quality: () => worldQuality,
     artReady: () => hasAllArt(CARD_IDS),
-    perf: () => ({ fps: (perf.frames * 1000) / (performance.now() - perf.start), cpuMs: perf.cpuMs / Math.max(1, perf.frames), worstMs: perf.worstMs, frames: perf.frames, pixelRatio: view.renderer.getPixelRatio() }),
-    perfReset: () => { perf.frames = 0; perf.cpuMs = 0; perf.worstMs = 0; perf.start = performance.now(); },
+    perf: () => ({ fps: (perf.frames * 1000) / (performance.now() - perf.start), cpuMs: perf.cpuMs / Math.max(1, perf.frames), updateMs: perf.updateMs / Math.max(1, perf.frames), worstMs: perf.worstMs, frames: perf.frames, pixelRatio: view.renderer.getPixelRatio() }),
+    perfReset: () => { perf.frames = 0; perf.cpuMs = 0; perf.updateMs = 0; perf.worstMs = 0; perf.start = performance.now(); },
     frames: 0,
   };
 }

@@ -23,6 +23,14 @@ export function mainTowerParts(k: Kit): PartSpec[] {
     k.cyl(0.62, 0.86, 1.0, P, [0, 2.94, 0], R8, 8);
     k.cyl(0.7, 0.7, 0.14, C.dark, [0, 3.48, 0], R8, 8);
     k.box(0.56, 0.72, 0.2, C.dark, [0, 1.36, 1.02], [-0.14, 0, 0]); // doorway
+    // rivets around the base tier and vents on the sides
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * PI * 2;
+      k.bolts([sin(a) * 1.6, 0.36, cos(a) * 1.6], [sin(a) * 1.6, 0.36, cos(a) * 1.6], 1, C.metal, 0.05);
+    }
+    k.detailOnly(() => {
+      for (const sx of [1, -1]) for (const y of [1.45, 1.6, 1.75]) k.box(0.04, 0.06, 0.5, C.dark, [sx * 1.04, y, 0], [0, 0, sx * 0.14], false, 0.015);
+    });
     k.light(0.2, 0.5, 0.06, G, [0, 1.36, 1.13], [-0.14, 0, 0]);
     // dark frame posts at the four diagonals
     for (let i = 0; i < 4; i++) {
@@ -75,9 +83,15 @@ export function sideTowerParts(k: Kit): PartSpec[] {
     k.box(0.22, 0.16, 0.22, C.orange, [0.55, 1.95, 0.35]);
     k.box(0.22, 0.16, 0.22, C.orange, [-0.55, 1.95, 0.35]);
     k.cyl(0.35, 0.45, 0.3, C.dark, [0, 2.0, 0], undefined, 8);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * PI * 2 + PI / 6;
+      k.bolts([sin(a) * 1.3, 0.3, cos(a) * 1.3], [sin(a) * 1.3, 0.3, cos(a) * 1.3], 1, C.metal, 0.05);
+    }
   };
   const head = () => {
     k.chunk(0.95, 0.75, 0.9, P, [0, 2.55, 0]);
+    k.bolts([-0.36, 2.82, 0.46], [0.36, 2.82, 0.46], 3, C.metalDark);
+    k.detailOnly(() => { for (const y of [2.42, 2.52, 2.62]) k.box(0.04, 0.05, 0.45, C.dark, [0.49, y, -0.05], undefined, false, 0.01); });
     k.box(0.4, 0.14, 0.3, C.orange, [0, 2.98, -0.05]);
     k.cyl(0.24, 0.24, 0.22, C.dark, [0.5, 2.5, -0.05], [0, 0, PI / 2]); // side hubs
     k.cyl(0.24, 0.24, 0.22, C.dark, [-0.5, 2.5, -0.05], [0, 0, PI / 2]);
@@ -97,4 +111,6 @@ export function sideTowerParts(k: Kit): PartSpec[] {
 
 export const TOWER_HEIGHT = { main: 4.4, side: 3.1 };
 /** world scale so the model footprint matches the tower's collision radius */
+/** towers are drawn this much bigger than their footprint for readability */
+export const TOWER_VISUAL = 1.45;
 export const TOWER_SCALE = { main: 1.6 / 1.7, side: 1.2 / 1.35 };

@@ -1,9 +1,15 @@
 // Renderer + camera. Uses three's WebGPURenderer (WebGL2 backend fallback when
 // WebGPU isn't available) via the shared engine, and frames the arena so it
-// fits above the card tray in portrait (phones) and landscape (laptops).
+// fills the space between the top bar and the card tray.
+// Sharpness: renders at the device's pixel ratio (up to 2 on high, 1.5 on low),
+// always with 4x MSAA, and dynamic resolution never drops below 85%.
+// High tier adds bloom on glowing parts.
 import * as THREE from 'three/webgpu';
 import { ARENA } from '@games/chaos-core';
-import { createRenderer, detectCapabilities, DynamicResolution } from '@games/engine';
+import { createRenderer, DynamicResolution } from '@games/engine';
+import { float, mrt, output, pass } from 'three/tsl';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { bloomState } from './materials';
 import { fromWorld } from './world';
 
 export type Quality = 'low' | 'high';
@@ -26,13 +32,16 @@ export class View {
   width = 1;
   height = 1;
 
-  constructor(readonly quality: Quality) {
-    this.dyn = new DynamicResolution(detectCapabilities().isMobile ? 40 : 55, 0.55);
+  private pipeline: THREE.RenderPipeline | null = null;
+  quality: Quality;
+
+  constructor(quality: Quality) {
+    this.quality = quality;
+    this.dyn = new DynamicResolution(50, 0.85);
   }
 
   async init(parent: HTMLElement) {
-    const caps = detectCapabilities();
-    const created = await createRenderer({ backend: 'webgpu', antialias: this.quality === 'high' && !caps.isMobile });
+    const created = await createRenderer({ backend: 'webgpu', antialias: true });
     this.renderer = created.renderer as unknown as THREE.WebGPURenderer;
     this.backend = created.kind;
     this.renderer.domElement.className = 'cc-canvas';
@@ -41,12 +50,37 @@ export class View {
   }
 
   setQuality(q: Quality) {
+    this.quality = q;
     const dpr = window.devicePixelRatio || 1;
-    const mobile = detectCapabilities().isMobile;
-    this.basePixelRatio = q === 'low' ? Math.min(dpr, mobile ? 1.5 : 1) : Math.min(dpr, mobile ? 2 : 1.75);
+    this.basePixelRatio = Math.min(dpr, q === 'low' ? 1.5 : 2);
     this.dyn.scale = 1;
+    this.setupBloom(q === 'high');
     this.applySize();
   }
+
+  /** Selective bloom: only materials tagged with `bloomIntensity` (glowing parts) bloom. */
+  private setupBloom(on: boolean) {
+    this.pipeline?.dispose();
+    this.pipeline = null;
+    bloomState.active = false;
+    if (!on || !this.renderer) return;
+    try {
+      const scenePass = pass(this.scene, this.camera, { samples: 4 });
+      scenePass.setMRT(mrt({ output, bloomIntensity: float(0) }));
+      const col = scenePass.getTextureNode('output');
+      const mask = scenePass.getTextureNode('bloomIntensity');
+      const glow = bloom(col.mul(mask.r), 0.85, 0.35, 0.0);
+      const pipe = new THREE.RenderPipeline(this.renderer);
+      pipe.outputNode = col.add(glow);
+      this.pipeline = pipe;
+      bloomState.active = true;
+    } catch (err) {
+      console.warn('bloom unavailable', err);
+      this.pipeline = null;
+    }
+  }
+
+  get bloomOn() { return !!this.pipeline; }
 
   /** Fit the camera so the whole arena is visible between the top bar and the card tray. */
   resize(width: number, height: number) {
@@ -56,13 +90,19 @@ export class View {
     const cam = this.camera;
     cam.aspect = this.width / this.height;
     const portrait = this.height > this.width;
-    cam.fov = portrait ? 46 : 34;
-    // tilt: steeper in portrait so the far side doesn't get tiny
-    const tilt = THREE.MathUtils.degToRad(portrait ? 58 : 63);
+    // narrow lens + classic tilted view from behind your towers: little
+    // perspective squeeze, so the far side stays big
+    cam.fov = portrait ? 30 : 26;
+    const tilt = THREE.MathUtils.degToRad(portrait ? 57 : 62);
     const dir = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt));
-    // arena corners (+ a margin for towers / bars)
-    const hw = ARENA.width / 2 + 0.8, hd = ARENA.height / 2 + 0.6;
-    const corners = [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]].flatMap(([x, z]) => [new THREE.Vector3(x, 0, z), new THREE.Vector3(x, 4.5, z)]);
+    // fit the playing field edge to edge (just the field, not the meadow),
+    // plus the top of the enemy main tower at the far end
+    const hw = ARENA.width / 2 + 0.15, hd = ARENA.height / 2;
+    const corners = [
+      new THREE.Vector3(-hw, 0, hd), new THREE.Vector3(hw, 0, hd),
+      new THREE.Vector3(-hw, 0, -hd), new THREE.Vector3(hw, 0, -hd),
+      new THREE.Vector3(0, 8.6, -hd + 3.2),
+    ];
     const yMin = -1 + 2 * this.bottomInset, yMax = 1 - 2 * this.topInset;
     const place = (d: number) => {
       cam.position.copy(dir).multiplyScalar(d).add(this.target);
@@ -84,7 +124,7 @@ export class View {
         const mid = (lo + hi) / 2;
         place(mid);
         const b = band();
-        if (b.maxX <= 0.97 && b.maxY - b.minY <= yMax - yMin) hi = mid; else lo = mid;
+        if (b.maxX <= 1.0 && b.maxY - b.minY <= yMax - yMin) hi = mid; else lo = mid;
       }
       d = hi;
       for (let i = 0; i < 12; i++) {
@@ -141,6 +181,7 @@ export class View {
       const a = shake * 0.35;
       cam.position.set(this.baseCamPos.x + (Math.random() - 0.5) * a, this.baseCamPos.y + (Math.random() - 0.5) * a, this.baseCamPos.z + (Math.random() - 0.5) * a);
     } else cam.position.copy(this.baseCamPos);
-    this.renderer.render(this.scene, cam);
+    if (this.pipeline) this.pipeline.render();
+    else this.renderer.render(this.scene, cam);
   }
 }

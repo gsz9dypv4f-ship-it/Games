@@ -26,7 +26,9 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
 - *Shop*, *Events*, *Friends*: coming soon.
 - The gear button opens *Settings*: mute, volume, music, music volume, graphics (Auto / Low / High).
 
-**Art:** every unit and tower is a low-poly 3D model built in code from the concept art in `apps/chaos-clash/concept` (`apps/chaos-clash/src/models`). The card pictures are rendered from those same models when the game loads. All sounds are generated in code (no audio files).
+**Art:** every unit and tower is a stylised 3D model built in code from the concept art in `apps/chaos-clash/concept` (`apps/chaos-clash/src/models`): rounded shapes, soft toon shading, a dark outline, a rim light and glowing parts (with bloom on High graphics). The card pictures are rendered from those same models when the game loads. All sounds are generated in code (no audio files).
+
+**Graphics settings:** High = up to 2x pixel density, sharper shadows, bloom and extra model detail. Low = up to 1.5x pixel density and simpler models. Both use anti-aliasing and never drop below 85% resolution.
 
 **Tweaking balance:** every card's numbers and all 36 chaos upgrades are in **`packages/chaos-core/src/balance.ts`**. Change a number, and the tests re-measure win rates over 200 bot-vs-bot matches (`test-results/chaos-balance.md`).
 

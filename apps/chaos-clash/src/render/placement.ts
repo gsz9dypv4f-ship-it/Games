@@ -2,7 +2,7 @@
 // river) gets a red overlay, plus a see-through preview of the unit itself.
 import * as THREE from 'three/webgpu';
 import { ARENA, CARDS, type CardId, type Simulation, type Team } from '@games/chaos-core';
-import { builtUnit, CARD_MODEL, unitDef, UNIT_VISUAL_SCALE } from '../models';
+import { builtUnit, CARD_MODEL, unitDef, visualScale } from '../models';
 import { toWorld } from './world';
 
 const GOOD = new THREE.Color('#3dff8a');
@@ -108,7 +108,7 @@ export class PlacementView {
     if (!kind || !unit) return;
     const def = unitDef(kind);
     const count = unit.count ?? 1;
-    const scale = unit.radius * def.scale * UNIT_VISUAL_SCALE;
+    const scale = unit.radius * def.scale * visualScale(kind);
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2;
       const r = count > 1 ? 0.55 : 0;

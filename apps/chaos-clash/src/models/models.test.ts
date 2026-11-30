@@ -48,7 +48,8 @@ describe('card models', () => {
         }
         // the low tier is never heavier than the high tier, and stays phone-friendly
         expect(tris(builtUnit(kind, 'low'), 0)).toBeLessThanOrEqual(tris(builtUnit(kind, 'high'), 0));
-        expect(tris(builtUnit(kind, 'high'), 0)).toBeLessThan(6000);
+        expect(tris(builtUnit(kind, 'high'), 0)).toBeLessThan(kind === 'alienSwarm' ? 8500 : 12000);
+        expect(tris(builtUnit(kind, 'low'), 0)).toBeLessThan(kind === 'alienSwarm' ? 3000 : 6000);
       });
 
       it('animates: idle, move, attack, deploy, special all give finite poses', () => {

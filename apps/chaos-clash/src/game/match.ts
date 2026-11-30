@@ -43,7 +43,7 @@ export class Match {
     this.sim = new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck] });
     this.bot = new Bot(1, opts.difficulty, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
-    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', high);
+    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true);
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality);
     this.units.onStomp = (x, y) => this.fx.stomp(x, y);

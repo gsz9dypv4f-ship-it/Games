@@ -13,13 +13,33 @@ const BG: Record<string, [string, string]> = {
   spell: ['#b36bff', '#5a1fb0'],
 };
 
-function modelGroup(parts: BuiltPart[], team: 0 | 1): THREE.Group {
+let ramp: THREE.DataTexture | null = null;
+function toonRamp() {
+  if (ramp) return ramp;
+  const steps = [96, 150, 196, 232, 255];
+  const data = new Uint8Array(steps.length * 4);
+  steps.forEach((v, i) => data.set([v, v, v, 255], i * 4));
+  ramp = new THREE.DataTexture(data, steps.length, 1, THREE.RGBAFormat);
+  ramp.minFilter = ramp.magFilter = THREE.LinearFilter;
+  ramp.needsUpdate = true;
+  return ramp;
+}
+
+/** Same look as in game: soft toon shading, glowing parts and a dark outline. */
+function modelGroup(parts: BuiltPart[], team: 0 | 1, outlineWidth = 0.035): THREE.Group {
   const g = new THREE.Group();
-  const lit = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.5, metalness: 0.15 });
+  const lit = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp() });
   const glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  const line = new THREE.MeshBasicMaterial({ color: '#1d1a33', side: THREE.BackSide });
   for (const p of parts) {
     if (p.lit[team]) g.add(new THREE.Mesh(p.lit[team]!, lit));
     if (p.glow[team]) g.add(new THREE.Mesh(p.glow[team]!, glow));
+    if (p.outline && outlineWidth > 0) {
+      const hull = p.outline.clone();
+      const pos = hull.attributes.position, nor = hull.attributes.normal;
+      for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * outlineWidth, pos.getY(i) + nor.getY(i) * outlineWidth, pos.getZ(i) + nor.getZ(i) * outlineWidth);
+      g.add(new THREE.Mesh(hull, line));
+    }
   }
   return g;
 }
@@ -70,7 +90,7 @@ export interface CardArtSet {
 }
 
 /** Render every card portrait. Returns data URLs (PNG). */
-export function renderCardArt(size = { w: 240, h: 300 }): Partial<Record<CardId, string>> {
+export function renderCardArt(size = { w: 320, h: 400 }): Partial<Record<CardId, string>> {
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
