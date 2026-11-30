@@ -5,10 +5,26 @@ A home for small browser projects. Everything here runs in a normal web browser 
 | # | Project | Link |
 |---|---------|------|
 | 01 | **Room Scan**: walk around a 3D scan of a room | https://gsz9dypv4f-ship-it.github.io/Games/room/ |
+| 02 | **Chaos Clash**: neon rooftop lane battles vs a bot | https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash/ |
 
 Landing page listing all projects: https://gsz9dypv4f-ship-it.github.io/Games/
 
 ---
+
+## Chaos Clash (Phase 1: battle vs bot)
+
+An original lane-battle game. Destroy the enemy's towers on the other rooftop; every 45 seconds you pick a **chaos upgrade** that changes one of your cards for the rest of the match.
+
+**How to play**
+1. Drag a card from the bottom onto your (blue) half of the arena. Spells can go anywhere. You can also tap a card, then tap the arena.
+2. Cards cost **energy** (the pink bar). It refills over time, twice as fast in the last minute.
+3. Knock down the red **main tower** to win instantly. Otherwise whoever destroyed more towers when the 3:00 clock runs out wins. If it's tied, there's 1 minute of overtime where the first tower destroyed wins.
+
+**Menus:** *Play vs Bot* (Easy / Normal / Hard), *Deck* (choose 8 of the 12 cards; tap a card to see its stats and its 3 possible chaos upgrades), *Settings* (sound, music, quality).
+
+**Tweaking balance:** every card's numbers and all 36 chaos upgrades are in **`packages/chaos-core/src/balance.ts`**. Change a number, and the tests re-measure win rates over 200 bot-vs-bot matches (`test-results/chaos-balance.md`).
+
+**How it's built (for later online play):** the game rules (`packages/chaos-core`) are plain TypeScript with no graphics. They run at a fixed 20 steps per second with seeded random numbers, and every player action is a timestamped command. Same seed + same commands = exactly the same match (there's a test for that), so online matches only need to send commands. The 3D view (`apps/chaos-clash`, three.js WebGPU renderer with WebGL2 fallback) just draws whatever the rules say.
 
 ## Room Scan: how to use it
 
@@ -110,6 +126,7 @@ Phones and low-memory devices automatically get the lighter file. On phones the 
 ```bash
 npm ci                     # install exact pinned versions
 npm run dev                # local dev server for apps/room
+npm run dev:chaos          # local dev server for Chaos Clash
 npm test                   # unit tests (Vitest)
 npm run build              # production build of apps/room
 npm run test:e2e           # Playwright tests (headless Chromium, SwiftShader)
