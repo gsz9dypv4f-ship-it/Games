@@ -5,22 +5,28 @@ A home for small browser projects. Everything here runs in a normal web browser 
 | # | Project | Link |
 |---|---------|------|
 | 01 | **Room Scan**: walk around a 3D scan of a room | https://gsz9dypv4f-ship-it.github.io/Games/room/ |
-| 02 | **Chaos Clash**: neon rooftop lane battles vs a bot | https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash/ |
+| 02 | **Chaos Clash**: bright, chunky lane battles vs a bot | https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash/ |
 
 Landing page listing all projects: https://gsz9dypv4f-ship-it.github.io/Games/
 
 ---
 
-## Chaos Clash (Phase 1: battle vs bot)
+## Chaos Clash (Phase 2: looks, animation and sound)
 
-An original lane-battle game. Destroy the enemy's towers on the other rooftop; every 45 seconds you pick a **chaos upgrade** that changes one of your cards for the rest of the match.
+An original lane-battle game. Destroy the enemy's towers across the river; every 45 seconds you pick a **chaos upgrade** that changes one of your cards for the rest of the match.
 
 **How to play**
-1. Drag a card from the bottom onto your (blue) half of the arena. Spells can go anywhere. You can also tap a card, then tap the arena.
-2. Cards cost **energy** (the pink bar). It refills over time, twice as fast in the last minute.
-3. Knock down the red **main tower** to win instantly. Otherwise whoever destroyed more towers when the 3:00 clock runs out wins. If it's tied, there's 1 minute of overtime where the first tower destroyed wins.
+1. Drag a card from the bottom onto your (blue) half of the arena. Your half lights up green, the places you can't use go red, and a see-through copy of the unit shows where it will land. Spells can go anywhere. You can also tap a card, then tap the arena.
+2. Cards cost **elixir** (the pink bar). It refills over time, twice as fast in the last minute ("Double elixir!").
+3. Knock down the red **main tower** to win instantly. Otherwise whoever earned more **crowns** (towers destroyed) when the 3:00 clock runs out wins. If it's tied, there's 1 minute of overtime where the first tower destroyed wins.
 
-**Menus:** *Play vs Bot* (Easy / Normal / Hard), *Deck* (choose 8 of the 12 cards; tap a card to see its stats and its 3 possible chaos upgrades), *Settings* (sound, music, quality).
+**Menu (tab bar at the bottom: tap or swipe):**
+- *Battle*: pick Easy / Normal / Hard, then press the big **Battle** button. It shows your trophies (+30 for a win, -20 for a loss), the arena in 3D, and 4 chest slots (placeholders for later).
+- *Cards*: your 8-card deck plus the rest of the collection. Tap a card for its stats and the 3 chaos upgrades it can roll, press **Use**, then tap the deck card to swap out.
+- *Shop*, *Events*, *Friends*: coming soon.
+- The gear button opens *Settings*: mute, volume, music, music volume, graphics (Auto / Low / High).
+
+**Art:** every unit and tower is a low-poly 3D model built in code from the concept art in `apps/chaos-clash/concept` (`apps/chaos-clash/src/models`). The card pictures are rendered from those same models when the game loads. All sounds are generated in code (no audio files).
 
 **Tweaking balance:** every card's numbers and all 36 chaos upgrades are in **`packages/chaos-core/src/balance.ts`**. Change a number, and the tests re-measure win rates over 200 bot-vs-bot matches (`test-results/chaos-balance.md`).
 

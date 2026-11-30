@@ -2,7 +2,7 @@
 // The simulation advances at a fixed 20 ticks/s; rendering interpolates
 // between ticks, so it looks smooth at any frame rate.
 import { Bot, CARDS, DT, MOD_BY_ID, Simulation, type CardId, type Difficulty, type MatchResult, type SimEvent, type Team } from '@games/chaos-core';
-import { audio } from '../audio';
+import { audio, type VoiceId } from '../audio';
 import { FxRenderer } from '../render/fx';
 import { PlacementView } from '../render/placement';
 import { UnitRenderer } from '../render/units';
@@ -14,6 +14,9 @@ export interface MatchOptions {
   botDeck: CardId[];
   difficulty: Difficulty;
   seed: number;
+  quality: 'low' | 'high';
+  names: [string, string];
+  levels: [number, number];
   onEnd(result: MatchResult, sim: Simulation): void;
   onQuit(): void;
   toggleMute(): boolean;
@@ -34,14 +37,16 @@ export class Match {
   autopilot: Bot | null = null;
   private endTimer = -1;
   private ended = false;
+  private time = 0;
 
   constructor(private view: View, uiParent: HTMLElement, private opts: MatchOptions) {
     this.sim = new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck] });
     this.bot = new Bot(1, opts.difficulty, opts.seed ^ 0xabcdef);
-    this.units = new UnitRenderer(view.scene, this.sim);
+    const high = opts.quality === 'high';
+    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', high);
     this.placement = new PlacementView(view.scene);
-    this.fx = new FxRenderer(view.scene, uiParent);
-    const label = opts.difficulty[0].toUpperCase() + opts.difficulty.slice(1);
+    this.fx = new FxRenderer(view.scene, uiParent, opts.quality);
+    this.units.onStomp = (x, y) => this.fx.stomp(x, y);
     this.hud = new Hud(uiParent, ME, view, this.placement, () => this.sim, {
       play: (card, x, y) => this.sim.queue({ tick: this.sim.tick, team: ME, type: 'play', card, x, y }),
       pick: (choice) => {
@@ -51,11 +56,12 @@ export class Match {
       quit: () => opts.onQuit(),
       toggleMute: () => opts.toggleMute(),
       sound: (n) => audio.play(n),
-    }, label, opts.muted);
+    }, opts.names, opts.levels, opts.muted);
   }
 
   /** Called every animation frame. */
   frame(dt: number, time: number) {
+    this.time = time;
     if (!this.ended) {
       this.acc += Math.min(dt, 0.25);
       while (this.acc >= DT) {
@@ -66,19 +72,19 @@ export class Match {
     }
     if (this.sim.result && !this.ended) {
       this.ended = true;
-      this.endTimer = 1.6;
+      this.endTimer = 1.8;
       const r = this.sim.result;
       audio.play(r.winner === ME ? 'win' : r.winner === null ? 'draw' : 'lose');
-      this.hud.toast(r.winner === ME ? 'VICTORY!' : r.winner === null ? 'DRAW' : 'DEFEAT', 1500);
+      this.hud.banner(r.winner === ME ? 'Victory!' : r.winner === null ? 'Draw' : 'Defeat', r.winner === ME ? 'sun' : r.winner === null ? 'gem' : 'red');
     }
     if (this.endTimer > 0) {
       this.endTimer -= dt;
       if (this.endTimer <= 0) this.opts.onEnd(this.sim.result!, this.sim);
     }
     const alpha = this.ended ? 1 : this.acc / DT;
-    this.units.update(this.sim, alpha, time, this.view.camera);
+    this.units.update(this.sim, alpha, time, dt, this.view.camera);
     this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
-    this.hud.update();
+    this.hud.update(dt);
   }
 
   /** One fixed simulation step (bot thinks first, like a player reacting). */
@@ -99,28 +105,51 @@ export class Match {
     return this.fx.shake;
   }
 
+  private voice(e: { card: CardId | null; variant: string }): VoiceId | null {
+    if (e.variant === 'miniBot' || e.variant === 'smallGoo') return e.variant;
+    return e.card;
+  }
+
   private onEvents(events: SimEvent[]) {
     this.fx.onEvents(events, this.sim, ME);
+    this.units.onEvents(events, this.time);
     for (const ev of events) {
       switch (ev.type) {
-        case 'played': audio.play('deploy'); break;
-        case 'shot': audio.play(ev.kind === 'laser' ? 'zap' : 'shot'); break;
-        case 'hit': audio.play('hit'); break;
-        case 'spell': if (ev.card === 'plasmaBomb' && ev.phase === 'impact') audio.play('boom'); break;
+        case 'played': if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;
+        case 'attack': {
+          const e = this.sim.entity(ev.id);
+          if (!e) break;
+          if (e.kind === 'tower') audio.play('towerShot');
+          else { const v = this.voice(e); if (v) audio.unit(v, 'attack'); }
+          break;
+        }
+        case 'death': {
+          if (ev.kind === 'tower') break;
+          const v = this.voice(ev);
+          if (v) audio.unit(v, 'death');
+          break;
+        }
+        case 'hit': {
+          const t = this.sim.entity(ev.id);
+          if (t?.kind === 'tower') audio.play('towerHit');
+          break;
+        }
+        case 'spell': if (ev.card === 'plasmaBomb') audio.unit('plasmaBomb', ev.phase === 'impact' ? 'attack' : 'deploy'); break;
         case 'freeze': audio.play('freeze'); break;
         case 'teleport': audio.play('portal'); break;
         case 'stomp': audio.play('stomp'); break;
         case 'hack': audio.play('hack'); break;
         case 'towerDestroyed':
-          audio.play('bigBoom');
-          this.hud.toast(ev.team === ME ? (ev.towerType === 'main' ? 'Your main tower fell!' : 'You lost a tower!') : ev.towerType === 'main' ? 'Main tower destroyed!' : 'Tower destroyed! ★', 1500);
+          audio.play('towerFall');
+          setTimeout(() => audio.play('crown'), 450);
+          this.hud.towerDestroyed(ev.team, ev.towerType);
           break;
-        case 'doubleEnergy': this.hud.toast('⚡ DOUBLE ENERGY ⚡', 1800); break;
-        case 'overtime': this.hud.toast('OVERTIME! First tower wins', 2200); break;
+        case 'doubleEnergy': audio.play('double'); this.hud.banner('Double elixir!', 'gem'); break;
+        case 'overtime': audio.play('overtime'); this.hud.banner('Overtime!', 'red'); this.hud.note('Sudden death: first tower down wins', 2600); break;
         case 'modPicked': {
           const m = MOD_BY_ID[ev.modId];
           const who = ev.team === ME ? 'You' : 'Enemy';
-          this.hud.toast(`${who} upgraded ${CARDS[m.card].icon} ${CARDS[m.card].name}: ${m.name} (${m.rarity})${ev.auto && ev.team === ME ? ' - auto-picked' : ''}`, 2600, true);
+          this.hud.note(`${who} upgraded ${CARDS[m.card].name}: ${m.name}${ev.auto && ev.team === ME ? ' (auto-picked)' : ''}`, 2600);
           break;
         }
       }

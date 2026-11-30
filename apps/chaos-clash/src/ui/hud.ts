@@ -1,12 +1,18 @@
-// In-match HUD (DOM): top bar, hand + energy, chaos-modifier picker, toasts,
-// and drag-to-deploy input (also tap-a-card-then-tap-the-arena).
-import { CARDS, ENERGY_UNIT, MATCH_TICKS, MOD_BY_ID, OVERTIME_TICKS, RULES, TICK_RATE, type CardId, type ModDef, type Simulation, type Team } from '@games/chaos-core';
+// In-match HUD (DOM): name plates + crowns + timer, tower HP bars, card hand
+// with elixir bar, chaos-upgrade popup, banners, and drag-to-deploy input
+// (also tap-a-card-then-tap-the-arena).
+import { CARDS, ENERGY_UNIT, MOD_BY_ID, RULES, TICK_RATE, type CardId, type ModDef, type Simulation, type Team } from '@games/chaos-core';
+import * as THREE from 'three/webgpu';
+import { TOWER_HEIGHT, TOWER_SCALE } from '../models/towers';
 import type { PlacementView } from '../render/placement';
 import type { View } from '../render/view';
+import { toWorld } from '../render/world';
+import { cardArt } from './art';
+import { ICON } from './icons';
 
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (html) e.innerHTML = html;
@@ -19,12 +25,13 @@ export function bestRarity(mods: string[]): ModDef['rarity'] | null {
   return best;
 }
 
-/** Card element used by the hand, the next-card preview and the deck builder. */
+/** Card element (rendered portrait + elixir cost + tier border). */
 export function cardEl(card: CardId, mods: string[] = []): HTMLDivElement {
   const def = CARDS[card];
   const d = el('div', 'cc-card');
   d.dataset.card = card;
-  d.innerHTML = `<span class="cost">${def.cost}</span><span class="ic">${def.icon}</span><span class="nm">${def.name}</span>`;
+  const art = cardArt(card);
+  d.innerHTML = `${art ? `<img src="${art}" alt="" draggable="false">` : `<span class="ph">${def.icon}</span>`}<span class="cost">${def.cost}</span><span class="nm">${def.name}</span>`;
   const r = bestRarity(mods);
   if (r) {
     d.classList.add(`mod-${r}`);
@@ -33,7 +40,7 @@ export function cardEl(card: CardId, mods: string[] = []): HTMLDivElement {
     d.appendChild(b);
   }
   d.setAttribute('role', 'button');
-  d.setAttribute('aria-label', `${def.name}, costs ${def.cost}${r ? `, upgraded (${r})` : ''}`);
+  d.setAttribute('aria-label', `${def.name}, costs ${def.cost} elixir${r ? `, upgraded (${r})` : ''}`);
   return d;
 }
 
@@ -42,63 +49,92 @@ export interface HudCallbacks {
   pick(choice: 0 | 1): void;
   quit(): void;
   toggleMute(): boolean;
-  sound(name: 'click' | 'deny' | 'offer'): void;
+  sound(name: 'click' | 'deny' | 'offer' | 'draw1'): void;
 }
+
+interface TowerBar { id: number; team: Team; type: 'main' | 'side'; root: HTMLDivElement; fill: HTMLDivElement; num: HTMLSpanElement; top: THREE.Vector3; shown: number; dead: boolean }
 
 export class Hud {
   readonly root = el('div', 'cc-ui');
   private clock: HTMLDivElement;
-  private tag: HTMLDivElement;
-  private starsMine: HTMLSpanElement;
-  private starsTheirs: HTMLSpanElement;
+  private clockLabel: HTMLElement;
+  private timerBox: HTMLDivElement;
+  private crowns: [HTMLDivElement, HTMLDivElement];
+  private crownCount: [number, number] = [0, 0];
   private hand: HTMLDivElement;
   private nextSlot: HTMLDivElement;
-  private energyNum: HTMLDivElement;
-  private energyFill: HTMLDivElement;
-  private energyBox: HTMLDivElement;
+  private elixirNum: HTMLDivElement;
+  private elixirFill: HTMLDivElement;
+  private elixirBox: HTMLDivElement;
+  private shownElixir = -1;
   private offerBox: HTMLDivElement;
   private offerTimer: HTMLDivElement;
   private enemyMods: HTMLDivElement;
-  private toastEl: HTMLDivElement;
-  private smallToast: HTMLDivElement;
+  private bannerBox: HTMLDivElement;
+  private noteEl: HTMLDivElement;
+  private noteTimer = 0;
   private hint: HTMLDivElement;
   private ghost: HTMLDivElement;
   private tray: HTMLDivElement;
-  private handKey = '';
+  private bars: TowerBar[] = [];
+  private slotCards: (CardId | null)[] = [null, null, null, null];
+  private nextKey = '';
+  private modKey = '';
   private offerKey = '';
   private enemyKey = '';
   private selected: CardId | null = null;
   private dragging: { card: CardId; pointerId: number; moved: boolean; startX: number; startY: number } | null = null;
-  private toastTimer = 0;
-  private smallTimer = 0;
   private muteBtn: HTMLButtonElement;
+  private proj = new THREE.Vector3();
 
   constructor(parent: HTMLElement, private readonly team: Team, private readonly view: View, private readonly placement: PlacementView,
-    private readonly getSim: () => Simulation, private readonly cb: HudCallbacks, botLabel: string, muted: boolean) {
+    private readonly getSim: () => Simulation, private readonly cb: HudCallbacks, names: [string, string], levels: [number, number], muted: boolean) {
     parent.appendChild(this.root);
-    // ---- top bar ----
-    const top = el('div', 'cc-top');
-    const theirs = el('div', 'cc-side red', `<span>🤖 ${botLabel}</span>`);
-    theirs.title = 'Opponent';
-    this.starsTheirs = el('span', 'cc-stars');
-    theirs.appendChild(this.starsTheirs);
-    const clockBox = el('div', 'cc-clock');
-    this.clock = el('div', 't', '3:00');
-    this.tag = el('div', 'tag');
-    clockBox.append(this.clock, this.tag);
-    const mine = el('div', 'cc-side blue', '<span>You</span>');
-    this.starsMine = el('span', 'cc-stars');
-    mine.appendChild(this.starsMine);
-    const btns = el('div', 'cc-row');
-    btns.style.gap = '6px';
-    this.muteBtn = el('button', 'cc-iconbtn', muted ? '🔇' : '🔊');
+    const enemy: Team = team === 0 ? 1 : 0;
+    // ---- tower HP bars (positioned over the 3D towers every frame) ----
+    const barLayer = el('div', 'cc-nums');
+    for (const t of getSim().entities.filter((e) => e.kind === 'tower')) {
+      const type = t.towerType!;
+      const root = el('div', `cc-towerhp ${type} ${t.team === team ? 'blue' : 'red'}`);
+      const bar = el('div', 'bar');
+      const fill = el('div', 'fill');
+      const num = el('span', 'num', String(t.hp));
+      bar.append(fill, num);
+      if (type === 'main') root.append(el('div', `cc-lvl lvl${t.team === team ? '' : ' red'}`, String(levels[t.team === team ? 0 : 1])), bar);
+      else root.append(bar);
+      barLayer.appendChild(root);
+      this.bars.push({ id: t.id, team: t.team, type, root, fill, num, top: toWorld(t.x, t.y, TOWER_HEIGHT[type] * TOWER_SCALE[type] + 0.5), shown: 1, dead: false });
+    }
+    // ---- top: plates, timer ----
+    const top = el('div', 'cc-hud-top');
+    const plate = (who: Team) => {
+      const mine = who === team;
+      const p = el('div', `cc-plate${mine ? ' me' : ''}`);
+      p.append(el('div', `cc-lvl lvl${mine ? '' : ' red'}`, String(levels[mine ? 0 : 1])));
+      const w = el('div', 'who');
+      w.append(el('div', 'name', names[mine ? 0 : 1]));
+      const cr = el('div', 'cc-crowns');
+      w.append(cr);
+      p.append(w);
+      return { p, cr };
+    };
+    const theirs = plate(enemy), mine = plate(team);
+    this.timerBox = el('div', 'cc-timer');
+    this.clockLabel = el('small', '', 'Time left');
+    this.clock = el('div', 'tt', '3:00');
+    this.timerBox.append(this.clockLabel, this.clock);
+    top.append(theirs.p, this.timerBox, mine.p);
+    this.crowns = [mine.cr, theirs.cr];
+    for (const c of this.crowns) c.innerHTML = [0, 1, 2].map(() => `<span class="off">${ICON.crown()}</span>`).join('');
+    // corner buttons
+    const corner = el('div', 'cc-corner');
+    this.muteBtn = el('button', 'cc-iconbtn', muted ? ICON.soundOff : ICON.soundOn);
     this.muteBtn.setAttribute('aria-label', 'Mute');
-    this.muteBtn.addEventListener('click', () => { this.muteBtn.textContent = this.cb.toggleMute() ? '🔇' : '🔊'; });
-    const quit = el('button', 'cc-iconbtn', '✕');
+    this.muteBtn.addEventListener('click', () => { this.muteBtn.innerHTML = this.cb.toggleMute() ? ICON.soundOff : ICON.soundOn; });
+    const quit = el('button', 'cc-iconbtn', ICON.flag);
     quit.setAttribute('aria-label', 'Leave match');
     quit.addEventListener('click', () => { if (confirm('Leave this match? It counts as a loss.')) this.cb.quit(); });
-    btns.append(this.muteBtn, quit);
-    top.append(theirs, clockBox, mine, btns);
+    corner.append(this.muteBtn, quit);
     this.enemyMods = el('div', 'cc-enemymods');
     this.enemyMods.setAttribute('aria-label', 'Enemy upgrades');
     // ---- bottom tray ----
@@ -111,20 +147,21 @@ export class Hud {
     this.hint = el('div', 'cc-hint', 'Drag a card onto your side of the arena');
     this.hand = el('div', 'cc-hand');
     this.nextSlot = el('div', 'cc-next');
-    const energy = el('div', 'cc-energy');
-    this.energyBox = energy;
-    this.energyNum = el('div', 'num', '5');
+    this.hand.appendChild(this.nextSlot);
+    for (let i = 0; i < 4; i++) { const s = el('div', 'cc-slot'); s.dataset.slot = String(i); this.hand.appendChild(s); }
+    this.elixirBox = el('div', 'cc-elixir');
+    this.elixirNum = el('div', 'gem', '5');
     const bar = el('div', 'bar');
-    this.energyFill = el('div', 'fill');
-    bar.append(this.energyFill, el('div', 'ticks'));
-    energy.append(this.energyNum, bar);
-    this.tray.append(this.offerBox, this.hint, this.hand, energy);
-    this.toastEl = el('div', 'cc-toast hidden');
-    this.smallToast = el('div', 'cc-toast small hidden');
+    this.elixirFill = el('div', 'fill');
+    bar.append(this.elixirFill, el('div', 'ticks'));
+    this.elixirBox.append(this.elixirNum, bar);
+    this.elixirBox.setAttribute('aria-label', 'Elixir');
+    this.tray.append(this.offerBox, this.hint, this.hand, this.elixirBox);
+    this.bannerBox = el('div', 'cc-banner');
+    this.noteEl = el('div', 'cc-note hidden');
     this.ghost = el('div', 'cc-dragghost');
     this.ghost.hidden = true;
-    this.root.append(top, this.enemyMods, this.tray, this.toastEl, this.smallToast, this.ghost);
-    this.layoutFloaters();
+    this.root.append(barLayer, top, corner, this.enemyMods, this.tray, this.bannerBox, this.noteEl, this.ghost);
 
     // ---- input ----
     const canvas = view.renderer.domElement;
@@ -138,65 +175,114 @@ export class Hud {
   /** Height of the bottom tray as a fraction of the screen (for camera framing). */
   trayFraction(): number {
     const h = this.tray.getBoundingClientRect().height;
-    return Math.min(0.42, (h + 6) / Math.max(1, window.innerHeight));
-  }
-
-  private layoutFloaters() {
-    this.offerBox.style.bottom = 'calc(100% + 6px)';
-    this.hint.style.bottom = 'calc(100% + 4px)';
+    const total = this.root.getBoundingClientRect().height || window.innerHeight;
+    return Math.min(0.42, (h - 8) / Math.max(1, total));
   }
 
   dispose() {
     window.removeEventListener('pointermove', this.onMove);
     window.removeEventListener('pointerup', this.onUp);
     window.removeEventListener('pointercancel', this.onCancel);
+    clearTimeout(this.noteTimer);
+    this.placement.hide();
     this.root.remove();
   }
 
-  toast(text: string, ms = 1600, small = false) {
-    const t = small ? this.smallToast : this.toastEl;
-    t.textContent = text;
-    t.classList.remove('hidden');
-    if (small) { clearTimeout(this.smallTimer); this.smallTimer = window.setTimeout(() => t.classList.add('hidden'), ms); }
-    else { clearTimeout(this.toastTimer); this.toastTimer = window.setTimeout(() => t.classList.add('hidden'), ms); }
+  /** Big sliding banner ("Double elixir!", "Overtime!", "Victory!"). */
+  banner(text: string, style: 'gem' | 'sun' | 'red' | 'blue') {
+    const b = el('div', `b ${style}`, text);
+    this.bannerBox.innerHTML = '';
+    this.bannerBox.appendChild(b);
+    setTimeout(() => b.remove(), 2000);
+  }
+
+  /** Small notice under the top bar. */
+  note(text: string, ms = 1600) {
+    this.noteEl.textContent = text;
+    this.noteEl.classList.remove('hidden');
+    clearTimeout(this.noteTimer);
+    this.noteTimer = window.setTimeout(() => this.noteEl.classList.add('hidden'), ms);
+  }
+
+  /** kept for older callers */
+  toast(text: string, ms = 1600) { this.note(text, ms); }
+
+  towerDestroyed(team: Team, type: 'main' | 'side') {
+    const mine = team === this.team;
+    this.banner(mine ? (type === 'main' ? 'Main tower lost!' : 'Tower lost!') : type === 'main' ? 'Main tower down!' : 'Tower down!', mine ? 'red' : 'blue');
   }
 
   // ---------------------------------------------------------------- drawing
 
-  update() {
+  update(dt = 1 / 60) {
     const sim = this.getSim();
     const me = sim.players[this.team], them = sim.players[this.team === 0 ? 1 : 0];
-    // clock
+    // timer
     const left = Math.max(0, sim.timeLeftTicks);
     const secs = Math.ceil(left / TICK_RATE);
     this.clock.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-    this.tag.textContent = sim.overtime ? 'OVERTIME' : sim.doubleEnergy ? 'x2 ENERGY' : '';
-    void MATCH_TICKS; void OVERTIME_TICKS;
-    const stars = (n: number, cls: string) => [0, 1, 2].map((i) => `<span class="${i < n ? `on ${cls}` : 'off'}">★</span>`).join('');
-    this.starsMine.innerHTML = stars(me.stars, 'blue');
-    this.starsTheirs.innerHTML = stars(them.stars, 'red');
-    // energy
-    const e = me.energy / ENERGY_UNIT;
-    this.energyNum.textContent = String(Math.floor(e));
-    this.energyFill.style.width = `${(e / RULES.energyMax) * 100}%`;
-    this.energyBox.classList.toggle('double', sim.doubleEnergy);
-    // hand (rebuild only when it changes)
-    const key = me.hand.join() + '|' + me.queue[0] + '|' + JSON.stringify(me.mods);
-    if (key !== this.handKey) {
-      this.handKey = key;
-      this.hand.innerHTML = '';
-      this.nextSlot.innerHTML = '';
-      this.nextSlot.append(cardEl(me.queue[0], me.mods[me.queue[0]] ?? []), Object.assign(el('span'), { textContent: 'NEXT' }));
-      this.hand.appendChild(this.nextSlot);
-      me.hand.forEach((c, i) => {
-        const d = cardEl(c, me.mods[c] ?? []);
-        d.dataset.slot = String(i);
-        if (c === this.selected) d.classList.add('selected');
-        this.hand.appendChild(d);
+    this.clockLabel.textContent = sim.overtime ? 'Overtime' : sim.doubleEnergy ? 'Elixir x2' : 'Time left';
+    this.timerBox.classList.toggle('ot', sim.overtime);
+    this.timerBox.classList.toggle('x2', sim.doubleEnergy && !sim.overtime);
+    // crowns (pop when earned)
+    ([me.stars, them.stars] as const).forEach((n, side) => {
+      if (n === this.crownCount[side]) return;
+      const box = this.crowns[side];
+      const spans = box.querySelectorAll('span');
+      spans.forEach((s, i) => {
+        const on = i < n;
+        s.classList.toggle('off', !on);
+        if (on && i >= this.crownCount[side]) { s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
       });
+      this.crownCount[side] = n;
+    });
+    // elixir: smooth fill
+    const e = me.energy / ENERGY_UNIT;
+    this.shownElixir = this.shownElixir < 0 ? e : this.shownElixir + (e - this.shownElixir) * Math.min(1, dt * 12);
+    this.elixirNum.textContent = String(Math.floor(e));
+    this.elixirFill.style.width = `${(this.shownElixir / RULES.energyMax) * 100}%`;
+    this.elixirBox.classList.toggle('x2', sim.doubleEnergy);
+    this.elixirBox.classList.toggle('full', e >= RULES.energyMax - 0.01);
+    // hand: update per slot so a new card can animate in
+    const modKey = JSON.stringify(me.mods);
+    const modsChanged = modKey !== this.modKey;
+    this.modKey = modKey;
+    me.hand.forEach((c, i) => {
+      if (c === this.slotCards[i] && !modsChanged) return;
+      const fresh = c !== this.slotCards[i];
+      this.slotCards[i] = c;
+      const slot = this.hand.children[i + 1] as HTMLDivElement;
+      slot.innerHTML = '';
+      const d = cardEl(c, me.mods[c] ?? []);
+      d.dataset.slot = String(i);
+      if (fresh && this.nextKey) { d.classList.add('drawn'); this.cb.sound('draw1'); }
+      if (c === this.selected) d.classList.add('selected');
+      slot.appendChild(d);
+    });
+    const nk = me.queue[0] + modKey;
+    if (nk !== this.nextKey) {
+      this.nextKey = nk;
+      this.nextSlot.innerHTML = '';
+      const nc = cardEl(me.queue[0], me.mods[me.queue[0]] ?? []);
+      nc.removeAttribute('role');
+      this.nextSlot.append(el('span', '', 'Next'), nc);
     }
-    for (const d of this.hand.querySelectorAll<HTMLDivElement>('.cc-hand > .cc-card')) {
+    for (const d of this.hand.querySelectorAll<HTMLDivElement>('.cc-slot > .cc-card')) {
       d.classList.toggle('unaffordable', CARDS[d.dataset.card as CardId].cost > e);
+    }
+    // tower HP bars
+    const r = this.view.renderer.domElement.getBoundingClientRect();
+    const rr = this.root.getBoundingClientRect();
+    for (const b of this.bars) {
+      const t = sim.entity(b.id);
+      const alive = !!t && t.alive && t.hp > 0;
+      if (!alive) { if (!b.dead) { b.dead = true; b.root.hidden = true; } continue; }
+      const frac = t!.hp / t!.maxHp;
+      if (Math.abs(frac - b.shown) > 0.001) { b.shown = frac; b.fill.style.width = `${frac * 100}%`; b.num.textContent = String(Math.ceil(t!.hp)); }
+      this.proj.copy(b.top).project(this.view.camera);
+      const x = r.left - rr.left + ((this.proj.x + 1) / 2) * r.width;
+      const y = r.top - rr.top + ((1 - this.proj.y) / 2) * r.height;
+      b.root.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
     // chaos offer
     const offer = me.offer;
@@ -206,12 +292,13 @@ export class Hud {
       this.offerBox.hidden = !offer;
       if (offer) {
         this.cb.sound('offer');
-        this.offerBox.innerHTML = '<h3>⚡ CHAOS UPGRADE - PICK ONE</h3>';
+        this.offerBox.innerHTML = '<h3>Chaos upgrade! Pick one</h3>';
         const opts = el('div', 'opts');
         offer.options.forEach((id, i) => {
           const m = MOD_BY_ID[id];
           const b = el('button', `cc-opt ${m.rarity}`);
-          b.innerHTML = `<div class="r">${m.rarity}</div><div class="n">${CARDS[m.card].icon} ${m.name}</div><div class="d"><b>${CARDS[m.card].name}:</b> ${m.description}</div>`;
+          const art = cardArt(m.card);
+          b.innerHTML = `${art ? `<img src="${art}" alt="">` : `<span class="ph">${CARDS[m.card].icon}</span>`}<div><div class="r">${m.rarity}</div><div class="n">${m.name}</div><div class="d"><b>${CARDS[m.card].name}:</b> ${m.description}</div></div>`;
           b.addEventListener('click', () => { this.cb.pick(i as 0 | 1); this.offerBox.hidden = true; });
           opts.appendChild(b);
         });
@@ -228,7 +315,8 @@ export class Hud {
       this.enemyMods.innerHTML = '';
       for (const ids of Object.values(them.mods)) for (const id of ids ?? []) {
         const m = MOD_BY_ID[id];
-        const s = el('span', `m ${m.rarity}`, `${CARDS[m.card].icon}`);
+        const art = cardArt(m.card);
+        const s = el('span', `m ${m.rarity}`, art ? `<img src="${art}" alt="">` : CARDS[m.card].icon);
         s.title = `${CARDS[m.card].name}: ${m.name} - ${m.description}`;
         this.enemyMods.appendChild(s);
       }
@@ -239,7 +327,7 @@ export class Hud {
   // ---------------------------------------------------------------- input
 
   private cardFromEvent(e: Event): CardId | null {
-    const t = (e.target as HTMLElement).closest<HTMLDivElement>('.cc-hand > .cc-card');
+    const t = (e.target as HTMLElement).closest<HTMLDivElement>('.cc-slot > .cc-card');
     return t ? (t.dataset.card as CardId) : null;
   }
 
@@ -259,16 +347,20 @@ export class Hud {
       this.select(null);
       this.placement.show(d.card, this.getSim(), this.team);
       this.ghost.hidden = false;
-      this.ghost.textContent = CARDS[d.card].icon;
-      this.hand.querySelector(`[data-card="${d.card}"]`)?.classList.add('dragging');
+      const art = cardArt(d.card);
+      this.ghost.innerHTML = art ? `<img src="${art}" alt="">` : CARDS[d.card].icon;
+      this.hand.querySelector(`.cc-slot > [data-card="${d.card}"]`)?.classList.add('dragging');
+      this.offerBox.classList.add('faded'); // don't hide your half of the arena while placing
     }
     if (!d.moved) return;
     e.preventDefault();
-    this.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY - 40}px)`;
+    const rr = this.root.getBoundingClientRect();
     const p = this.overArena(e.clientX, e.clientY);
-    if (p) {
-      this.placement.move(p.x, p.y, this.getSim().canPlay(this.team, d.card, p.x, p.y).ok);
-    } else this.placement.hideGhost();
+    // over the arena the 3D ghost takes over; the card thumbnail only shows over the tray
+    this.ghost.hidden = !!p;
+    this.ghost.style.transform = `translate(${e.clientX - rr.left}px, ${e.clientY - rr.top - 30}px)`;
+    if (p) this.placement.move(p.x, p.y, this.getSim().canPlay(this.team, d.card, p.x, p.y).ok);
+    else this.placement.hideGhost();
   };
 
   private onUp = (e: PointerEvent) => {
@@ -276,6 +368,7 @@ export class Hud {
     if (!d || e.pointerId !== d.pointerId) return;
     this.dragging = null;
     this.ghost.hidden = true;
+    this.offerBox.classList.remove('faded');
     this.hand.querySelector('.dragging')?.classList.remove('dragging');
     if (!d.moved) {
       // tap: select the card, then tap the arena
@@ -289,6 +382,7 @@ export class Hud {
 
   private onCancel = () => {
     this.dragging = null;
+    this.offerBox.classList.remove('faded');
     this.ghost.hidden = true;
     this.placement.hide();
     this.hand.querySelector('.dragging')?.classList.remove('dragging');
@@ -298,20 +392,19 @@ export class Hud {
     if (!this.selected || this.dragging) return;
     const p = this.overArena(e.clientX, e.clientY);
     if (!p) return;
-    const card = this.selected;
-    this.tryPlay(card, p.x, p.y);
+    this.tryPlay(this.selected, p.x, p.y);
   }
 
   private select(card: CardId | null) {
     this.selected = card;
-    for (const d of this.hand.querySelectorAll<HTMLDivElement>('.cc-hand > .cc-card')) d.classList.toggle('selected', d.dataset.card === card);
+    for (const d of this.hand.querySelectorAll<HTMLDivElement>('.cc-slot > .cc-card')) d.classList.toggle('selected', d.dataset.card === card);
     if (card) this.placement.show(card, this.getSim(), this.team);
     else this.placement.hide();
   }
 
   /** Arena coords under a screen point, ignoring points over the tray. */
   private overArena(x: number, y: number): { x: number; y: number } | null {
-    const trayTop = this.tray.getBoundingClientRect().top + 24;
+    const trayTop = this.hand.getBoundingClientRect().top + 10;
     if (y > trayTop) return null;
     return this.view.pick(x, y);
   }
@@ -321,7 +414,7 @@ export class Hud {
     const check = sim.canPlay(this.team, card, x, y);
     if (!check.ok) {
       this.cb.sound('deny');
-      this.toast(check.reason === 'not enough energy' ? 'Not enough energy' : check.reason === 'drop it on one of your units' ? 'Drop Portal on one of your units' : 'You can only deploy on your side', 1200, true);
+      this.note(check.reason === 'not enough energy' ? 'Not enough elixir' : check.reason === 'drop it on one of your units' ? 'Drop Portal on one of your units' : 'You can only deploy on your side', 1200);
       return;
     }
     this.cb.play(card, x, y);

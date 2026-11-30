@@ -32,7 +32,8 @@ export interface World {
   setRain(count: number): void;
 }
 
-export function buildWorld(scene: THREE.Scene, quality: 'low' | 'high'): World {
+/** The original neon rooftop (kept as a later unlockable arena). */
+export function buildNeonWorld(scene: THREE.Scene, quality: 'low' | 'high'): World {
   const group = new THREE.Group();
   scene.add(group);
   scene.background = new THREE.Color('#07060f');
@@ -210,3 +211,9 @@ export function buildWorld(scene: THREE.Scene, quality: 'low' | 'high'): World {
     },
   };
 }
+
+export type ArenaTheme = 'sunny' | 'neon';
+export const ARENAS: Record<ArenaTheme, { name: string; locked: boolean }> = {
+  sunny: { name: 'Sunny Park', locked: false },
+  neon: { name: 'Neon Rooftops', locked: true },
+};
