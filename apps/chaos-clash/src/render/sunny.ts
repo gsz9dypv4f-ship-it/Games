@@ -76,6 +76,8 @@ function batchStatic(root: THREE.Object3D) {
   }
 }
 
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+
 function seeded(seed: number) {
   let s = seed;
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -632,7 +634,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
         const a = time * 0.25 + i * (Math.PI * 2 / birdCount);
         const r = 26 + (i % 3) * 3;
         const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.8 - 10, y = 13 + Math.sin(time + i) * 1.2;
-        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a);
+        q.setFromAxisAngle(Y_AXIS, -a);
         const flap = 1 + Math.sin(time * 10 + i) * 0.5;
         birds.setMatrixAt(i, fm.compose(pv.set(x, y, z), q, sv.set(1.2, flap, 1.2)));
       }

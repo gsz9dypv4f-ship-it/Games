@@ -653,10 +653,17 @@ export class Simulation {
     }
     if (best || a.kind !== 'unit') return best;
     // nothing nearby: head for the enemy towers (own lane's side tower first, then main)
+    // (same result as towers(enemy) + find, without allocating an array every call)
     const enemy = a.team === 0 ? 1 : 0;
-    const towers = this.towers(enemy);
-    const side = towers.find((t) => t.towerType === 'side' && t.lane === laneOf(a.x));
-    return side ?? towers.find((t) => t.towerType === 'main') ?? towers[0] ?? null;
+    const lane = laneOf(a.x);
+    let first: Entity | null = null, main: Entity | null = null;
+    for (const t of this.entities) {
+      if (t.kind !== 'tower' || t.team !== enemy || !t.alive) continue;
+      if (t.towerType === 'side' && t.lane === lane) return t;
+      if (!main && t.towerType === 'main') main = t;
+      if (!first) first = t;
+    }
+    return main ?? first;
   }
 
   private updateEntities() {

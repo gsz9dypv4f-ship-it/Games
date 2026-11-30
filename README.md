@@ -11,7 +11,7 @@ Landing page listing all projects: https://gsz9dypv4f-ship-it.github.io/Games/
 
 ---
 
-## Chaos Clash (Quality pass 3: handcrafted look and real sound)
+## Chaos Clash (Step 1: super polish + optimisation)
 
 An original lane-battle game. Destroy the enemy's towers across the river; every 45 seconds you pick a **chaos upgrade** that changes one of your cards for the rest of the match.
 
@@ -34,6 +34,8 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
 **Arena:** 21 × 38 tiles (bigger than before so units have room). Towers: main 3500 HP / 80 damage, side 2050 HP / 62 damage.
 
 **Sound:** real recorded sound effects (CC0 packs, see Credits) layered with small sounds made in code (a low thump, a sparkle, a brass sting). Every unit has its own deploy, attack and death sound. Menu and battle have different music; the battle music speeds up and brightens at Double Elixir and again at Overtime, with a short sting at each start. Files: `apps/chaos-clash/public/audio` (all clips are in one file, `sfx.mp3`, with timings in `sfx.json`; rebuilt by `scripts/chaos-audio/build_sprite.py`).
+
+**Graphics backend:** the game draws with three.js' WebGPURenderer. Where the browser offers WebGPU (Chrome on ChromeOS / desktop, Safari on recent iOS) it starts on WebGPU; the first time, while you're in the menu, it quietly benchmarks a busy 36-unit battle on WebGPU and on WebGL2 and keeps the faster one for that device (remembered for 30 days). If WebGPU ever crashes, the game switches to WebGL2 on the spot and remembers that. Same materials and look on both. Add `?perf` to the address to see frame rate, frame time, draw calls and which backend is in use (and why); `?backend=webgl` or `?backend=webgpu` forces one, `?rebench` measures again.
 
 **Graphics settings:** High = up to 2x pixel density, sharper shadows, bloom and extra model detail. Low = up to 1.5x pixel density and simpler models. Both use anti-aliasing and never drop below 85% resolution.
 

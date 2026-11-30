@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
 import { type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
-import { TEAM_COLORS, toWorld } from './world';
+import { TEAM_COLORS, toWorld, toWorldInto } from './world';
 
 // ---------------------------------------------------------------- particles
 // Stylised flipbook sprites from ONE painted 4x4 atlas (512 px):
@@ -179,6 +179,16 @@ class ParticleSystem {
   clear() { this.free.push(...this.list); this.list.length = 0; }
 }
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
+// ---- per-frame scratch objects: the update loop allocates nothing ----
+const ring = Array.from({ length: 8 }, () => new THREE.Vector3());
+let ringI = 0;
+/** a scratch vector, valid until 8 more are taken (emit() copies its inputs straight away) */
+const vv = (x = 0, y = 0, z = 0) => ring[(ringI = (ringI + 1) & 7)].set(x, y, z);
+const COL = { white: new THREE.Color('#ffffff'), laser: new THREE.Color('#ff4a5a'), turret: new THREE.Color('#ffe14d'), hack: new THREE.Color('#4dff6a'),
+  burn: new THREE.Color('#ff5a1f'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
+/** O(1) unordered remove without allocating (splice returns a new array) */
+function swapRemove<T>(a: T[], i: number) { a[i] = a[a.length - 1]; a.pop(); }
+const tmpEuler = new THREE.Euler(), tmpCol = new THREE.Color(), posV = new THREE.Vector3(), dirV = new THREE.Vector3(), srcV = new THREE.Vector3();
 
 // ---------------------------------------------------------------- bursts (rings, domes, flashes)
 type BurstKind = 'ring' | 'dome' | 'flash' | 'disc' | 'swirl';
@@ -192,6 +202,7 @@ export class FxRenderer {
   private add: ParticleSystem;
   private smoke: ParticleSystem;
   private bursts: Burst[] = [];
+  private hackPairs = Array.from({ length: 16 }, () => [new THREE.Vector3(), new THREE.Vector3()] as [THREE.Vector3, THREE.Vector3]);
   private free: Record<BurstKind, THREE.Mesh[]> = { ring: [], dome: [], flash: [], disc: [], swirl: [] };
   private debris: Debris;
   private shots: THREE.InstancedMesh;
@@ -235,6 +246,13 @@ export class FxRenderer {
       this.numLayer.appendChild(el);
       this.nums.push({ el, pos: new THREE.Vector3(), age: 0, active: false });
     }
+  }
+
+  /** one mesh per burst kind, scaled to nothing, so the shader warm-up compiles them;
+   *  call the returned function once warm-up is done to put them back in the pool */
+  prewarm(): () => void {
+    const made = (['ring', 'dome', 'flash', 'disc', 'swirl'] as BurstKind[]).map((k) => { const m = this.take(k); m.visible = true; m.scale.setScalar(0); return [k, m] as const; });
+    return () => { for (const [k, m] of made) { m.visible = false; m.scale.setScalar(1); this.free[k].push(m); } };
   }
 
   // ---------------------------------------------------------------- helpers
@@ -453,32 +471,33 @@ export class FxRenderer {
       b.mesh.scale.set(s, b.kind === 'ring' || b.kind === 'disc' || b.kind === 'swirl' ? 1 : s, s);
       if (b.spin) b.mesh.rotation.y += b.spin * dt;
       (b.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - t) * b.opacity;
-      if (t >= 1) { b.mesh.visible = false; this.free[b.kind].push(b.mesh); this.bursts.splice(i, 1); }
+      if (t >= 1) { b.mesh.visible = false; this.free[b.kind].push(b.mesh); swapRemove(this.bursts, i); }
     }
     // projectiles from the simulation
     let n = 0, nr = 0;
-    const hackers: Array<[THREE.Vector3, THREE.Vector3]> = [];
+    let nh = 0;
+    const hackers = this.hackPairs;
     for (const p of sim.projectiles) {
       const x = p.px + (p.x - p.px) * alpha, y = p.py + (p.y - p.py) * alpha;
       const src = sim.entity(p.sourceId);
       const tgt = sim.entity(p.targetId);
       const h = p.kind === 'tower' ? 2.8 : src?.flying ? 1.7 : 1.2;
-      const pos = toWorld(x, y, h);
-      const dir = tgt ? toWorld(tgt.x, tgt.y, tgt.flying ? 1.7 : 0.8).sub(pos).normalize() : new THREE.Vector3(0, 0, 1);
-      this.q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+      const pos = toWorldInto(posV, x, y, h);
+      const dir = tgt ? toWorldInto(dirV, tgt.x, tgt.y, tgt.flying ? 1.7 : 0.8).sub(pos).normalize() : dirV.copy(Z_AXIS);
+      this.q.setFromUnitVectors(Z_AXIS, dir);
       if (p.kind === 'rocket') {
-        if (nr < 40) { this.rockets.setMatrixAt(nr, this.m.compose(pos, this.q, this.s.set(1.3, 1.3, 1.3))); this.rockets.setColorAt(nr++, new THREE.Color('#ffffff')); }
-        this.smoke.emit(pos.clone().addScaledVector(dir, -0.4), new THREE.Vector3(rnd(0.2), 0.3, rnd(0.2)), 0.6, 0.3, 0.7, '#9a9590', 0, 1);
-        this.add.emit(pos.clone().addScaledVector(dir, -0.35), new THREE.Vector3(), 0.12, 0.35, 0.1, '#ffb13d', 0, 0);
+        if (nr < 40) { this.rockets.setMatrixAt(nr, this.m.compose(pos, this.q, this.s.set(1.3, 1.3, 1.3))); this.rockets.setColorAt(nr++, COL.white); }
+        this.smoke.emit(vv().copy(pos).addScaledVector(dir, -0.4), vv(rnd(0.2), 0.3, rnd(0.2)), 0.6, 0.3, 0.7, '#9a9590', 0, 1);
+        this.add.emit(vv().copy(pos).addScaledVector(dir, -0.35), vv(), 0.12, 0.35, 0.1, '#ffb13d', 0, 0);
         continue;
       }
-      if (p.sourceCard === 'hacker' && src) { hackers.push([toWorld(src.x, src.y, 1.4), pos]); continue; }
+      if (p.sourceCard === 'hacker' && src) { if (nh < 16) { const hp = hackers[nh++]; toWorldInto(hp[0], src.x, src.y, 1.4); hp[1].copy(pos); } continue; }
       if (n >= 160) continue;
-      const color = p.kind === 'laser' ? new THREE.Color('#ff4a5a') : p.sourceCard === 'turret' ? new THREE.Color('#ffe14d') : TEAM_COLORS[p.team].clone().multiplyScalar(1.6);
+      const color = p.kind === 'laser' ? COL.laser : p.sourceCard === 'turret' ? COL.turret : COL.team[p.team];
       const len = p.kind === 'laser' ? 2.2 : p.kind === 'tower' ? 1.6 : 1.2;
       this.shots.setMatrixAt(n, this.m.compose(pos, this.q, this.s.set(p.kind === 'tower' ? 1.4 : 1, p.kind === 'tower' ? 1.4 : 1, len)));
       this.shots.setColorAt(n++, color);
-      if (p.kind === 'tower' && this.quality === 'high') this.add.emit(pos, new THREE.Vector3(), 0.18, 0.4, 0.1, color, 0, 0);
+      if (p.kind === 'tower' && this.quality === 'high') this.add.emit(pos, vv(), 0.18, 0.4, 0.1, color, 0, 0);
     }
     this.shots.count = n; this.rockets.count = nr;
     for (const im of [this.shots, this.rockets]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
@@ -487,23 +506,24 @@ export class FxRenderer {
     const beam = (a: THREE.Vector3, b: THREE.Vector3, color: THREE.Color, width: number) => {
       if (nb >= 60) return;
       const len = a.distanceTo(b);
-      this.q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), this.v.subVectors(b, a).normalize());
+      this.q.setFromUnitVectors(Z_AXIS, this.v.subVectors(b, a).normalize());
       this.beams.setMatrixAt(nb, this.m.compose(this.v.copy(a).add(b).multiplyScalar(0.5), this.q, this.s.set(width, width, len)));
       this.beams.setColorAt(nb++, color);
     };
     for (let i = this.beamList.length - 1; i >= 0; i--) {
       const b = this.beamList[i];
       b.age += dt;
-      if (b.age > b.life) { this.beamList.splice(i, 1); continue; }
-      beam(b.a, b.b, b.color.clone().multiplyScalar(1 - b.age / b.life), b.width);
+      if (b.age > b.life) { swapRemove(this.beamList, i); continue; }
+      beam(b.a, b.b, tmpCol.copy(b.color).multiplyScalar(1 - b.age / b.life), b.width);
     }
-    const hackColor = new THREE.Color('#4dff6a');
-    for (const [a, b] of hackers) {
+    const hackColor = COL.hack;
+    for (let h = 0; h < nh; h++) {
+      const [a, b] = hackers[h];
       // 4-segment zigzag that jitters every frame
       let prev = a;
       for (let k = 1; k <= 4; k++) {
         const t = k / 4;
-        const next = k === 4 ? b : a.clone().lerp(b, t).add(new THREE.Vector3(rnd(0.25), rnd(0.25), rnd(0.25)));
+        const next = k === 4 ? b : vv().copy(a).lerp(b, t).add(srcV.set(rnd(0.25), rnd(0.25), rnd(0.25)));
         beam(prev, next, hackColor, 0.07);
         prev = next;
       }
@@ -514,11 +534,11 @@ export class FxRenderer {
     for (const z of sim.zones) {
       if (nz >= 60) break;
       const flicker = z.kind === 'burn' ? 0.9 + Math.random() * 0.15 : 1;
-      this.zones.setMatrixAt(nz, this.m.compose(toWorld(z.x, z.y, 0.03 + nz * 0.002), this.q.identity(), this.s.set(z.radius * flicker, 1, z.radius * flicker)));
-      this.zones.setColorAt(nz++, new THREE.Color(z.kind === 'burn' ? '#ff5a1f' : z.kind === 'slime' ? '#7be02a' : '#ffb13d'));
+      this.zones.setMatrixAt(nz, this.m.compose(toWorldInto(posV, z.x, z.y, 0.03 + nz * 0.002), this.q.identity(), this.s.set(z.radius * flicker, 1, z.radius * flicker)));
+      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'slime' ? COL.slime : COL.bomb);
       if (z.kind === 'burn' && Math.random() < (this.quality === 'high' ? 0.9 : 0.4)) {
         const a = Math.random() * Math.PI * 2, r = Math.random() * z.radius;
-        this.add.emit(toWorld(z.x + Math.cos(a) * r, z.y + Math.sin(a) * r, 0.2), new THREE.Vector3(rnd(0.3), 2 + Math.random() * 1.5, rnd(0.3)), 0.6, 0.7, 0.15, Math.random() < 0.5 ? '#ff6a1f' : '#ffc23d', -1, 0);
+        this.add.emit(toWorldInto(vv(), z.x + Math.cos(a) * r, z.y + Math.sin(a) * r, 0.2), vv(rnd(0.3), 2 + Math.random() * 1.5, rnd(0.3)), 0.6, 0.7, 0.15, Math.random() < 0.5 ? '#ff6a1f' : '#ffc23d', -1, 0);
       }
     }
     this.zones.count = nz; this.zones.instanceMatrix.needsUpdate = true; if (this.zones.instanceColor) this.zones.instanceColor.needsUpdate = true;
@@ -527,13 +547,13 @@ export class FxRenderer {
     for (let i = this.spikeList.length - 1; i >= 0; i--) {
       const sp = this.spikeList[i];
       sp.age += dt;
-      if (sp.age > sp.life) { this.spikeList.splice(i, 1); continue; }
+      if (sp.age > sp.life) { swapRemove(this.spikeList, i); continue; }
       const t = sp.age / sp.life;
       const grow = t < 0.15 ? t / 0.15 : t > 0.8 ? 1 - (t - 0.8) / 0.2 : 1;
-      this.q.setFromEuler(new THREE.Euler(sp.tilt, sp.yaw, sp.tilt * 0.5));
+      this.q.setFromEuler(tmpEuler.set(sp.tilt, sp.yaw, sp.tilt * 0.5));
       this.spikes.setMatrixAt(ns, this.m.compose(sp.p, this.q, this.s.set(grow, sp.h * grow, grow)));
-      this.spikes.setColorAt(ns++, new THREE.Color('#ffffff'));
-      if (t > 0.8 && Math.random() < 0.2) this.sparks(sp.p.clone().setY(0.4), 2, '#dff8ff', 2, 0.15, 0.3);
+      this.spikes.setColorAt(ns++, COL.white);
+      if (t > 0.8 && Math.random() < 0.2) this.sparks(vv().copy(sp.p).setY(0.4), 2, '#dff8ff', 2, 0.15, 0.3);
     }
     this.spikes.count = ns; this.spikes.instanceMatrix.needsUpdate = true;
     // damaged towers smoke and spark
@@ -542,8 +562,8 @@ export class FxRenderer {
       this.towerSmokeTimer = 0;
       for (const t of sim.entities) {
         if (t.kind !== 'tower' || !t.alive || t.hp > t.maxHp * 0.5) continue;
-        const p = toWorld(t.x + rnd(0.5), t.y + rnd(0.5), t.towerType === 'main' ? 3 : 2.4);
-        this.smoke.emit(p, new THREE.Vector3(rnd(0.3), 1.2, rnd(0.3)), 1.6, 0.5, 1.4, '#55504c', -0.1, 0.5);
+        const p = toWorldInto(posV, t.x + rnd(0.5), t.y + rnd(0.5), t.towerType === 'main' ? 3 : 2.4);
+        this.smoke.emit(p, vv(rnd(0.3), 1.2, rnd(0.3)), 1.6, 0.5, 1.4, '#55504c', -0.1, 0.5);
         if (t.hp < t.maxHp * 0.3 && Math.random() < 0.5) this.sparks(p, 3, '#ffd36b', 3, 0.18, 0.35);
       }
     }
@@ -553,13 +573,13 @@ export class FxRenderer {
     for (let i = items.length - 1; i >= 0; i--) {
       const d = items[i];
       d.age += dt;
-      if (d.age > d.life) { items.splice(i, 1); continue; }
+      if (d.age > d.life) { swapRemove(items, i); continue; }
       d.v.y -= 20 * dt;
       d.p.addScaledVector(d.v, dt);
       if (d.p.y < d.s * 0.5) { d.p.y = d.s * 0.5; d.v.multiplyScalar(0.45); d.v.y = Math.abs(d.v.y) * 0.4; d.w.multiplyScalar(0.6); }
       d.r.addScaledVector(d.w, dt);
       const sc = d.age > d.life - 0.3 ? (d.life - d.age) / 0.3 : 1;
-      this.q.setFromEuler(new THREE.Euler(d.r.x, d.r.y, d.r.z));
+      this.q.setFromEuler(tmpEuler.set(d.r.x, d.r.y, d.r.z));
       this.debris.mesh.setMatrixAt(nd, this.m.compose(d.p, this.q, this.s.setScalar(d.s * sc)));
       this.debris.mesh.setColorAt(nd++, d.color);
     }

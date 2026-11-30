@@ -143,7 +143,7 @@ export class Hud {
     // ---- top: opponent (left), timer (right) ----
     this.top = el('div', 'cc-btop');
     const opp = el('div', 'cc-opp');
-    opp.innerHTML = `<div class="nm">${names[1]}</div><div class="tr">${ICON.trophy}<span>${trophies[1]}</span></div>`;
+    opp.innerHTML = `<div class="nm">${names[1]}</div><div class="cl">Level ${levels[1]} · Bot</div><div class="tr">${ICON.trophy}<span>${trophies[1]}</span></div>`;
     this.enemyMods = el('div', 'cc-enemymods');
     this.enemyMods.setAttribute('aria-label', 'Enemy upgrades');
     opp.appendChild(this.enemyMods);

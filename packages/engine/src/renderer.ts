@@ -23,6 +23,8 @@ export interface RendererOptions {
   /** keep the drawing buffer (needed for screenshots / pixel tests) */
   preserveDrawingBuffer?: boolean;
   powerPreference?: WebGLPowerPreference;
+  /** 'webgpu' backend only: use WebGPURenderer's WebGL2 backend even if WebGPU is available */
+  forceWebGL?: boolean;
 }
 
 export interface CreatedRenderer {
@@ -41,7 +43,7 @@ export async function createRenderer(opts: RendererOptions): Promise<CreatedRend
   if (backend === 'webgpu') {
     // Loaded lazily so WebGL-only apps never download the WebGPU build.
     const { WebGPURenderer } = await import('three/webgpu');
-    const adapter = await hasWebGPUAdapter();
+    const adapter = !opts.forceWebGL && (await hasWebGPUAdapter());
     const r = new WebGPURenderer({ canvas: opts.canvas, antialias: opts.antialias ?? true, forceWebGL: !adapter });
     await r.init();
     return {

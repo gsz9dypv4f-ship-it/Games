@@ -5,6 +5,8 @@ import * as THREE from 'three/webgpu';
 import { ARENA } from '@games/chaos-core';
 
 export const toWorld = (x: number, y: number, h = 0) => new THREE.Vector3(x - ARENA.width / 2, h, ARENA.riverCenter - y);
+/** allocation-free toWorld (writes into `out`) */
+export const toWorldInto = (out: THREE.Vector3, x: number, y: number, h = 0) => out.set(x - ARENA.width / 2, h, ARENA.riverCenter - y);
 export const fromWorld = (v: THREE.Vector3) => ({ x: v.x + ARENA.width / 2, y: ARENA.riverCenter - v.z });
 
 export const TEAM_COLORS = [new THREE.Color('#2f9bff'), new THREE.Color('#ff2f5f')];

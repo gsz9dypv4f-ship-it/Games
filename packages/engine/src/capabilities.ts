@@ -20,7 +20,14 @@ export interface Capabilities {
 
 let cached: Capabilities | null = null;
 
+let cachedCaps: Capabilities | null = null;
+/** Probed once per page (the probe creates and drops a WebGL context). */
 export function detectCapabilities(): Capabilities {
+  if (cachedCaps) return cachedCaps;
+  return (cachedCaps = probeCapabilities());
+}
+
+function probeCapabilities(): Capabilities {
   if (cached) return cached;
   const ua = navigator.userAgent;
   // iPadOS reports itself as Mac; detect via touch points.
@@ -54,12 +61,16 @@ export function detectCapabilities(): Capabilities {
 }
 
 /** Resolves true only if a WebGPU adapter can actually be obtained. */
-export async function hasWebGPUAdapter(): Promise<boolean> {
+// Asked once per page and kept: requesting many adapters (and letting them be
+// garbage-collected) has been seen to drop the page's WebGPU instance.
+let adapterCheck: Promise<boolean> | null = null;
+let keptAdapter: unknown = null;
+export function hasWebGPUAdapter(): Promise<boolean> {
+  if (adapterCheck) return adapterCheck;
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
-  if (!gpu) return false;
-  try {
-    return !!(await gpu.requestAdapter());
-  } catch {
-    return false;
-  }
+  if (!gpu) return (adapterCheck = Promise.resolve(false));
+  adapterCheck = gpu.requestAdapter().then((a) => { keptAdapter = a; return !!a; }, () => false);
+  return adapterCheck;
 }
+/** for debugging: the adapter used for the check */
+export const webgpuAdapter = () => keptAdapter;

@@ -50,13 +50,51 @@ export class View {
     this.quality = quality;
   }
 
-  async init(parent: HTMLElement) {
-    const created = await createRenderer({ backend: 'webgpu', antialias: true });
+  /** forceWebGL: use the WebGL2 backend even where WebGPU is available */
+  async init(parent: HTMLElement, forceWebGL = false) {
+    const created = await createRenderer({ backend: 'webgpu', antialias: true, forceWebGL });
     this.renderer = created.renderer as unknown as THREE.WebGPURenderer;
     this.backend = created.kind;
     this.renderer.domElement.className = 'cc-canvas';
     parent.appendChild(this.renderer.domElement);
     this.setQuality(this.quality);
+  }
+
+  /** Swap to the other backend in place (same scene, same canvas position). */
+  async switchBackend(forceWebGL: boolean) {
+    const old = this.renderer;
+    const parent = old.domElement.parentElement;
+    this.pipeline?.dispose();
+    this.pipeline = null;
+    const created = await createRenderer({ backend: 'webgpu', antialias: true, forceWebGL });
+    this.renderer = created.renderer as unknown as THREE.WebGPURenderer;
+    this.backend = created.kind;
+    this.renderer.domElement.className = old.domElement.className;
+    parent?.replaceChild(this.renderer.domElement, old.domElement);
+    this.renderer.shadowMap.enabled = old.shadowMap.enabled;
+    this.renderer.shadowMap.type = old.shadowMap.type;
+    try { old.dispose(); } catch { /* the old device may already be gone */ }
+    this.setQuality(this.quality);
+    this.resize(this.width, this.height);
+  }
+
+  /** Compile every shader the scene can use, so nothing stutters the first time it
+   *  appears. Empty instanced meshes are made drawable with ONE zero-size instance
+   *  (invisible even if a frame is drawn meanwhile), then restored. */
+  async warmUp() {
+    const restore: Array<() => void> = [];
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    this.scene.traverse((o) => {
+      const im = o as THREE.InstancedMesh;
+      if (!im.isInstancedMesh || im.count > 0) return;
+      const vis = im.visible, fc = im.frustumCulled;
+      im.setMatrixAt(0, zero);
+      im.instanceMatrix.needsUpdate = true;
+      im.count = 1; im.visible = true; im.frustumCulled = false;
+      restore.push(() => { if (im.count === 1) { im.count = 0; im.visible = vis; } im.frustumCulled = fc; });
+    });
+    try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* older backends: compiled on first draw */ }
+    for (const r of restore) r();
   }
 
   setQuality(q: Quality) {
@@ -178,8 +216,46 @@ export class View {
 
   private applySize() {
     if (!this.renderer) return;
+    if (this.slotMode) { this.slotW = 0; return; } // re-applied when the battle view comes back
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
+  }
+
+  private slotMode = false;
+  private slotW = 0;
+  private slotH = 0;
+
+  /** Draw another scene (the menu diorama) into a rectangle of the screen: the
+   *  canvas itself is moved over that rectangle (`rect` relative to the canvas'
+   *  parent), with a transparent background. `clipTop/clipBottom` hide the parts
+   *  scrolled out of view. */
+  renderInto(scene: THREE.Scene, camera: THREE.PerspectiveCamera, rect: { x: number; y: number; w: number; h: number }, clipTop = 0, clipBottom = 0) {
+    const c = this.renderer.domElement;
+    const w = Math.max(2, Math.round(rect.w)), h = Math.max(2, Math.round(rect.h));
+    if (!this.slotMode) { this.slotMode = true; c.classList.add('slot'); this.slotW = 0; }
+    c.style.left = `${rect.x}px`; c.style.top = `${rect.y}px`; c.style.width = `${w}px`; c.style.height = `${h}px`;
+    c.style.clipPath = clipTop > 0 || clipBottom > 0 ? `inset(${Math.max(0, clipTop)}px 0 ${Math.max(0, clipBottom)}px 0)` : '';
+    if (w !== this.slotW || h !== this.slotH) {
+      this.slotW = w; this.slotH = h;
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setSize(w, h, false);
+    }
+    const info = this.renderer.info;
+    info.autoReset = false;
+    info.reset();
+    this.renderer.render(scene, camera);
+    this.stats.drawCalls = info.render.drawCalls;
+    this.stats.triangles = info.render.triangles;
+  }
+
+  /** back to the full-screen battle canvas */
+  leaveSlot() {
+    if (!this.slotMode) return;
+    this.slotMode = false;
+    const c = this.renderer.domElement;
+    c.classList.remove('slot');
+    c.style.left = c.style.top = c.style.width = c.style.height = c.style.clipPath = '';
+    this.applySize();
   }
 
   /** Screen point -> arena tile coords (or null if off the ground plane). */
