@@ -20,6 +20,38 @@ function tex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, 
   return t;
 }
 
+/** Merge plain (non-instanced) meshes that share a material into a single mesh. */
+function batchStatic(root: THREE.Object3D) {
+  root.updateMatrixWorld(true);
+  const byMat = new Map<THREE.Material, THREE.Mesh[]>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || Array.isArray(m.material)) return;
+    const list = byMat.get(m.material as THREE.Material) ?? [];
+    list.push(m);
+    byMat.set(m.material as THREE.Material, list);
+  });
+  for (const [mat, meshes] of byMat) {
+    if (meshes.length < 2) continue;
+    const useUv = !!(mat as THREE.MeshStandardMaterial).map;
+    const geos = meshes.map((m) => {
+      let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && !(useUv && name === 'uv')) g.deleteAttribute(name);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      g = g.applyMatrix4(m.matrixWorld);
+      return g;
+    });
+    const merged = mergeGeometries(geos);
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = meshes.some((m) => m.castShadow);
+    mesh.receiveShadow = meshes.some((m) => m.receiveShadow);
+    mesh.renderOrder = meshes[0].renderOrder;
+    for (const m of meshes) m.removeFromParent();
+    root.add(mesh);
+  }
+}
+
 function seeded(seed: number) {
   let s = seed;
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -50,7 +82,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   sun.target.position.set(0, 0, 0);
   sun.castShadow = shadows;
   if (shadows) {
-    const size = quality === 'high' ? 4096 : 2048;
+    const size = quality === 'high' ? 4096 : 1024;
     sun.shadow.mapSize.set(size, size);
     const sc = sun.shadow.camera as THREE.OrthographicCamera;
     sc.left = -12; sc.right = 12; sc.top = 19.5; sc.bottom = -19.5; sc.near = 5; sc.far = 60;
@@ -353,6 +385,10 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   }
 
   // ---- ambient life: flags, birds, clouds and their shadows ----
+  // everything above is static: merge meshes that share a material into one
+  // draw call each (bridges, curbs, fences, lamps, banks...)
+  batchStatic(group);
+
   const flags: THREE.Mesh[] = [];
   for (const [x, z, team] of [[-1, 1, 0], [1, 1, 0], [-1, -1, 1], [1, -1, 1]] as const) {
     const px = x * (W / 2 + 0.18), pz = z * (H / 2 + 0.18);
@@ -408,6 +444,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   return {
     group,
     setRain() { /* no rain in the park */ },
+    setShadows(on: boolean) { sun.castShadow = on; },
     update(dt: number, time: number) {
       waterTex.offset.x = (time * 0.02) % 1;
       waterTex.offset.y = Math.sin(time * 0.6) * 0.02;

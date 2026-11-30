@@ -2,11 +2,13 @@
 // WebGPU isn't available) via the shared engine, and frames the arena so it
 // fills the space between the top bar and the card tray.
 // Sharpness: renders at the device's pixel ratio (up to 2 on high, 1.5 on low),
-// always with 4x MSAA, and dynamic resolution never drops below 85%.
+// always with 4x MSAA. Adaptive quality: if the frame rate drops below ~50
+// it steps down (bloom off -> lower pixel ratio, never under 85% -> sun
+// shadows off) and steps back up once it's been stable near 60 for a while.
 // High tier adds bloom on glowing parts.
 import * as THREE from 'three/webgpu';
 import { ARENA } from '@games/chaos-core';
-import { createRenderer, DynamicResolution } from '@games/engine';
+import { createRenderer } from '@games/engine';
 import { float, mrt, output, pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { bloomState } from './materials';
@@ -20,8 +22,17 @@ export class View {
   readonly camera = new THREE.PerspectiveCamera(40, 1, 0.5, 260);
   renderer!: THREE.WebGPURenderer;
   backend = '';
-  readonly dyn: DynamicResolution;
   private basePixelRatio = 1;
+  private pixelRatio = 1;
+  private prMin = 1;
+  private prMax = 1;
+  /** adaptive-quality state (read by tests / the perf report) */
+  readonly adaptive = { level: 0, bloom: true, shadows: true, steps: 0 };
+  private fpsAcc = 0;
+  private fpsFrames = 0;
+  private goodFor = 0;
+  /** world hook so adaptive quality can turn sun shadows off/on */
+  setShadows: ((on: boolean) => void) | null = null;
   private target = new THREE.Vector3();
   private baseCamPos = new THREE.Vector3();
   private raycaster = new THREE.Raycaster();
@@ -37,7 +48,6 @@ export class View {
 
   constructor(quality: Quality) {
     this.quality = quality;
-    this.dyn = new DynamicResolution(50, 0.85);
   }
 
   async init(parent: HTMLElement) {
@@ -52,9 +62,16 @@ export class View {
   setQuality(q: Quality) {
     this.quality = q;
     const dpr = window.devicePixelRatio || 1;
+    // start: up to 2x on high, 1.5x on low (phones); low may climb to 2x when the
+    // device keeps a steady 60 fps; never below 85% of the start value
     this.basePixelRatio = Math.min(dpr, q === 'low' ? 1.5 : 2);
-    this.dyn.scale = 1;
+    this.prMax = Math.min(dpr, 2);
+    this.prMin = Math.max(Math.min(dpr, 1), this.basePixelRatio * 0.85);
+    this.pixelRatio = this.basePixelRatio;
+    Object.assign(this.adaptive, { level: 0, bloom: q === 'high', shadows: true, steps: 0 });
+    this.goodFor = 0;
     this.setupBloom(q === 'high');
+    this.setShadows?.(true);
     this.applySize();
   }
 
@@ -93,7 +110,7 @@ export class View {
     // narrow lens, almost top-down with a slight tilt from behind your
     // towers: the far side stays as big as the near side
     cam.fov = portrait ? 22 : 20;
-    const tilt = THREE.MathUtils.degToRad(54);
+    const tilt = THREE.MathUtils.degToRad(50);
     const dir = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt));
     // fit the playing field edge to edge (just the field, not the meadow),
     // plus the top of the enemy main tower at the far end
@@ -102,7 +119,7 @@ export class View {
     const corners = [
       new THREE.Vector3(-hw, 0, hd), new THREE.Vector3(hw, 0, hd),
       new THREE.Vector3(-hw, 0, -hd), new THREE.Vector3(hw, 0, -hd),
-      new THREE.Vector3(0, 8.6, -hd + 3.2),
+      new THREE.Vector3(0, 7.9, -hd + 3.2),
     ];
     const yMin = -1 + 2 * this.bottomInset, yMax = 1 - 2 * this.topInset;
     const place = (d: number) => {
@@ -161,7 +178,7 @@ export class View {
 
   private applySize() {
     if (!this.renderer) return;
-    this.renderer.setPixelRatio(this.basePixelRatio * this.dyn.scale);
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
   }
 
@@ -176,13 +193,52 @@ export class View {
   }
 
   render(dt: number, shake: number) {
-    if (this.dyn.sample(dt)) this.applySize();
+    this.adapt(dt);
     const cam = this.camera;
     if (shake > 0) {
       const a = shake * 0.35;
       cam.position.set(this.baseCamPos.x + (Math.random() - 0.5) * a, this.baseCamPos.y + (Math.random() - 0.5) * a, this.baseCamPos.z + (Math.random() - 0.5) * a);
     } else cam.position.copy(this.baseCamPos);
+    const info = this.renderer.info;
+    info.autoReset = false;
+    info.reset();
     if (this.pipeline) this.pipeline.render();
     else this.renderer.render(this.scene, cam);
+    this.stats.drawCalls = info.render.drawCalls;
+    this.stats.triangles = info.render.triangles;
   }
+
+  /** Adaptive quality: measured over 2 s windows. */
+  /** off under browser automation (the software GPU there is always slow); tests can turn it on */
+  adaptiveOn = !navigator.webdriver;
+
+  private adapt(dt: number) {
+    if (!this.adaptiveOn || dt <= 0 || dt > 0.5) return; // tab switches / hitches
+    this.fpsAcc += dt; this.fpsFrames++;
+    if (this.fpsAcc < 2) return;
+    const fps = this.fpsFrames / this.fpsAcc;
+    this.fpsAcc = 0; this.fpsFrames = 0;
+    const a = this.adaptive;
+    if (fps < 50) {
+      this.goodFor = 0;
+      if (a.bloom && this.pipeline) { this.setupBloom(false); a.bloom = false; }
+      else if (this.pixelRatio > this.prMin + 0.01) { this.pixelRatio = Math.max(this.prMin, this.pixelRatio - 0.25); this.applySize(); }
+      else if (a.shadows) { a.shadows = false; this.setShadows?.(false); }
+      else return;
+      a.level++; a.steps++;
+    } else if (fps >= 57) {
+      this.goodFor += 2;
+      if (this.goodFor < 6) return;
+      this.goodFor = 0;
+      if (!a.shadows) { a.shadows = true; this.setShadows?.(true); }
+      else if (this.pixelRatio < this.basePixelRatio - 0.01) { this.pixelRatio = Math.min(this.basePixelRatio, this.pixelRatio + 0.25); this.applySize(); }
+      else if (this.quality === 'high' && !a.bloom) { this.setupBloom(true); a.bloom = !!this.pipeline; }
+      else if (this.pixelRatio < this.prMax - 0.01) { this.pixelRatio = Math.min(this.prMax, this.pixelRatio + 0.25); this.applySize(); }
+      else return;
+      a.level = Math.max(0, a.level - 1); a.steps++;
+    } else this.goodFor = 0;
+  }
+
+  /** last frame's draw calls / triangles (all passes: shadows, scene, bloom) */
+  readonly stats = { drawCalls: 0, triangles: 0 };
 }

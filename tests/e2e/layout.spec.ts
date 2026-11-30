@@ -12,9 +12,9 @@ const SIZES = [
 
 for (const size of SIZES) {
   test(`no HUD overlaps on ${size.name}`, async ({ browser }, info) => {
-    test.skip(info.project.name !== 'desktop', 'runs its own device sizes');
+    test.skip(info.project.name !== 'desktop' && info.project.name !== 'webkit-iphone', 'runs its own device sizes (Chromium + WebKit)');
     test.setTimeout(180_000);
-    const ctx = await browser.newContext({ viewport: size.viewport, isMobile: size.mobile, hasTouch: size.mobile, deviceScaleFactor: 2 });
+    const ctx = await browser.newContext({ viewport: size.viewport, isMobile: size.mobile && browser.browserType().name() !== 'firefox', hasTouch: size.mobile, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     await page.goto(URL);
     await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 60_000 });
@@ -47,7 +47,7 @@ for (const size of SIZES) {
     }
     for (let i = 0; i < boxes.ubars.length; i++) for (let j = i + 1; j < boxes.ubars.length; j++) if (hit(boxes.ubars[i], boxes.ubars[j])) problems.push('unit bars overlap');
     for (let i = 0; i < boxes.hud.length; i++) for (let j = i + 1; j < boxes.hud.length; j++) if (hit(boxes.hud[i], boxes.hud[j])) problems.push(`${boxes.hud[i].sel} overlaps ${boxes.hud[j].sel}`);
-    await page.screenshot({ path: `screenshots/chaos-layout-${size.name.replace(/\s/g, '-')}.png` });
+    await page.screenshot({ path: `screenshots/chaos-layout-${info.project.name}-${size.name.replace(/\s/g, '-')}.png` });
     expect(problems).toEqual([]);
     await ctx.close();
   });

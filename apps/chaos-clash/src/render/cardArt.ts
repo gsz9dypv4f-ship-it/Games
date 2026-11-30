@@ -6,6 +6,7 @@ import { CARDS, CARD_IDS, type CardId } from '@games/chaos-core';
 import { builtTower, builtUnit, CARD_MODEL, unitDef, type UnitModelKind } from '../models';
 import type { BuiltPart } from '../models/kit';
 import { TOWER_HEIGHT } from '../models/towers';
+import { sharedRenderer, sizeShared, trimShared } from './offscreen';
 
 const BG: Record<string, [string, string]> = {
   unit: ['#4ea8ff', '#1b4fb0'],
@@ -91,11 +92,10 @@ export interface CardArtSet {
 
 /** Render every card portrait. Returns data URLs (PNG). */
 export function renderCardArt(size = { w: 320, h: 400 }): Partial<Record<CardId, string>> {
-  const canvas = document.createElement('canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(1);
-  renderer.setSize(size.w, size.h, false);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const renderer = sharedRenderer();
+  if (!renderer) return {};
+  const canvas = renderer.domElement;
+  sizeShared(renderer, size.w, size.h);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight('#ffffff', '#6b6f8a', 2.2));
   const key = new THREE.DirectionalLight('#fff4e0', 2.6);
@@ -134,21 +134,21 @@ export function renderCardArt(size = { w: 320, h: 400 }): Partial<Record<CardId,
     camera.position.set(centre.x, centre.y + span * 0.22, centre.z + dist * 1.05);
     camera.lookAt(centre.x, centre.y - span * 0.02, centre.z);
     renderer.render(scene, camera);
+    if (renderer.getContext().isContextLost()) break; // iOS took the context: cards fall back to name + icon
     out[id] = canvas.toDataURL('image/png');
     scene.remove(model);
     bgTex.dispose();
   }
-  renderer.dispose();
-  renderer.forceContextLoss();
+  trimShared();
   return out;
 }
 
 /** Front / side / back views of a model on white (for the concept comparison sheet). */
 export function renderTurnaround(what: UnitModelKind | 'mainTower' | 'sideTower', size = 320): string[] {
-  const canvas = document.createElement('canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  renderer.setSize(size, size, false);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const renderer = sharedRenderer();
+  if (!renderer) return [];
+  const canvas = renderer.domElement;
+  sizeShared(renderer, size, size);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#ffffff');
   scene.add(new THREE.HemisphereLight('#ffffff', '#8a8fa8', 2.4));
@@ -172,7 +172,6 @@ export function renderTurnaround(what: UnitModelKind | 'mainTower' | 'sideTower'
     renderer.render(scene, camera);
     views.push(canvas.toDataURL('image/png'));
   }
-  renderer.dispose();
-  renderer.forceContextLoss();
+  trimShared();
   return views;
 }

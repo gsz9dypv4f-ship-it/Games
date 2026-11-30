@@ -39,9 +39,9 @@ export function bestRarity(mods: string[]): ModDef['rarity'] | null {
 /** Card element (rendered portrait + elixir cost + tier border). `bottomCost` puts the cost at the bottom centre (battle hand). */
 export function cardEl(card: CardId, mods: string[] = [], bottomCost = false): HTMLDivElement {
   const def = CARDS[card];
-  const d = el('div', `cc-card${bottomCost ? ' cost-bottom' : ''}`);
-  d.dataset.card = card;
   const art = cardArt(card);
+  const d = el('div', `cc-card${bottomCost ? ' cost-bottom' : ''}${art ? '' : ` noart k-${def.kind}`}`);
+  d.dataset.card = card;
   d.innerHTML = `${art ? `<img src="${art}" alt="" draggable="false">` : `<span class="ph">${def.icon}</span>`}<span class="cost">${def.cost}</span><span class="nm">${def.name}</span>`;
   const r = bestRarity(mods);
   if (r) {
@@ -63,8 +63,8 @@ export interface HudCallbacks {
   sound(name: 'click' | 'deny' | 'offer' | 'draw1'): void;
 }
 
-interface TowerBar { id: number; team: Team; type: 'main' | 'side'; root: HTMLDivElement; bar: HTMLDivElement; fill: HTMLDivElement; num: HTMLSpanElement; anchor: THREE.Vector3; below: boolean; shown: number; dead: boolean }
-interface UnitBar { root: HTMLDivElement; fill: HTMLDivElement; lvl: HTMLDivElement; team: Team | -1 }
+interface TowerBar { tf?: string; id: number; team: Team; type: 'main' | 'side'; root: HTMLDivElement; bar: HTMLDivElement; fill: HTMLDivElement; num: HTMLSpanElement; anchor: THREE.Vector3; below: boolean; shown: number; dead: boolean }
+interface UnitBar { root: HTMLDivElement; fill: HTMLDivElement; lvl: HTMLDivElement; team: Team | -1; tf?: string; w?: string }
 interface Popup { root: HTMLDivElement; world: THREE.Vector3; born: number }
 
 
@@ -217,7 +217,7 @@ export class Hud {
   trayFraction(): number {
     const h = this.panel.getBoundingClientRect().height;
     const total = this.root.getBoundingClientRect().height || window.innerHeight;
-    return Math.min(0.42, (h + 4) / Math.max(1, total) + 0.012);
+    return Math.min(0.42, (h + 2) / Math.max(1, total) + 0.004);
   }
 
   /** Height of the top strip (opponent + timer) as a fraction of the screen. */
@@ -287,8 +287,8 @@ export class Hud {
     // timer
     const left = Math.max(0, sim.timeLeftTicks);
     const secs = Math.ceil(left / TICK_RATE);
-    this.timer.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-    this.timerLabel.textContent = sim.overtime ? 'Overtime:' : sim.doubleEnergy ? 'Elixir x2!' : 'Time left:';
+    this.setText(this.timer, `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
+    this.setText(this.timerLabel, sim.overtime ? 'Overtime:' : sim.doubleEnergy ? 'Elixir x2!' : 'Time left:');
     this.timerBox.classList.toggle('ot', sim.overtime);
     this.timerBox.classList.toggle('x2', sim.doubleEnergy && !sim.overtime);
     // crowns
@@ -302,8 +302,9 @@ export class Hud {
     // elixir: smooth fill
     const e = me.energy / ENERGY_UNIT;
     this.shownElixir = this.shownElixir < 0 ? e : this.shownElixir + (e - this.shownElixir) * Math.min(1, dt * 12);
-    this.elixirNum.textContent = String(Math.floor(e));
-    this.elixirFill.style.width = `${(this.shownElixir / RULES.energyMax) * 100}%`;
+    this.setText(this.elixirNum, String(Math.floor(e)));
+    const ew = `${((this.shownElixir / RULES.energyMax) * 100).toFixed(1)}%`;
+    if (ew !== this.elixirW) { this.elixirW = ew; this.elixirFill.style.width = ew; }
     this.elixirBox.classList.toggle('x2', sim.doubleEnergy);
     this.elixirBox.classList.toggle('full', e >= RULES.energyMax - 0.01);
     this.updateHand(me, e);
@@ -327,6 +328,9 @@ export class Hud {
     this.hint.hidden = me.cardsPlayed > 0 || sim.tick > 20 * 12;
     this.started = true;
   }
+
+  private elixirW = '';
+  private setText(el: HTMLElement, t: string) { if (el.textContent !== t) el.textContent = t; }
 
   private updateHand(me: Simulation['players'][number], e: number) {
     const modKey = JSON.stringify(me.mods);
@@ -380,7 +384,10 @@ export class Hud {
       }
       const p = this.screen(b.anchor);
       if (b.below) p.y = Math.min(p.y, panelTop - 26); // never under the card panel
-      b.root.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, ${b.below ? '0' : '-100%'})`;
+      else p.y = Math.max(p.y, 26); // never off the top edge
+      // only touch the DOM when something actually changed (cheap on phones)
+      const tf = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, ${b.below ? '0' : '-100%'})`;
+      if (tf !== b.tf) { b.tf = tf; b.root.style.transform = tf; }
     }
   }
 
@@ -417,9 +424,11 @@ export class Hud {
       // (e.g. a tight group of swarm aliens shows one bar, not six)
       if (placed.some(([px, py]) => Math.abs(px - p.x) < 34 && Math.abs(py - p.y) < 14)) continue;
       placed.push([p.x, p.y]);
-      ub.root.hidden = false;
-      ub.fill.style.width = `${Math.max(0, e.hp / e.maxHp) * 100}%`;
-      ub.root.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+      if (ub.root.hidden) ub.root.hidden = false;
+      const w = `${Math.round(Math.max(0, e.hp / e.maxHp) * 100)}%`;
+      if (w !== ub.w) { ub.w = w; ub.fill.style.width = w; }
+      const tf = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`;
+      if (tf !== ub.tf) { ub.tf = tf; ub.root.style.transform = tf; }
       n++;
     }
     for (let i = n; i < this.unitBars.length; i++) if (!this.unitBars[i].root.hidden) this.unitBars[i].root.hidden = true;

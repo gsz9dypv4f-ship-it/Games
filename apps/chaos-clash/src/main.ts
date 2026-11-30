@@ -1,6 +1,6 @@
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './ui/style.css';
-import { detectCapabilities, lockPage, Loop, UnsupportedError } from '@games/engine';
+import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
 import { Bot, CARD_IDS, Rng, type Difficulty } from '@games/chaos-core';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
@@ -9,7 +9,7 @@ import { buildSunnyWorld } from './render/sunny';
 import { View, type Quality } from './render/view';
 import { toWorld, type World } from './render/world';
 import { botDeck, levelFor, loadSettings, saveSettings, type Settings } from './settings';
-import { hasAllArt, setCardArt } from './ui/art';
+import { clearCardArt, hasAllArt, setCardArt } from './ui/art';
 import { Menus } from './ui/menus';
 
 declare global {
@@ -22,7 +22,9 @@ declare global {
       backend: () => string;
       quality: () => Quality;
       artReady: () => boolean;
-      perf?: () => { fps: number; cpuMs: number; updateMs: number; worstMs: number; frames: number; pixelRatio: number };
+      perf?: () => { fps: number; cpuMs: number; updateMs: number; worstMs: number; frames: number; pixelRatio: number; drawCalls: number; triangles: number; adaptive: { level: number; bloom: boolean; shadows: boolean; steps: number } };
+      setAdaptive?: (on: boolean) => void;
+      dropCardArt?: () => void;
       perfReset?: () => void;
       error?: string;
       frames: number;
@@ -32,8 +34,30 @@ declare global {
 
 const BOT_NAMES = ['Bolt', 'Sprocket', 'Gizmo', 'Rivet', 'Widget', 'Cog', 'Zapper', 'Dynamo'];
 
+/**
+ * Page lock tuned for iPhone Safari:
+ *  - pinch-zoom is blocked everywhere (iOS ignores user-scalable=no)
+ *  - double-tap zoom is blocked by `touch-action: manipulation` (CSS)
+ *  - during a battle every touch-move is cancelled (no page scroll / bounce / zoom)
+ *  - in menus, touch-moves inside a scrolling area are left alone so it scrolls
+ *    with normal momentum; anywhere else they're cancelled so the page never bounces
+ * (The shared engine's lockPage() cancelled ALL touch-moves, which froze every menu.)
+ */
+function lockForGame(inBattle: () => boolean) {
+  document.documentElement.classList.add('cc-locked');
+  const stop = (e: Event) => { if (e.cancelable) e.preventDefault(); };
+  document.addEventListener('gesturestart', stop, { passive: false });
+  document.addEventListener('gesturechange', stop, { passive: false });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 1) { stop(e); return; } // pinch
+    const t = e.target as HTMLElement | null;
+    if (inBattle() || t?.closest('.cc-battle, .cc-canvas')) { stop(e); return; }
+    if (t?.closest('.cc-page, .cc-modes-list, .cc-sheet .box, .cc-results, input[type=range]')) return;
+    stop(e);
+  }, { passive: false });
+}
+
 async function main() {
-  lockPage();
   const root = document.createElement('div');
   root.className = 'cc-root';
   document.body.appendChild(root);
@@ -50,6 +74,8 @@ async function main() {
   ui.className = 'cc-ui';
 
   const settings = loadSettings();
+  let inBattle = false;
+  lockForGame(() => inBattle);
   const caps = detectCapabilities();
   const quality = (): Quality => (settings.quality === 'auto' ? (caps.lowPower ? 'low' : 'high') : settings.quality);
   audio.setSound(settings.sound);
@@ -59,10 +85,22 @@ async function main() {
 
   const view = new View(quality());
   await view.init(phone);
+  // if iOS drops the main graphics context, say so and offer a clean reload
+  const lostBox = () => {
+    if (phone.querySelector('.cc-lost')) return;
+    const d = document.createElement('div');
+    d.className = 'cc-lost';
+    d.textContent = 'Graphics were paused by the phone. Tap to reload.';
+    d.addEventListener('click', () => location.reload());
+    phone.appendChild(d);
+  };
+  view.renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lostBox(); });
+  (view.renderer as unknown as { onDeviceLost?: () => void }).onDeviceLost = lostBox;
   progress(0.35);
   phone.appendChild(ui);
   let worldQuality = quality();
   let world: World = buildSunnyWorld(view.scene, worldQuality, view.renderer);
+  view.setShadows = (on) => world.setShadows?.(on);
   progress(0.55);
   // card portraits are rendered from the 3D models (separate small WebGL canvas)
   await new Promise((r) => setTimeout(r, 0));
@@ -74,7 +112,7 @@ async function main() {
   const resize = () => {
     view.bottomInset = match ? match.hud.trayFraction() : 0.05;
     // the opponent / timer boxes may overlap the empty grass behind the enemy main tower
-    view.topInset = match ? match.hud.topFraction() * 0.4 : 0.05;
+    view.topInset = match ? match.hud.topFraction() * 0.22 : 0.05;
     view.resize(phone.clientWidth, phone.clientHeight);
   };
   new ResizeObserver(resize).observe(phone);
@@ -137,6 +175,7 @@ async function main() {
       onEnd: (result, sim) => {
         // results take over the screen: hide the in-match HUD
         if (match) match.hud.root.hidden = true;
+        inBattle = false;
         const delta = result.winner === ME ? 30 : result.winner === null ? 0 : -Math.min(20, settings.trophies);
         settings.trophies = Math.max(0, settings.trophies + delta);
         if (result.winner === ME) settings.coins += 25; // placeholder reward until the Phase 3 economy
@@ -144,9 +183,11 @@ async function main() {
         menus.showResults(result, sim, ME, names, delta, () => startMatch(lastDifficulty), () => endToMenu());
       },
     });
+    inBattle = true;
     requestAnimationFrame(resize);
   }
   function endToMenu() {
+    inBattle = false;
     match?.dispose();
     match = null;
     menus.show('main');
@@ -193,7 +234,9 @@ async function main() {
     backend: () => view.backend,
     quality: () => worldQuality,
     artReady: () => hasAllArt(CARD_IDS),
-    perf: () => ({ fps: (perf.frames * 1000) / (performance.now() - perf.start), cpuMs: perf.cpuMs / Math.max(1, perf.frames), updateMs: perf.updateMs / Math.max(1, perf.frames), worstMs: perf.worstMs, frames: perf.frames, pixelRatio: view.renderer.getPixelRatio() }),
+    perf: () => ({ fps: (perf.frames * 1000) / (performance.now() - perf.start), cpuMs: perf.cpuMs / Math.max(1, perf.frames), updateMs: perf.updateMs / Math.max(1, perf.frames), worstMs: perf.worstMs, frames: perf.frames, pixelRatio: view.renderer.getPixelRatio(), drawCalls: view.stats.drawCalls, triangles: view.stats.triangles, adaptive: { ...view.adaptive } }),
+    setAdaptive: (on: boolean) => { view.adaptiveOn = on; },
+    dropCardArt: () => clearCardArt(),
     perfReset: () => { perf.frames = 0; perf.cpuMs = 0; perf.updateMs = 0; perf.worstMs = 0; perf.start = performance.now(); },
     frames: 0,
   };

@@ -1,14 +1,16 @@
 // Battle-tab centrepiece: a small 3D diorama of the current arena (an island
 // of checkered grass with the river, two bridges and both teams' towers),
-// slowly turning. Uses its own small WebGL canvas and only renders while shown.
+// slowly turning. Drawn with the ONE shared offscreen renderer and copied into
+// a plain 2D canvas (no extra WebGL context), only while the tab is shown.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { builtTower } from '../models';
 import { modelGroup } from './cardArt';
+import { sharedRenderer, sizeShared } from './offscreen';
 
 export class Diorama {
   readonly canvas = document.createElement('canvas');
-  private renderer: THREE.WebGLRenderer | null = null;
+  private ctx2d = this.canvas.getContext('2d');
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   private island = new THREE.Group();
@@ -18,11 +20,6 @@ export class Diorama {
 
   constructor() {
     this.canvas.className = 'cc-diorama';
-    try {
-      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
-      this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-      this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-    } catch { this.renderer = null; return; }
     this.build();
   }
 
@@ -84,25 +81,34 @@ export class Diorama {
 
   /** Attach to a container and start/stop rendering with visibility. */
   setVisible(on: boolean) {
-    if (!this.renderer || on === this.visible) return;
+    if (on === this.visible) return;
     this.visible = on;
     if (on) this.loop(); else cancelAnimationFrame(this.raf);
   }
 
   private loop = () => {
-    if (!this.visible || !this.renderer) return;
+    if (!this.visible) return;
     this.raf = requestAnimationFrame(this.loop);
-    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-    if (w < 2 || h < 2) return;
-    if (this.canvas.width !== Math.round(w * this.renderer.getPixelRatio()) || this.canvas.height !== Math.round(h * this.renderer.getPixelRatio())) {
-      this.renderer.setSize(w, h, false);
-      this.camera.aspect = w / h;
-      this.camera.updateProjectionMatrix();
-    }
+    // ~30 fps is plenty for a slowly turning model
+    this.skip = !this.skip;
+    if (this.skip) return;
+    const r = sharedRenderer();
+    if (!r || !this.ctx2d) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(this.canvas.clientWidth * dpr), h = Math.round(this.canvas.clientHeight * dpr);
+    if (w < 4 || h < 4) return;
+    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
+    sizeShared(r, w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
     const t = (performance.now() - this.t0) / 1000;
     this.island.rotation.y = Math.sin(t * 0.2) * 0.3 + 0.3;
     this.camera.position.set(0, 10, 12);
     this.camera.lookAt(0, -0.6, 0);
-    this.renderer.render(this.scene, this.camera);
+    r.setClearColor(0x000000, 0);
+    r.render(this.scene, this.camera);
+    this.ctx2d.clearRect(0, 0, w, h);
+    this.ctx2d.drawImage(r.domElement, 0, 0, w, h, 0, 0, w, h);
   };
+  private skip = false;
 }

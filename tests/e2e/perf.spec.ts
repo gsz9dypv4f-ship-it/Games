@@ -41,11 +41,11 @@ for (const quality of ['low', 'high'] as const) {
       await page.waitForTimeout(1000);
     }
     const r = await page.evaluate(() => window.__chaos!.perf!());
-    const line = `| ${info.project.name} | ${quality} | ${minUnits}+ | ${r.fps.toFixed(1)} | ${r.updateMs.toFixed(2)} ms | ${r.cpuMs.toFixed(2)} ms | ${r.pixelRatio.toFixed(2)} |`;
+    const line = `| ${info.project.name} | ${quality} | ${minUnits}+ | ${r.fps.toFixed(1)} | ${r.updateMs.toFixed(2)} ms | ${r.cpuMs.toFixed(2)} ms | ${r.drawCalls} | ${Math.round(r.triangles / 1000)}k | ${r.pixelRatio.toFixed(2)} |`;
     console.log(line);
     mkdirSync('test-results', { recursive: true });
     const f = 'test-results/chaos-perf.md';
-    const head = '| device | tier | units | fps (software GPU) | game update per frame | update + draw submit | pixel ratio |\n|---|---|---|---|---|---|---|\n';
+    const head = '| device | tier | units | fps (software GPU) | game update per frame | update + draw submit | draw calls | triangles | pixel ratio |\n|---|---|---|---|---|---|---|---|---|\n';
     writeFileSync(f, (existsSync(f) ? readFileSync(f, 'utf8') : head) + line + '\n');
     mkdirSync('screenshots', { recursive: true });
     await page.screenshot({ path: `screenshots/chaos-${info.project.name}-busy-${quality}.png` });
