@@ -145,11 +145,9 @@ export class UnitRenderer {
     }
   }
 
-  update(sim: Simulation, alpha: number, time: number, dt: number, camera: THREE.Camera) {
+  update(sim: Simulation, alpha: number, time: number, dt: number, _camera: THREE.Camera) {
     const counts = new Map<string, number>();
     let shadows = 0, rings = 0, auras = 0, bars = 0;
-    const camQ = camera.quaternion;
-    const camRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camQ);
     const seen = new Set<number>();
     const white = new THREE.Color(1, 1, 1), tint = new THREE.Color();
 
@@ -167,10 +165,16 @@ export class UnitRenderer {
       const moved = Math.hypot(x - v.lastX, y - v.lastY);
       v.lastX = x; v.lastY = y;
       const speedNow = dt > 0 ? moved / dt : 0;
-      v.move += ((speedNow > 0.15 ? 1 : 0) - v.move) * Math.min(1, dt * 8);
-      v.phase += moved * (kind === 'mechTitan' ? 3.2 : kind === 'alienSwarm' ? 9 : 6) / Math.max(0.4, e.radius);
+      v.move += ((speedNow > 0.15 ? 1 : 0) - v.move) * Math.min(1, dt * 6);
+      // walk cycle advances with distance: one step (half cycle, pi) covers one
+      // stride = 2 * leg length * sin(swing) in world units -> no foot sliding
+      const g = def.gait;
+      const worldScale = e.radius * def.scale * visualScale(kind);
+      const stride = g ? Math.max(0.05, 2 * g.legLen * worldScale * Math.sin(g.swing)) : 0.6;
+      const prevPhase = v.phase;
+      v.phase += (moved * Math.PI) / stride;
       // stomp shake for the titan on each footfall
-      if (kind === 'mechTitan' && v.move > 0.5 && Math.floor(v.phase / Math.PI) !== Math.floor((v.phase - moved * 3.2 / e.radius) / Math.PI)) this.onStomp?.(x, y);
+      if (kind === 'mechTitan' && v.move > 0.5 && Math.floor((v.phase - Math.PI / 2) / Math.PI) !== Math.floor((prevPhase - Math.PI / 2) / Math.PI)) this.onStomp?.(x, y);
       // facing: walking direction, or the target while fighting
       let wantYaw = Math.atan2(e.dirX, -e.dirY);
       const target = e.targetId >= 0 ? sim.entity(e.targetId) : undefined;
@@ -234,15 +238,7 @@ export class UnitRenderer {
         this.auras.setMatrixAt(auras, tmpM.compose(tmpV.copy(ground).setY(0.04), tmpQ.identity(), tmpS.set(r * pulse, 1, r * pulse)));
         this.auras.setColorAt(auras++, RARITY_COLOR[best]);
       }
-      if ((e.hp < e.maxHp || e.kind === 'building' || e.shield > 0) && bars < 240) {
-        const top = hover + scale * def.height + 0.35;
-        const w = Math.max(0.9, Math.min(2, e.radius * 2.4));
-        const pos = toWorld(x, y, top);
-        this.barBg.setMatrixAt(bars, tmpM.compose(pos, camQ, tmpS.set(w + 0.1, 0.24, 1)));
-        const frac = Math.max(0, e.hp / e.maxHp);
-        this.barFill.setMatrixAt(bars, tmpM.compose(tmpV.copy(pos).addScaledVector(camRight, -(1 - frac) * w / 2), camQ, tmpS.set(Math.max(0.001, w * frac), 0.15, 1)));
-        this.barFill.setColorAt(bars++, TEAM_COLORS[e.team]);
-      }
+      // health bars are drawn by the HUD (crisp DOM, only once damaged)
     }
     // write counts
     for (const [kind, list] of this.kinds) {
