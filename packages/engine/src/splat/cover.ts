@@ -58,23 +58,55 @@ function material(color: string, map: THREE.Texture, multiply = 1): THREE.MeshBa
   });
 }
 
-/** base64 RGB (row 0 first) -> RGBA DataTexture, optionally flipping rows. */
-function mapTexture(m: BackdropMap, flipRows = false): THREE.DataTexture {
+/** Small deterministic noise so the grain looks the same every visit. */
+function hash(x: number, y: number): number {
+  let h = (x * 374761393 + y * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+/**
+ * base64 RGB colour map (row 0 first) -> texture, upscaled smoothly and given
+ * a fine plaster-like grain so it reads as a surface in focus, not a blur.
+ */
+function mapTexture(m: BackdropMap, flipRows = false, grain = 0.05, scale = 8): THREE.Texture {
   const bin = atob(m.rgb);
-  const data = new Uint8Array(m.width * m.height * 4);
+  const small = document.createElement('canvas');
+  small.width = m.width; small.height = m.height;
+  const sctx = small.getContext('2d')!;
+  const img = sctx.createImageData(m.width, m.height);
   for (let y = 0; y < m.height; y++) {
-    const sy = flipRows ? m.height - 1 - y : y;
+    // canvas rows run top-down; texture v runs bottom-up, so row 0 goes last
+    const sy = flipRows ? y : m.height - 1 - y;
     for (let x = 0; x < m.width; x++) {
       const s = (sy * m.width + x) * 3, d = (y * m.width + x) * 4;
-      data[d] = bin.charCodeAt(s); data[d + 1] = bin.charCodeAt(s + 1); data[d + 2] = bin.charCodeAt(s + 2); data[d + 3] = 255;
+      img.data[d] = bin.charCodeAt(s); img.data[d + 1] = bin.charCodeAt(s + 1); img.data[d + 2] = bin.charCodeAt(s + 2); img.data[d + 3] = 255;
     }
   }
-  const t = new THREE.DataTexture(data, m.width, m.height, THREE.RGBAFormat);
+  sctx.putImageData(img, 0, 0);
+  const big = document.createElement('canvas');
+  big.width = m.width * scale; big.height = m.height * scale;
+  const ctx = big.getContext('2d')!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(small, 0, 0, big.width, big.height);
+  if (grain > 0) {
+    const data = ctx.getImageData(0, 0, big.width, big.height);
+    for (let y = 0; y < big.height; y++) for (let x = 0; x < big.width; x++) {
+      // two octaves: fine speckle + soft mottling
+      const n = (hash(x, y) - 0.5) * 0.6 + (hash(x >> 2, y >> 2) - 0.5) * 0.4;
+      const k = 1 + n * grain * 2;
+      const i = (y * big.width + x) * 4;
+      data.data[i] = Math.min(255, data.data[i] * k);
+      data.data[i + 1] = Math.min(255, data.data[i + 1] * k);
+      data.data[i + 2] = Math.min(255, data.data[i + 2] * k);
+    }
+    ctx.putImageData(data, 0, 0);
+  }
+  const t = new THREE.CanvasTexture(big);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearFilter;
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-  t.needsUpdate = true;
+  t.anisotropy = 4;
   return t;
 }
 
@@ -123,7 +155,7 @@ export function createBackdrop(b: BackdropConfig): THREE.Group {
     const f = b[key];
     const w = f.x1 - f.x0, d = f.z1 - f.z0;
     // floor plane faces up (rows must be flipped), ceiling faces down
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(mapTexture(f, key === 'floor')));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(mapTexture(f, key === 'floor', key === 'floor' ? 0.08 : 0.03)));
     m.rotation.x = key === 'floor' ? -Math.PI / 2 : Math.PI / 2;
     m.position.set((f.x0 + f.x1) / 2, f.y, (f.z0 + f.z1) / 2);
     m.renderOrder = -3;
