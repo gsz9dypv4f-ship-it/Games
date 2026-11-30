@@ -117,9 +117,11 @@ export interface PlayerState {
 
 export type SimEvent =
   | { type: 'spawn'; id: number; card: CardId | null; team: Team; x: number; y: number }
-  | { type: 'death'; id: number; card: CardId | null; team: Team; x: number; y: number; kind: EntityKind }
+  | { type: 'death'; id: number; card: CardId | null; variant: Variant; team: Team; x: number; y: number; kind: EntityKind }
   | { type: 'hit'; id: number; amount: number; x: number; y: number; team: Team; crit?: boolean }
   | { type: 'shot'; from: number; to: number; kind: Projectile['kind']; team: Team }
+  /** a unit/building/tower starts an attack (for animations; melee and ranged) */
+  | { type: 'attack'; id: number; target: number }
   | { type: 'beam'; x1: number; y1: number; x2: number; y2: number; team: Team }
   | { type: 'spell'; card: CardId; team: Team; x: number; y: number; radius: number; phase: 'cast' | 'impact' }
   | { type: 'freeze'; x: number; y: number; radius: number; team: Team }
@@ -453,7 +455,7 @@ export class Simulation {
     if (!e.alive) return;
     e.alive = false;
     e.hp = 0;
-    this.events.push({ type: 'death', id: e.id, card: e.card, team: e.team, x: e.x, y: e.y, kind: e.kind });
+    this.events.push({ type: 'death', id: e.id, card: e.card, variant: e.variant, team: e.team, x: e.x, y: e.y, kind: e.kind });
     if (e.kind === 'tower') {
       this.events.push({ type: 'towerDestroyed', id: e.id, team: e.team, towerType: e.towerType!, x: e.x, y: e.y });
       const other = this.players[e.team === 0 ? 1 : 0];
@@ -705,6 +707,7 @@ export class Simulation {
     let hitTicks = e.hitTicks;
     if (e.fx.rageBelowHalf && e.hp < e.maxHp / 2) hitTicks = Math.max(1, Math.round(hitTicks / e.fx.rageBelowHalf));
     e.cooldown = hitTicks;
+    this.events.push({ type: 'attack', id: e.id, target: t.id });
     let dmg = e.damage;
     const targetIsBuilding = t.kind !== 'unit';
     if (e.card === 'hacker' && targetIsBuilding && e.fx.buildingDamageMult) dmg = Math.round(dmg * e.fx.buildingDamageMult);
