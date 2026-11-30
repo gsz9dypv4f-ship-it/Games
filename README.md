@@ -39,6 +39,7 @@ Add `?debug` to the end of the address (for example `…/Games/room/?debug`) to 
 - an FPS (frames per second) counter
 - sliders to level, turn, raise/lower and resize the scan, and to change eye height and room size
 - overlays that show the floor (y = 0), the walkable area and the room box
+- a "Gaps & clean-up" section: switch the backdrop (and the older flat stand-ins) on/off, a haze towards the unscanned side, and a live floater threshold that hides faint splats as you drag it
 - a **"Copy config JSON"** button. If you adjust things and like the result, press it and paste what it copies into a message to Claude. Claude will save it so everyone sees your fixed version.
 
 You can also try a different scan without changing anything: add `?scan=room` to the address.
@@ -92,8 +93,13 @@ site/              The landing page that lists all projects
 2. Works out which way is "up". Polycam scans are often tipped over or upside down. It does this by finding the big flat surfaces (floor, ceiling, walls).
 3. Finds the floor and puts it at height 0, lines the walls up with the grid, and checks the size looks like real metres (if not, it assumes a ~2.5 m ceiling).
 4. Cuts away "floaters": the cloud of stray blurry blobs around the room. It finds the room's real footprint (the biggest densely-filled area seen from above), keeps that plus a small margin, drops oversized blobs, then measures the room again on the clean version.
-5. Builds a top-down map of where the furniture is, so you bump into it instead of walking through it, and picks a starting spot: standing near a real (scanned) wall, looking across the room.
-6. Writes two files: a full-detail one for laptops and a lighter one (about 1.2 million splats) for phones, both under 50 MB, in the compact **SPZ** format.
+5. Cleans up *inside* the room too:
+   - nearly invisible haze and lone stray splats;
+   - "ceiling haze": white ceilings are hard to scan, so their splats often end up smeared through the air. Anything floating in open air is removed, but anything above something that stands on the floor or a dense wall (furniture, the picture wall, shelves, the chandelier) is kept.
+6. Works out what the camera never saw: which stretches of wall are missing, the ceiling height, and the colours of the walls, floor and ceiling.
+7. Makes a **colour-matched backdrop**: a closed box just behind the real walls (plus floor and ceiling) whose colours continue the real scan into any holes, fading into a plain painted wall with a skirting board and cornice where nothing was captured. Wherever the scan has a gap you see the room's own colours, never black.
+8. Builds a top-down map of where the furniture is, so you bump into it instead of walking through it. You also can't walk up to unscanned walls. Picks a starting spot near a real wall, facing the best-captured part of the room.
+9. Writes two files: a full-detail one for laptops and a lighter one (about 1.2 million splats) for phones, both under 50 MB, in the compact **SPZ** format.
 
 Phones and low-memory devices automatically get the lighter file. On phones the viewer also builds a "level of detail" version as it loads, so it draws fewer splats when they're tiny on screen.
 
