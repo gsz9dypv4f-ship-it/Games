@@ -137,13 +137,16 @@ export async function setupDebug(app: RoomApp) {
     // Spark discards splat pixels fainter than this; raising it hides faint floaters live
     faintCutoff: app.spark.minAlpha,
   };
+  if (cov?.backdrop) {
+    gc.add({ on: cov.backdrop.enabled }, 'on').name('Colour-matched backdrop').onChange((v: boolean) => { cov.backdrop!.enabled = v; const m = part('backdrop'); if (m) m.visible = v; });
+  }
   if (cov?.ceiling) {
-    gc.add(gproxy, 'ceiling').name('Ceiling plane').onChange((v: boolean) => { cov.ceiling!.enabled = v; const m = part('ceiling'); if (m) m.visible = v; });
+    gc.add(gproxy, 'ceiling').name('Flat ceiling (older)').onChange((v: boolean) => { cov.ceiling!.enabled = v; const m = part('ceiling'); if (m) m.visible = v; });
     gc.add(gproxy, 'ceilingY', 1.8, 4.5, 0.01).name('Ceiling height (m)').onChange((v: number) => { cov.ceiling!.y = v; const m = part('ceiling'); if (m) m.position.y = v; });
   }
-  if (cov?.floor) gc.add(gproxy, 'floor').name('Floor fill').onChange((v: boolean) => { cov.floor!.enabled = v; const m = part('floor'); if (m) m.visible = v; });
+  if (cov?.floor) gc.add(gproxy, 'floor').name('Flat floor fill (older)').onChange((v: boolean) => { cov.floor!.enabled = v; const m = part('floor'); if (m) m.visible = v; });
   if (cov?.gapWalls) {
-    gc.add(gproxy, 'walls').name('Walls for unscanned areas').onChange((v: boolean) => { cov.gapWalls!.enabled = v; const m = part('gapWalls'); if (m) m.visible = v; });
+    gc.add(gproxy, 'walls').name('Flat gap walls (older)').onChange((v: boolean) => { cov.gapWalls!.enabled = v; const m = part('gapWalls'); if (m) m.visible = v; });
     gc.add(gproxy, 'shade', 0.2, 1, 0.01).name('…their shadow (1 = none)').onChange((v: number) => { cov.gapWalls!.shade = v; if (app.cover) setGapShade(app.cover, v); });
   }
   if (cov?.fog && app.fog) {

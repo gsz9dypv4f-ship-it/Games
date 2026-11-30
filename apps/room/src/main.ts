@@ -72,7 +72,8 @@ async function main() {
   renderer.setClearColor(0x0d0f12, 1);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0d0f12);
-  const camera = new THREE.PerspectiveCamera(scan.camera.fov ?? 70, 1, 0.05, 200);
+  // near = 0.15 m: splats closer than this would fill the screen as soft blobs
+  const camera = new THREE.PerspectiveCamera(scan.camera.fov ?? 70, 1, 0.15, 200);
   const spark = createSplatRenderer(renderer, scene);
   const post = new PostFX(renderer, scene, camera, { bloom: tier.bloom });
   post.enabled = settings.get().effects;
