@@ -2,7 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
-const URL = 'http://localhost:4174/';
+const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 
 async function shot(page: Page, project: string, name: string) {
   mkdirSync('screenshots', { recursive: true });
@@ -77,11 +77,13 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
   await page.waitForTimeout(800);
 
   // ---- deploy by dragging a card onto our side ----
-  const cheapest = await page.evaluate(() => {
+  // an affordable unit/building card (the starting hand is random)
+  const COSTS: Record<string, number> = { scrapBot: 2, laserDrone: 3, streetBrawler: 3, alienSwarm: 3, hacker: 4, mechTitan: 7, raptorRider: 4, gooMonster: 5, turret: 4 };
+  const cheapest = await page.evaluate((costs) => {
     const s = window.__chaos!.match()!.sim;
-    const costs = s.players[0].hand.map((c: string, i: number) => [i, c] as const);
-    return costs.find(([, c]) => !['portal', 'plasmaBomb'].includes(c))![0];
-  });
+    return s.players[0].hand.findIndex((c: string) => c in costs && costs[c] <= s.energyOf(0));
+  }, COSTS);
+  expect(cheapest).toBeGreaterThanOrEqual(0);
   const spot = await arenaPoint(page, 9, 8);
   await dragCard(page, cheapest, spot, touch);
   await page.waitForFunction(() => window.__chaos!.match()!.sim.players[0].cardsPlayed >= 1, null, { timeout: 10_000 });
