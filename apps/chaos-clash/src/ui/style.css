@@ -401,3 +401,41 @@ html.cc-locked body { position: fixed; inset: 0; }
 .cc-card.noart .ph { background: none; font-size: 28px; padding-bottom: 14px; }
 .cc-card.noart .nm, .cc-battle .cc-card.noart .nm { display: block; font-size: 10px; padding-bottom: 12px; }
 .cc-lost { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(10, 16, 44, 0.85); color: #fff; font-family: var(--title); font-size: 20px; text-align: center; padding: 20px; pointer-events: auto; }
+
+/* health bars: smooth drain + a lighter "chip" that catches up (no damage numbers) */
+.cc-tbar .fill, .cc-ubar .fill { transition: width 0.14s ease-out; z-index: 1; }
+.cc-tbar .chip, .cc-ubar .chip { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(180deg, #fff9d8, #ffd98a); transition: width 0.45s ease-in 0.32s; }
+.cc-tbar .num { z-index: 2; }
+
+/* ---- pass 3: handcrafted panel finish ---------------------------------------
+   one shared grain texture (tiny tiling SVG noise) + an inner bevel (light top
+   edge, dark bottom edge) so flat gradients read as painted, chunky plastic */
+:root { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  --bevel: inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -3px 0 rgba(0,0,0,0.18); }
+.cc-btn, .cc-deal, .cc-offerpanel, .cc-board, .cc-social, .cc-info, .cc-profile, .cc-dcard, .cc-sheet, .cc-opt, .cc-road, .cc-diff, .cc-setting, .cc-mpill, .cc-tab, .cc-panel, .cc-time, .cc-opp { isolation: isolate; }
+.cc-btn::after, .cc-deal::after, .cc-offerpanel::after, .cc-board::after, .cc-social::after, .cc-info::after, .cc-profile::after, .cc-sheet::after, .cc-opt::after, .cc-tab::after, .cc-panel::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background-image: var(--grain); background-size: 120px; mix-blend-mode: overlay; opacity: 0.55; }
+.cc-btn, .cc-deal, .cc-offerpanel, .cc-board, .cc-social, .cc-info, .cc-sheet, .cc-opt { position: relative; }
+.cc-btn { box-shadow: var(--bevel), 0 5px 0 var(--ink); }
+.cc-deal, .cc-opt { box-shadow: var(--bevel), 0 4px 0 #0d1230; }
+.cc-btn:active { box-shadow: inset 0 2px 0 rgba(255,255,255,0.3), 0 1px 0 var(--ink); }
+
+/* micro-animations */
+.cc-btn, .cc-deal, .cc-opt, .cc-card { transition: transform 0.12s cubic-bezier(.3,1.6,.5,1), filter 0.12s; }
+.cc-btn:active, .cc-deal:active, .cc-opt:active { transform: translateY(3px) scale(0.97); }
+.cc-btn.big, .cc-battlerow .cc-btn:first-child { overflow: hidden; }
+.cc-battlerow .cc-btn:first-child::before { content: ''; position: absolute; top: -20%; bottom: -20%; width: 34%; left: -50%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent); transform: skewX(-18deg); animation: cc-shine 3.2s ease-in-out 1s infinite; }
+@keyframes cc-shine { 0%, 62% { left: -50%; } 100% { left: 130%; } }
+.cc-tab[aria-selected="true"] .ico svg { animation: cc-tabpop 0.38s cubic-bezier(.2,1.8,.4,1); }
+@keyframes cc-tabpop { 0% { transform: scale(0.6) rotate(-12deg); } 100% { transform: none; } }
+.cc-tab .arr svg { width: 12px; height: 12px; display: block; }
+.cc-page.enter > * { animation: cc-rise 0.34s cubic-bezier(.2,1.25,.4,1) both; }
+.cc-page.enter > *:nth-child(2) { animation-delay: 0.04s; } .cc-page.enter > *:nth-child(3) { animation-delay: 0.08s; }
+.cc-page.enter > *:nth-child(4) { animation-delay: 0.12s; } .cc-page.enter > *:nth-child(n+5) { animation-delay: 0.16s; }
+@keyframes cc-rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+.modbadge svg { width: 15px; height: 15px; display: block; } .cc-card .ph svg { width: 100%; height: 100%; display: block; }
+.cc-card .modbadge { background: #fff8e6; }
+.cc-card .ph { display: grid; place-items: center; padding: 18%; }
+@media (prefers-reduced-motion: reduce) { .cc-page.enter > *, .cc-battlerow .cc-btn:first-child::before, .cc-tab .ico svg { animation: none !important; } }

@@ -17,7 +17,7 @@ import type { PlacementView } from '../render/placement';
 import type { View } from '../render/view';
 import { toWorld } from '../render/world';
 import { cardArt } from './art';
-import { ICON } from './icons';
+import { cardGlyph, ICON, RARITY_GLYPH } from './icons';
 
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
 /** Cards have no levels in the rules yet (Phase 3); everything shows level 1. */
@@ -42,11 +42,11 @@ export function cardEl(card: CardId, mods: string[] = [], bottomCost = false): H
   const art = cardArt(card);
   const d = el('div', `cc-card${bottomCost ? ' cost-bottom' : ''}${art ? '' : ` noart k-${def.kind}`}`);
   d.dataset.card = card;
-  d.innerHTML = `${art ? `<img src="${art}" alt="" draggable="false">` : `<span class="ph">${def.icon}</span>`}<span class="cost">${def.cost}</span><span class="nm">${def.name}</span>`;
+  d.innerHTML = `${art ? `<img src="${art}" alt="" draggable="false">` : `<span class="ph">${cardGlyph(card)}</span>`}<span class="cost">${def.cost}</span><span class="nm">${def.name}</span>`;
   const r = bestRarity(mods);
   if (r) {
     d.classList.add(`mod-${r}`);
-    const b = el('span', `modbadge ${r}`, r === 'epic' ? '★' : r === 'rare' ? '◆' : '▲');
+    const b = el('span', `modbadge ${r}`, RARITY_GLYPH[r]);
     b.title = mods.map((m) => MOD_BY_ID[m].name).join(', ');
     d.appendChild(b);
   }
@@ -60,7 +60,7 @@ export interface HudCallbacks {
   pick(choice: 0 | 1): void;
   quit(): void;
   toggleMute(): boolean;
-  sound(name: 'click' | 'deny' | 'offer' | 'draw1'): void;
+  sound(name: 'click' | 'deny' | 'offer' | 'draw1' | 'elixirFull'): void;
 }
 
 interface TowerBar { tf?: string; id: number; team: Team; type: 'main' | 'side'; root: HTMLDivElement; bar: HTMLDivElement; fill: HTMLDivElement; num: HTMLSpanElement; anchor: THREE.Vector3; below: boolean; shown: number; dead: boolean }
@@ -128,7 +128,7 @@ export class Hud {
       const bar = el('div', 'bar');
       const fill = el('div', 'fill');
       const num = el('span', 'num', String(t.hp));
-      bar.append(fill, num);
+      bar.append(el('div', 'chip'), fill, num);
       root.append(el('div', `cc-lv ${mine ? 'blue' : 'red'}`, String(levels[mine ? 0 : 1])), bar);
       if (type === 'main') bar.hidden = true; // badge only until first damaged
       this.overlay.appendChild(root);
@@ -306,7 +306,9 @@ export class Hud {
     const ew = `${((this.shownElixir / RULES.energyMax) * 100).toFixed(1)}%`;
     if (ew !== this.elixirW) { this.elixirW = ew; this.elixirFill.style.width = ew; }
     this.elixirBox.classList.toggle('x2', sim.doubleEnergy);
-    this.elixirBox.classList.toggle('full', e >= RULES.energyMax - 0.01);
+    const full = e >= RULES.energyMax - 0.01;
+    if (full && !this.elixirBox.classList.contains('full') && this.started) this.cb.sound('elixirFull');
+    this.elixirBox.classList.toggle('full', full);
     this.updateHand(me, e);
     this.updateTowerBars();
     this.updateUnitBars(alpha);
@@ -320,7 +322,7 @@ export class Hud {
       for (const ids of Object.values(them.mods)) for (const id of ids ?? []) {
         const m = MOD_BY_ID[id];
         const art = cardArt(m.card);
-        const s = el('span', `m ${m.rarity}`, art ? `<img src="${art}" alt="">` : CARDS[m.card].icon);
+        const s = el('span', `m ${m.rarity}`, art ? `<img src="${art}" alt="">` : cardGlyph(m.card));
         s.title = `${CARDS[m.card].name}: ${m.name} - ${m.description}`;
         this.enemyMods.appendChild(s);
       }
@@ -378,7 +380,9 @@ export class Hud {
       const frac = t!.hp / t!.maxHp;
       if (Math.abs(frac - b.shown) > 0.0005) {
         b.shown = frac;
-        b.fill.style.width = `${frac * 100}%`;
+        const w = `${frac * 100}%`;
+        b.fill.style.width = w;
+        (b.fill.previousElementSibling as HTMLElement).style.width = w; // lighter chip catches up after a beat (CSS)
         b.num.textContent = String(Math.ceil(t!.hp));
         b.bar.hidden = false; // main towers reveal their bar once damaged
       }
@@ -408,7 +412,7 @@ export class Hud {
         const lvl = el('div', 'cc-lv', String(CARD_LEVEL));
         const bar = el('div', 'bar');
         const fill = el('div', 'fill');
-        bar.appendChild(fill);
+        bar.append(el('div', 'chip'), fill);
         root.append(lvl, bar);
         this.overlay.appendChild(root);
         ub = this.unitBars[n] = { root, fill, lvl, team: -1 };
@@ -426,7 +430,11 @@ export class Hud {
       placed.push([p.x, p.y]);
       if (ub.root.hidden) ub.root.hidden = false;
       const w = `${Math.round(Math.max(0, e.hp / e.maxHp) * 100)}%`;
-      if (w !== ub.w) { ub.w = w; ub.fill.style.width = w; }
+      if (w !== ub.w) {
+        // a freshly shown bar starts full-chip so the first hit reads too
+        ub.w = w; ub.fill.style.width = w;
+        (ub.fill.previousElementSibling as HTMLElement).style.width = w;
+      }
       const tf = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`;
       if (tf !== ub.tf) { ub.tf = tf; ub.root.style.transform = tf; }
       n++;
@@ -461,7 +469,7 @@ export class Hud {
           const m = MOD_BY_ID[id];
           const b = el('button', `cc-opt ${m.rarity}`);
           const art = cardArt(m.card);
-          b.innerHTML = `${art ? `<img src="${art}" alt="">` : `<span class="ph">${CARDS[m.card].icon}</span>`}<div><div class="r">${m.rarity}</div><div class="n">${m.name}</div><div class="d"><b>${CARDS[m.card].name}:</b> ${m.description}</div></div>`;
+          b.innerHTML = `${art ? `<img src="${art}" alt="">` : `<span class="ph">${cardGlyph(m.card)}</span>`}<div><div class="r">${m.rarity}</div><div class="n">${m.name}</div><div class="d"><b>${CARDS[m.card].name}:</b> ${m.description}</div></div>`;
           b.addEventListener('click', () => { this.cb.pick(i as 0 | 1); this.offerBox.hidden = true; });
           opts.appendChild(b);
         });
@@ -497,7 +505,7 @@ export class Hud {
       this.placement.show(d.card, this.getSim(), this.team);
       this.ghost.hidden = false;
       const art = cardArt(d.card);
-      this.ghost.innerHTML = art ? `<img src="${art}" alt="">` : CARDS[d.card].icon;
+      this.ghost.innerHTML = art ? `<img src="${art}" alt="">` : cardGlyph(d.card);
       this.hand.querySelector(`.cc-slot > [data-card="${d.card}"]`)?.classList.add('dragging');
       this.offerBox.classList.add('faded'); // don't hide your half of the arena while placing
     }

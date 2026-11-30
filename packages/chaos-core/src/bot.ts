@@ -54,12 +54,15 @@ export class Bot {
   }
 
   /** "my side" distance: 0 = my back wall, 32 = enemy back wall */
+  // distances are expressed on a 32-tile reference board, so every threshold
+  // below keeps its meaning whatever the real arena length is
   private home(y: number): number {
-    return this.team === 0 ? y : ARENA.height - y;
+    return (this.team === 0 ? y : ARENA.height - y) * (32 / ARENA.height);
   }
 
   private fromHome(h: number): number {
-    return this.team === 0 ? h : ARENA.height - h;
+    const y = h * (ARENA.height / 32);
+    return this.team === 0 ? y : ARENA.height - y;
   }
 
   /** Called every tick; returns commands to queue (already timestamped). */

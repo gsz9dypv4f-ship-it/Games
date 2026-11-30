@@ -1,0 +1,380 @@
+{
+ "ui_click": {
+  "o": 0.1,
+  "d": 0.0116,
+  "rms": -16.9,
+  "src": "kenney_interfaceSounds/Audio/click_002.ogg"
+ },
+ "ui_tab": {
+  "o": 0.2016,
+  "d": 0.1832,
+  "rms": -19.9,
+  "src": "kenney_interfaceSounds/Audio/switch_002.ogg"
+ },
+ "ui_select": {
+  "o": 0.4748,
+  "d": 0.0404,
+  "rms": -17.1,
+  "src": "kenney_interfaceSounds/Audio/select_001.ogg"
+ },
+ "ui_deny": {
+  "o": 0.6052,
+  "d": 0.1045,
+  "rms": -16.1,
+  "src": "kenney_interfaceSounds/Audio/error_004.ogg"
+ },
+ "ui_drop": {
+  "o": 0.7997,
+  "d": 0.1305,
+  "rms": -18.1,
+  "src": "kenney_interfaceSounds/Audio/drop_002.ogg"
+ },
+ "ui_glass": {
+  "o": 1.0202,
+  "d": 0.1224,
+  "rms": -18.9,
+  "src": "kenney_interfaceSounds/Audio/glass_002.ogg"
+ },
+ "ui_confirm": {
+  "o": 1.2326,
+  "d": 0.539,
+  "rms": -14.9,
+  "src": "kenney_interfaceSounds/Audio/confirmation_002.ogg"
+ },
+ "ui_back": {
+  "o": 1.8616,
+  "d": 0.061,
+  "rms": -21.9,
+  "src": "kenney_interfaceSounds/Audio/back_001.ogg"
+ },
+ "j_win": {
+  "o": 2.0126,
+  "d": 1.3441,
+  "rms": -15.9,
+  "src": "jingleSounds_Kenney/OGG/jingles_STEEL/jingles_STEEL02.ogg"
+ },
+ "j_win2": {
+  "o": 3.4467,
+  "d": 0.9473,
+  "rms": -11.9,
+  "src": "jingleSounds_Kenney/OGG/jingles_PIZZA/jingles_PIZZA02.ogg"
+ },
+ "j_lose": {
+  "o": 4.4839,
+  "d": 1.3646,
+  "rms": -15.7,
+  "src": "jingleSounds_Kenney/OGG/jingles_STEEL/jingles_STEEL14.ogg"
+ },
+ "j_draw": {
+  "o": 5.9385,
+  "d": 1.3722,
+  "rms": -14.1,
+  "src": "jingleSounds_Kenney/OGG/jingles_STEEL/jingles_STEEL03.ogg"
+ },
+ "j_double": {
+  "o": 7.4008,
+  "d": 0.9448,
+  "rms": -12.7,
+  "src": "jingleSounds_Kenney/OGG/jingles_HIT/jingles_HIT11.ogg"
+ },
+ "j_overtime": {
+  "o": 8.4356,
+  "d": 1.163,
+  "rms": -15.3,
+  "src": "jingleSounds_Kenney/OGG/jingles_HIT/jingles_HIT15.ogg"
+ },
+ "j_pick": {
+  "o": 9.6886,
+  "d": 0.7982,
+  "rms": -12.4,
+  "src": "jingleSounds_Kenney/OGG/jingles_PIZZA/jingles_PIZZA15.ogg"
+ },
+ "j_offer": {
+  "o": 10.5768,
+  "d": 0.8211,
+  "rms": -10.1,
+  "src": "jingleSounds_Kenney/OGG/jingles_NES/jingles_NES12.ogg"
+ },
+ "j_crown": {
+  "o": 11.4879,
+  "d": 0.2682,
+  "rms": -12.3,
+  "src": "jingleSounds_Kenney/OGG/jingles_HIT/jingles_HIT13.ogg"
+ },
+ "punch_h1": {
+  "o": 11.8461,
+  "d": 0.4207,
+  "rms": -16.1,
+  "src": "150-150gameeffectsounds/01_combat_melee/impact_punch_heavy_000_48kHz_16bit_0.65s_8fb58ba7_s02.wav"
+ },
+ "punch_h2": {
+  "o": 12.3567,
+  "d": 0.3385,
+  "rms": -15.8,
+  "src": "150-150gameeffectsounds/01_combat_melee/impact_punch_heavy_003_48kHz_16bit_0.47s_2546df80_s02.wav"
+ },
+ "punch_m1": {
+  "o": 12.7852,
+  "d": 0.2636,
+  "rms": -14.9,
+  "src": "150-150gameeffectsounds/01_combat_melee/impact_punch_medium_001_48kHz_16bit_0.35s_bfeb7339_s02.wav"
+ },
+ "punch_m2": {
+  "o": 13.1388,
+  "d": 0.2741,
+  "rms": -16.1,
+  "src": "150-150gameeffectsounds/01_combat_melee/impact_punch_medium_003_48kHz_16bit_0.36s_a434f34d_s02.wav"
+ },
+ "metal_hit1": {
+  "o": 13.5029,
+  "d": 0.4863,
+  "rms": -18.5,
+  "src": "sci-fi_sounds/Audio/impactMetal_001.ogg"
+ },
+ "metal_hit2": {
+  "o": 14.0792,
+  "d": 0.5764,
+  "rms": -20.4,
+  "src": "sci-fi_sounds/Audio/impactMetal_003.ogg"
+ },
+ "metal_fall": {
+  "o": 14.7457,
+  "d": 0.8019,
+  "rms": -23.0,
+  "src": "75-cc0-sfx_breaking_and_falling/bfh1_metal_falling_01.ogg"
+ },
+ "metal_pot": {
+  "o": 15.6376,
+  "d": 0.8,
+  "rms": -15.5,
+  "src": "RPGsounds_Kenney/OGG/metalPot1.ogg"
+ },
+ "metal_click": {
+  "o": 16.5276,
+  "d": 0.3993,
+  "rms": -26.1,
+  "src": "RPGsounds_Kenney/OGG/metalClick.ogg"
+ },
+ "rock_break": {
+  "o": 17.0169,
+  "d": 0.4756,
+  "rms": -28.2,
+  "src": "75-cc0-sfx_breaking_and_falling/bfh1_rock_breaking_01.ogg"
+ },
+ "wood_break": {
+  "o": 17.5825,
+  "d": 0.168,
+  "rms": -28.7,
+  "src": "75-cc0-sfx_breaking_and_falling/bfh1_wood_breaking_01.ogg"
+ },
+ "break1": {
+  "o": 17.8405,
+  "d": 0.1506,
+  "rms": -11.5,
+  "src": "150-150gameeffectsounds/03_explosions_destruction/Break_01_s01.wav"
+ },
+ "slice": {
+  "o": 18.0811,
+  "d": 0.4537,
+  "rms": -19.9,
+  "src": "150-150gameeffectsounds/01_combat_melee/knife_slice2_48kHz_16bit_0.56s_d1b73212_s03.wav"
+ },
+ "slice2": {
+  "o": 18.6248,
+  "d": 0.3887,
+  "rms": -18.1,
+  "src": "RPGsounds_Kenney/OGG/knifeSlice.ogg"
+ },
+ "cloth": {
+  "o": 19.1035,
+  "d": 0.349,
+  "rms": -19.4,
+  "src": "RPGsounds_Kenney/OGG/cloth2.ogg"
+ },
+ "chop": {
+  "o": 19.5426,
+  "d": 0.2143,
+  "rms": -19.7,
+  "src": "RPGsounds_Kenney/OGG/chop.ogg"
+ },
+ "laser_s": {
+  "o": 19.8468,
+  "d": 0.2445,
+  "rms": -17.9,
+  "src": "sci-fi_sounds/Audio/laserSmall_001.ogg"
+ },
+ "laser_r": {
+  "o": 20.1813,
+  "d": 0.2551,
+  "rms": -15.1,
+  "src": "sci-fi_sounds/Audio/laserRetro_002.ogg"
+ },
+ "laser_l": {
+  "o": 20.5264,
+  "d": 0.4768,
+  "rms": -16.4,
+  "src": "sci-fi_sounds/Audio/laserLarge_000.ogg"
+ },
+ "shoot": {
+  "o": 21.0931,
+  "d": 0.5599,
+  "rms": -18.5,
+  "src": "150-150gameeffectsounds/02_combat_ranged/Shoot_01_s01.wav"
+ },
+ "heavyshot": {
+  "o": 21.7431,
+  "d": 0.4619,
+  "rms": -19.1,
+  "src": "150-150gameeffectsounds/02_combat_ranged/HeavyShot_01_s01.wav"
+ },
+ "zap": {
+  "o": 22.295,
+  "d": 0.2727,
+  "rms": -12.4,
+  "src": "150-150gameeffectsounds/04_magic_spells/ElectroZap_s01.wav"
+ },
+ "elec_short": {
+  "o": 22.6577,
+  "d": 0.5289,
+  "rms": -4.1,
+  "src": "150-150gameeffectsounds/04_magic_spells/Retro Electric Short 03_s05.wav"
+ },
+ "emp": {
+  "o": 23.2765,
+  "d": 0.8,
+  "rms": -12.9,
+  "src": "150-150gameeffectsounds/04_magic_spells/EMP_01_s01.wav"
+ },
+ "glitch": {
+  "o": 24.1665,
+  "d": 0.0271,
+  "rms": -15.4,
+  "src": "kenney_interfaceSounds/Audio/glitch_002.ogg"
+ },
+ "computer": {
+  "o": 24.2837,
+  "d": 0.7,
+  "rms": -9.0,
+  "src": "sci-fi_sounds/Audio/computerNoise_001.ogg"
+ },
+ "forcefield": {
+  "o": 25.0737,
+  "d": 0.7351,
+  "rms": -10.6,
+  "src": "sci-fi_sounds/Audio/forceField_001.ogg"
+ },
+ "thruster": {
+  "o": 25.8988,
+  "d": 0.9,
+  "rms": -15.4,
+  "src": "sci-fi_sounds/Audio/thrusterFire_001.ogg"
+ },
+ "door_mech": {
+  "o": 26.8888,
+  "d": 0.4965,
+  "rms": -16.8,
+  "src": "sci-fi_sounds/Audio/doorClose_000.ogg"
+ },
+ "slime": {
+  "o": 27.4752,
+  "d": 0.4973,
+  "rms": -26.4,
+  "src": "sci-fi_sounds/Audio/slime_000.ogg"
+ },
+ "slime2": {
+  "o": 28.0625,
+  "d": 0.8,
+  "rms": -23.2,
+  "src": "sci-fi_sounds/Audio/slime_001.ogg"
+ },
+ "splash": {
+  "o": 28.9525,
+  "d": 1.0,
+  "rms": -16.1,
+  "src": "150-150gameeffectsounds/04_magic_spells/Water Spell Impact 1_s06.wav"
+ },
+ "boom_crunch": {
+  "o": 30.0425,
+  "d": 1.2558,
+  "rms": -15.7,
+  "src": "150-150gameeffectsounds/03_explosions_destruction/explosion_crunch_002_48kHz_16bit_1.26s_e0852ce0_s04.wav"
+ },
+ "boom_crunch_big": {
+  "o": 31.3883,
+  "d": 1.9802,
+  "rms": -15.1,
+  "src": "150-150gameeffectsounds/03_explosions_destruction/explosion_crunch_004_48kHz_16bit_1.98s_b6838d5c_s04.wav"
+ },
+ "boom_low": {
+  "o": 33.4585,
+  "d": 0.6896,
+  "rms": -14.2,
+  "src": "150-150gameeffectsounds/03_explosions_destruction/low_frequency_explosion_001_48kHz_16bit_1s_a63b8c61_s04.wav"
+ },
+ "blast": {
+  "o": 34.2381,
+  "d": 0.4166,
+  "rms": -15.1,
+  "src": "150-150gameeffectsounds/03_explosions_destruction/BlastImpact_01_s01.wav"
+ },
+ "boom_small": {
+  "o": 34.7447,
+  "d": 0.7775,
+  "rms": -13.8,
+  "src": "sci-fi_sounds/Audio/explosionCrunch_000.ogg"
+ },
+ "firework": {
+  "o": 35.6122,
+  "d": 0.7566,
+  "rms": -20.6,
+  "src": "bang-25-CC0-bang-sfx/bang_03.ogg"
+ },
+ "cannon": {
+  "o": 36.4588,
+  "d": 1.0714,
+  "rms": -21.6,
+  "src": "bang-25-CC0-bang-sfx/cannon_02.ogg"
+ },
+ "ice": {
+  "o": 37.6202,
+  "d": 1.3,
+  "rms": -18.3,
+  "src": "150-150gameeffectsounds/04_magic_spells/Ice Spell Impact 1_s06.wav"
+ },
+ "ice2": {
+  "o": 39.0102,
+  "d": 1.2,
+  "rms": -17.4,
+  "src": "150-150gameeffectsounds/04_magic_spells/Ice Spell Impact 3_s06.wav"
+ },
+ "portal": {
+  "o": 40.3002,
+  "d": 1.2,
+  "rms": -18.3,
+  "src": "150-150gameeffectsounds/04_magic_spells/Retro Charge StereoUP 01_s05.wav"
+ },
+ "charge": {
+  "o": 41.5902,
+  "d": 1.0,
+  "rms": -13.2,
+  "src": "150-150gameeffectsounds/04_magic_spells/Retro Charge 07_s05.wav"
+ },
+ "wind": {
+  "o": 42.6802,
+  "d": 1.1,
+  "rms": -12.3,
+  "src": "150-150gameeffectsounds/04_magic_spells/Wind Spell Impact 2_s07.wav"
+ },
+ "earth": {
+  "o": 43.8702,
+  "d": 1.1,
+  "rms": -12.5,
+  "src": "150-150gameeffectsounds/04_magic_spells/Earth Spell Impact 1_s07.wav"
+ },
+ "footstep": {
+  "o": 45.0602,
+  "d": 0.2532,
+  "rms": -21.5,
+  "src": "RPGsounds_Kenney/OGG/footstep03.ogg"
+ }
+}

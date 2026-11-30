@@ -33,6 +33,8 @@ export interface Piece {
   glow?: boolean;
   /** too small/thin to outline (bolts etc.) */
   thin?: boolean;
+  /** bevelled box: gets light worn edges */
+  boxy?: boolean;
 }
 
 export interface PartSpec {
@@ -63,14 +65,18 @@ export class Kit {
     return this.detail === 'high' ? high : low;
   }
 
-  private add(geo: THREE.BufferGeometry, color: string, at: [number, number, number], rot?: [number, number, number], scale?: [number, number, number], glow = false): this {
+  private add(geo: THREE.BufferGeometry, color: string, at: [number, number, number], rot?: [number, number, number], scale?: [number, number, number], glow = false, boxy = false): this {
     let g = geo.index ? geo.toNonIndexed() : geo;
     g.deleteAttribute('uv');
+    if (!g.attributes.normal) g.computeVertexNormals();
+    // "edge" (before rotating): 0 on flat faces, 1 on bevels - used for worn, lighter edges
+    const nrm = g.attributes.normal, edge = new Float32Array(nrm.count);
+    if (boxy) for (let i = 0; i < nrm.count; i++) edge[i] = Math.min(1, (1 - Math.max(Math.abs(nrm.getX(i)), Math.abs(nrm.getY(i)), Math.abs(nrm.getZ(i)))) * 3.2);
+    g.setAttribute('edge', new THREE.BufferAttribute(edge, 1));
     if (scale) g.scale(...scale);
     if (rot) { g.rotateX(rot[0]); g.rotateY(rot[1]); g.rotateZ(rot[2]); }
     g.translate(...at);
-    g = g.attributes.normal ? g : (g.computeVertexNormals(), g);
-    this.pieces.push({ geo: g, color, glow });
+    this.pieces.push({ geo: g, color, glow, boxy });
     return this;
   }
 
@@ -78,7 +84,7 @@ export class Kit {
   box(w: number, h: number, d: number, color: string, at: V3, rot?: V3, glow = false, r = -1) {
     const rad = r >= 0 ? r : Math.min(w, h, d) * 0.22;
     if (rad < 0.004) return this.add(new THREE.BoxGeometry(w, h, d), color, at, rot, undefined, glow);
-    return this.add(new RoundedBoxGeometry(w, h, d, 1, Math.min(rad, Math.min(w, h, d) / 2 - 0.001)), color, at, rot, undefined, glow);
+    return this.add(new RoundedBoxGeometry(w, h, d, 1, Math.min(rad, Math.min(w, h, d) / 2 - 0.001)), color, at, rot, undefined, glow, !glow);
   }
   /** chunky armour block: a box with heavily rounded edges */
   chunk(w: number, h: number, d: number, color: string, at: V3, rot?: V3) {
@@ -180,14 +186,60 @@ export class Kit {
   }
 }
 
-function colourize(p: Piece, team: Team): THREE.BufferGeometry {
+/** Surface type of a colour, used by the painted-texture shader (attribute 'mat'):
+ *  0 painted plastic, 1 metal, 2 fabric, 3 skin, 4 slime / chitin, 5 rusty metal */
+export const MAT = { paint: 0, metal: 1, fabric: 2, skin: 3, slime: 4, rust: 5 } as const;
+const MAT_OF: Record<string, number> = {
+  [C.metal]: 1, [C.metalDark]: 1, [C.dark]: 1, [C.darker]: 1, [C.black]: 2,
+  [C.rust]: 5, [C.rustDark]: 5, [C.rustLight]: 5, [C.brown]: 5,
+  [C.cloth]: 2, [C.hoodie]: 2, [C.hoodieDark]: 2, [C.hoodieTrim]: 2, [C.coat]: 2, [C.coatDark]: 2, [C.teal]: 2, [C.leather]: 2, [C.hair]: 2,
+  [C.skin]: 3, [C.goblin]: 3,
+  [C.goo]: 4, [C.gooDark]: 4, [C.purple]: 4, [C.purpleDark]: 4, [C.lime]: 4,
+};
+/** how strongly worn edges lighten, per surface type */
+const EDGE_LIGHT = [0.2, 0.32, 0.08, 0.05, 0.1, 0.22];
+
+interface Box3Info { min: THREE.Vector3; max: THREE.Vector3 }
+
+/** Bake colour into vertices: per-piece paint variation, ambient occlusion where
+ *  pieces meet (crevices), darker towards the feet, and light worn edges. */
+function colourize(p: Piece, team: Team, others: Box3Info[], self: number, yMin: number, yMax: number): THREE.BufferGeometry {
   const hex = p.color === 'panel' ? TEAM_PANEL[team] : p.color === 'glow' ? TEAM_GLOW[team] : p.color;
-  const c = new THREE.Color(hex);
+  const base = new THREE.Color(hex);
+  const mat = p.color === 'panel' ? MAT.paint : (MAT_OF[p.color] ?? MAT.paint);
   const g = p.geo.clone();
-  const n = g.attributes.position.count;
-  const arr = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  const pos = g.attributes.position, edge = g.attributes.edge;
+  const n = pos.count;
+  const col = new Float32Array(n * 3), mats = new Float32Array(n);
+  // stable per-piece jitter (hand-painted pieces never match exactly)
+  let h = 0;
+  for (let i = 0; i < Math.min(n, 9); i++) h = (h * 31 + Math.round(pos.getX(i) * 997 + pos.getY(i) * 131 + pos.getZ(i) * 17)) | 0;
+  const jitter = ((h >>> 0) % 1000) / 1000 - 0.5;
+  const v = new THREE.Vector3();
+  const tint = base.clone().offsetHSL(jitter * 0.012, jitter * 0.04, jitter * 0.05);
+  for (let i = 0; i < n; i++) {
+    v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+    let occ = 0;
+    if (!p.glow) for (let j = 0; j < others.length; j++) {
+      if (j === self) continue;
+      const b = others[j];
+      const dx = Math.max(b.min.x - v.x, 0, v.x - b.max.x), dy = Math.max(b.min.y - v.y, 0, v.y - b.max.y), dz = Math.max(b.min.z - v.z, 0, v.z - b.max.z);
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      occ += Math.max(0, 1 - d / 0.09) * 0.3;
+      if (occ > 0.7) break;
+    }
+    occ = Math.min(0.7, occ);
+    const ground = Math.min(1, Math.max(0, (v.y - yMin) / Math.max(0.01, (yMax - yMin) * 0.3)));
+    const ao = p.glow ? 1 : (1 - occ * 0.45) * (0.8 + 0.2 * ground);
+    const e = p.glow ? 0 : (edge ? edge.getX(i) : 0) * EDGE_LIGHT[mat];
+    col[i * 3] = tint.r * ao + (1 - tint.r) * e;
+    col[i * 3 + 1] = tint.g * ao + (1 - tint.g) * e;
+    col[i * 3 + 2] = tint.b * ao + (1 - tint.b) * e;
+    mats[i] = mat;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('mat', new THREE.BufferAttribute(mats, 1));
+  g.deleteAttribute('edge');
   return g;
 }
 
@@ -211,11 +263,18 @@ function outlineHull(pieces: Piece[]): THREE.BufferGeometry | null {
 }
 
 export function buildParts(specs: PartSpec[]): BuiltPart[] {
+  // every piece of the whole model, for crevice occlusion between parts too
+  const all = specs.flatMap((s) => s.pieces);
+  const boxes: Box3Info[] = all.map((p) => { p.geo.computeBoundingBox(); return { min: p.geo.boundingBox!.min, max: p.geo.boundingBox!.max }; });
+  const solid = all.map((p, i) => ({ p, i })).filter(({ p }) => !p.glow);
+  const occluders = solid.map(({ i }) => boxes[i]);
+  const yMin = Math.min(...boxes.map((b) => b.min.y)), yMax = Math.max(...boxes.map((b) => b.max.y));
+  const selfIndex = (p: Piece) => solid.findIndex((x) => x.p === p);
   return specs.map((s) => {
     const out: BuiltPart = { name: s.name, pivot: new THREE.Vector3(...s.pivot), lit: [null, null], glow: [null, null], outline: null };
     for (const team of [0, 1] as Team[]) {
-      const lit = s.pieces.filter((p) => !p.glow).map((p) => colourize(p, team));
-      const glow = s.pieces.filter((p) => p.glow).map((p) => colourize(p, team));
+      const lit = s.pieces.filter((p) => !p.glow).map((p) => colourize(p, team, occluders, selfIndex(p), yMin, yMax));
+      const glow = s.pieces.filter((p) => p.glow).map((p) => colourize(p, team, occluders, -1, yMin, yMax));
       out.lit[team] = lit.length ? mergeGeometries(lit) : null;
       out.glow[team] = glow.length ? mergeGeometries(glow) : null;
     }

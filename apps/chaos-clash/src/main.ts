@@ -4,7 +4,8 @@ import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
 import { Bot, CARD_IDS, Rng, type Difficulty } from '@games/chaos-core';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
-import { renderCardArt, renderTurnaround } from './render/cardArt';
+import { renderCardArt } from './render/cardArt';
+import { renderPortraits, renderTurnaroundMain } from './render/portraits';
 import { buildSunnyWorld } from './render/sunny';
 import { View, type Quality } from './render/view';
 import { toWorld, type World } from './render/world';
@@ -18,6 +19,7 @@ declare global {
       screen: () => string | null;
       match: () => Match | null;
       fastForward: (seconds: number) => void;
+      audioReady?: () => boolean;
       autopilot?: (difficulty: Difficulty) => void;
       backend: () => string;
       quality: () => Quality;
@@ -104,7 +106,10 @@ async function main() {
   progress(0.55);
   // card portraits are rendered from the 3D models (separate small WebGL canvas)
   await new Promise((r) => setTimeout(r, 0));
-  try { setCardArt(renderCardArt()); } catch (err) { console.warn('card art failed', err); }
+  // portraits: main renderer + the game's own materials; fall back to the small offscreen renderer
+  view.resize(phone.clientWidth || 390, phone.clientHeight || 700); // real canvas size before drawing portraits
+  try { setCardArt(await renderPortraits(view.renderer)); } catch (err) { console.warn('main-renderer portraits failed', err); }
+  if (!hasAllArt(CARD_IDS)) { try { setCardArt(renderCardArt()); } catch (err) { console.warn('card art failed', err); } }
   progress(0.9);
 
   let match: Match | null = null;
@@ -184,10 +189,12 @@ async function main() {
       },
     });
     inBattle = true;
+    audio.setTrack('battle');
     requestAnimationFrame(resize);
   }
   function endToMenu() {
     inBattle = false;
+    audio.setTrack('menu');
     match?.dispose();
     match = null;
     menus.show('main');
@@ -224,12 +231,13 @@ async function main() {
   };
 
   // test hook: model turnarounds for the concept comparison sheet
-  (window as unknown as { __chaosArt: unknown }).__chaosArt = { turnaround: renderTurnaround };
+  (window as unknown as { __chaosArt: unknown }).__chaosArt = { turnaround: (k: string, s?: number) => renderTurnaroundMain(view.renderer, k as never, s) };
 
   window.__chaos = {
     screen: () => (match && menus.current === null ? 'match' : menus.current),
     match: () => match,
     fastForward: (s) => match?.fastForward(s),
+    audioReady: () => audio.ready,
     autopilot: (d: Difficulty) => { if (match) match.autopilot = new Bot(ME, d, 4242); },
     backend: () => view.backend,
     quality: () => worldQuality,

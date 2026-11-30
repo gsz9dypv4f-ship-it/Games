@@ -1,27 +1,27 @@
-// Arena geometry. Tiles: x 0..18 (left to right), y 0..32 (blue's side at the
+// Arena geometry. Tiles: x 0..21 (left to right), y 0..38 (blue's side at the
 // bottom, red's side at the top). The "river" is the gap between the two
 // rooftops; ground units can only cross on the two bridges.
 export type Team = 0 | 1;
 
 export const ARENA = {
-  width: 18,
-  height: 32,
-  riverMin: 15,
-  riverMax: 17,
-  riverCenter: 16,
-  bridges: [3.5, 14.5],
+  width: 21,
+  height: 38,
+  riverMin: 18,
+  riverMax: 20,
+  riverCenter: 19,
+  bridges: [4, 17],
   bridgeHalfWidth: 1.0,
-  /** lane split: x < 9 is the left lane */
-  mid: 9,
+  /** lane split: x < 10.5 is the left lane */
+  mid: 10.5,
 };
 
 export interface TowerSpot { type: 'main' | 'side'; x: number; y: number; lane: -1 | 0 | 1 }
 
 /** Tower positions for team 0 (bottom); team 1 is mirrored vertically. */
 const BLUE_TOWERS: TowerSpot[] = [
-  { type: 'main', x: 9, y: 3, lane: -1 },
-  { type: 'side', x: 3.5, y: 6.5, lane: 0 },
-  { type: 'side', x: 14.5, y: 6.5, lane: 1 },
+  { type: 'main', x: 10.5, y: 3.5, lane: -1 },
+  { type: 'side', x: 4, y: 7.5, lane: 0 },
+  { type: 'side', x: 17, y: 7.5, lane: 1 },
 ];
 
 export function towerSpots(team: Team): TowerSpot[] {

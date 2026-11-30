@@ -40,6 +40,16 @@ function poseMatrix(pivot: THREE.Vector3, p: PartPose | undefined, out: THREE.Ma
   return out.multiply(tmpM2.makeTranslation(-pivot.x, -pivot.y, -pivot.z));
 }
 
+// towers are scaled-up plain meshes: divide the outline width by their scale so
+// every outline on screen has the same thickness
+const towerOutlines = new Map<string, THREE.Material>();
+function towerOutline(type: string, scale: number) {
+  const k = `${type}:${scale.toFixed(3)}`;
+  let m = towerOutlines.get(k);
+  if (!m) { m = makeMaterials(0.045 / scale).outline; towerOutlines.set(k, m); }
+  return m;
+}
+
 export class UnitRenderer {
   private kinds = new Map<UnitModelKind, PartMeshes[]>();
   private visuals = new Map<number, Visual>();
@@ -86,6 +96,7 @@ export class UnitRenderer {
     // ---- towers (6 of them: plain meshes sharing the tower geometry) ----
     for (const t of sim.entities.filter((e) => e.kind === 'tower')) {
       const type = t.towerType!;
+      const towerScale = TOWER_SCALE[type] * TOWER_VISUAL * (t.radius / (type === 'main' ? 1.6 : 1.2));
       const group = new THREE.Group();
       const parts = new Map<string, THREE.Object3D>();
       for (const bp of builtTower(type, detail)) {
@@ -96,7 +107,7 @@ export class UnitRenderer {
         holder.add(inner);
         if (bp.lit[t.team]) { const m = new THREE.Mesh(bp.lit[t.team]!, mats.lit); m.castShadow = shadowsOn; m.receiveShadow = shadowsOn; inner.add(m); }
         if (bp.glow[t.team]) inner.add(new THREE.Mesh(bp.glow[t.team]!, mats.glow));
-        if (bp.outline) inner.add(new THREE.Mesh(bp.outline, mats.outline));
+        if (bp.outline) inner.add(new THREE.Mesh(bp.outline, towerOutline(type, towerScale)));
         group.add(holder);
         parts.set(bp.name, holder);
       }
@@ -114,7 +125,7 @@ export class UnitRenderer {
       rubble.visible = false;
       group.add(rubble);
       group.position.copy(toWorld(t.x, t.y));
-      group.scale.setScalar(TOWER_SCALE[type] * TOWER_VISUAL * (t.radius / (type === 'main' ? 1.6 : 1.2)));
+      group.scale.setScalar(towerScale);
       // blue faces the enemy (away from camera), red faces the camera
       group.rotation.y = t.team === 0 ? Math.PI : 0;
       scene.add(group);

@@ -282,8 +282,8 @@ export const TOKENS = {
 
 /** Towers. Side towers guard each lane; destroying the main tower wins instantly. */
 export const TOWERS = {
-  main: { hp: 3000, damage: 70, hitSpeed: 1.0, range: 7.5, radius: 1.6 },
-  side: { hp: 1750, damage: 55, hitSpeed: 0.8, range: 7.0, radius: 1.2 },
+  main: { hp: 3500, damage: 80, hitSpeed: 1.0, range: 7.5, radius: 1.6 },
+  side: { hp: 2050, damage: 62, hitSpeed: 0.8, range: 7.0, radius: 1.2 },
 };
 
 /** Energy (the play currency) and match timing. */
