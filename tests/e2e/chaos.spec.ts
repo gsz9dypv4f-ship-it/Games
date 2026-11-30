@@ -1,0 +1,135 @@
+// Chaos Clash smoke test: menu -> deck -> match -> deploy -> chaos pick -> results.
+import { mkdirSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+
+const URL = 'http://localhost:4174/';
+
+async function shot(page: Page, project: string, name: string) {
+  mkdirSync('screenshots', { recursive: true });
+  await page.screenshot({ path: `screenshots/chaos-${project}-${name}.png`, timeout: 60_000 });
+}
+
+/** Drag from a hand card to a point on the arena (mouse or real touch). */
+async function dragCard(page: Page, index: number, to: { x: number; y: number }, touch: boolean) {
+  const card = page.locator('.cc-hand > .cc-card').nth(index);
+  const b = (await card.boundingBox())!;
+  const from = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  if (!touch) {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    await page.mouse.up();
+    return;
+  }
+  const cdp = await page.context().newCDPSession(page);
+  const pt = (x: number, y: number) => [{ x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(from.x, from.y) });
+  for (let i = 1; i <= 10; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(from.x + ((to.x - from.x) * i) / 10, from.y + ((to.y - from.y) * i) / 10) });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+/** Screen position of an arena tile (via the game's own camera). */
+async function arenaPoint(page: Page, x: number, y: number) {
+  return page.evaluate(([x, y]) => {
+    const m = window.__chaos!.match()! as unknown as { hud: { view: { camera: { matrixWorldInverse: unknown } } } };
+    void m;
+    // project using a tiny helper exposed by the game
+    return (window as unknown as { __chaosProject(x: number, y: number): { x: number; y: number } }).__chaosProject(x, y);
+  }, [x, y]);
+}
+
+test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ page }, info) => {
+  test.setTimeout(240_000);
+  const touch = info.project.name === 'iphone';
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('dialog', (d) => d.accept());
+
+  await page.goto(URL);
+  await page.waitForFunction(() => window.__chaos && (window.__chaos.frames > 2 || window.__chaos.error), null, { timeout: 60_000 });
+  expect(await page.evaluate(() => window.__chaos!.error)).toBeUndefined();
+  await expect(page.getByRole('button', { name: /Play vs Bot/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /1v1 Friends/ })).toBeDisabled();
+  await shot(page, info.project.name, '1-menu');
+
+  // ---- deck builder: swap Freeze Pulse for Portal ----
+  await page.getByRole('button', { name: /Deck/ }).click();
+  await expect(page.getByText(/Your deck: 8\/8/)).toBeVisible();
+  await page.locator('.cc-deckgrid [data-card="freezePulse"]').click();
+  await expect(page.getByText(/Your deck: 7\/8/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save deck' })).toBeDisabled();
+  await page.locator('.cc-deckgrid [data-card="portal"]').click();
+  await shot(page, info.project.name, '2-deck');
+  await page.getByRole('button', { name: 'Save deck' }).click();
+  const deck = await page.evaluate(() => JSON.parse(localStorage.getItem('chaos-clash.settings.v1')!).deck);
+  expect(deck).toContain('portal');
+  expect(deck).not.toContain('freezePulse');
+
+  // ---- start a match vs Normal bot ----
+  await page.getByRole('button', { name: /Play vs Bot/ }).click();
+  await page.locator('[data-difficulty="normal"]').click();
+  await page.waitForFunction(() => window.__chaos!.screen() === 'match');
+  await expect(page.locator('.cc-hand > .cc-card')).toHaveCount(4);
+  await page.waitForTimeout(800);
+
+  // ---- deploy by dragging a card onto our side ----
+  const cheapest = await page.evaluate(() => {
+    const s = window.__chaos!.match()!.sim;
+    const costs = s.players[0].hand.map((c: string, i: number) => [i, c] as const);
+    return costs.find(([, c]) => !['portal', 'plasmaBomb'].includes(c))![0];
+  });
+  const spot = await arenaPoint(page, 9, 8);
+  await dragCard(page, cheapest, spot, touch);
+  await page.waitForFunction(() => window.__chaos!.match()!.sim.players[0].cardsPlayed >= 1, null, { timeout: 10_000 });
+  await page.waitForTimeout(1200);
+  await shot(page, info.project.name, '3-deployed');
+
+  // ---- deploy by tap-a-card then tap-the-arena ----
+  await page.evaluate(() => window.__chaos!.fastForward(12)); // earn energy
+  // an affordable unit/building card (not a spell)
+  const idx = await page.evaluate(() => {
+    const s = window.__chaos!.match()!.sim;
+    const energy = s.energyOf(0);
+    const costs: Record<string, number> = { scrapBot: 2, laserDrone: 3, streetBrawler: 3, alienSwarm: 3, hacker: 4, mechTitan: 7, raptorRider: 4, gooMonster: 5, turret: 4 };
+    return s.players[0].hand.findIndex((c: string) => c in costs && costs[c] <= energy);
+  });
+  expect(idx).toBeGreaterThanOrEqual(0);
+  const card = page.locator('.cc-hand > .cc-card').nth(idx);
+  if (touch) await card.tap(); else await card.click();
+  await expect(card).toHaveClass(/selected/);
+  const spot2 = await arenaPoint(page, 4, 10);
+  if (touch) await page.touchscreen.tap(spot2.x, spot2.y); else await page.mouse.click(spot2.x, spot2.y);
+  await page.waitForFunction(() => window.__chaos!.match()!.sim.players[0].cardsPlayed >= 2, null, { timeout: 10_000 });
+
+  // ---- chaos modifier pick at 45 s ----
+  await page.evaluate(() => { const m = window.__chaos!.match()!; m.fastForward(45.5 - m.sim.tick / 20); });
+  const offer = page.locator('.cc-offer');
+  await expect(offer).toBeVisible();
+  await expect(offer.locator('.cc-opt')).toHaveCount(2);
+  await shot(page, info.project.name, '4-chaos-pick');
+  const before = await page.evaluate(() => Object.values(window.__chaos!.match()!.sim.players[0].mods).flat().length);
+  if (touch) await offer.locator('.cc-opt').first().tap(); else await offer.locator('.cc-opt').first().click();
+  await page.waitForFunction((b) => Object.values(window.__chaos!.match()!.sim.players[0].mods).flat().length > b, before, { timeout: 10_000 });
+  await expect(offer).toBeHidden();
+
+  // ---- let the battle play out a little in real time, then skip to the end ----
+  await page.evaluate(() => window.__chaos!.fastForward(40));
+  await page.waitForTimeout(1500);
+  await shot(page, info.project.name, '5-battle');
+  await page.evaluate(() => window.__chaos!.fastForward(300));
+  await expect(page.locator('.cc-result h2')).toHaveText(/VICTORY|DEFEAT|DRAW/, { timeout: 20_000 });
+  await expect(page.getByRole('button', { name: /Play again/ })).toBeVisible();
+  await shot(page, info.project.name, '6-results');
+
+  // ---- play again, then leave to the main menu ----
+  await page.getByRole('button', { name: /Play again/ }).click();
+  await page.waitForFunction(() => window.__chaos!.screen() === 'match' && window.__chaos!.match()!.sim.tick < 200);
+  await page.getByRole('button', { name: 'Leave match' }).click();
+  await expect(page.getByRole('button', { name: /Play vs Bot/ })).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
