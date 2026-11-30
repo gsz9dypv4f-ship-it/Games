@@ -13,7 +13,7 @@ import { ARENAS } from '../render/world';
 import { levelFor, type Settings } from '../settings';
 import { cardArt } from './art';
 import { CARD_LEVEL, cardEl, el } from './hud';
-import { ICON } from './icons';
+import { CHEV, ICON } from './icons';
 
 export interface MenuCallbacks {
   start(difficulty: Difficulty): void;
@@ -76,7 +76,7 @@ export class Menus {
       page.dataset.tab = t.id;
       this.pages.set(t.id, page);
       this.track.appendChild(page);
-      const b = el('button', `cc-tab ${t.id}`, `<span class="arr l">◀</span><span class="ico">${t.icon}</span><span class="lb">${t.label}</span><span class="arr r">▶</span>`);
+      const b = el('button', `cc-tab ${t.id}`, `<span class="arr l">${CHEV.left}</span><span class="ico">${t.icon}</span><span class="lb">${t.label}</span><span class="arr r">${CHEV.right}</span>`);
       b.type = 'button';
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-label', `${t.label} tab`);
@@ -115,7 +115,10 @@ export class Menus {
     this.track.style.transition = animate ? '' : 'none';
     this.track.style.transform = `translateX(${-i * 20}%)`;
     for (const [id, b] of this.tabButtons) b.setAttribute('aria-selected', String(id === tab));
-    for (const [id, p] of this.pages) p.setAttribute('aria-hidden', String(id !== tab));
+    for (const [id, p] of this.pages) {
+      p.setAttribute('aria-hidden', String(id !== tab));
+      if (animate && id === tab) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); }
+    }
     if (!animate) requestAnimationFrame(() => { this.track.style.transition = ''; });
     this.diorama.setVisible(this.current === 'main' && tab === 'battle');
   }

@@ -11,7 +11,7 @@ Landing page listing all projects: https://gsz9dypv4f-ship-it.github.io/Games/
 
 ---
 
-## Chaos Clash (Phase 2: looks, animation and sound)
+## Chaos Clash (Quality pass 3: handcrafted look and real sound)
 
 An original lane-battle game. Destroy the enemy's towers across the river; every 45 seconds you pick a **chaos upgrade** that changes one of your cards for the rest of the match.
 
@@ -29,7 +29,11 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
 
 **Battle screen:** the opponent's name and trophies are top-left and the timer top-right. Health bars: enemy towers show theirs above the tower, yours below; main towers show only a level badge until they're hit; units get a small bar only once damaged. When a card is played its name pops up for a moment. In the bottom panel, the **⋯** button has sound and *Leave match*.
 
-**Art:** every unit and tower is a stylised 3D model built in code from the concept art in `apps/chaos-clash/concept` (`apps/chaos-clash/src/models`): rounded shapes, soft toon shading, a dark outline, a rim light and glowing parts (with bloom on High graphics). The card pictures are rendered from those same models when the game loads. All sounds are generated in code (no audio files).
+**Art:** every unit and tower is a stylised 3D model built in code from the concept art in `apps/chaos-clash/concept` (`apps/chaos-clash/src/models`): rounded shapes, 3-tone cel shading, a dark outline of the same thickness everywhere, a rim light and glowing parts (with bloom on High graphics). Surfaces are "painted" in the shader: metal gets scratches and a shiny highlight, rust gets darker patches, fabric gets a fine weave, slime looks wet; creases are darkened (baked ambient occlusion) and edges are lightened. The card pictures are rendered from those same models when the game loads. Effects use one hand-painted sprite sheet (smoke puffs, fire, sparks, ice, portal swirls). There are no floating damage numbers: health bars drain smoothly with a lighter "chip" that catches up.
+
+**Arena:** 21 × 38 tiles (bigger than before so units have room). Towers: main 3500 HP / 80 damage, side 2050 HP / 62 damage.
+
+**Sound:** real recorded sound effects (CC0 packs, see Credits) layered with small sounds made in code (a low thump, a sparkle, a brass sting). Every unit has its own deploy, attack and death sound. Menu and battle have different music; the battle music speeds up and brightens at Double Elixir and again at Overtime, with a short sting at each start. Files: `apps/chaos-clash/public/audio` (all clips are in one file, `sfx.mp3`, with timings in `sfx.json`; rebuilt by `scripts/chaos-audio/build_sprite.py`).
 
 **Graphics settings:** High = up to 2x pixel density, sharper shadows, bloom and extra model detail. Low = up to 1.5x pixel density and simpler models. Both use anti-aliasing and never drop below 85% resolution.
 
@@ -159,5 +163,7 @@ Then set `ACTIVE_SCAN` in `apps/room/src/config.ts`.
 **Tech:** three.js 0.187, Spark 2.4 (`@sparkjsdev/spark`, WebGL 2), pmndrs postprocessing 6.39, lil-gui, `@playcanvas/splat-transform` 3.12, Vite 8, TypeScript 7, Vitest 5, Playwright 1.63. All versions are pinned exactly.
 
 ## Credits
+- **Chaos Clash sound effects** (all CC0 / public domain, from [OpenGameArt](https://opengameart.org)): Kenney's "50 RPG sound effects", "51 UI sound effects", "63 Digital sound effects", "85 short music jingles", "Interface Sounds" and "Sci-fi Sounds" ([kenney.nl](https://kenney.nl)); "75 CC0 breaking/falling/hit sfx" and "25 CC0 bang/firework sfx" by rubberduck; "150 combat sound effects" collected by untamedpixels.
+- **Chaos Clash music** (CC0): "Battle Theme A" by cynicmusic (battle), "Adventuring Song" by scribe (menus), both on OpenGameArt.
 - Sample scan: "Playroom" from the Deep Blending dataset (Hedman et al., 2018), trained with 3D Gaussian Splatting and shared in the [Voxel51/gaussian_splatting](https://huggingface.co/datasets/Voxel51/gaussian_splatting) dataset (Apache-2.0). It's only a placeholder until your own scan arrives.
 - [Spark](https://sparkjs.dev) by World Labs, [three.js](https://threejs.org), [postprocessing](https://github.com/pmndrs/postprocessing), [lil-gui](https://lil-gui.georgealways.com), [splat-transform](https://github.com/playcanvas/splat-transform) by PlayCanvas.

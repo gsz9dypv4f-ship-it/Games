@@ -1,27 +1,111 @@
 // Visual effects driven by simulation events (Phase 2). Everything is pooled:
 // particles are one InstancedMesh per blend mode, bursts/meshes are reused.
 import * as THREE from 'three/webgpu';
+import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
 import { type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
 import { TEAM_COLORS, toWorld } from './world';
 
 // ---------------------------------------------------------------- particles
+// Stylised flipbook sprites from ONE painted 4x4 atlas (512 px):
+//   row 0: chunky cartoon smoke puff, 4 stages (full -> breaking -> wisps)
+//   row 1: fireball, 4 stages (white-hot -> orange -> red -> embers)
+//   row 2: star sparks x3 + a lightning zig-zag
+//   row 3: impact starburst, ice crystal, portal swirl, ember dot
+export const FRAME = { smoke: 0, fire: 4, spark: 8, bolt: 11, impact: 12, ice: 13, swirl: 14, ember: 15 } as const;
+
 interface Particle {
   p: THREE.Vector3; v: THREE.Vector3; age: number; life: number; size0: number; size1: number;
-  color: THREE.Color; gravity: number; drag: number; spin: number;
+  color: THREE.Color; gravity: number; drag: number; spin: number; rot: number; f0: number; fn: number;
 }
 
-function softTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
+let atlasTex: THREE.CanvasTexture | null = null;
+function fxAtlas(): THREE.CanvasTexture {
+  if (atlasTex) return atlasTex;
+  const F = 128, c = document.createElement('canvas');
+  c.width = c.height = F * 4;
   const g = c.getContext('2d')!;
-  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.35, 'rgba(255,255,255,0.75)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
+  const cell = (i: number) => [(i % 4) * F, Math.floor(i / 4) * F] as const;
+  let seed = 7;
+  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // smoke puffs: shaded circles with a soft dark outline, breaking apart over 4 frames
+  for (let k = 0; k < 4; k++) {
+    const [ox, oy] = cell(k);
+    const n = 6 + k, spread = 18 + k * 9, a = [1, 0.92, 0.7, 0.42][k];
+    const blobs = Array.from({ length: n }, () => [ox + 64 + (r() - 0.5) * spread * 2, oy + 66 + (r() - 0.5) * spread * 1.6, (30 - k * 5) * (0.6 + r() * 0.5)]);
+    g.globalAlpha = a;
+    for (const [x, y, rad] of blobs) { g.fillStyle = 'rgba(40,36,60,0.55)'; g.beginPath(); g.arc(x, y, rad + 3, 0, 7); g.fill(); }
+    for (const [x, y, rad] of blobs) {
+      const gr = g.createRadialGradient(x - rad * 0.35, y - rad * 0.4, rad * 0.1, x, y, rad);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.6, '#e9e5ee'); gr.addColorStop(1, '#b9b2c6');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  // fireball stages
+  const fireCols = [['#ffffff', '#fff4a8', '#ffb22e'], ['#fff1a0', '#ffa526', '#ff5a1a'], ['#ffb347', '#ff5a1a', '#a8201a'], ['#ff7a2a', '#b3261a', '#40100c']];
+  for (let k = 0; k < 4; k++) {
+    const [ox, oy] = cell(4 + k);
+    const n = 5 + k * 2;
+    for (let i = 0; i < n; i++) {
+      const x = ox + 64 + (r() - 0.5) * (24 + k * 22), y = oy + 64 + (r() - 0.5) * (24 + k * 22), rad = (34 - k * 6) * (0.55 + r() * 0.5);
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, fireCols[k][0]); gr.addColorStop(0.5, fireCols[k][1]); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
+    }
+  }
+  // star sparks
+  const star = (cx: number, cy: number, R: number, rr: number, pts: number, rot: number) => {
+    g.beginPath();
+    for (let i = 0; i < pts * 2; i++) { const a = rot + (i / (pts * 2)) * Math.PI * 2, d = i % 2 ? rr : R; g.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); }
+    g.closePath(); g.fill();
+  };
+  for (let k = 0; k < 3; k++) {
+    const [ox, oy] = cell(8 + k);
+    const gr = g.createRadialGradient(ox + 64, oy + 64, 0, ox + 64, oy + 64, 60);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.4, 'rgba(255,240,190,0.9)'); gr.addColorStop(1, 'rgba(255,200,80,0)');
+    g.fillStyle = gr; star(ox + 64, oy + 64, 58 - k * 8, 9, 4, k * 0.4);
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ox + 64, oy + 64, 10, 0, 7); g.fill();
+  }
+  { // lightning zig-zag
+    const [ox, oy] = cell(11);
+    g.strokeStyle = 'rgba(200,250,255,0.6)'; g.lineWidth = 14; g.lineJoin = 'round';
+    const pts = [[20, 10], [70, 40], [45, 62], [100, 90], [80, 104], [118, 122]];
+    g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(ox + x, oy + y) : g.moveTo(ox + x, oy + y))); g.stroke();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.stroke();
+  }
+  { // impact starburst
+    const [ox, oy] = cell(12);
+    const gr = g.createRadialGradient(ox + 64, oy + 64, 0, ox + 64, oy + 64, 64);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, 'rgba(255,250,220,0.95)'); gr.addColorStop(1, 'rgba(255,220,150,0)');
+    g.fillStyle = gr; star(ox + 64, oy + 64, 62, 22, 8, 0.2);
+  }
+  { // ice crystal: hexagonal shard, light faces, white rim
+    const [ox, oy] = cell(13);
+    const pts = [[64, 6], [92, 40], [86, 100], [64, 122], [42, 100], [36, 40]];
+    g.fillStyle = 'rgba(190,240,255,0.95)'; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(ox + x, oy + y) : g.moveTo(ox + x, oy + y))); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(120,200,255,0.9)'; g.beginPath(); g.moveTo(ox + 64, oy + 6); g.lineTo(ox + 92, oy + 40); g.lineTo(ox + 86, oy + 100); g.lineTo(ox + 64, oy + 122); g.closePath(); g.fill();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(ox + x, oy + y) : g.moveTo(ox + x, oy + y))); g.closePath(); g.stroke();
+  }
+  { // portal swirl
+    const [ox, oy] = cell(14);
+    g.lineCap = 'round';
+    for (let arm = 0; arm < 3; arm++) {
+      g.strokeStyle = arm ? 'rgba(255,120,250,0.85)' : 'rgba(120,240,255,0.95)'; g.lineWidth = 9 - arm * 2;
+      g.beginPath();
+      for (let t = 0; t < 1; t += 0.02) { const a = t * 5 + arm * 2.1, d = 6 + t * 52; g.lineTo(ox + 64 + Math.cos(a) * d, oy + 64 + Math.sin(a) * d); }
+      g.stroke();
+    }
+  }
+  { // ember
+    const [ox, oy] = cell(15);
+    const gr = g.createRadialGradient(ox + 64, oy + 64, 0, ox + 64, oy + 64, 40);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, 'rgba(255,230,160,1)'); gr.addColorStop(1, 'rgba(255,140,40,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(ox + 64, oy + 64, 40, 0, 7); g.fill();
+  }
+  atlasTex = new THREE.CanvasTexture(c);
+  atlasTex.colorSpace = THREE.SRGBColorSpace;
+  return atlasTex;
 }
 
 class ParticleSystem {
@@ -31,9 +115,22 @@ class ParticleSystem {
   private m = new THREE.Matrix4();
   private s = new THREE.Vector3();
   private c = new THREE.Color();
+  private q = new THREE.Quaternion();
+  private z = new THREE.Quaternion();
+  private fxAttr: THREE.InstancedBufferAttribute;
 
-  constructor(scene: THREE.Scene, private max: number, additive: boolean, tex: THREE.Texture, private fade: boolean) {
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: additive ? 1 : 0.55, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false });
+  constructor(scene: THREE.Scene, private max: number, additive: boolean, private fade: boolean) {
+    // per-instance (frame, alpha) picks the atlas cell and fades the sprite
+    this.fxAttr = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2);
+    this.fxAttr.setUsage(THREE.DynamicDrawUsage);
+    const fx = vec2(instancedBufferAttribute(this.fxAttr, 'vec2') as unknown as ReturnType<typeof vec2>);
+    const frame = fx.x, alpha = fx.y;
+    const col = frame.mod(4), row = frame.div(4).floor();
+    const cellUv = vec2(uv().x.add(col).div(4), uv().y.add(float(3).sub(row)).div(4));
+    const t = texture(fxAtlas(), cellUv);
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false });
+    mat.colorNode = t.rgb;
+    mat.opacityNode = t.a.mul(alpha);
     this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, max);
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
@@ -42,15 +139,18 @@ class ParticleSystem {
     scene.add(this.mesh);
   }
 
-  emit(p: THREE.Vector3, v: THREE.Vector3, life: number, size0: number, size1: number, color: THREE.ColorRepresentation, gravity = 0, drag = 0) {
+  /** f0/fn: first atlas frame and how many frames to play over the particle's life (fn=1: fixed frame) */
+  emit(p: THREE.Vector3, v: THREE.Vector3, life: number, size0: number, size1: number, color: THREE.ColorRepresentation, gravity = 0, drag = 0, f0: number = this.fade ? FRAME.ember : FRAME.smoke, fn = this.fade ? 1 : 4, spin = 0) {
     if (this.list.length >= this.max) return;
-    const q = this.free.pop() ?? { p: new THREE.Vector3(), v: new THREE.Vector3(), age: 0, life: 1, size0: 1, size1: 1, color: new THREE.Color(), gravity: 0, drag: 0, spin: 0 };
+    const q = this.free.pop() ?? { p: new THREE.Vector3(), v: new THREE.Vector3(), age: 0, life: 1, size0: 1, size1: 1, color: new THREE.Color(), gravity: 0, drag: 0, spin: 0, rot: 0, f0: 0, fn: 1 };
     q.p.copy(p); q.v.copy(v); q.age = 0; q.life = life; q.size0 = size0; q.size1 = size1; q.color.set(color); q.gravity = gravity; q.drag = drag;
+    q.f0 = f0; q.fn = fn; q.spin = spin || (Math.random() - 0.5) * 2; q.rot = Math.random() * Math.PI * 2;
     this.list.push(q);
   }
 
   update(dt: number, camQ: THREE.Quaternion) {
     let n = 0;
+    const fa = this.fxAttr.array as Float32Array;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const q = this.list[i];
       q.age += dt;
@@ -58,22 +158,27 @@ class ParticleSystem {
       q.v.y -= q.gravity * dt;
       if (q.drag) q.v.multiplyScalar(Math.max(0, 1 - q.drag * dt));
       q.p.addScaledVector(q.v, dt);
+      q.rot += q.spin * dt;
       const t = q.age / q.life;
-      const size = q.size0 + (q.size1 - q.size0) * t;
-      this.m.compose(q.p, camQ, this.s.set(size, size, size));
+      const size = q.size0 + (q.size1 - q.size0) * (1 - (1 - t) * (1 - t));
+      this.z.setFromAxisAngle(Z_AXIS, q.rot);
+      this.m.compose(q.p, this.q.copy(camQ).multiply(this.z), this.s.set(size, size, size));
       this.mesh.setMatrixAt(n, this.m);
-      // additive particles fade by darkening; smoke by shrinking colour intensity
-      this.c.copy(q.color).multiplyScalar(this.fade ? 1 - t : 1 - t * 0.6);
+      this.c.copy(q.color).multiplyScalar(this.fade ? 1 - t * 0.7 : 1);
       this.mesh.setColorAt(n, this.c);
+      fa[n * 2] = q.f0 + Math.min(q.fn - 1, Math.floor(t * q.fn));
+      fa[n * 2 + 1] = this.fade ? 1 - t * t : Math.min(1, (1 - t) * 1.6);
       n++;
     }
     this.mesh.count = n;
     this.mesh.instanceMatrix.needsUpdate = true;
+    this.fxAttr.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 
   clear() { this.free.push(...this.list); this.list.length = 0; }
 }
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
 
 // ---------------------------------------------------------------- bursts (rings, domes, flashes)
 type BurstKind = 'ring' | 'dome' | 'flash' | 'disc' | 'swirl';
@@ -106,9 +211,8 @@ export class FxRenderer {
   private v = new THREE.Vector3();
 
   constructor(private scene: THREE.Scene, uiRoot: HTMLElement, private quality: 'low' | 'high') {
-    const tex = softTexture();
-    this.add = new ParticleSystem(scene, quality === 'high' ? 900 : 380, true, tex, true);
-    this.smoke = new ParticleSystem(scene, quality === 'high' ? 260 : 110, false, tex, false);
+    this.add = new ParticleSystem(scene, quality === 'high' ? 900 : 380, true, true);
+    this.smoke = new ParticleSystem(scene, quality === 'high' ? 260 : 110, false, false);
     const debrisMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.7 }), 220);
     debrisMesh.count = 0; debrisMesh.frustumCulled = false; debrisMesh.castShadow = quality === 'high'; debrisMesh.setColorAt(0, new THREE.Color());
     scene.add(debrisMesh);
@@ -159,11 +263,11 @@ export class FxRenderer {
   }
 
   private sparks(p: THREE.Vector3, n: number, color: THREE.ColorRepresentation, speed = 5, size = 0.25, life = 0.5, gravity = 8) {
-    for (let i = 0; i < n; i++) this.add.emit(p, this.v.set(rnd(speed), Math.random() * speed, rnd(speed)), life * (0.6 + Math.random() * 0.6), size, size * 0.2, color, gravity, 1.5);
+    for (let i = 0; i < n; i++) this.add.emit(p, this.v.set(rnd(speed), Math.random() * speed, rnd(speed)), life * (0.6 + Math.random() * 0.6), size * 1.6, size * 0.3, color, gravity, 1.5, FRAME.spark + (i % 3), 1, rnd(6));
   }
 
   private puff(p: THREE.Vector3, n: number, color: THREE.ColorRepresentation, size = 1, rise = 1.2, life = 1.2) {
-    for (let i = 0; i < n; i++) this.smoke.emit(this.v.copy(p).add(new THREE.Vector3(rnd(0.5), Math.random() * 0.3, rnd(0.5))), new THREE.Vector3(rnd(0.6), rise * (0.5 + Math.random()), rnd(0.6)), life * (0.7 + Math.random() * 0.6), size * 0.5, size * 1.4, color, -0.2, 0.8);
+    for (let i = 0; i < n; i++) this.smoke.emit(this.v.copy(p).add(new THREE.Vector3(rnd(0.5), Math.random() * 0.3, rnd(0.5))), new THREE.Vector3(rnd(0.6), rise * (0.5 + Math.random()), rnd(0.6)), life * (0.7 + Math.random() * 0.6), size * 0.7, size * 1.6, color, -0.2, 0.8, FRAME.smoke, 4, rnd(0.8));
   }
 
   private chunks(p: THREE.Vector3, colors: string[], n: number, speed = 6, size = 0.25) {
@@ -178,35 +282,57 @@ export class FxRenderer {
     }
   }
 
-  private number(pos: THREE.Vector3, text: string, cls: string) {
-    const n = this.nums.find((x) => !x.active) ?? this.nums.reduce((a, b) => (a.age > b.age ? a : b));
-    n.active = true; n.age = 0; n.pos.copy(pos);
-    n.el.textContent = text;
-    n.el.className = `cc-num ${cls}`;
-    n.el.style.display = '';
+
+
+  /** Layered explosion: flash -> impact star -> fireball flipbook -> shockwave
+   *  ring -> chunky smoke -> falling embers. `scale` ~ radius in tiles. */
+  private explosion(x: number, y: number, scale: number, ringColor: THREE.ColorRepresentation) {
+    const hi = this.quality === 'high';
+    const p = toWorld(x, y, 0.6);
+    this.burst('flash', p, '#fff6d0', 0.3, scale * 0.9, 0.18, 1);
+    this.add.emit(p, this.v.set(0, 0, 0), 0.22, scale * 2.2, scale * 3.0, '#ffffff', 0, 0, FRAME.impact, 1, 0.5);
+    const fire = hi ? 14 : 7;
+    for (let i = 0; i < fire; i++) {
+      const a = (i / fire) * Math.PI * 2 + Math.random(), r = Math.random() * scale * 0.5;
+      this.add.emit(toWorld(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4, 0.5 + Math.random() * 0.6),
+        new THREE.Vector3(Math.cos(a) * (1.5 + r * 2), 1.5 + Math.random() * 2.5, Math.sin(a) * (1.5 + r * 2)),
+        0.55 + Math.random() * 0.3, scale * 0.9, scale * 1.5, '#ffffff', -1, 2.5, FRAME.fire, 4, rnd(2));
+    }
+    this.burst('ring', toWorld(x, y, 0.06), ringColor, 0.4, scale * 1.4, 0.45, 0.9);
+    this.burst('ring', toWorld(x, y, 0.08), '#ffffff', 0.3, scale * 1.0, 0.3, 0.7);
+    const sm = hi ? 9 : 5;
+    for (let i = 0; i < sm; i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.smoke.emit(toWorld(x + Math.cos(a) * scale * 0.3, y + Math.sin(a) * scale * 0.3, 0.5), new THREE.Vector3(Math.cos(a) * 1.2, 1.4 + Math.random() * 1.6, Math.sin(a) * 1.2),
+        1.2 + Math.random() * 0.8, scale * 0.8, scale * 1.9, '#d6d0e0', -0.3, 1.2, FRAME.smoke, 4, rnd(0.6));
+    }
+    const em = hi ? 18 : 8;
+    for (let i = 0; i < em; i++) this.add.emit(p, new THREE.Vector3(rnd(5), 4 + Math.random() * 6, rnd(5)), 0.9 + Math.random() * 0.6, 0.3, 0.1, '#ffd27a', 9, 0.8, FRAME.ember, 1);
   }
 
-  /** a titan footstep */
+  /** a titan footstep (small: dust only, no screen shake) */
   stomp(x: number, y: number) {
-    this.shake = Math.max(this.shake, 0.12);
     const p = toWorld(x, y, 0.1);
     for (let i = 0; i < 4; i++) this.smoke.emit(p, new THREE.Vector3(rnd(1.2), 0.3, rnd(1.2)), 0.6, 0.4, 1.0, '#cdb894', 0, 2);
   }
 
   // ---------------------------------------------------------------- events
-  onEvents(events: SimEvent[], sim: Simulation, myTeam: number) {
+  onEvents(events: SimEvent[], sim: Simulation, _myTeam: number) {
     for (const ev of events) {
       switch (ev.type) {
         case 'hit': {
           const e = sim.entity(ev.id) ?? sim.entities.find((x) => x.id === ev.id);
           const h = e?.kind === 'tower' ? (e.towerType === 'main' ? 3.2 : 2.6) : e?.flying ? 2.0 : 1.1;
           const p = toWorld(ev.x, ev.y, h);
-          if (ev.amount >= 1) this.number(p.clone().setY(h + 0.6), String(ev.amount), ev.team === myTeam ? 'mine' : 'theirs');
-          this.sparks(p, this.quality === 'high' ? 6 : 3, '#ffe9a8', 3, 0.22, 0.3);
+          // no floating damage numbers: health bars show the damage (drain + chip)
+          this.add.emit(p, this.v.set(0, 0, 0), 0.12, 0.7, 1.1, '#fff4d0', 0, 0, FRAME.impact, 1, 3);
+          this.sparks(p, this.quality === 'high' ? 5 : 3, '#ffe9a8', 3, 0.22, 0.3);
           break;
         }
         case 'beam':
-          this.beamList.push({ a: toWorld(ev.x1, ev.y1, 1.6), b: toWorld(ev.x2, ev.y2, 0.9), age: 0, life: 0.22, color: new THREE.Color('#5ff7ff'), width: 0.12 });
+          this.beamList.push({ a: toWorld(ev.x1, ev.y1, 1.6), b: toWorld(ev.x2, ev.y2, 0.9), age: 0, life: 0.24, color: new THREE.Color('#3fd8ff'), width: 0.28 });
+          this.beamList.push({ a: toWorld(ev.x1, ev.y1, 1.6), b: toWorld(ev.x2, ev.y2, 0.9), age: 0, life: 0.2, color: new THREE.Color('#ffffff'), width: 0.07 });
+          this.sparks(toWorld(ev.x2, ev.y2, 0.9), 4, '#9ff4ff', 3, 0.22, 0.3, 4);
           break;
         case 'spawn': {
           const p = toWorld(ev.x, ev.y, 0.05);
@@ -238,16 +364,8 @@ export class FxRenderer {
         }
         case 'spell':
           if (ev.card === 'plasmaBomb' && ev.phase === 'impact') {
-            const p = toWorld(ev.x, ev.y, 0.4);
-            this.burst('flash', p, '#fff1b0', 0.4, ev.radius * 0.9, 0.3, 1);
-            this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#ffb13d', 0.4, ev.radius * 1.2, 0.5);
-            this.burst('disc', toWorld(ev.x, ev.y, 0.04), '#3a1a08', ev.radius * 0.6, ev.radius * 0.9, 2.2, 0.5);
-            const n = this.quality === 'high' ? 40 : 18;
-            for (let i = 0; i < n; i++) {
-              const a = Math.random() * Math.PI * 2, r = Math.random() * ev.radius * 0.8;
-              this.add.emit(toWorld(ev.x + Math.cos(a) * r * 0.3, ev.y + Math.sin(a) * r * 0.3, 0.4), new THREE.Vector3(Math.cos(a) * r * 3, 2 + Math.random() * 5, Math.sin(a) * r * 3), 0.7, 0.9, 0.2, Math.random() < 0.5 ? '#ff7a1f' : '#ffd23d', 6, 2);
-            }
-            this.puff(p, this.quality === 'high' ? 10 : 4, '#5a5250', 1.6, 2.2, 1.6);
+            this.explosion(ev.x, ev.y, ev.radius * 0.9, '#ffb13d');
+            this.burst('disc', toWorld(ev.x, ev.y, 0.04), '#3a1a08', ev.radius * 0.6, ev.radius * 0.9, 2.2, 0.5); // scorch mark
             this.shake = Math.max(this.shake, 0.35);
           } else if (ev.card === 'plasmaBomb') {
             // falling orb
@@ -256,6 +374,7 @@ export class FxRenderer {
             for (let i = 0; i < 12; i++) this.add.emit(p.clone().setY(12 - i * 0.9), new THREE.Vector3(0, -16, 0), 0.7 - i * 0.04, 0.9, 0.5, '#ffcf6a', 0, 0);
           } else if (ev.card === 'portal') {
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#ff3df2', 0.3, 1.6, 0.6, 0.9, 8);
+            this.add.emit(toWorld(ev.x, ev.y, 0.9), this.v.set(0, 0, 0), 0.7, 0.6, 2.4, '#ffffff', 0, 0, FRAME.swirl, 1, 9);
           }
           break;
         case 'freeze': {
@@ -268,12 +387,15 @@ export class FxRenderer {
             const r = ev.radius * (0.55 + Math.random() * 0.4);
             this.spikeList.push({ p: toWorld(ev.x + Math.cos(a) * r, ev.y + Math.sin(a) * r, 0), age: 0, life: 1.1, h: 0.6 + Math.random() * 0.7, tilt: (Math.random() - 0.5) * 0.6, yaw: a });
           }
-          for (let i = 0; i < n * 2; i++) this.add.emit(toWorld(ev.x + rnd(ev.radius), ev.y + rnd(ev.radius), 2.5), new THREE.Vector3(rnd(0.3), -1.2, rnd(0.3)), 1.4, 0.18, 0.1, '#ffffff', 0, 0);
+          for (let i = 0; i < n * 2; i++) this.add.emit(toWorld(ev.x + rnd(ev.radius), ev.y + rnd(ev.radius), 2.5), new THREE.Vector3(rnd(0.3), -1.2, rnd(0.3)), 1.4, 0.3, 0.12, '#ffffff', 0, 0, FRAME.spark + (i % 3), 1, rnd(3));
+          for (let i = 0; i < n; i++) this.add.emit(toWorld(ev.x + rnd(ev.radius * 0.7), ev.y + rnd(ev.radius * 0.7), 0.4), new THREE.Vector3(rnd(1.5), 2 + Math.random() * 2, rnd(1.5)), 0.9, 0.55, 0.2, '#e8fbff', 3, 0.6, FRAME.ice, 1, rnd(5));
+          this.add.emit(toWorld(ev.x, ev.y, 0.6), this.v.set(0, 0, 0), 0.25, ev.radius * 1.2, ev.radius * 2, '#bff3ff', 0, 0, FRAME.impact, 1, 0.3);
           break;
         }
         case 'teleport': {
           for (const [x, y, c] of [[ev.fromX, ev.fromY, '#ff3df2'], [ev.x, ev.y, '#2ff3ff']] as const) {
             this.burst('swirl', toWorld(x, y, 0.08), c, 1.4, 0.2, 0.6, 0.9, 10);
+            this.add.emit(toWorld(x, y, 1.0), this.v.set(0, 0, 0), 0.6, 2.4, 0.4, c, 0, 0, FRAME.swirl, 1, -10);
             for (let i = 0; i < 12; i++) {
               const a = i * 0.52;
               this.add.emit(toWorld(x + Math.cos(a) * 0.8, y + Math.sin(a) * 0.8, 0.2), new THREE.Vector3(-Math.cos(a) * 1.5, 2.5, Math.sin(a) * 1.5), 0.6, 0.3, 0.05, c, 0, 1);
@@ -309,11 +431,9 @@ export class FxRenderer {
         case 'towerDestroyed': {
           const p = toWorld(ev.x, ev.y, 1.5);
           const main = ev.towerType === 'main';
-          this.burst('flash', p, '#ffffff', 0.5, main ? 5 : 4, 0.45, 1);
+          this.explosion(ev.x, ev.y, main ? 3.2 : 2.5, TEAM_COLORS[ev.team]);
           this.burst('ring', toWorld(ev.x, ev.y, 0.06), TEAM_COLORS[ev.team], 1, main ? 8 : 6, 0.8);
           this.chunks(p, ['#4a4d57', '#dfe2e8', '#ff8a1f', `#${TEAM_COLORS[ev.team].getHexString()}`], this.quality === 'high' ? 30 : 16, 8, 0.4);
-          for (let i = 0; i < (this.quality === 'high' ? 50 : 20); i++) this.add.emit(p, new THREE.Vector3(rnd(6), 2 + Math.random() * 8, rnd(6)), 0.9, 1.2, 0.2, Math.random() < 0.5 ? '#ff7a1f' : '#ffe14d', 8, 1.5);
-          this.puff(p, this.quality === 'high' ? 16 : 7, '#45403f', 2.2, 2.6, 2.4);
           this.shake = Math.max(this.shake, main ? 1.0 : 0.6);
           break;
         }

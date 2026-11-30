@@ -117,7 +117,7 @@ export class Match {
     this.hud.onEvents(events);
     for (const ev of events) {
       switch (ev.type) {
-        case 'played': if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;
+        case 'played': if (ev.team === ME) audio.play('place'); if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;
         case 'attack': {
           const e = this.sim.entity(ev.id);
           if (!e) break;
@@ -146,8 +146,8 @@ export class Match {
           setTimeout(() => audio.play('crown'), 450);
           this.hud.towerDestroyed(ev.team, ev.towerType);
           break;
-        case 'doubleEnergy': audio.play('double'); this.hud.banner('Double elixir!', 'gem'); break;
-        case 'overtime': audio.play('overtime'); this.hud.banner('Overtime!', 'red'); this.hud.note('Sudden death: first tower down wins', 2600); break;
+        case 'doubleEnergy': audio.play('double'); audio.intensity(1); this.hud.banner('Double elixir!', 'gem'); break;
+        case 'overtime': audio.play('overtime'); audio.intensity(2); this.hud.banner('Overtime!', 'red'); this.hud.note('Sudden death: first tower down wins', 2600); break;
         case 'modPicked': {
           const m = MOD_BY_ID[ev.modId];
           const who = ev.team === ME ? 'You' : 'Enemy';
