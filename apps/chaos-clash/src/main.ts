@@ -34,6 +34,7 @@ declare global {
       setAdaptive?: (on: boolean) => void;
       dropCardArt?: () => void;
       perfReset?: () => void;
+      sceneBreakdown?: () => Record<string, number>;
       error?: string;
       frames: number;
     };
@@ -366,7 +367,19 @@ async function main() {
     perf: () => ({ fps: (perf.frames * 1000) / (performance.now() - perf.start), cpuMs: perf.cpuMs / Math.max(1, perf.frames), updateMs: perf.updateMs / Math.max(1, perf.frames), worstMs: perf.worstMs, frames: perf.frames, pixelRatio: view.renderer.getPixelRatio(), drawCalls: view.stats.drawCalls, triangles: view.stats.triangles, adaptive: { ...view.adaptive } }),
     setAdaptive: (on: boolean) => { view.adaptiveOn = on; },
     dropCardArt: () => clearCardArt(),
-    perfReset: () => { perf.frames = 0; perf.cpuMs = 0; perf.updateMs = 0; perf.worstMs = 0; perf.start = performance.now(); },
+    // draw-call budget per scene group (which part of the scene costs the most)
+    sceneBreakdown: () => {
+      const out: Record<string, number> = {};
+      for (const top of view.scene.children) {
+        let n = 0;
+        top.traverseVisible((o) => { if ((o as { isMesh?: boolean; isLine?: boolean; isPoints?: boolean; isSprite?: boolean }).isMesh || (o as { isSprite?: boolean }).isSprite || (o as { isPoints?: boolean }).isPoints || (o as { isLine?: boolean }).isLine) n++; });
+        const m = top as { isMesh?: boolean; geometry?: { type?: string; attributes?: { position?: { count: number } } }; material?: { type?: string; name?: string } | Array<unknown>; count?: number };
+        const k = top.name || (m.isMesh ? `Mesh:${m.geometry?.type}:${Array.isArray(m.material) ? 'multi' : m.material?.name || m.material?.type}${m.count !== undefined ? ':inst' : ''}` : `${top.type}(${top.children.length})`);
+        if (n) out[k] = (out[k] ?? 0) + n;
+      }
+      return out;
+    },
+        perfReset: () => { perf.frames = 0; perf.cpuMs = 0; perf.updateMs = 0; perf.worstMs = 0; perf.start = performance.now(); },
     frames: 0,
   };
 }

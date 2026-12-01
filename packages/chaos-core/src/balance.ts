@@ -180,7 +180,8 @@ export interface CardDef {
    *  'realistic' (a 3D model file with its own materials, no outline / toon shading) */
   render?: 'toon' | 'realistic';
   /** a 3D model file for this card (public/models/...): glTF / GLB */
-  model?: { file: string; scale?: number; yOffset?: number; facing?: number; animations?: { idle?: string; walk?: string; attack?: string } };
+  /** height: how tall it stands in the arena (world units; the Mech Titan is ~4.6). Overrides scale. */
+  model?: { file: string; height?: number; scale?: number; yOffset?: number; facing?: number; animations?: { idle?: string; walk?: string; attack?: string } };
   /** a card picture file (used when there's no code-built model to render) */
   art?: string;
   /** new card still being tuned: shown with a BETA tag */

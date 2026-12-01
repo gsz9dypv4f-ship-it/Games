@@ -10,7 +10,7 @@ Everything is ready: adding a GOD card is **one data entry + one model file**.
 2. **Card data.** In `packages/chaos-core/src/godCards.ts`, copy the template into `GOD_CARDS`.
    - Set the name, the stats and `model.file: 'models/brother.glb'`.
    - Use `render: 'realistic'` for a photoreal look: the model keeps its own materials, with no cartoon outline.
-   - Adjust `scale`, `yOffset` and `facing` until it stands right.
+   - `height` is how tall it stands in the arena (6.5 = clearly taller than the Mech Titan, which is about 4.6). It works whatever units the scan was saved in. Adjust `yOffset` (feet on the ground) and `facing` (turn to face the enemy) until it stands right.
 3. **Picture (optional).** Put a card picture in `public/cards/` and set `art`. Otherwise the picture is rendered from the model.
 4. **Secret code (optional).**
    - Run `node scripts/hash-code.mjs "THE CODE"`. It prints a hash.

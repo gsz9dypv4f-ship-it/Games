@@ -18,7 +18,7 @@
 //   {
 //     id: 'brother' as CardId, name: 'The Brother', cost: 9, kind: 'unit', rarity: 'god', unique: true,
 //     icon: '', description: 'A legend walks the arena. Slams the ground when he lands.',
-//     render: 'realistic', model: { file: 'models/brother.glb', scale: 1, yOffset: 0, facing: 0, animations: { idle: 'Idle', walk: 'Walk', attack: 'Punch' } },
+//     render: 'realistic', model: { file: 'models/brother.glb', height: 6.5, yOffset: 0, facing: 0, animations: { idle: 'Idle', walk: 'Walk', attack: 'Punch' } },
 //     unit: { hp: 6500, damage: 420, hitSpeed: 1.6, speed: 0.75, range: 1.1, sight: 7, radius: 0.95, targets: 'ground' },
 //     modifiers: [
 //       { id: 'brother.a', card: 'brother', rarity: 'common', name: 'Iron Will', description: '+15% HP', effect: { hpMult: 1.15 } },

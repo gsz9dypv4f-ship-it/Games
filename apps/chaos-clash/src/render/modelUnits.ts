@@ -30,7 +30,7 @@ interface Live { root: THREE.Object3D; mixer: THREE.AnimationMixer | null; actio
 
 export class ModelUnitRenderer {
   private live = new Map<number, Live>();
-  private templates = new Map<CardId, { scene: THREE.Object3D; clips: THREE.AnimationClip[]; height: number }>();
+  private templates = new Map<CardId, { scene: THREE.Object3D; clips: THREE.AnimationClip[]; height: number; scale: number }>();
   private seen = new Set<number>();
 
   constructor(private scene: THREE.Scene, sim: Simulation) {
@@ -54,7 +54,9 @@ export class ModelUnitRenderer {
       }
       scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
       const box = new THREE.Box3().setFromObject(scene);
-      this.templates.set(card, { scene, clips: gltf.animations, height: (box.max.y - box.min.y) * (def.model!.scale ?? 1) });
+      const raw = Math.max(1e-6, box.max.y - box.min.y);
+      const scale = modelScale(def, raw);
+      this.templates.set(card, { scene, clips: gltf.animations, height: raw * scale, scale });
     } catch (err) {
       console.warn(`model for ${card} failed to load`, err);
     }
@@ -65,8 +67,7 @@ export class ModelUnitRenderer {
     if (!t) return null;
     const root = new THREE.Group();
     const inner = cloneSkinned(t.scene);
-    const s = def.model!.scale ?? 1;
-    inner.scale.setScalar(s);
+    inner.scale.setScalar(t.scale);
     inner.position.y = def.model!.yOffset ?? 0;
     inner.rotation.y = def.model!.facing ?? 0;
     root.add(inner);
@@ -140,4 +141,16 @@ export class ModelUnitRenderer {
     for (const l of this.live.values()) this.scene.remove(l.root);
     this.live.clear();
   }
+}
+
+/** World height a GOD unit stands at when its card doesn't say (the Mech Titan is about 4.6, so 6.5 towers over it). */
+export const GOD_HEIGHT = 6.5;
+
+/** How much to scale a model file: `height` (world units, any file units) wins, then `scale`;
+ *  GOD cards with neither are sized to GOD_HEIGHT so they always tower over the field. */
+export function modelScale(def: CardDef, rawHeight: number): number {
+  const m = def.model!;
+  if (m.height) return m.height / rawHeight;
+  if (m.scale) return m.scale;
+  return def.rarity === 'god' ? GOD_HEIGHT / rawHeight : 1;
 }

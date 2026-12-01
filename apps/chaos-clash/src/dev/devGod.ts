@@ -32,7 +32,7 @@ export async function registerDevGod(profile: Profile) {
   const def: CardDef = {
     id, name: 'Golden Colossus', cost: 9, kind: 'unit', rarity: 'god', unique: true, icon: '', render: 'realistic',
     description: 'TEST GOD card (?devgod): a stand-in until the real scan arrives.',
-    model: { file: url, scale: 1.25 },
+    model: { file: url, height: 6.5 },
     unit: { hp: 6500, damage: 420, hitSpeed: 1.6, speed: 0.75, range: 1.1, sight: 7, radius: 0.95, targets: 'ground' },
     modifiers: (['common', 'rare', 'epic'] as const).map((r, i) => ({ id: `devGod.${i}`, card: id, rarity: r, name: ['Iron Will', 'Heavy Hands', 'Earthquake'][i], description: ['+15% HP', '+20% damage', 'Every hit stuns nearby enemies'][i], effect: [{ hpMult: 1.15 }, { damageMult: 1.2 }, { stompRadius: 3, stompStun: 0.8 }][i] })) as CardDef['modifiers'],
   };
