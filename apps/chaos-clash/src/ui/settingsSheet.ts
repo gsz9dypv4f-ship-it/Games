@@ -148,7 +148,7 @@ export function openSettings(m: Menus) {
     m.refreshAll();
     showCodeRewards(m.overlayParent, r.granted, (n) => m.snd(n), () => m.refreshAll());
   });
-  ci.addEventListener('keydown', (e) => { if (e.key === 'Enter') cb.click(); });
+  ci.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); cb.click(); } }); // (preventDefault: the same key press must not also press the reward popup's focused button)
   const ecRow = el('div', 'cc-row');
   ecRow.append(ci, cb);
   ec.append(ecRow, msg);

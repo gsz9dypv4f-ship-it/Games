@@ -63,5 +63,6 @@ export function showCodeRewards(parent: HTMLElement, g: Granted, sound: (n: 'off
   root.appendChild(box);
   parent.appendChild(root);
   sound('win');
-  collect.focus();
+  // focus after this key press / tap has finished, so the Enter that submitted a code can't also collect
+  setTimeout(() => collect.focus(), 250);
 }
