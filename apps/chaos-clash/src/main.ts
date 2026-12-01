@@ -223,6 +223,7 @@ async function main() {
       muted: !settings.sound,
       towerSkin: profile.cosmetics.towerSkin === 'skin.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.towerSkin)?.colors ?? null,
       cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,
+      emotes: profile.emotes,
       toggleMute: () => {
         settings.sound = !settings.sound;
         saveSettings(settings);

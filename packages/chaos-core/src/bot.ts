@@ -202,6 +202,15 @@ export class Bot {
     if (hand.includes('freezePulse') && total >= 7 && this.home(front.y) < 9) {
       return { card: 'freezePulse', x: front.x, y: front.y };
     }
+    // M3 spells: a meteor on a clump (it lands late: lead it more), a gravity well to bunch them up
+    if (hand.includes('meteorStrike')) {
+      const c = this.bestCluster(sim, threats, CARDS.meteorStrike.spell!.radius);
+      if (c && c.value >= (this.profile.smartSpells ? 4.5 : 6.5)) { const l = this.lead(c); return { card: 'meteorStrike', x: l.x, y: l.y + (l.y - c.y) * 0.6 }; }
+    }
+    if (hand.includes('gravityWell') && total >= 5 && this.home(front.y) < 11) {
+      const c = this.bestCluster(sim, threats, CARDS.gravityWell.spell!.radius);
+      if (c && c.value >= 4) return { card: 'gravityWell', x: c.x, y: c.y };
+    }
 
     let best: CardId | null = null;
     let bestScore = urgent ? -1.5 : 0.5;

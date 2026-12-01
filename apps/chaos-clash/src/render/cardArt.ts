@@ -72,6 +72,29 @@ export function spellGroup(card: CardId): THREE.Group {
     const big = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), ice);
     big.scale.y = 1.8; big.position.y = 0.9;
     g.add(big);
+  } else if (card === 'meteorStrike') {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 1), new THREE.MeshStandardMaterial({ color: '#5a4038', flatShading: true }));
+    rock.position.set(0.15, 1.0, 0);
+    g.add(rock);
+    for (let i = 0; i < 4; i++) {
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.42 - i * 0.07, 1.1 - i * 0.15, 10), glow(i % 2 ? '#ffb13d' : '#ff5a1f'));
+      f.position.set(-0.35 - i * 0.12, 1.5 + i * 0.12, -0.1 * i);
+      f.rotation.z = 0.9;
+      g.add(f);
+    }
+    const lava = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 1), glow('#ff9a3d'));
+    lava.position.set(0.15, 1.0, 0.35); lava.scale.set(0.8, 0.8, 0.3);
+    g.add(lava);
+  } else if (card === 'gravityWell') {
+    for (let i = 0; i < 4; i++) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.3 + i * 0.22, 0.06, 8, 48, Math.PI * 1.7), glow(i % 2 ? '#2ff3ff' : '#9b5cff'));
+      r.rotation.set(1.2, 0, i * 1.1);
+      r.position.y = 1;
+      g.add(r);
+    }
+    const hole = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 16), new THREE.MeshBasicMaterial({ color: '#0a0418' }));
+    hole.position.y = 1;
+    g.add(hole);
   } else {
     for (let i = 0; i < 3; i++) {
       const r = new THREE.Mesh(new THREE.TorusGeometry(0.4 + i * 0.25, 0.07, 8, 40, Math.PI * 1.6), glow(i % 2 ? '#2ff3ff' : '#ff3df2'));

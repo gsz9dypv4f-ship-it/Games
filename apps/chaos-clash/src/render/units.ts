@@ -11,7 +11,7 @@ import { TEAM_COLORS, toWorld, toWorldInto } from './world';
 
 const RARITY_COLOR = { common: new THREE.Color('#3dff8a'), rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('#ffcc3d') };
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
-const SMALL_UNITS = new Set<UnitModelKind>(['alienSwarm', 'miniBot', 'laserDrone']);
+const SMALL_UNITS = new Set<UnitModelKind>(['alienSwarm', 'miniBot', 'laserDrone', 'ratPack']);
 /** tower heights in model units (where the skin pennant goes) */
 const TOWER_TOP = { main: 3.6, side: 2.6 };
 

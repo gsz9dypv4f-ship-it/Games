@@ -20,6 +20,7 @@ import { cardArt } from './art';
 import { buildQuests, buildRoad, chestSvg, flyCurrency, fmtTime, openChestSequence, setBadge, toast } from './economyUi';
 import { cardEl, el } from './hud';
 import { CHEV, ICON } from './icons';
+import { DEFAULT_EMOTES, EMOTES } from './emotes';
 
 export interface MenuCallbacks {
   start(): void;
@@ -787,6 +788,33 @@ export class Menus {
         () => (kind === 'towerSkin' ? this.p.cosmetics.towerSkin : this.p.cosmetics.cardBack),
         (v) => { if (kind === 'towerSkin') this.p.cosmetics.towerSkin = v; else this.p.cosmetics.cardBack = v; this.save(); });
     }
+    // battle emotes: pick 4 of 8
+    const emo = el('div', 'cc-savecode cc-emotepick');
+    emo.innerHTML = '<b>Battle emotes</b><small>Pick 4 for the chat bubble in battle.</small>';
+    const grid = el('div', 'grid');
+    const chosen = () => this.p.emotes ?? DEFAULT_EMOTES.slice();
+    const drawEmotes = () => {
+      grid.innerHTML = '';
+      for (const em of EMOTES) {
+        const on = chosen().includes(em.id);
+        const b = el('button', `em ${on ? 'on' : ''}`, `${em.svg}<span>${em.text}</span>`);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-label', `Emote ${em.text}`);
+        b.addEventListener('click', () => {
+          const c = chosen().slice();
+          if (on) { if (c.length <= 1) return; c.splice(c.indexOf(em.id), 1); } else { if (c.length >= 4) c.shift(); c.push(em.id); }
+          this.p.emotes = c;
+          this.save();
+          this.cb.click();
+          drawEmotes();
+        });
+        grid.appendChild(b);
+      }
+    };
+    drawEmotes();
+    emo.appendChild(grid);
+    box.appendChild(emo);
     // save code: move progress to another device
     const sc = el('div', 'cc-savecode');
     sc.innerHTML = '<b>Save code</b><small>Copy this code to carry your progress to another phone or computer.</small>';

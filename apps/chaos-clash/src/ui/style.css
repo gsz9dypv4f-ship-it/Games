@@ -529,6 +529,7 @@ html.cc-locked body { position: fixed; inset: 0; }
 .cc-ability .cost { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, #ffb1fb, #b020d0); border: 2px solid #0d1230; font-size: 14px; }
 .cc-ability .cd { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: rgba(10, 14, 40, 0.6); font-size: 18px; }
 .cc-ability:disabled { animation: none; filter: saturate(0.6); cursor: default; }
+.cc-ability[hidden] { display: none; }
 @keyframes cc-abpulse { 50% { transform: translateX(-50%) scale(1.06); } }
 
 /* ================= step 2: economy & progression ================= */
@@ -774,3 +775,31 @@ button.cc-deal { appearance: none; font: inherit; color: inherit; cursor: pointe
 .cc-offerpanel .items { display: flex; justify-content: center; gap: 14px; padding: 10px; }
 .cc-offerpanel .items .it { width: 42%; display: flex; flex-direction: column; align-items: center; gap: 4px; overflow: visible; }
 .cc-offerpanel .items .it svg { width: 56px; height: 52px; }
+
+/* ================= M3: emotes ================= */
+.cc-gearbtn { position: absolute; right: 4px; top: calc(100% + 6px); width: 34px; height: 34px; border-radius: 10px; border: 2px solid #0d1230; background: linear-gradient(180deg, #ffffff, #d9e2f5); box-shadow: 0 3px 0 #0d1230; display: grid; place-items: center; pointer-events: auto; cursor: pointer; }
+.cc-gearbtn svg { width: 22px; height: 22px; }
+.cc-time { position: relative; pointer-events: auto; }
+.cc-emotetray { position: absolute; left: 6px; bottom: calc(var(--sab) + 150px); z-index: 6; display: grid; grid-template-columns: repeat(2, 64px); gap: 6px; padding: 8px; border-radius: 16px; background: rgba(13, 18, 48, 0.92); border: 2px solid rgba(255,255,255,0.2); pointer-events: auto; animation: cc-pop 0.25s cubic-bezier(.2,1.5,.4,1); }
+.cc-emotetray[hidden] { display: none; }
+.cc-emotetray .em, .cc-emotepick .em { appearance: none; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px; border-radius: 12px; border: 2px solid #0d1230; background: linear-gradient(180deg, #ffffff, #dfe6f7); cursor: pointer; font-family: var(--title); font-size: 11px; color: #17203a; }
+.cc-emotetray .em svg, .cc-emotepick .em svg { width: 38px; height: 38px; }
+.cc-emote { position: absolute; z-index: 24; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 12px 6px; border-radius: 18px; border: 3px solid #0d1230; background: #fff; box-shadow: 0 4px 0 #0d1230; pointer-events: none; font-family: var(--title); color: #17203a; font-size: 15px; }
+.cc-emote svg { width: 58px; height: 58px; }
+.cc-emote.me { left: 10%; bottom: calc(var(--sab) + 170px); animation: cc-emotein 2.4s cubic-bezier(.2,1.4,.4,1) forwards; }
+.cc-emote.them { left: 10px; top: calc(var(--sat) + 84px); animation: cc-emotein 2.4s cubic-bezier(.2,1.4,.4,1) forwards; }
+.cc-emote::after { content: ''; position: absolute; left: 26px; border: 9px solid transparent; }
+.cc-emote.me::after { top: 100%; border-top-color: #0d1230; }
+.cc-emote.them::after { bottom: 100%; border-bottom-color: #0d1230; }
+.cc-emote.bounce svg { animation: cc-em-bounce 0.5s ease-in-out 4; } .cc-emote.shake svg { animation: cc-em-shake 0.18s linear 10; }
+.cc-emote.spin svg { animation: cc-em-spin 0.9s cubic-bezier(.3,1.4,.5,1) 2; } .cc-emote.pulse svg { animation: cc-em-pulse 0.45s ease-in-out 4; }
+.cc-emote.wobble svg { animation: cc-em-wobble 0.6s ease-in-out 3; }
+@keyframes cc-emotein { 0% { transform: scale(0.2); opacity: 0; } 10% { transform: scale(1.1); opacity: 1; } 18% { transform: scale(1); } 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.8) translateY(-10px); } }
+@keyframes cc-em-bounce { 50% { transform: translateY(-8px) scale(1.06, 0.94); } }
+@keyframes cc-em-shake { 25% { transform: translateX(-3px) rotate(-5deg); } 75% { transform: translateX(3px) rotate(5deg); } }
+@keyframes cc-em-spin { to { transform: rotate(360deg); } }
+@keyframes cc-em-pulse { 50% { transform: scale(1.18); } }
+@keyframes cc-em-wobble { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+.cc-emotepick .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cc-emotepick .em { opacity: 0.55; }
+.cc-emotepick .em.on { opacity: 1; border-color: #33b02a; box-shadow: 0 0 0 2px #8ff07c; }

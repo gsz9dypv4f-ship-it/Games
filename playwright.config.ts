@@ -25,7 +25,7 @@ export default defineConfig({
     // iPhone-sized, touch, iOS user agent - rendered by Chromium (supports real touch drags/scrolls via CDP).
     { name: 'iphone', use: { ...devices['iPhone 14'], browserName: 'chromium', deviceScaleFactor: 2 } },
     // Real WebKit (Safari's engine) with iPhone emulation: only the iPhone + layout checks run here.
-    { name: 'webkit-iphone', testMatch: /(iphone|layout|economy)\.spec\.ts/, use: { ...devices['iPhone 14'], browserName: 'webkit', launchOptions: { args: [] } } },
+    { name: 'webkit-iphone', testMatch: /(iphone|layout|economy|cards)\.spec\.ts/, use: { ...devices['iPhone 14'], browserName: 'webkit', launchOptions: { args: [] } } },
   ],
   webServer: [
     {

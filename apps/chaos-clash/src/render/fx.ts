@@ -2,7 +2,7 @@
 // particles are one InstancedMesh per blend mode, bursts/meshes are reused.
 import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
-import { type SimEvent, type Simulation } from '@games/chaos-core';
+import { CARDS, type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
 import { TEAM_COLORS, toWorld, toWorldInto } from './world';
 
@@ -185,7 +185,7 @@ let ringI = 0;
 /** a scratch vector, valid until 8 more are taken (emit() copies its inputs straight away) */
 const vv = (x = 0, y = 0, z = 0) => ring[(ringI = (ringI + 1) & 7)].set(x, y, z);
 const COL = { white: new THREE.Color('#ffffff'), laser: new THREE.Color('#ff4a5a'), turret: new THREE.Color('#ffe14d'), hack: new THREE.Color('#4dff6a'),
-  burn: new THREE.Color('#ff5a1f'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
+  burn: new THREE.Color('#ff5a1f'), pull: new THREE.Color('#5a2cc0'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
 /** O(1) unordered remove without allocating (splice returns a new array) */
 function swapRemove<T>(a: T[], i: number) { a[i] = a[a.length - 1]; a.pop(); }
 const tmpEuler = new THREE.Euler(), tmpCol = new THREE.Color(), posV = new THREE.Vector3(), dirV = new THREE.Vector3(), srcV = new THREE.Vector3();
@@ -328,6 +328,20 @@ export class FxRenderer {
     for (let i = 0; i < em; i++) this.add.emit(p, new THREE.Vector3(rnd(5), 4 + Math.random() * 6, rnd(5)), 0.9 + Math.random() * 0.6, 0.3, 0.1, '#ffd27a', 9, 0.8, FRAME.ember, 1);
   }
 
+  /** Mythic ability: a gold flash on the unit, plus the effect's own look */
+  ability(ev: { card: string; ids: number[] }, sim: Simulation) {
+    const ab = CARDS[ev.card as keyof typeof CARDS]?.ability;
+    for (const id of ev.ids) {
+      const e = sim.entity(id);
+      if (!e) continue;
+      const p = toWorld(e.x, e.y, 0.06);
+      this.burst('ring', p, '#ffe14d', 0.3, 2.2, 0.5, 1);
+      if (ab?.effect.kind === 'shockwave') { this.explosion(e.x, e.y, ab.effect.radius * 0.6, '#b05cff'); this.burst('ring', p, '#b05cff', 0.5, ab.effect.radius * 1.3, 0.5, 1); this.shake = Math.max(this.shake, 0.6); }
+      else if (ab?.effect.kind === 'shield') this.burst('dome', toWorld(e.x, e.y, 0), '#3df0ff', 0.6, 1.8, 0.6, 0.6);
+      else this.burst('dome', toWorld(e.x, e.y, 0), '#8ff07c', 0.6, 1.6, 0.6, 0.6);
+    }
+  }
+
   /** GOD card landing: a big slam with a gold shockwave, dust and a strong shake */
   godSlam(x: number, y: number) {
     this.explosion(x, y, 3.2, '#ffd84a');
@@ -402,6 +416,19 @@ export class FxRenderer {
             const p = toWorld(ev.x, ev.y, 12);
             this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#ffb13d', ev.radius, ev.radius, 0.7, 0.6);
             for (let i = 0; i < 12; i++) this.add.emit(p.clone().setY(12 - i * 0.9), new THREE.Vector3(0, -16, 0), 0.7 - i * 0.04, 0.9, 0.5, '#ffcf6a', 0, 0);
+          } else if (ev.card === 'meteorStrike' && ev.phase === 'impact') {
+            this.explosion(ev.x, ev.y, ev.radius, '#ff6a2a');
+            this.burst('disc', toWorld(ev.x, ev.y, 0.04), '#2a1408', ev.radius * 0.7, ev.radius * 1.0, 2.6, 0.55); // crater
+            for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; this.add.emit(toWorld(ev.x, ev.y, 1.4), vv(Math.cos(a) * 3, 2, Math.sin(a) * 3), 0.7, 0.35, 0.2, '#ffe680', 4, 0.8, FRAME.spark + (i % 3), 1); } // stun stars
+            this.shake = Math.max(this.shake, 0.8);
+          } else if (ev.card === 'meteorStrike') {
+            // a burning rock streaks down from the sky at an angle
+            this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#ff6a2a', ev.radius, ev.radius, 1.4, 0.7);
+            for (let i = 0; i < 16; i++) this.add.emit(toWorld(ev.x - 6 + i * 0.4, ev.y + 4 - i * 0.27, 16 - i * 1.0), vv(5, -11, -3), 1.2 - i * 0.05, 1.3, 0.6, i % 2 ? '#ffb13d' : '#ff6a2a', 0, 0, FRAME.fire + (i % 4), 1);
+          } else if (ev.card === 'gravityWell') {
+            this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#7a3cff', ev.radius, ev.radius * 0.3, 3, 0.9, -6);
+            this.burst('swirl', toWorld(ev.x, ev.y, 0.1), '#2ff3ff', ev.radius * 0.8, ev.radius * 0.2, 3, 0.7, 8);
+            this.burst('dome', toWorld(ev.x, ev.y, 0), '#1a0a40', 0.3, 0.9, 3, 0.8);
           } else if (ev.card === 'portal') {
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#ff3df2', 0.3, 1.6, 0.6, 0.9, 8);
             this.add.emit(toWorld(ev.x, ev.y, 0.9), this.v.set(0, 0, 0), 0.7, 0.6, 2.4, '#ffffff', 0, 0, FRAME.swirl, 1, 9);
@@ -547,7 +574,7 @@ export class FxRenderer {
       if (nz >= 60) break;
       const flicker = z.kind === 'burn' ? 0.9 + Math.random() * 0.15 : 1;
       this.zones.setMatrixAt(nz, this.m.compose(toWorldInto(posV, z.x, z.y, 0.03 + nz * 0.002), this.q.identity(), this.s.set(z.radius * flicker, 1, z.radius * flicker)));
-      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'slime' ? COL.slime : COL.bomb);
+      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'slime' ? COL.slime : z.kind === 'pull' ? COL.pull : COL.bomb);
       if (z.kind === 'burn' && Math.random() < (this.quality === 'high' ? 0.9 : 0.4)) {
         const a = Math.random() * Math.PI * 2, r = Math.random() * z.radius;
         this.add.emit(toWorldInto(vv(), z.x + Math.cos(a) * r, z.y + Math.sin(a) * r, 0.2), vv(rnd(0.3), 2 + Math.random() * 1.5, rnd(0.3)), 0.6, 0.7, 0.15, Math.random() < 0.5 ? '#ff6a1f' : '#ffc23d', -1, 0);

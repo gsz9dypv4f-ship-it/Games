@@ -14,6 +14,7 @@ const VISUAL: Partial<Record<UnitModelKind, number>> = {
   streetBrawler: 1.75, hacker: 1.6, raptorRider: 2.15, mechTitan: 1.44, gooMonster: 1.75, smallGoo: 1.75,
   // small units are drawn a bit bigger again so they're easy to spot on a phone
   alienSwarm: 2.15, laserDrone: 2.4, miniBot: 2.3, turret: 1.75,
+  ratPack: 2.2, rocketKid: 2.0, teslaCoil: 1.75, cyberYeti: 1.5, octoOverlord: 1.6, junkGolem: 1.45,
 };
 export function visualScale(kind: UnitModelKind): number {
   return VISUAL[kind] ?? UNIT_VISUAL_SCALE;
@@ -31,6 +32,7 @@ export function modelKind(e: Pick<Entity, 'card' | 'variant'>): UnitModelKind | 
 export const CARD_MODEL: Partial<Record<CardId, UnitModelKind>> = {
   scrapBot: 'scrapBot', laserDrone: 'laserDrone', streetBrawler: 'streetBrawler', alienSwarm: 'alienSwarm', hacker: 'hacker',
   mechTitan: 'mechTitan', raptorRider: 'raptorRider', gooMonster: 'gooMonster', turret: 'turret',
+  ratPack: 'ratPack', rocketKid: 'rocketKid', teslaCoil: 'teslaCoil', cyberYeti: 'cyberYeti', octoOverlord: 'octoOverlord', junkGolem: 'junkGolem',
 };
 
 const cache = new Map<string, BuiltPart[]>();

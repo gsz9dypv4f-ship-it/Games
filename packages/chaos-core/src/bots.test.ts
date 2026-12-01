@@ -9,7 +9,8 @@ import { MATCH_TICKS, OVERTIME_TICKS, Simulation } from './sim';
 import type { Team } from './arena';
 
 describe('bot vs bot', () => {
-  it('plays 200 full matches without crashing and reports card win rates', () => {
+  it('plays 400 full matches without crashing and reports card win rates', () => {
+    const N = 400;
     const rng = new Rng(2026);
     const diffs: Difficulty[] = ['easy', 'normal', 'hard'];
     const perCard: Record<string, { games: number; wins: number; played: number }> = {};
@@ -17,8 +18,10 @@ describe('bot vs bot', () => {
     const sides = [0, 0, 0];
     let totalTicks = 0, mods = 0;
     const t0 = Date.now();
-    for (let m = 0; m < 200; m++) {
-      const decks = [rng.shuffle(CARD_IDS.slice()).slice(0, 8), rng.shuffle(CARD_IDS.slice()).slice(0, 8)] as [CardId[], CardId[]];
+    for (let m = 0; m < N; m++) {
+      // random legal decks (at most one Mythic)
+      const deck = () => { const d: CardId[] = []; for (const c of rng.shuffle(CARD_IDS.slice())) { if (d.length === 8) break; if (CARDS[c].rarity === 'mythic' && d.some((x) => CARDS[x].rarity === 'mythic')) continue; if (CARDS[c].rarity === 'god') continue; d.push(c); } return d; };
+      const decks = [deck(), deck()] as [CardId[], CardId[]];
       // same difficulty on both sides so the card comparison is fair
       const d = diffs[m % 3];
       const sim = new Simulation({ seed: rng.nextU32(), decks });
@@ -52,17 +55,17 @@ describe('bot vs bot', () => {
       }
     }
     const rows = Object.entries(perCard)
-      .map(([c, s]) => ({ card: CARDS[c as CardId].name, cost: CARDS[c as CardId].cost, rate: (100 * s.wins) / s.games, games: s.games, usage: s.played / s.games }))
+      .map(([c, s]) => ({ card: CARDS[c as CardId].name + (CARDS[c as CardId].beta ? ' (beta)' : ''), rarity: CARDS[c as CardId].rarity, cost: CARDS[c as CardId].cost, rate: (100 * s.wins) / s.games, games: s.games, usage: s.played / s.games }))
       .sort((a, b) => b.rate - a.rate);
     const lines = [
       '# Chaos Clash - bot vs bot balance report',
       '',
-      `200 matches (easy/normal/hard mirrored), random 8-card decks. ${Date.now() - t0} ms.`,
-      `Blue wins ${sides[0]}, red wins ${sides[1]}, draws ${sides[2]}. Avg length ${(totalTicks / 200 / 20).toFixed(0)} s. Endings: ${Object.entries(reasons).map(([k, v]) => `${k} ${v}`).join(', ')}. Modifiers picked per match: ${(mods / 200).toFixed(1)}.`,
+      `${N} matches (easy/normal/hard mirrored), random legal 8-card decks (max 1 Mythic). ${Date.now() - t0} ms.`,
+      `Blue wins ${sides[0]}, red wins ${sides[1]}, draws ${sides[2]}. Avg length ${(totalTicks / N / 20).toFixed(0)} s. Endings: ${Object.entries(reasons).map(([k, v]) => `${k} ${v}`).join(', ')}. Modifiers picked per match: ${(mods / N).toFixed(1)}.`,
       '',
-      '| Card | Cost | Win rate when in deck | Decks | Times played per match |',
-      '|---|---|---|---|---|',
-      ...rows.map((r) => `| ${r.card} | ${r.cost} | ${r.rate.toFixed(1)}% | ${r.games} | ${r.usage.toFixed(1)} |`),
+      '| Card | Rarity | Cost | Win rate when in deck | Decks | Times played per match |',
+      '|---|---|---|---|---|---|',
+      ...rows.map((r) => `| ${r.card} | ${r.rarity} | ${r.cost} | ${r.rate.toFixed(1)}% | ${r.games} | ${r.usage.toFixed(1)} |`),
       '',
       'A card far above 55% is probably too strong; far below 45% too weak (the bots also play some cards better than others).',
     ];
@@ -71,6 +74,6 @@ describe('bot vs bot', () => {
     console.log(lines.join('\n'));
     // guard rails: no card absurdly dominant or useless, sides fair
     for (const r of rows) expect(r.rate).toBeGreaterThan(35), expect(r.rate).toBeLessThan(65);
-    expect(Math.abs(sides[0] - sides[1])).toBeLessThan(40);
+    expect(Math.abs(sides[0] - sides[1])).toBeLessThan(N / 5);
   }, 120_000);
 });

@@ -9,7 +9,9 @@
 
 export type CardId =
   | 'scrapBot' | 'laserDrone' | 'streetBrawler' | 'alienSwarm' | 'hacker' | 'mechTitan'
-  | 'raptorRider' | 'gooMonster' | 'turret' | 'plasmaBomb' | 'freezePulse' | 'portal';
+  | 'raptorRider' | 'gooMonster' | 'turret' | 'plasmaBomb' | 'freezePulse' | 'portal'
+  // M3 (beta)
+  | 'ratPack' | 'rocketKid' | 'teslaCoil' | 'meteorStrike' | 'gravityWell' | 'cyberYeti' | 'octoOverlord' | 'junkGolem';
 
 export type Rarity = 'common' | 'rare' | 'epic';
 /** card rarity (decides frame, drop rate, upgrade costs). Data-driven: add a card
@@ -56,6 +58,8 @@ export interface UnitStats {
   count?: number;
   /** buildings: seconds until it expires */
   lifetime?: number;
+  /** what its shots look like (default: bolt) */
+  projectile?: 'bolt' | 'laser' | 'rocket';
 }
 
 export interface SpellStats {
@@ -71,6 +75,10 @@ export interface SpellStats {
   pickup?: number;
   /** Portal: how far forward it moves the unit */
   jump?: number;
+  /** damage spells: enemy units hit are stunned this many seconds */
+  stun?: number;
+  /** pull spells: enemies are dragged to the centre for `seconds` (tiles/s), taking `dps` */
+  pull?: { seconds: number; strength: number; dps: number };
 }
 
 /**
@@ -142,6 +150,8 @@ export interface ModEffect {
   portalUnits?: number;
   /** Portal: drops the unit right next to the nearest enemy tower */
   deepStrike?: boolean;
+  /** hits slow the target for this many seconds (Cyber Yeti) */
+  slowHit?: number;
 }
 
 export interface ModDef {
@@ -162,6 +172,8 @@ export interface CardDef {
   description: string;
   /** Mythic cards only: the ability button's effect */
   ability?: AbilityDef;
+  /** effects the card always has (merged with its chaos modifiers) */
+  traits?: ModEffect;
   /** GOD cards: only one of yours can be on the field at a time */
   unique?: boolean;
   /** how the unit is drawn: 'toon' (code-built, outlined, the default) or
@@ -302,6 +314,92 @@ export const CARDS: Record<CardId, CardDef> = {
       { key: 'long', rarity: 'common', name: 'Long Jump', description: 'Teleports 2 tiles further', effect: { jumpAdd: 2 } },
       { key: 'twin', rarity: 'rare', name: 'Twin Gate', description: 'Teleports up to 2 units', effect: { portalUnits: 2 } },
       { key: 'deep', rarity: 'epic', name: 'Deep Strike', description: 'Sends the unit right next to the nearest enemy tower', effect: { deepStrike: true } },
+    ]),
+  },
+
+  // ================= M3 cards (beta: tune freely) =================
+  ratPack: {
+    id: 'ratPack', name: 'Sewer Rats', cost: 2, kind: 'unit', rarity: 'common', icon: '', beta: true,
+    description: 'Three fast street rats. Cheap pressure and great distractions.',
+    unit: { hp: 130, damage: 44, hitSpeed: 0.9, speed: 2.2, range: 0.5, sight: 5, radius: 0.3, targets: 'ground', count: 3 },
+    modifiers: mods('ratPack', [
+      { key: 'big', rarity: 'common', name: 'Big Rats', description: '+25% HP', effect: { hpMult: 1.25 } },
+      { key: 'king', rarity: 'rare', name: 'Rat King', description: 'Deploys 4 rats', effect: { countAdd: 1 } },
+      { key: 'plague', rarity: 'epic', name: 'Plague', description: 'Each rat splashes 70 damage when it dies', effect: { acidSplash: 70 } },
+    ]),
+  },
+  rocketKid: {
+    id: 'rocketKid', name: 'Rocket Kid', cost: 3, kind: 'unit', rarity: 'common', icon: '', beta: true,
+    description: 'A kid on a hoverboard with bottle rockets. Ranged, hits air and ground.',
+    unit: { hp: 320, damage: 92, hitSpeed: 1.3, speed: 1.2, range: 5.5, sight: 6.5, radius: 0.4, targets: 'both', projectile: 'rocket' },
+    modifiers: mods('rocketKid', [
+      { key: 'fuel', rarity: 'common', name: 'Extra Fuel', description: '+20% damage', effect: { damageMult: 1.2 } },
+      { key: 'scope', rarity: 'rare', name: 'Long Fuse', description: '+1.5 range', effect: { rangeAdd: 1.5 } },
+      { key: 'cluster', rarity: 'epic', name: 'Cluster Rockets', description: 'Rockets split to 2 more enemies (50% damage)', effect: { chainBounces: 2, chainFactor: 0.5 } },
+    ]),
+  },
+  teslaCoil: {
+    id: 'teslaCoil', name: 'Tesla Coil', cost: 4, kind: 'building', rarity: 'rare', icon: '', beta: true,
+    description: 'Defensive coil. Its zaps jump to a second enemy.',
+    unit: { hp: 950, damage: 80, hitSpeed: 0.9, speed: 0, range: 5.5, sight: 5.5, radius: 0.7, targets: 'both', lifetime: 30, projectile: 'laser' },
+    traits: { chainBounces: 1, chainFactor: 0.6 },
+    modifiers: mods('teslaCoil', [
+      { key: 'battery', rarity: 'common', name: 'Big Battery', description: 'Lasts 10 s longer', effect: { durationAdd: 10 } },
+      { key: 'over', rarity: 'rare', name: 'Overcharge', description: '+30% damage', effect: { damageMult: 1.3 } },
+      { key: 'storm', rarity: 'epic', name: 'Storm Coil', description: 'Zaps jump to 2 more enemies', effect: { chainBounces: 2 } },
+    ]),
+  },
+  meteorStrike: {
+    id: 'meteorStrike', name: 'Meteor Strike', cost: 4, kind: 'spell', rarity: 'rare', icon: '', beta: true,
+    description: 'A meteor crashes down after a moment: big damage and a short stun.',
+    spell: { radius: 2.6, damage: 500, towerFactor: 0.35, delay: 1.4, stun: 1.0 },
+    modifiers: mods('meteorStrike', [
+      { key: 'wide', rarity: 'common', name: 'Wide Impact', description: '+20% radius', effect: { radiusMult: 1.2 } },
+      { key: 'quake', rarity: 'rare', name: 'Quake', description: 'Knocks units back', effect: { shockwave: 1.6 } },
+      { key: 'lava', rarity: 'epic', name: 'Lava Crater', description: 'Leaves lava for 4 s (80 dmg/s)', effect: { burnSeconds: 4, burnDps: 80 } },
+    ]),
+  },
+  gravityWell: {
+    id: 'gravityWell', name: 'Gravity Well', cost: 3, kind: 'spell', rarity: 'epic', icon: '', beta: true,
+    description: 'A tiny black hole: drags enemies to the middle and slows them for 3 s.',
+    spell: { radius: 3.0, damage: 0, towerFactor: 0, delay: 0, pull: { seconds: 3, strength: 1.3, dps: 60 } },
+    modifiers: mods('gravityWell', [
+      { key: 'long', rarity: 'common', name: 'Event Horizon', description: 'Lasts 1 s longer', effect: { durationAdd: 1 } },
+      { key: 'wide', rarity: 'rare', name: 'Wide Well', description: '+25% radius', effect: { radiusMult: 1.25 } },
+      { key: 'crush', rarity: 'epic', name: 'Crush', description: 'Pulled enemies take 120 dmg/s', effect: { burnDps: 120 } },
+    ]),
+  },
+  cyberYeti: {
+    id: 'cyberYeti', name: 'Cyber Yeti', cost: 6, kind: 'unit', rarity: 'legendary', icon: '', beta: true,
+    description: 'A cybernetic yeti. Freezing punches slow whatever it hits.',
+    unit: { hp: 2600, damage: 175, hitSpeed: 1.5, speed: 0.85, range: 0.9, sight: 6, radius: 0.85, targets: 'ground' },
+    traits: { slowHit: 1.5 },
+    modifiers: mods('cyberYeti', [
+      { key: 'fur', rarity: 'common', name: 'Thick Fur', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'stomp', rarity: 'rare', name: 'Avalanche Stomp', description: 'Hits stun nearby enemies', effect: { stompRadius: 2.5, stompStun: 0.5 } },
+      { key: 'fists', rarity: 'epic', name: 'Blizzard Fists', description: 'Hits knock enemies back and stun them', effect: { knockback: 1.6, knockStun: 0.6 } },
+    ]),
+  },
+  octoOverlord: {
+    id: 'octoOverlord', name: 'Octo Overlord', cost: 5, kind: 'unit', rarity: 'mythic', icon: '', beta: true,
+    description: 'A brainy alien octopus. Ranged. Ability: Ink Storm blasts nearby enemies away.',
+    unit: { hp: 1450, damage: 135, hitSpeed: 1.2, speed: 0.9, range: 5, sight: 6.5, radius: 0.7, targets: 'both' },
+    ability: { name: 'Ink Storm', description: '260 damage around it and knocks enemies back', cost: 2, cooldown: 10, effect: { kind: 'shockwave', radius: 3, damage: 260, push: 2.2 } },
+    modifiers: mods('octoOverlord', [
+      { key: 'brain', rarity: 'common', name: 'Big Brain', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'arcs', rarity: 'rare', name: 'Psychic Arcs', description: 'Shots jump to 1 more enemy', effect: { chainBounces: 1, chainFactor: 0.5 } },
+      { key: 'ink', rarity: 'epic', name: 'Ink Bomb', description: 'Explodes for 250 damage when it dies', effect: { acidSplash: 250 } },
+    ]),
+  },
+  junkGolem: {
+    id: 'junkGolem', name: 'Junk Golem', cost: 6, kind: 'unit', rarity: 'mythic', icon: '', beta: true,
+    description: 'A walking scrap heap. Ability: Scrap Armor gives it a 1500 shield.',
+    unit: { hp: 2700, damage: 170, hitSpeed: 1.6, speed: 0.7, range: 0.9, sight: 6, radius: 0.9, targets: 'ground' },
+    ability: { name: 'Scrap Armor', description: 'Absorbs the next 1500 damage', cost: 2, cooldown: 12, effect: { kind: 'shield', amount: 1500 } },
+    modifiers: mods('junkGolem', [
+      { key: 'plate', rarity: 'common', name: 'Extra Plating', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'swing', rarity: 'rare', name: 'Wrecking Swing', description: 'Hits knock enemies back', effect: { knockback: 1.6, knockStun: 0.5 } },
+      { key: 'quake', rarity: 'epic', name: 'Junk Quake', description: 'Hits stun nearby enemies', effect: { stompRadius: 3, stompStun: 0.7 } },
     ]),
   },
 };
