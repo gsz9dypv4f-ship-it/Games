@@ -124,8 +124,8 @@ test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards,
     if (sim.entities.some((e) => e.alive && e.team === me && e.card === 'octoOverlord')) return true;
     if (l.inFlight().length) return false;
     const hand = sim.players[me].hand, e = sim.energyOf(me);
-    if (hand.includes('octoOverlord') && e >= 5) l.issue({ type: 'play', card: 'octoOverlord', x: 9, y: 12 });
-    else { const cheap = hand.filter((c) => c !== 'octoOverlord').sort((x, y) => x.length - y.length)[0]; if (e >= 4.5) l.issue({ type: 'play', card: cheap, x: 4 + Math.random() * 12, y: 6 }); }
+    if (hand.includes('octoOverlord') && e >= 5) l.issue({ type: 'play', card: 'octoOverlord', x: 11, y: 15 });
+    else { const cheap = hand.filter((c) => c !== 'octoOverlord').sort((x, y) => x.length - y.length)[0]; if (e >= 4.5) l.issue({ type: 'play', card: cheap, x: 3 + Math.random() * 19, y: 14 }); }
     return false;
   }, null, { timeout: 200_000, polling: 300 });
   mark('octo on field');
@@ -172,7 +172,7 @@ test('online 1v1: a dropped connection comes back and catches up; Rematch starts
   // ---- Rematch: both press it, a new match (new seed) starts in the same room ----
   await a.getByRole('button', { name: 'Rematch' }).click();
   await expect(b.locator('.cc-online')).toContainText('Ana wants a rematch!', { timeout: 15_000 });
-  await b.getByRole('button', { name: 'Rematch' }).click();
+  await b.getByRole('button', { name: 'Rematch' }).click({ force: true }); // it pulses (never "stable")
   for (const p of [a, b]) await p.waitForFunction(() => window.__chaos!.online!().screen === 'battle' && window.__chaos!.online!().lock!.match === 2, null, { timeout: 30_000 });
   mark('rematch started');
   const second = await state(a);
