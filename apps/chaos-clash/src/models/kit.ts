@@ -308,6 +308,10 @@ export interface AnimState {
   deploy: number;
   /** charging / special state */
   special: boolean;
+  /** how fast it's turning (radians per second, + = left): flyers bank into turns */
+  turn?: number;
+  /** Tempest Dive progress 0..1 while in the air (0 = not diving) */
+  dive?: number;
 }
 
 export type AnimFn = (s: AnimState, out: Record<string, PartPose>) => void;

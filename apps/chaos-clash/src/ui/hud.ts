@@ -59,7 +59,8 @@ export interface HudCallbacks {
   toggleMute(): boolean;
   sound(name: 'click' | 'deny' | 'offer' | 'draw1' | 'elixirFull'): void;
   /** Mythic card ability button */
-  ability(card: CardId): void;
+  /** x/y: the aimed spot (Tempest Dive); missing = the ability picks its own */
+  ability(card: CardId, x?: number, y?: number): void;
   /** I sent an emote (online: tell the opponent) */
   emote?(id: string): void;
 }
@@ -191,7 +192,22 @@ export class Hud {
     this.abilityBtn = el('button', 'cc-ability');
     this.abilityBtn.type = 'button';
     this.abilityBtn.hidden = true;
-    this.abilityBtn.addEventListener('click', () => { if (this.abilityCard) cb.ability(this.abilityCard); });
+    this.abilityBtn.addEventListener('click', () => {
+      const card = this.abilityCard;
+      if (!card) return;
+      // an aimed ability (Tempest Dive): first press arms it ("tap where to dive"); a second
+      // press dives on the unit's current target instead
+      if (CARDS[card].ability?.effect.kind === 'dive' && this.aiming !== card) {
+        this.aiming = card;
+        this.select(null);
+        this.abilityBtn.classList.add('aiming');
+        this.note('Tap where to dive', 3000);
+        return;
+      }
+      this.aiming = null;
+      this.abilityBtn.classList.remove('aiming');
+      cb.ability(card);
+    });
     right.append(this.abilityBtn, this.hand, this.elixirBox);
     this.offerBox = el('div', 'cc-offer');
     this.offerBox.hidden = true;
@@ -669,8 +685,21 @@ export class Hud {
     this.hand.querySelector('.dragging')?.classList.remove('dragging');
   };
 
+  /** an aimed ability waiting for a tap on the arena */
+  private aiming: CardId | null = null;
+
   private onArenaTap(e: PointerEvent) {
     if (!this.menu.hidden) { this.menu.hidden = true; return; }
+    if (this.aiming && !this.dragging) {
+      const p = this.overArena(e.clientX, e.clientY);
+      if (!p) return;
+      const card = this.aiming;
+      this.aiming = null;
+      this.abilityBtn.classList.remove('aiming');
+      this.noteEl.classList.add('hidden');
+      this.cb.ability(card, p.x, p.y);
+      return;
+    }
     if (!this.selected || this.dragging) return;
     const p = this.overArena(e.clientX, e.clientY);
     if (!p) return;

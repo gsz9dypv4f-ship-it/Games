@@ -147,7 +147,10 @@ export function cleanCommand(c: unknown): NetCommand | null {
       if (!known(o.card) || !isNum(o.x) || !isNum(o.y) || Math.abs(o.x) > 100 || Math.abs(o.y) > 100) return null;
       return { tick: o.tick, type: 'play', card: o.card, x: Math.round(o.x * 100) / 100, y: Math.round(o.y * 100) / 100 };
     case 'ability':
-      return known(o.card) ? { tick: o.tick, type: 'ability', card: o.card } : null;
+      if (!known(o.card)) return null;
+      // an aimed ability (Tempest Dive) carries the spot; anything odd there is dropped, not trusted
+      if (isNum(o.x) && isNum(o.y) && Math.abs(o.x) <= 100 && Math.abs(o.y) <= 100) return { tick: o.tick, type: 'ability', card: o.card, x: Math.round(o.x * 100) / 100, y: Math.round(o.y * 100) / 100 };
+      return { tick: o.tick, type: 'ability', card: o.card };
     case 'pickMod':
       return isInt(o.offerId) && (o.choice === 0 || o.choice === 1) ? { tick: o.tick, type: 'pickMod', offerId: o.offerId, choice: o.choice } : null;
     default:

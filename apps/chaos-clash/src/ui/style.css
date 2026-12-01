@@ -911,3 +911,6 @@ button.cc-deal { appearance: none; font: inherit; color: inherit; cursor: pointe
 .cc-coderewards .cc-row { margin-top: 12px; justify-content: center; }
 @keyframes cc-coderpop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes cc-itemin { from { transform: translateY(10px) scale(0.95); opacity: 0; } to { transform: none; opacity: 1; } }
+/* an aimed ability (Tempest Dive) waiting for a tap on the arena */
+.cc-ability.aiming { animation: cc-aimpulse 0.8s ease-in-out infinite; box-shadow: 0 0 0 3px #bff6ff, 0 0 18px #7fe6ff; }
+@keyframes cc-aimpulse { 50% { transform: scale(1.08); } }

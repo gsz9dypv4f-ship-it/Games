@@ -91,7 +91,11 @@ export class Match {
         audio.play('pick');
       },
       quit: () => opts.onQuit(),
-      ability: (card) => (online ? online.lock.issue({ type: 'ability', card }) : this.sim.queue({ tick: this.sim.tick, team: me, type: 'ability', card })),
+      ability: (card, x, y) => {
+        const aim = x !== undefined && y !== undefined ? { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 } : {};
+        if (online) online.lock.issue({ type: 'ability', card, ...aim });
+        else this.sim.queue({ tick: this.sim.tick, team: me, type: 'ability', card, ...aim });
+      },
       emote: (id) => online?.emote(id),
       toggleMute: () => opts.toggleMute(),
       sound: (n) => audio.play(n),
@@ -240,7 +244,7 @@ export class Match {
           break;
         }
         case 'spell': if (ev.card === 'plasmaBomb' || ev.card === 'meteorStrike' || ev.card === 'gravityWell') audio.unit(ev.card, ev.phase === 'impact' ? 'attack' : 'deploy'); break;
-        case 'ability': audio.play(CARDS[ev.card].ability?.effect.kind === 'shockwave' ? 'boom' : 'pick'); this.fx.ability(ev, this.sim); break;
+        case 'ability': audio.play(CARDS[ev.card].ability?.effect.kind === 'shockwave' || CARDS[ev.card].ability?.effect.kind === 'dive' ? 'boom' : 'pick'); this.fx.ability(ev, this.sim); break;
         case 'freeze': audio.play('freeze'); break;
         case 'teleport': audio.play('portal'); break;
         case 'stomp': audio.play('stomp'); break;

@@ -1,4 +1,4 @@
-// The optimised scanned models (scripts/build-models.mjs output): all 11 present,
+// The optimised scanned models (scripts/build-models.mjs output): all 12 present,
 // both levels of detail, inside their triangle budgets, small, and rigged.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -8,10 +8,11 @@ const manifest = JSON.parse(readFileSync(new URL('manifest.json', DIR), 'utf8'))
 const BUDGET: Record<string, [number, number]> = {
   scrapBot: [10500, 4400], streetBrawler: [10500, 4400], hacker: [10500, 4400], mechTitan: [16800, 6600], raptorRider: [12600, 5500],
   laserDrone: [8400, 3300], alienSwarm: [3150, 1300], gooMonster: [8400, 3300], turret: [12600, 5500], sideTower: [16800, 6600], mainTower: [18900, 7700],
+  stormWyrm: [18900, 7350],
 };
 
 describe('scanned models', () => {
-  it('all 11 models, two levels of detail each, inside their budgets', () => {
+  it('all 12 models, two levels of detail each, inside their budgets', () => {
     expect(Object.keys(manifest).sort()).toEqual(Object.keys(BUDGET).sort());
     for (const [kind, m] of Object.entries(manifest)) {
       for (const lv of ['high', 'low'] as const) {

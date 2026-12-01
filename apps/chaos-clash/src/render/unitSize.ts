@@ -57,21 +57,24 @@ function scanFootprint(scan: Scan): number {
 }
 
 const footWorld = (radius: number) => Math.max(MIN_FOOT, 2 * radius * FIT);
+/** a few units are drawn bigger than their footprint on purpose: the Storm Wyrm's footprint is
+ *  measured across its spread wings, which would leave its body smaller than a Mech Titan's */
+const SIZE_BONUS: Partial<Record<UnitModelKind, number>> = { stormWyrm: 1.55, smallWyrm: 1.4 };
 
 /** world units per built-in model unit */
 export function unitScale(kind: UnitModelKind, radius: number): number {
-  return footWorld(radius) / codeFootprint(kind);
+  return (footWorld(radius) * (SIZE_BONUS[kind] ?? 1)) / codeFootprint(kind);
 }
 
 /** world height of a scanned model (scans are 1 tall in their own units) */
 export function scanHeight(scan: Scan, radius: number): number {
-  return footWorld(radius) / scanFootprint(scan);
+  return (footWorld(radius) * (SIZE_BONUS[scan.kind as UnitModelKind] ?? 1)) / scanFootprint(scan);
 }
 
 /** the scan used for a kind right now (null = the built-in model) */
 export function activeScan(kind: UnitModelKind): Scan | null {
   if (!scansWanted()) return null;
-  return scanStore.scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind) ?? null;
+  return scanStore.scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind) ?? null;
 }
 
 /** how tall a unit stands in the world (health bars sit just above) */

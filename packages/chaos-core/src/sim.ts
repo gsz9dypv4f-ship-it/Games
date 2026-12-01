@@ -175,7 +175,7 @@ export class Simulation {
     for (const c of due) {
       this.log.push({ ...c, tick: this.tick });
       if (c.type === 'play') this.play(c.team, c.card, c.x, c.y);
-      else if (c.type === 'ability') this.useAbility(c.team, c.card);
+      else if (c.type === 'ability') this.useAbility(c.team, c.card, c.x, c.y);
       else this.pickMod(c.team, c.offerId, c.choice, false);
     }
   }
@@ -225,7 +225,7 @@ export class Simulation {
     return Math.max(0, (this.players[team].abilityReady[card] ?? 0) - this.tick);
   }
 
-  private useAbility(team: Team, card: CardId) {
+  private useAbility(team: Team, card: CardId, tx?: number, ty?: number) {
     const check = this.canUseAbility(team, card);
     if (!check.ok) { this.events.push({ type: 'rejected', team, reason: check.reason ?? 'invalid' }); return; }
     const ab = CARDS[card].ability!;
@@ -241,6 +241,17 @@ export class Simulation {
       if (ef.kind === 'heal') u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * ef.fraction));
       else if (ef.kind === 'shield') u.shield += ef.amount;
       else if (ef.kind === 'rage') { u.boost = ticks(ef.seconds); u.boostSpeed = ef.speedMult; u.boostHit = ef.hitSpeedMult; }
+      else if (ef.kind === 'dive') {
+        // aim: the tapped spot (within range), else its current target, else straight ahead
+        const tgt = u.targetId >= 0 ? this.entity(u.targetId) : undefined;
+        let x = tx ?? tgt?.x ?? u.x, y = ty ?? tgt?.y ?? u.y + forward(team) * 4;
+        const d = dist(u.x, u.y, x, y);
+        if (d > ef.range) { x = u.x + ((x - u.x) / d) * ef.range; y = u.y + ((y - u.y) / d) * ef.range; }
+        u.diving = ticks(ef.airSeconds);
+        u.diveX = clamp(x, 0.6, ARENA.width - 0.6);
+        u.diveY = clamp(y, 0.6, ARENA.height - 0.6);
+        u.targetId = -1;
+      }
       else if (ef.kind === 'shockwave') {
         for (const e of this.entities) {
           if (!e.alive || e.team === team || e.kind === 'tower') continue;
@@ -410,6 +421,9 @@ export class Simulation {
       const n = fx.splitCount ?? 2;
       for (const [ox, oy] of formation(n, 0.45)) this.spawnUnit(e.team, 'gooMonster', 'smallGoo', TOKENS.smallGoo, e.x + ox, e.y + oy, { slimeTrail: fx.slimeTrail }, e.mods, e.group, ticks(0.3));
     }
+    if (e.card === 'stormWyrm' && e.variant === 'normal' && fx.splitWyrms) {
+      for (const [ox, oy] of formation(fx.splitWyrms, 0.7)) this.spawnUnit(e.team, 'stormWyrm', 'smallWyrm', TOKENS.smallWyrm, e.x + ox, e.y + oy, { chainBounces: 1, chainFactor: 0.5 }, e.mods, e.group, ticks(0.3));
+    }
     if (e.card === 'scrapBot' && e.variant === 'normal' && fx.deathBurst) {
       for (const [ox, oy] of formation(fx.deathBurst, 0.3)) this.spawnUnit(e.team, 'scrapBot', 'miniBot', TOKENS.miniBot, e.x + ox, e.y + oy, {}, e.mods, e.group, ticks(0.3));
     }
@@ -542,6 +556,9 @@ export class Simulation {
         if (z.fx.burnSeconds) {
           this.zones.push({ id: this.nextId++, team: z.team, kind: 'burn', x: z.x, y: z.y, radius: z.radius, ticksLeft: ticks(z.fx.burnSeconds), amount: Math.round((z.fx.burnDps ?? 60) / 4), fx: {} });
         }
+      } else if (z.kind === 'storm' && z.ticksLeft % 5 === 0) {
+        // Tempest Dive's lightning storm: strikes 4 times a second, ground and air
+        this.splash(z.team, z.x, z.y, z.radius, z.amount, 'stormWyrm', true, 0.35);
       } else if (z.kind === 'burn' && z.ticksLeft % 5 === 0) {
         // 4 times a second
         this.splash(z.team, z.x, z.y, z.radius, z.amount, 'plasmaBomb', false, CARDS.plasmaBomb.spell!.towerFactor);
@@ -586,6 +603,7 @@ export class Simulation {
 
   private canTarget(a: Entity, t: Entity): boolean {
     if (!t.alive || t.team === a.team) return false;
+    if (t.diving) return false; // soaring out of reach (Tempest Dive)
     if (a.buildingsOnly) return t.kind !== 'unit';
     if (t.flying) return a.hitsAir;
     return a.hitsGround;
@@ -629,6 +647,7 @@ export class Simulation {
       if (e.boost > 0) e.boost--;
       if (e.deployTicks > 0) { e.deployTicks--; continue; }
       if (e.lifetime > 0 && --e.lifetime === 0) { this.kill(e, null); continue; }
+      if (e.diving) { this.updateDive(e); continue; }
       if (e.frozen > 0 || e.stunned > 0 || e.disabled > 0) continue;
       if (e.kind === 'unit' && e.fx.slimeTrail && ++e.slimeTimer >= TICK_RATE) {
         e.slimeTimer = 0;
@@ -655,6 +674,29 @@ export class Simulation {
         this.moveTowards(e, target);
       }
     }
+  }
+
+  /** Tempest Dive: up in the air until it lands, then shockwave + lightning storm where it lands */
+  private updateDive(e: Entity) {
+    e.diving = (e.diving ?? 1) - 1;
+    if (e.diving > 0) return;
+    e.diving = 0;
+    const ab = CARDS.stormWyrm.ability!.effect;
+    if (ab.kind !== 'dive') return;
+    const level = levelMult(this.players[e.team].levels.stormWyrm ?? 1);
+    e.x = e.diveX ?? e.x; e.y = e.diveY ?? e.y;
+    e.px = e.x; e.py = e.y;
+    this.events.push({ type: 'stomp', x: e.x, y: e.y, team: e.team });
+    for (const o of this.entities) {
+      if (!o.alive || o.team === e.team) continue;
+      const r = ab.radius + o.radius;
+      const d2 = dist2(o.x, o.y, e.x, e.y);
+      if (d2 > r * r) continue;
+      this.damage(o, Math.round(ab.damage * level * (o.kind === 'tower' ? 0.35 : 1)), e.team, 'stormWyrm', {});
+      if (o.alive && o.kind === 'unit' && ab.push > 0) this.push(o, o.x - e.x, o.y - e.y, ab.push);
+    }
+    this.zones.push({ id: this.nextId++, team: e.team, kind: 'storm', card: 'stormWyrm', x: e.x, y: e.y, radius: ab.radius, ticksLeft: ticks(ab.stormSeconds), amount: Math.round((ab.stormDps * level) / 4), fx: {} });
+    e.cooldown = Math.max(e.cooldown, 6);
   }
 
   private inRange(e: Entity, t: Entity): boolean {
@@ -733,7 +775,11 @@ export class Simulation {
         if (dist2(o.x, o.y, sx, sy) <= r * r) o.stunned = Math.max(o.stunned, ticks(fx.stompStun ?? 0.6));
       }
     }
-    // Laser Drone Chain Laser
+    // Storm Wyrm Crackling Breath: the breath scorches the ground under its target
+    if (fx.groundBurnSeconds && card === 'stormWyrm') {
+      this.zones.push({ id: this.nextId++, team, kind: 'burn', x: t.x, y: t.y, radius: 1.1, ticksLeft: ticks(fx.groundBurnSeconds), amount: Math.round((fx.groundBurnDps ?? 60) / 4), fx: {} });
+    }
+    // Laser Drone Chain Laser (and the Storm Wyrm's chaining breath)
     if (fx.chainBounces) {
       let from = t;
       const hit = new Set([t.id]);

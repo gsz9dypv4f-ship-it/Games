@@ -185,7 +185,7 @@ let ringI = 0;
 /** a scratch vector, valid until 8 more are taken (emit() copies its inputs straight away) */
 const vv = (x = 0, y = 0, z = 0) => ring[(ringI = (ringI + 1) & 7)].set(x, y, z);
 const COL = { white: new THREE.Color('#ffffff'), laser: new THREE.Color('#ff4a5a'), turret: new THREE.Color('#ffe14d'), hack: new THREE.Color('#4dff6a'),
-  burn: new THREE.Color('#ff5a1f'), pull: new THREE.Color('#5a2cc0'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
+  burn: new THREE.Color('#ff5a1f'), storm: new THREE.Color('#1e5d8a'), bolt: new THREE.Color('#bff6ff'), pull: new THREE.Color('#5a2cc0'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
 /** O(1) unordered remove without allocating (splice returns a new array) */
 function swapRemove<T>(a: T[], i: number) { a[i] = a[a.length - 1]; a.pop(); }
 const tmpEuler = new THREE.Euler(), tmpCol = new THREE.Color(), posV = new THREE.Vector3(), dirV = new THREE.Vector3(), srcV = new THREE.Vector3();
@@ -338,6 +338,11 @@ export class FxRenderer {
       this.burst('ring', p, '#ffe14d', 0.3, 2.2, 0.5, 1);
       if (ab?.effect.kind === 'shockwave') { this.explosion(e.x, e.y, ab.effect.radius * 0.6, '#b05cff'); this.burst('ring', p, '#b05cff', 0.5, ab.effect.radius * 1.3, 0.5, 1); this.shake = Math.max(this.shake, 0.6); }
       else if (ab?.effect.kind === 'shield') this.burst('dome', toWorld(e.x, e.y, 0), '#3df0ff', 0.6, 1.8, 0.6, 0.6);
+      else if (ab?.effect.kind === 'dive') { // Tempest Dive take-off: a gust ring, dust and a flash of lightning
+        this.burst('ring', p, '#bff6ff', 0.5, 3.4, 0.5, 0.8);
+        this.puff(toWorld(e.x, e.y, 0.3), 6, '#c8d6e6', 1.2, 0.9, 0.6);
+        this.bolt(toWorld(e.x, e.y, 9), toWorld(e.x, e.y, 2.5), 0.25, 0.3, 6);
+      }
       else this.burst('dome', toWorld(e.x, e.y, 0), '#8ff07c', 0.6, 1.6, 0.6, 0.6);
     }
   }
@@ -361,6 +366,18 @@ export class FxRenderer {
   }
 
   // ---------------------------------------------------------------- events
+  /** a jagged lightning bolt between two points (a few beam segments + a white core) */
+  private bolt(a: THREE.Vector3, b: THREE.Vector3, life = 0.22, width = 0.22, segs = 6) {
+    let prev = a.clone();
+    const jag = a.distanceTo(b) * 0.06;
+    for (let k = 1; k <= segs; k++) {
+      const next = k === segs ? b.clone() : a.clone().lerp(b, k / segs).add(new THREE.Vector3(rnd(jag), rnd(jag), rnd(jag)));
+      this.beamList.push({ a: prev, b: next, age: 0, life, color: COL.bolt.clone().multiplyScalar(1.4), width });
+      this.beamList.push({ a: prev, b: next, age: 0, life: life * 0.8, color: new THREE.Color('#ffffff'), width: width * 0.3 });
+      prev = next;
+    }
+  }
+
   onEvents(events: SimEvent[], sim: Simulation, _myTeam: number) {
     for (const ev of events) {
       switch (ev.type) {
@@ -379,6 +396,16 @@ export class FxRenderer {
           this.sparks(toWorld(ev.x2, ev.y2, 0.9), 4, '#9ff4ff', 3, 0.22, 0.3, 4);
           break;
         case 'spawn': {
+          if (ev.card === 'stormWyrm' && sim.entity(ev.id)?.variant === 'normal') {
+            // entrance: storm clouds gather, a lightning strike, a flash and a jolt
+            const top = toWorld(ev.x, ev.y, 11);
+            this.puff(top, this.quality === 'high' ? 10 : 5, '#3a4a66', 2.4, 1.6, 1.4);
+            this.bolt(top, toWorld(ev.x, ev.y, 1.8), 0.35, 0.4, 8);
+            this.burst('flash', toWorld(ev.x, ev.y, 1.8), '#c8f6ff', 0.3, 3.2, 0.35, 0.9);
+            this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#7fe6ff', 0.5, 3.6, 0.6, 0.8);
+            this.sparks(toWorld(ev.x, ev.y, 1.8), this.quality === 'high' ? 18 : 9, '#bff6ff', 6, 0.3, 0.5, 4);
+            this.shake = Math.max(this.shake, 0.4);
+          }
           const p = toWorld(ev.x, ev.y, 0.05);
           this.burst('ring', p, TEAM_COLORS[colorOf(ev.team)], 0.2, 1.3, 0.45);
           if (this.quality === 'high') this.puff(p, 3, '#e8dcc4', 0.5, 0.6, 0.6);
@@ -389,6 +416,14 @@ export class FxRenderer {
           const info = UnitRenderer.deathInfo(ev);
           const p = toWorld(ev.x, ev.y, 0.6);
           const n = this.quality === 'high' ? 1 : 0.5;
+          if (ev.card === 'stormWyrm') {
+            // falls with sparks and a lightning burst
+            const c = toWorld(ev.x, ev.y, ev.variant === 'normal' ? 1.6 : 1.2);
+            for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; this.bolt(c, toWorld(ev.x + Math.cos(a) * 2.2, ev.y + Math.sin(a) * 2.2, 0.1), 0.3, 0.18, 4); }
+            this.burst('flash', c, '#bff6ff', 0.3, 3.4, 0.35, 0.9);
+            this.sparks(c, this.quality === 'high' ? 24 : 12, '#bff6ff', 7, 0.3, 0.6, 4);
+            this.shake = Math.max(this.shake, 0.35);
+          }
           if (!info || info.style === 'poof') {
             this.puff(p, Math.ceil(6 * n), '#f2eee6', 0.9, 1.4, 0.8);
             this.sparks(p, Math.ceil(10 * n), TEAM_COLORS[colorOf(ev.team)], 4, 0.3, 0.5);
@@ -459,6 +494,17 @@ export class FxRenderer {
             }
           }
           this.burst('flash', toWorld(ev.x, ev.y, 1), '#ff9cf8', 0.2, 1.1, 0.3, 0.8);
+          break;
+        }
+        case 'attack': {
+          // the Storm Wyrm's breath: a jagged bolt from its jaws to the target
+          const a = sim.entity(ev.id);
+          if (a?.card !== 'stormWyrm') break;
+          const t = sim.entity(ev.target);
+          if (!t) break;
+          const up = a.variant === 'normal' ? 3.0 : 2.3;
+          this.bolt(toWorld(a.x + (t.x - a.x) * 0.12, a.y + (t.y - a.y) * 0.12, up), toWorld(t.x, t.y, t.flying ? 2.0 : t.kind === 'tower' ? 2.2 : 0.8), 0.25, a.variant === 'normal' ? 0.3 : 0.2, 6);
+          this.sparks(toWorld(t.x, t.y, t.flying ? 2.0 : 0.8), this.quality === 'high' ? 6 : 3, '#bff6ff', 4, 0.22, 0.35, 4);
           break;
         }
         case 'stomp':
@@ -574,7 +620,14 @@ export class FxRenderer {
       if (nz >= 60) break;
       const flicker = z.kind === 'burn' ? 0.9 + Math.random() * 0.15 : 1;
       this.zones.setMatrixAt(nz, this.m.compose(toWorldInto(posV, z.x, z.y, 0.03 + nz * 0.002), this.q.identity(), this.s.set(z.radius * flicker, 1, z.radius * flicker)));
-      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'slime' ? COL.slime : z.kind === 'pull' ? COL.pull : COL.bomb);
+      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'storm' ? COL.storm : z.kind === 'slime' ? COL.slime : z.kind === 'pull' ? COL.pull : COL.bomb);
+      // Tempest Dive's lightning storm: bolts strike inside it
+      if (z.kind === 'storm' && Math.random() < (this.quality === 'high' ? 0.35 : 0.18)) {
+        const a = Math.random() * Math.PI * 2, r = Math.random() * z.radius;
+        const gx = z.x + Math.cos(a) * r, gy = z.y + Math.sin(a) * r;
+        this.bolt(toWorld(gx, gy, 6), toWorld(gx, gy, 0.1), 0.16, 0.16, 5);
+        this.sparks(toWorld(gx, gy, 0.15), 3, '#bff6ff', 3, 0.2, 0.3, 4);
+      }
       if (z.kind === 'burn' && Math.random() < (this.quality === 'high' ? 0.9 : 0.4)) {
         const a = Math.random() * Math.PI * 2, r = Math.random() * z.radius;
         this.add.emit(toWorldInto(vv(), z.x + Math.cos(a) * r, z.y + Math.sin(a) * r, 0.2), vv(rnd(0.3), 2 + Math.random() * 1.5, rnd(0.3)), 0.6, 0.7, 0.15, Math.random() < 0.5 ? '#ff6a1f' : '#ffc23d', -1, 0);

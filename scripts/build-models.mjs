@@ -35,6 +35,8 @@ const MODELS = {
   'turret': { kind: 'turret', rig: 'turret', budget: [12000, 5000] },
   'side-tower': { kind: 'sideTower', rig: 'tower', budget: [16000, 6000] },
   'main-tower': { kind: 'mainTower', rig: 'tower', budget: [18000, 7000] },
+  // faces sideways in the file: an extra quarter turn so the head points +Z
+  'storm-wyrm': { kind: 'stormWyrm', rig: 'wyrm', budget: [18000, 7000], yaw: 90 },
 };
 
 await MeshoptEncoder.ready;
@@ -47,12 +49,17 @@ function prim(doc) {
 }
 
 /** face +Z (the files face +X), feet on the ground, height 1, centred */
-function normalise(doc, pitchDeg = 0) {
+function normalise(doc, pitchDeg = 0, yawDeg = 0) {
   const p = prim(doc);
   const pos = p.getAttribute('POSITION'), nor = p.getAttribute('NORMAL');
   const a = pos.getArray(), n = nor?.getArray();
   // rotate -90° about Y: (x, z) -> (-z, x)
   for (const arr of [a, n].filter(Boolean)) for (let i = 0; i < arr.length; i += 3) { const x = arr[i], z = arr[i + 2]; arr[i] = -z; arr[i + 2] = x; }
+  if (yawDeg) {
+    // extra turn about Y for files that face another way: (x, z) -> (x cos + z sin, -x sin + z cos)
+    const t = (yawDeg * Math.PI) / 180, c = Math.cos(t), sn = Math.sin(t);
+    for (const arr of [a, n].filter(Boolean)) for (let i = 0; i < arr.length; i += 3) { const x = arr[i], z = arr[i + 2]; arr[i] = x * c + z * sn; arr[i + 2] = -x * sn + z * c; }
+  }
   if (pitchDeg) {
     // tip back about X: the back (-Z) rises
     const t = (pitchDeg * Math.PI) / 180, c = Math.cos(t), sn = Math.sin(t);
@@ -189,13 +196,41 @@ function rigHead(a, cut) {
 }
 
 /** Alien / goo: no bones; the shader wiggles legs / wobbles the blob by height. */
+/** Storm Wyrm: the wings (sideways, above the shoulders) flap from the shoulders; the head
+ *  (front) and tail (back) bend from the neck / hips. Measured from the model's own shape. */
+function rigWyrm(a) {
+  const n = a.length / 3;
+  const X = (i) => a[i * 3], Y = (i) => a[i * 3 + 1], Z = (i) => a[i * 3 + 2];
+  let zMin = Infinity, zMax = -Infinity;
+  for (let i = 0; i < n; i++) { zMin = Math.min(zMin, Z(i)); zMax = Math.max(zMax, Z(i)); }
+  // body half-width at shoulder height: the narrowest band that holds most torso vertices
+  const shoulderY = 0.6;
+  const near = []; for (let i = 0; i < n; i++) if (Math.abs(Y(i) - shoulderY) < 0.06 && Math.abs(X(i)) < 0.35) near.push(Math.abs(X(i)));
+  near.sort((p, q) => p - q);
+  const bodyHalf = Math.max(0.12, Math.min(0.26, near[Math.floor(near.length * 0.8)] ?? 0.18));
+  const shZ = jointZ(a, bodyHalf, shoulderY, 0.08);
+  const shL = [bodyHalf, shoulderY, shZ], shR = [-bodyHalf, shoulderY, shZ];
+  const neck = [0, 0.58, zMax - (zMax - zMin) * 0.3], hips = [0, 0.38, zMin + (zMax - zMin) * 0.38];
+  const skin = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const x = X(i), y = Y(i), z = Z(i), ax = Math.abs(x);
+    // wings: out beyond the body and above the belly; soft hinge just outside the shoulder
+    const wingW = smooth(bodyHalf - 0.02, bodyHalf + 0.12, ax) * smooth(0.42, 0.55, y);
+    if (wingW > 0.02) { skin[i * 2] = x > 0 ? 3 : 4; skin[i * 2 + 1] = wingW; continue; }
+    if (z > neck[2] - 0.05 && y > 0.42) { skin[i * 2] = 5; skin[i * 2 + 1] = smooth(neck[2] - 0.05, neck[2] + 0.12, z); continue; }
+    if (z < hips[2] + 0.05) { skin[i * 2] = 6; skin[i * 2 + 1] = smooth(hips[2] + 0.05, hips[2] - 0.15, z); }
+  }
+  // body pivot for the whole-body pose (hover bob / bank) at mid-height
+  return { skin, bones: { legL: [0, 0.45, 0], armL: shL, armR: shR, head: neck, tail: hips }, info: { skeleton: 'measured', bodyHalf: +bodyHalf.toFixed(3) } };
+}
+
 function rigNone(a) { return { skin: new Float32Array((a.length / 3) * 2), bones: {}, info: {} }; }
 
 const CUTS = { turret: 0.42, 'side-tower': 0.72, 'main-tower': 0.8 };
 
 async function build(name, cfg, level) {
   const doc = await io.read(join(SRC, `${name}.glb`));
-  const dims = normalise(doc, cfg.pitch ?? 0);
+  const dims = normalise(doc, cfg.pitch ?? 0, cfg.yaw ?? 0);
   const p = prim(doc);
   const before = p.getIndices().getCount() / 3;
   const budget = cfg.budget[level === 'high' ? 0 : 1];
@@ -210,8 +245,13 @@ async function build(name, cfg, level) {
     ratio *= budget / t;
   }
   const a = prim(doc).getAttribute('POSITION').getArray();
-  const rig = cfg.rig === 'humanoid' ? rigHumanoid(a, name) : cfg.rig === 'raptor' ? rigRaptor(a) : cfg.rig === 'drone' ? rigDrone(a)
+  const rig = cfg.rig === 'humanoid' ? rigHumanoid(a, name) : cfg.rig === 'raptor' ? rigRaptor(a) : cfg.rig === 'drone' ? rigDrone(a) : cfg.rig === 'wyrm' ? rigWyrm(a)
     : cfg.rig === 'turret' || cfg.rig === 'tower' ? rigHead(a, CUTS[name]) : rigNone(a);
+  if (process.env.RIG_DEBUG && level === 'high') {
+    const rows = []; const sym = ' 1234567';
+    for (let r = 19; r >= 0; r--) { let line = ''; for (let c = 0; c < 60; c++) { const x0 = -0.85 + (c / 60) * 1.7, x1 = x0 + 1.7 / 60; let best = -1, cnt = 0; const k = new Map(); for (let i = 0; i < a.length / 3; i++) { const x = a[i * 3], y = a[i * 3 + 1]; if (x >= x0 && x < x1 && y >= r / 20 && y < (r + 1) / 20) { const b = rig.skin[i * 2 + 1] > 0.3 ? rig.skin[i * 2] : 0; k.set(b, (k.get(b) ?? 0) + 1); cnt++; } } for (const [b, m] of k) if (best < 0 || m > k.get(best)) best = b; line += cnt ? (best === 0 ? '.' : sym[best]) : ' '; } rows.push(line); }
+    console.error(`${name} front view (bone per cell: . body, 3/4 wings, 5 head, 6 tail)\n` + rows.join('\n'));
+  }
   const skinAcc = doc.createAccessor('skin').setType('VEC2').setArray(rig.skin).setBuffer(doc.getRoot().listBuffers()[0]);
   prim(doc).setAttribute('_SKIN', skinAcc);
   const size = level === 'high' ? 1024 : 512;
