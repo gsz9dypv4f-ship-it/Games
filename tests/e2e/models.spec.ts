@@ -17,7 +17,7 @@ test('scanned models in battle', async ({ page }) => {
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');
   await page.evaluate((cards) => {
     const sim = window.__chaos!.match()!.sim;
-    cards.forEach((c, i) => { sim.debugSpawn(0, c as never, 2.5 + (i % 5) * 4, 10 + Math.floor(i / 5) * 3); sim.debugSpawn(1, c as never, 2.5 + (i % 5) * 4, 28 - Math.floor(i / 5) * 3); });
+    cards.forEach((c, i) => { sim.debugSpawn(0, c as never, 3 + (i % 5) * 4.75, 12 + Math.floor(i / 5) * 3.6); sim.debugSpawn(1, c as never, 3 + (i % 5) * 4.75, 34 - Math.floor(i / 5) * 3.6); });
   }, SCANNED);
   await page.waitForTimeout(3000);
   const perf = await page.evaluate(() => window.__chaos!.perf!());

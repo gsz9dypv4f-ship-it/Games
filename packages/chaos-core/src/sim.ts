@@ -169,7 +169,9 @@ export interface SimOptions {
   towerLevels?: [number, number];
 }
 
-const effectiveSpeed = (tilesPerSecond: number) => tilesPerSecond / TICK_RATE;
+/** The field grew 20% (see arena.ts): everyone walks 15% faster so a crossing takes about as long as before. */
+export const FIELD_PACE = 1.15;
+const effectiveSpeed = (tilesPerSecond: number) => (tilesPerSecond * FIELD_PACE) / TICK_RATE;
 
 /** Merge a list of modifier effects (multipliers multiply, adds add, flags OR). */
 export function mergeEffects(list: ModEffect[]): ModEffect {
@@ -282,7 +284,7 @@ export class Simulation {
     if (!ok) {
       const lane = laneOf(x);
       const enemySide = this.entities.find((e) => e.kind === 'tower' && e.team !== team && e.towerType === 'side' && e.lane === lane);
-      if (!enemySide || !enemySide.alive) ok = ownY >= ARENA.riverMax + 0.5 && ownY <= ARENA.riverMax + 4.5;
+      if (!enemySide || !enemySide.alive) ok = ownY >= ARENA.riverMax + 0.5 && ownY <= ARENA.riverMax + 5.4;
     }
     void f;
     if (!ok) return false;
