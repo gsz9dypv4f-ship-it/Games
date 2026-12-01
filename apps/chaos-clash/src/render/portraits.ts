@@ -10,6 +10,8 @@ import type { BuiltPart } from '../models/kit';
 import { TOWER_HEIGHT } from '../models/towers';
 import { spellGroup } from './cardArt';
 import { makeMaterials } from './materials';
+import { loadModel } from './modelUnits';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 const BG: Record<string, [string, string]> = {
   unit: ['#5aaeff', '#1b4fb0'],
@@ -72,14 +74,20 @@ function blank(c: HTMLCanvasElement): boolean {
 }
 
 export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w: 320, h: 400 }): Promise<Partial<Record<CardId, string>>> {
+  // model-file cards (GOD scans): load their files first
+  const files = new Map<CardId, THREE.Object3D>();
+  for (const id of CARD_IDS) {
+    const m = CARDS[id].model;
+    if (m && !CARDS[id].art) { try { const g = await loadModel(m.file); const o = cloneSkinned(g.scene); o.scale.setScalar(m.scale ?? 1); files.set(id, o); } catch { /* falls back to a glyph */ } }
+  }
   const out: Partial<Record<CardId, string>> = {};
   const mats = makeMaterials(0.03, 0.3, false);
   const scene = new THREE.Scene();
   lights(scene);
   const camera = new THREE.PerspectiveCamera(30, size.w / size.h, 0.1, 50);
-  const jobs = CARD_IDS.map((id) => {
+  const jobs = CARD_IDS.filter((id) => !CARDS[id].art && (CARDS[id].model ? files.has(id) : true)).map((id) => {
     const def = CARDS[id];
-    const [c1, c2] = BG[def.kind];
+    const [c1, c2] = def.rarity === 'god' ? ['#ffe680', '#b07a00'] : BG[def.kind];
     const bg = document.createElement('canvas');
     bg.width = 4; bg.height = 64;
     const g2 = bg.getContext('2d')!;
@@ -89,7 +97,7 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
     const bgTex = new THREE.CanvasTexture(bg);
     bgTex.colorSpace = THREE.SRGBColorSpace;
     const kind = CARD_MODEL[id];
-    const model = kind ? nodeModel(builtUnit(kind, 'high'), 0, mats) : (spellGroup(id) as unknown as THREE.Group);
+    const model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats) : (spellGroup(id) as unknown as THREE.Group));
     model.rotation.y = kind === 'laserDrone' ? 0.5 : 0.45;
     if (kind === 'alienSwarm') model.scale.setScalar(1.5);
     return { id, model, bgTex };
@@ -117,6 +125,8 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
     }
   });
   for (const j of jobs) { scene.remove(j.model); j.bgTex.dispose(); }
+  // cards with a picture file use it directly
+  for (const id of CARD_IDS) { const a = CARDS[id].art; if (a) out[id] = /^(blob:|data:|https?:)/.test(a) ? a : import.meta.env.BASE_URL + a.replace(/^\//, ''); }
   return out;
 }
 

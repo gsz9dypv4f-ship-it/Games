@@ -293,6 +293,7 @@ export class Simulation {
     const p = this.players[team];
     if (this.result) return { ok: false, reason: 'match over' };
     if (!p.hand.includes(card)) return { ok: false, reason: 'not in hand' };
+    if (CARDS[card].unique && this.entities.some((e) => e.alive && e.team === team && e.card === card)) return { ok: false, reason: 'already on the field' };
     if (p.energy < CARDS[card].cost * ENERGY_UNIT) return { ok: false, reason: 'not enough energy' };
     const def = CARDS[card];
     if (def.kind === 'spell') {

@@ -83,6 +83,8 @@ export function sanitize(o: Partial<Profile>, seed: number): Profile {
   if (o.quests && typeof o.quests.day === 'number' && Array.isArray(o.quests.list)) p.quests = { day: o.quests.day, list: o.quests.list.filter((q) => q && typeof q.id === 'string').map((q) => ({ id: q.id, base: num(q.base, 0, 1e9, 0), claimed: !!q.claimed })) };
   if (o.achievements && typeof o.achievements === 'object') for (const [k, v] of Object.entries(o.achievements)) if (v && (v as { claimed?: unknown }).claimed === true) p.achievements[k] = { claimed: true };
   if (o.stats && typeof o.stats === 'object') for (const [k, v] of Object.entries(o.stats)) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) p.stats[k] = Math.floor(v);
+  if (Array.isArray(o.codes)) p.codes = o.codes.filter((x) => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x));
+  if (o.login && typeof o.login.day === 'number' && typeof o.login.streak === 'number') p.login = { day: Math.floor(o.login.day), streak: Math.max(1, Math.min(7, Math.floor(o.login.streak))) };
   if (o.tutorial === 'battle' || o.tutorial === 'chest' || o.tutorial === 'upgrade' || o.tutorial === 'done') p.tutorial = o.tutorial;
   return p;
 }

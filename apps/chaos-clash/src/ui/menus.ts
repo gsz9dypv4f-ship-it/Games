@@ -10,7 +10,7 @@
 //  Step 2: everything reads the player's Profile (economy rules in @games/chaos-core).
 import {
   ARENAS, arenaIndex, botDifficultyFor, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
-  exportCode, gemsToOpen, importCode, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock, upgradeCard, upgradeCost, levelMult,
+  exportCode, gemsToOpen, importCode, claimLogin, loginStatus, LOGIN_CALENDAR, redeemCode, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock, upgradeCard, upgradeCost, levelMult,
   type BattleRewards, type CardId, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
 import { Diorama } from '../render/diorama';
@@ -116,8 +116,8 @@ export class Menus {
     this.menu.hidden = which !== 'main';
     this.results.hidden = which !== 'results';
     if (which !== 'main') { this.closeSheet(); this.closeModes(); this.road.hidden = true; }
-    if (which === 'main') this.refreshAll();
     this.current = which;
+    if (which === 'main') this.refreshAll();
   }
 
   /** card pictures finished loading in the background: redraw the pages that show cards */
@@ -129,6 +129,39 @@ export class Menus {
   refreshAll() {
     refreshQuests(this.p, Date.now(), new Date().getTimezoneOffset());
     this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.badges();
+    this.maybeLogin();
+  }
+
+  /** daily login reward: a 7-day calendar popup, once a day (not during the tutorial) */
+  private loginShown = -1;
+  private maybeLogin() {
+    const now = Date.now(), tz = new Date().getTimezoneOffset();
+    const st = loginStatus(this.p, now, tz);
+    if (!st.claimable || this.p.tutorial !== 'done' || this.loginShown === st.day || this.current !== 'main') return;
+    // automated tests opt in with ?login (the popup would sit over every other test)
+    if (navigator.webdriver && !location.search.includes('login')) return;
+    this.loginShown = st.day;
+    const box = el('div', 'box cc-login');
+    box.innerHTML = `<h2>Daily reward</h2><div class="cc-subline">Come back every day: day 7 is a Gold Chest!</div>`;
+    const cal = el('div', 'cal');
+    LOGIN_CALENDAR.forEach((r, i) => {
+      const ic = r.type === 'coins' ? ICON.coin : r.type === 'gems' ? ICON.gem : chestSvg(r.chest);
+      const txt = r.type === 'chest' ? CHESTS[r.chest].name.replace(' Chest', '') : String(r.amount);
+      cal.appendChild(el('div', `d${i < st.index ? ' got' : i === st.index ? ' today' : ''}`, `<small>Day ${i + 1}</small>${ic}<b>${txt}</b>`));
+    });
+    box.appendChild(cal);
+    const row = el('div', 'cc-row');
+    row.appendChild(button('Claim!', 'green', () => {
+      const r = claimLogin(this.p, Date.now(), new Date().getTimezoneOffset());
+      this.closeSheet();
+      if (!r) return;
+      this.save();
+      this.snd('pick');
+      if (r.chest && r.reward.type === 'chest') openChestSequence(this.overlayParent, r.reward.chest, r.chest, (n) => this.snd(n), () => this.refreshAll());
+      else { toast(this.overlayParent, r.reward.type === 'coins' ? `+${r.reward.amount} coins` : r.reward.type === 'gems' ? `+${r.reward.amount} gems` : '', 'good'); this.refreshAll(); }
+    }));
+    box.appendChild(row);
+    this.openSheet(box, 'Daily reward');
   }
 
   /** once a second while the menu is up: chest timers, quest reset, badges */
@@ -139,6 +172,7 @@ export class Menus {
     const reset = this.pages.get('events')!.querySelector('.cc-reset');
     if (reset) this.buildEventsTimer(reset as HTMLElement, now);
     this.badges(now);
+    if (this.sheet.hidden && !this.overlayParent.querySelector('.cc-chestopen')) this.maybeLogin();
   }
 
   private buildEventsTimer(elm: HTMLElement, now: number) {
@@ -704,6 +738,27 @@ export class Menus {
     scRow.append(show, load);
     sc.append(out, inp, scRow);
     box.appendChild(sc);
+    // secret codes (stored hashed in the game data)
+    const ec = el('div', 'cc-savecode cc-entercode');
+    ec.innerHTML = '<b>Enter code</b><small>Got a secret code? Type it here.</small>';
+    const ci = el('input');
+    ci.type = 'text';
+    ci.autocomplete = 'off';
+    ci.setAttribute('aria-label', 'Secret code');
+    ci.placeholder = 'Code';
+    const cb = button('Redeem', 'small green', () => {
+      const r = redeemCode(this.p, ci.value);
+      if (!r.ok) { this.snd('deny'); toast(this.overlayParent, r.reason); return; }
+      this.save();
+      this.snd('win');
+      ci.value = '';
+      toast(this.overlayParent, r.reward.type === 'card' ? `Unlocked: ${r.cardName}!` : r.reward.type === 'gems' ? `+${r.reward.amount} gems` : `+${r.reward.amount} coins`, 'good');
+      this.refreshAll();
+    });
+    const ecRow = el('div', 'cc-row');
+    ecRow.append(ci, cb);
+    ec.appendChild(ecRow);
+    box.appendChild(ec);
     box.appendChild(el('p', '', '<small>Auto picks Low graphics on phones and older devices (simpler models, no glow, smoother).</small>'));
     const row = el('div', 'cc-row');
     row.appendChild(button('Done', 'green', () => this.closeSheet()));

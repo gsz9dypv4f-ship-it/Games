@@ -243,6 +243,13 @@ export class Hud {
   }
 
   /** Big sliding banner ("Double elixir!", "Overtime!", "Victory!"). */
+  /** GOD card played: the screen dims, a golden title slams in */
+  godMoment(name: string, mine: boolean) {
+    const d = el('div', `cc-godmoment ${mine ? 'blue' : 'red'}`, `<div class="t outline"><small>${mine ? 'GOD card' : 'Enemy GOD card'}</small>${name}</div>`);
+    this.root.appendChild(d);
+    setTimeout(() => d.remove(), 2200);
+  }
+
   banner(text: string, style: 'gem' | 'sun' | 'red' | 'blue') {
     const b = el('div', `b ${style}`, text);
     this.bannerBox.innerHTML = '';
@@ -288,6 +295,8 @@ export class Hud {
     return { x: r.left - rr.left + ((this.proj.x + 1) / 2) * r.width, y: r.top - rr.top + ((1 - this.proj.y) / 2) * r.height };
   }
 
+  /** height of model-file units (set by the match) */
+  modelHeight: (card: CardId) => number = () => 3;
   private abilityBtn: HTMLButtonElement;
   private abilityCard: CardId | null = null;
   private abilityKey = '';
@@ -429,10 +438,11 @@ export class Hud {
     for (const e of sim.entities) {
       if (!e.alive || e.kind === 'tower' || e.hp >= e.maxHp && e.shield <= 0) continue;
       const kind = modelKind(e);
-      if (!kind) continue;
-      const def = unitDef(kind);
+      const modelH = !kind && e.card && CARDS[e.card].model ? this.modelHeight(e.card) : 0;
+      if (!kind && !modelH) continue;
       const x = e.px + (e.x - e.px) * alpha, y = e.py + (e.y - e.py) * alpha;
-      const top = (def.hover ?? 0) + e.radius * def.scale * visualScale(kind) * def.height + 0.15;
+      let top = modelH + 0.3;
+      if (kind) { const def = unitDef(kind); top = (def.hover ?? 0) + e.radius * def.scale * visualScale(kind) * def.height + 0.15; }
       let ub = this.unitBars[n];
       if (!ub) {
         const root = el('div', 'cc-ubar');

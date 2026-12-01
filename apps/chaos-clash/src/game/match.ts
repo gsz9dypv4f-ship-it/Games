@@ -6,6 +6,7 @@ import { audio, type VoiceId } from '../audio';
 import { FxRenderer } from '../render/fx';
 import { PlacementView } from '../render/placement';
 import { UnitRenderer } from '../render/units';
+import { ModelUnitRenderer } from '../render/modelUnits';
 import type { View } from '../render/view';
 import { Hud } from '../ui/hud';
 
@@ -37,6 +38,7 @@ export class Match {
   readonly bot: Bot;
   readonly hud: Hud;
   private units: UnitRenderer;
+  private modelUnits: ModelUnitRenderer;
   private fx: FxRenderer;
   private placement: PlacementView;
   private acc = 0;
@@ -53,6 +55,7 @@ export class Match {
     this.bot = new Bot(1, opts.difficulty, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
     this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null);
+    this.modelUnits = new ModelUnitRenderer(view.scene, this.sim);
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality);
     this.units.onStomp = (x, y) => this.fx.stomp(x, y);
@@ -68,6 +71,7 @@ export class Match {
       sound: (n) => audio.play(n),
     }, opts.names, opts.levels, opts.muted, opts.trophies);
     if (opts.cardBack) { this.hud.root.style.setProperty('--cb1', opts.cardBack[0]); this.hud.root.style.setProperty('--cb2', opts.cardBack[1]); }
+    this.hud.modelHeight = (c) => this.modelUnits.heightOf(c);
     // compile every unit / effect shader now, in the background, so nothing
     // stutters the first time it appears mid-fight
     const done = this.fx.prewarm();
@@ -101,6 +105,7 @@ export class Match {
     }
     const alpha = this.ended ? 1 : this.acc / DT;
     this.units.update(this.sim, alpha, time, dt, this.view.camera);
+    this.modelUnits.update(this.sim, alpha, time, dt);
     this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
     this.hud.update(dt, alpha);
   }
@@ -134,7 +139,15 @@ export class Match {
     this.hud.onEvents(events);
     for (const ev of events) {
       switch (ev.type) {
-        case 'played': if (ev.team === ME) { audio.play('place'); this.deployed[ev.card] = (this.deployed[ev.card] ?? 0) + 1; } if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;
+        case 'played':
+          if (CARDS[ev.card].rarity === 'god') {
+            // GOD card: dim, title, then a slam landing with a shockwave
+            this.hud.godMoment(CARDS[ev.card].name, ev.team === ME);
+            audio.play('overtime');
+            const { x, y } = ev;
+            setTimeout(() => { this.fx.godSlam(x, y); audio.play('boomFall'); }, 450);
+          }
+          if (ev.team === ME) { audio.play('place'); this.deployed[ev.card] = (this.deployed[ev.card] ?? 0) + 1; } if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;
         case 'attack': {
           const e = this.sim.entity(ev.id);
           if (!e) break;
@@ -177,6 +190,7 @@ export class Match {
 
   dispose() {
     this.units.dispose();
+    this.modelUnits.dispose();
     this.fx.dispose();
     this.hud.dispose();
     this.placement.dispose();

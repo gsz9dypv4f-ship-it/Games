@@ -23,7 +23,8 @@ export function visualScale(kind: UnitModelKind): number {
 export function modelKind(e: Pick<Entity, 'card' | 'variant'>): UnitModelKind | null {
   if (e.variant === 'miniBot') return 'miniBot';
   if (e.variant === 'smallGoo') return 'smallGoo';
-  return (e.card as UnitModelKind) ?? null;
+  // cards drawn from a model file (GOD scans etc.) have no code-built model
+  return e.card && e.card in UNIT_MODELS ? (e.card as UnitModelKind) : null;
 }
 
 /** The model shown on each card (spells have no unit model). */

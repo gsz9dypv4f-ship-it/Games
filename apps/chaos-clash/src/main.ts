@@ -84,6 +84,8 @@ async function main() {
   const settings = loadSettings();
   // progress (coins, gems, cards, chests, trophies): its own versioned save, migrated from the old one
   const { profile } = loadProfile();
+  // ?devgod: a stand-in GOD card (tests the model-file / realistic / GOD-moment pipeline)
+  if (new URLSearchParams(location.search).has('devgod')) { try { const { registerDevGod } = await import('./dev/devGod'); await registerDevGod(profile); } catch (err) { console.warn('devgod failed', err); } }
   let inBattle = false;
   lockForGame(() => inBattle);
   const caps = detectCapabilities();

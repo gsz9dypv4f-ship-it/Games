@@ -162,6 +162,17 @@ export interface CardDef {
   description: string;
   /** Mythic cards only: the ability button's effect */
   ability?: AbilityDef;
+  /** GOD cards: only one of yours can be on the field at a time */
+  unique?: boolean;
+  /** how the unit is drawn: 'toon' (code-built, outlined, the default) or
+   *  'realistic' (a 3D model file with its own materials, no outline / toon shading) */
+  render?: 'toon' | 'realistic';
+  /** a 3D model file for this card (public/models/...): glTF / GLB */
+  model?: { file: string; scale?: number; yOffset?: number; facing?: number; animations?: { idle?: string; walk?: string; attack?: string } };
+  /** a card picture file (used when there's no code-built model to render) */
+  art?: string;
+  /** new card still being tuned: shown with a BETA tag */
+  beta?: boolean;
   /** simple icon (emoji) used by the placeholder UI */
   icon: string;
   unit?: UnitStats;
