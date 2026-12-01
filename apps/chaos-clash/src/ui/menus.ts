@@ -873,6 +873,7 @@ export class Menus {
     seg('Music', [['on', 'On'], ['off', 'Off']], () => (this.s.music ? 'on' : 'off'), (v) => { this.s.music = v === 'on'; });
     slider('Music volume', () => this.s.musicVolume, (v) => { this.s.musicVolume = v; });
     seg('Graphics', [['auto', 'Auto'], ['low', 'Low'], ['high', 'High']], () => this.s.quality, (v) => { this.s.quality = v as Settings['quality']; });
+    seg('Units', [['scans', 'Detailed'], ['classic', 'Classic']], () => this.s.models, (v) => { this.s.models = v as Settings['models']; });
     // cosmetics from the trophy road
     for (const kind of ['towerSkin', 'cardBack'] as const) {
       const owned = COSMETICS.filter((c) => c.kind === kind && this.p.cosmetics.owned.includes(c.id));

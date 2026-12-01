@@ -11,6 +11,7 @@ import { TOWER_HEIGHT } from '../models/towers';
 import { spellGroup } from './cardArt';
 import { makeMaterials } from './materials';
 import { loadModel } from './modelUnits';
+import { makeScanInstances, scanStore, scansWanted } from './scans';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 const BG: Record<string, [string, string]> = {
@@ -97,7 +98,22 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
     const bgTex = new THREE.CanvasTexture(bg);
     bgTex.colorSpace = THREE.SRGBColorSpace;
     const kind = CARD_MODEL[id];
-    const model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats) : (spellGroup(id) as unknown as THREE.Group));
+    const scan = kind && scansWanted() ? scanStore.scans?.get(kind) : undefined;
+    let model: THREE.Object3D;
+    if (scan && kind) {
+      // the scanned model (blue team), at the code model's size so framing stays the same
+      const si = makeScanInstances(scan, 1, { shadows: false, rim: 0.25 });
+      si.mesh.count = 1;
+      si.mesh.setMatrixAt(0, new THREE.Matrix4());
+      const h = unitDef(kind).height;
+      const holder = new THREE.Group();
+      si.mesh.scale.setScalar(h);
+      holder.add(si.mesh);
+      // InstancedMesh bounds: give it the geometry's own box
+      scan.geometry.computeBoundingBox();
+      si.mesh.computeBoundingBox?.();
+      model = holder;
+    } else model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats) : (spellGroup(id) as unknown as THREE.Group));
     model.rotation.y = kind === 'laserDrone' ? 0.5 : 0.45;
     if (kind === 'alienSwarm') model.scale.setScalar(1.5);
     return { id, model, bgTex };

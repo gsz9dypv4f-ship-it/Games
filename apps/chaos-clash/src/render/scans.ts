@@ -43,8 +43,8 @@ export interface Scan {
 
 /** The loaded scans (main.ts fills this in the background; battles use whatever is ready).
  *  `?models=classic` keeps the code-built models. */
-export const scanStore: { scans: Map<string, Scan> | null; level: 'high' | 'low' | null } = { scans: null, level: null };
-export const scansWanted = () => new URLSearchParams(location.search).get('models') !== 'classic';
+export const scanStore: { scans: Map<string, Scan> | null; level: 'high' | 'low' | null; enabled: boolean } = { scans: null, level: null, enabled: true };
+export const scansWanted = () => scanStore.enabled && new URLSearchParams(location.search).get('models') !== 'classic';
 
 export const BONE = { legL: 1, legR: 2, armL: 3, armR: 4, head: 5, tail: 6, rotor0: 6, rotor1: 7, rotor2: 8, rotor3: 9 } as const;
 
@@ -209,9 +209,9 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   const cyan = smoothstep(0.08, 0.22, b.sub(r)).mul(smoothstep(0.04, 0.16, gg.sub(r))).mul(smoothstep(0.42, 0.68, mx));
   const redGlow = smoothstep(0.85, 0.97, r).mul(smoothstep(0.42, 0.25, max(gg, b)));
   const team = g(p3, 'x');
-  const teamCol = mix(vec3(0.22, 0.52, 1.0), vec3(1.0, 0.24, 0.3), team);
+  const teamCol = mix(vec3(0.2, 0.5, 1.0), vec3(1.0, 0.16, 0.16), team);
   const glowMask = max(cyan, redGlow);
-  let col = mix(c, teamCol.mul(lum.mul(1.25).add(0.12)), grey.mul(0.55));
+  let col = mix(c, teamCol.mul(lum.mul(1.1).add(0.08)), grey.mul(0.62));
   col = mix(col, teamCol.mul(1.15), glowMask.mul(0.85));
   mat.colorNode = vec4(col, 1);
   // soft rim light so the models read against the arena; glowing parts glow in team colour
