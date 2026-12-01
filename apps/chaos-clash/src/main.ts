@@ -23,7 +23,8 @@ import { toast } from './ui/economyUi';
 import type { MatchStart, LockstepClient } from '@games/chaos-online';
 import type { Connection } from './online/connection';
 import { loadSettings, saveSettings, type Settings } from './settings';
-import { cardArt, clearCardArt, hasAllArt, setCardArt } from './ui/art';
+import { cardArt, clearCardArt, hasAllArt, setCardArt, setPaintedArt } from './ui/art';
+import { loadPaintedArt, PAINTED } from './render/paintedArt';
 import { renderCardArt } from './render/cardArt';
 import { initInstall, maybeShowInstallHint } from './ui/install';
 import { Menus } from './ui/menus';
@@ -380,6 +381,8 @@ async function main() {
   // between menu frames; the drawn icons are used until then)
   const icons3d = () => { if (match) { idle(icons3d, 3000); return; } void renderUiIcons(view.renderer).then((i) => { useIcons3d(i); useChests3d(i.chest); if (!match) menus.refreshIcons(); }).catch((err) => console.warn('3D icons failed', err)); };
   idle(icons3d, 2500);
+  // painted card pictures (assets-src/cards), if any were added
+  if (Object.keys(PAINTED).length) void loadPaintedArt().then((p) => { setPaintedArt(p); menus.refreshArt(); });
   // the Tripo bridges and scenery (~0.8 MB): when they arrive, the arena is rebuilt with them
   // while the menu is up (a battle already running keeps its arena)
   idle(() => { void loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; idle(() => { if (!match) ensureWorld(); }); }); }, 1500);

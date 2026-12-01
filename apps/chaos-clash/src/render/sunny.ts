@@ -6,6 +6,10 @@ import { ARENA, towerSpots } from '@games/chaos-core';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bloomOn } from './materials';
+import { abs, color, float, mix, mx_noise_float, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
+
+/** shared clock for the water shader (updated by the world's update) */
+const waterTime = uniform(0);
 import { colorOf, type World } from './coords';
 import { dressArena, tripoBridges, type Prop, type PropName } from './props';
 
@@ -299,7 +303,17 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
       g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 4, x + w, y); g.stroke();
     }
   }, [10, 1]);
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(120, ARENA.riverMax - ARENA.riverMin + 0.6), new THREE.MeshStandardMaterial({ map: waterTex, roughness: 0.2, metalness: 0.05, emissive: T.waterEmissive, emissiveIntensity: T.waterGlow }));
+  // water: deeper in the middle, lighter shallows at the banks, and drifting sun glints
+  const waterMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.18, metalness: 0.05 });
+  {
+    const tw = texture(waterTex, uv());
+    const across = abs(uv().y.sub(0.5)).mul(2); // 0 mid-river .. 1 at the banks
+    const shallow = smoothstep(0.45, 1.0, across);
+    waterMat.colorNode = tw.rgb.mul(mix(float(0.78), float(1.18), shallow));
+    const glint = smoothstep(0.62, 0.7, mx_noise_float(vec3(uv().x.mul(90).add(waterTime.mul(0.9)), uv().y.mul(7), waterTime.mul(0.35))));
+    waterMat.emissiveNode = color(T.waterEmissive).mul(T.waterGlow).add(vec3(1, 1, 1).mul(glint).mul(0.55));
+  }
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(120, ARENA.riverMax - ARENA.riverMin + 0.6), waterMat);
   water.rotation.x = -Math.PI / 2;
   water.position.set(0, -0.32, 0);
   group.add(water);
@@ -654,6 +668,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     setRain() { /* no rain in the park */ },
     setShadows(on: boolean) { sun.castShadow = on; },
     update(dt: number, time: number) {
+      waterTime.value = time;
       waterTex.offset.x = (time * 0.02) % 1;
       waterTex.offset.y = Math.sin(time * 0.6) * 0.02;
       rippleTex.offset.x = (-time * 0.035) % 1;

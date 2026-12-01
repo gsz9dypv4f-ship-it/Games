@@ -984,3 +984,18 @@ button.cc-deal { appearance: none; font: inherit; color: inherit; cursor: pointe
 .cc-chestopen.opened .chest svg.c3d { filter: drop-shadow(0 0 22px rgba(255, 240, 180, 0.95)) drop-shadow(0 10px 8px rgba(0,0,0,0.45)); }
 svg[data-3d] image { image-rendering: auto; }
 @media (prefers-reduced-motion: reduce) { .cc-chestslot svg.c3d { animation: none; } }
+
+/* ---- Update A: chunkier, glossier 3D buttons and panels ----
+   a glossy top highlight (::before), a deeper two-step bottom edge with a soft cast
+   shadow, an inner shadow at the bottom, and a springy press */
+.cc-btn { --edge: #0d1230; box-shadow: inset 0 3px 0 rgba(255,255,255,0.55), inset 0 -5px 0 rgba(0,0,0,0.22), 0 5px 0 var(--edge), 0 9px 10px rgba(5, 10, 40, 0.45); }
+.cc-btn::before { content: ''; position: absolute; left: 6px; right: 6px; top: 3px; height: 42%; border-radius: 13px 13px 40% 40% / 13px 13px 14px 14px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0.08)); z-index: -1; } /* behind the label (the button isolates its own stacking) */
+.cc-btn:active, .cc-btn.pressed { transform: translateY(4px) scale(0.97); box-shadow: inset 0 3px 0 rgba(255,255,255,0.4), inset 0 -2px 0 rgba(0,0,0,0.2), 0 1px 0 var(--edge), 0 3px 4px rgba(5, 10, 40, 0.4); }
+.cc-btn:not(:disabled):hover { filter: brightness(1.06); }
+.cc-btn.bounce { animation: cc-press 0.32s cubic-bezier(.3,1.7,.5,1); }
+@keyframes cc-press { 0% { transform: translateY(4px) scale(0.95, 0.92); } 60% { transform: translateY(-2px) scale(1.03, 1.04); } 100% { transform: none; } }
+.cc-deal, .cc-opt, .cc-chestslot, .cc-dcard, .cc-shopitem { box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.25), 0 4px 0 #0d1230, 0 8px 10px rgba(5, 10, 40, 0.35); }
+.cc-card { box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 3px 0 rgba(13, 18, 48, 0.9), 0 6px 8px rgba(5, 10, 40, 0.35); }
+.cc-mtop > *, .cc-mpill { box-shadow: inset 0 2px 0 rgba(255,255,255,0.15), inset 0 -3px 0 rgba(0,0,0,0.3), 0 3px 6px rgba(0,0,0,0.25); }
+@media (prefers-reduced-motion: reduce) { .cc-btn.bounce { animation: none; } }
