@@ -21,6 +21,7 @@ import type { Connection } from './online/connection';
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { cardArt, clearCardArt, hasAllArt, setCardArt } from './ui/art';
 import { renderCardArt } from './render/cardArt';
+import { initInstall, maybeShowInstallHint } from './ui/install';
 import { Menus } from './ui/menus';
 
 /** test / tooling hooks on window (automated browsers or ?debug only) */
@@ -83,6 +84,7 @@ function lockForGame(inBattle: () => boolean) {
 }
 
 async function main() {
+  initInstall();
   const root = document.createElement('div');
   root.className = 'cc-root';
   document.body.appendChild(root);
@@ -349,6 +351,8 @@ async function main() {
     match = null;
     menus.show('main');
     resize();
+    // after a finished battle, once: how to get the game on the Home Screen
+    setTimeout(() => maybeShowInstallHint(menus.overlayParent, (n) => audio.play(n)), 900);
   }
 
   menus.show('main');

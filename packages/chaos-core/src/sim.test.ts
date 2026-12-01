@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inRiver, onBridge, type Team } from './arena';
+import { ARENA, inRiver, onBridge, type Team } from './arena';
 import { ALL_MODS, CARDS, MOD_BY_ID, RULES, TOWERS, type CardId } from './balance';
 import { Bot, botController } from './bot';
 import { DOUBLE_START, ENERGY_UNIT, FIELD_PACE, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, OVERTIME_TICKS, Simulation, ticks, type Entity } from './sim';
@@ -89,6 +89,84 @@ describe('playing cards', () => {
     left.alive = false;
     expect(s.canPlay(0, 'scrapBot', 4.5, 26.5).ok).toBe(true);
     expect(s.canPlay(0, 'scrapBot', 20.5, 26.5).ok).toBe(false);
+  });
+});
+
+describe('placement snapping (Clash-style)', () => {
+  const { width: W, height: H, riverMin, riverMax } = ARENA;
+  it('a spot that is already fine stays put', () => {
+    const s = mk();
+    expect(s.snapDeploy(0, 9, 8)).toEqual({ x: 9, y: 8 });
+  });
+  it('enemy half and river snap to the nearest legal row on your side, straight down from the finger', () => {
+    const s = mk();
+    for (const y of [riverMin + 1, riverMax + 3, H - 3]) {
+      const p = s.snapDeploy(0, 7.3, y)!;
+      expect(p.x).toBeCloseTo(7.3, 1);
+      expect(p.y).toBeGreaterThan(riverMin - 0.6);
+      expect(p.y).toBeLessThanOrEqual(riverMin - 0.5);
+      expect(s.canDeployUnitAt(0, p.x, p.y)).toBe(true);
+    }
+  });
+  it('red snaps the other way (mirror)', () => {
+    const s = mk();
+    const p = s.snapDeploy(1, 7.3, 5)!;
+    expect(p.y).toBeGreaterThanOrEqual(riverMax + 0.5);
+    expect(p.y).toBeLessThan(riverMax + 0.6);
+    expect(s.canDeployUnitAt(1, p.x, p.y)).toBe(true);
+  });
+  it('outside the edges snaps back inside', () => {
+    const s = mk();
+    for (const [x, y] of [[-3, 8], [W + 4, 8], [9, -5], [-2, -2], [W + 1, riverMax + 10]]) {
+      const p = s.snapDeploy(0, x, y)!;
+      expect(s.canDeployUnitAt(0, p.x, p.y)).toBe(true);
+      expect(p.x).toBeGreaterThanOrEqual(0.5);
+      expect(p.x).toBeLessThanOrEqual(W - 0.5);
+    }
+  });
+  it('dropping on a tower steps just outside it', () => {
+    const s = mk();
+    for (const t of s.entities.filter((e) => e.kind === 'tower' && e.team === 0)) {
+      const p = s.snapDeploy(0, t.x + 0.1, t.y + 0.1)!;
+      expect(s.canDeployUnitAt(0, p.x, p.y)).toBe(true);
+      expect(Math.hypot(p.x - t.x, p.y - t.y)).toBeLessThan(t.radius + 1.2);
+    }
+  });
+  it('dropping on your own building steps next to it', () => {
+    const s = mk();
+    const [b] = s.debugSpawn(0, 'turret', 9, 10);
+    const p = s.snapDeploy(0, 9, 10)!;
+    expect(s.canDeployUnitAt(0, p.x, p.y)).toBe(true);
+    expect(Math.hypot(p.x - b.x, p.y - b.y)).toBeLessThan(b.radius + 1.2);
+  });
+  it('an opened pocket is used once the enemy side tower in that lane falls (and only that lane)', () => {
+    const s = mk();
+    const pocketY = riverMax + 3;
+    expect(s.snapDeploy(0, 4.5, pocketY)!.y).toBeLessThan(riverMin);
+    s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!.alive = false;
+    expect(s.snapDeploy(0, 4.5, pocketY)).toEqual({ x: 4.5, y: pocketY });
+    // deeper than the pocket: snaps to the pocket's far edge, not back over the river
+    const deep = s.snapDeploy(0, 4.5, riverMax + 9)!;
+    expect(deep.y).toBeGreaterThan(riverMax + 5);
+    expect(s.canDeployUnitAt(0, deep.x, deep.y)).toBe(true);
+    // the other lane is still closed
+    expect(s.snapDeploy(0, W - 2.5, pocketY)!.y).toBeLessThan(riverMin);
+  });
+  it('the snapped spot is accepted by the rules (also after the online room rounds it)', () => {
+    const s = mk();
+    toHand(s, 0, 'scrapBot');
+    s.setEnergy(0, 10);
+    for (let i = 0; i < 200; i++) {
+      const x = -2 + ((i * 37) % 29), y = -2 + ((i * 53) % 50) + (i % 7) * 0.137;
+      const p = s.dropSpot(0, 'scrapBot', x, y)!;
+      const q = { x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100 };
+      expect(q).toEqual(p);
+      expect(s.canPlay(0, 'scrapBot', p.x, p.y).ok).toBe(true);
+    }
+  });
+  it('spells are never moved', () => {
+    const s = mk();
+    expect(s.dropSpot(0, 'plasmaBomb', 9, 40)).toEqual({ x: 9, y: 40 });
   });
 });
 

@@ -1,7 +1,7 @@
 // The relay room's rules, without Cloudflare: codes, expiry, joining, move
 // checking, rate limits, desync detection, replay checking, reconnects, rematch.
 import { describe, expect, it } from 'vitest';
-import { ARENA, makeRoomCode, ROOM_ALPHABET, type Team } from '@games/chaos-core';
+import { ARENA, CARDS, makeRoomCode, ROOM_ALPHABET, type Team } from '@games/chaos-core';
 import { TokenBucket, WindowLimiter, LIMITS } from './limits';
 import { EQUAL_LEVEL, type ServerMsg } from './protocol';
 import { cleanCommand, DEFAULT_TIMINGS, RoomCore } from './room';
@@ -117,6 +117,24 @@ describe('moves', () => {
     expect(a.tick).toBeGreaterThan(100);
     const t = Math.min(a.tick, b.tick);
     expect(t).toBeGreaterThan(0);
+    expect(a.log).toEqual(b.log);
+  });
+
+  it('snapped drops (enemy half / river -> nearest legal spot) are accepted for both players', () => {
+    const w = new World(PERFECT, DEFAULT_TIMINGS, false);
+    w.start();
+    w.run(3200);
+    w.run(6000); // elixir
+    for (const team of [0, 1] as const) {
+      const c = w.phones[team].client!;
+      const card = c.sim.players[team].hand.find((k) => CARDS[k].kind !== 'spell' && CARDS[k].cost <= 4)!;
+      // the finger is deep in the enemy half (red's enemy half is the bottom)
+      const spot = c.sim.dropSpot(team, card, 6.3, team === 0 ? ARENA.height - 6 : 6)!;
+      c.issue({ type: 'play', card, x: spot.x, y: spot.y });
+    }
+    w.run(1500);
+    for (const team of [0, 1] as const) expect(w.phones[team].client!.moves.map((m) => m.status)).toEqual(['ok']);
+    const [a, b] = [w.phones[0].client!.sim, w.phones[1].client!.sim];
     expect(a.log).toEqual(b.log);
   });
 
