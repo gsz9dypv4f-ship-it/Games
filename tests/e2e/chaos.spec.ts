@@ -120,7 +120,7 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', { tag: '@
     return s.players[0].hand.find((c: string) => c in costs && costs[c] <= s.energyOf(0)) ?? '';
   }, COSTS);
   expect(cheapest).not.toBe('');
-  const spot = await arenaPoint(page, 10.5, 13);
+  const spot = await arenaPoint(page, 12.2, 14.7);
   await dragCard(page, cheapest, spot, touch);
   await page.waitForFunction(() => window.__chaos!.match()!.sim.players[0].cardsPlayed >= 1, null, { timeout: 10_000 });
   await page.waitForTimeout(1200);
@@ -141,7 +141,7 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', { tag: '@
   await expect(card).toBeVisible();
   if (touch) await card.tap(); else await card.click();
   await expect(card).toHaveClass(/selected/);
-  const spot2 = await arenaPoint(page, 5, 14.5);
+  const spot2 = await arenaPoint(page, 5.8, 16.4);
   if (touch) await page.touchscreen.tap(spot2.x, spot2.y); else await page.mouse.click(spot2.x, spot2.y);
   await page.waitForFunction(() => window.__chaos!.match()!.sim.players[0].cardsPlayed >= 2, null, { timeout: 10_000 });
 

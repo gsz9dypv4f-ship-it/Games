@@ -84,7 +84,7 @@ export const BOT_TIERS: BotTier[] = [
     end: s(10, 7, 7.6, 0.45, 0.06, 0.01, 0.93, 0.9, 0.78, 0.8, 0.8, 0.5, 0.25, 1.5),
   },
   {
-    arena: 'alien', label: 'strong', levels: [5, 8], levelAt: [0.2, 0.7], playerLevel: [8, 11], mythicChance: 0.5,
+    arena: 'alien', label: 'strong', levels: [5, 8], levelAt: [0.25, 0.75], playerLevel: [8, 11], mythicChance: 0.5,
     start: s(9, 6, 7.4, 0.38, 0.04, 0, 0.96, 0.95, 0.9, 0.9, 0.95, 0.6, 0.35, 1.5),
     end: s(7, 5, 7.2, 0.3, 0.02, 0, 1, 1, 1, 1, 1, 0.75, 0.5, 2),
   },

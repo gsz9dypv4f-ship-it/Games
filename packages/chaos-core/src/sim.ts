@@ -8,8 +8,9 @@ import { Rng } from './rng';
 export * from './simTypes';
 import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, OVERTIME_TICKS, TICK_RATE, ticks, type Command, type Entity, type MatchResult, type PlayerState, type Projectile, type SimEvent, type SimOptions, type Variant, type Zone } from './simTypes';
 
-/** The field grew 20% (see arena.ts): everyone walks 15% faster so a crossing takes about as long as before. */
-export const FIELD_PACE = 1.15;
+/** The field grew twice (see arena.ts, now 29 x 52): everyone walks 25% faster than the card says, so a crossing
+ *  takes only a little longer than on the first field and matches stay lively. */
+export const FIELD_PACE = 1.25;
 
 /** cos/sin of 15 and 22.5 degrees (placement snapping turns a direction in fixed steps) */
 const TURN15 = [0.9659258262890683, 0.25881904510252074] as const;
@@ -17,6 +18,9 @@ const TURN22 = [0.9238795325112867, 0.3826834323650898] as const;
 const effectiveSpeed = (tilesPerSecond: number) => (tilesPerSecond * FIELD_PACE) / TICK_RATE;
 
 /** Merge a list of modifier effects (multipliers multiply, adds add, flags OR). */
+/** effects that stack by adding (a card's trait + a modifier on top) */
+const ADDITIVE = new Set<keyof ModEffect>(['shield', 'acidSplash', 'summonCount', 'stealElixir', 'paintRadius', 'bubbleSeconds', 'hops']);
+
 export function mergeEffects(list: ModEffect[]): ModEffect {
   const out: ModEffect = {};
   for (const e of list) {
@@ -24,7 +28,7 @@ export function mergeEffects(list: ModEffect[]): ModEffect {
       const cur = out[k] as number | boolean | undefined;
       if (typeof v === 'boolean') (out as Record<string, unknown>)[k] = v || !!cur;
       else if (k.endsWith('Mult')) (out as Record<string, unknown>)[k] = (typeof cur === 'number' ? cur : 1) * v;
-      else if (k.endsWith('Add') || k === 'shield' || k === 'acidSplash') (out as Record<string, unknown>)[k] = (typeof cur === 'number' ? cur : 0) + v;
+      else if (k.endsWith('Add') || ADDITIVE.has(k)) (out as Record<string, unknown>)[k] = (typeof cur === 'number' ? cur : 0) + v;
       else (out as Record<string, unknown>)[k] = Math.max(typeof cur === 'number' ? cur : 0, v);
     }
   }
@@ -127,7 +131,7 @@ export class Simulation {
     if (!ok) {
       const lane = laneOf(x);
       const enemySide = this.entities.find((e) => e.kind === 'tower' && e.team !== team && e.towerType === 'side' && e.lane === lane);
-      if (!enemySide || !enemySide.alive) ok = ownY >= ARENA.riverMax + 0.5 && ownY <= ARENA.riverMax + 5.4;
+      if (!enemySide || !enemySide.alive) ok = ownY >= ARENA.riverMax + 0.5 && ownY <= ARENA.riverMax + ARENA.pocketDepth;
     }
     void f;
     if (!ok) return false;
@@ -145,19 +149,24 @@ export class Simulation {
    * already fine, null when nowhere is free. Coordinates are rounded to 0.01 (what the
    * online room keeps), and the result always passes canDeployUnitAt.
    */
-  snapDeploy(team: Team, x: number, y: number): { x: number; y: number } | null {
+  snapDeploy(team: Team, x: number, y: number, anywhere = false): { x: number; y: number } | null {
     const r2 = (v: number) => Math.round(v * 100) / 100;
-    if (this.canDeployUnitAt(team, r2(x), r2(y))) return { x: r2(x), y: r2(y) };
+    const ok = (px: number, py: number) => (anywhere ? this.canDeployAnywhereAt(px, py) : this.canDeployUnitAt(team, px, py));
+    if (ok(r2(x), r2(y))) return { x: r2(x), y: r2(y) };
     const W = ARENA.width, H = ARENA.height, m = 0.02;
     const yOf = (own: number) => (team === 0 ? own : H - own);
     // allowed rectangles [x0, x1, y0, y1] in arena coordinates
     const rects: Array<[number, number, number, number]> = [];
     const own = [yOf(0.5 + m), yOf(ARENA.riverMin - 0.5 - m)];
     rects.push([0.5 + m, W - 0.5 - m, Math.min(own[0], own[1]), Math.max(own[0], own[1])]);
-    for (const lane of [0, 1] as const) {
+    if (anywhere) {
+      const far = [yOf(ARENA.riverMax + 0.5 + m), yOf(H - 0.5 - m)];
+      rects.push([0.5 + m, W - 0.5 - m, Math.min(far[0], far[1]), Math.max(far[0], far[1])]);
+    }
+    for (const lane of anywhere ? [] : [0, 1] as const) {
       const side = this.entities.find((e) => e.kind === 'tower' && e.team !== team && e.towerType === 'side' && e.lane === lane);
       if (side && side.alive) continue;
-      const py = [yOf(ARENA.riverMax + 0.5 + m), yOf(ARENA.riverMax + 5.4 - m)];
+      const py = [yOf(ARENA.riverMax + 0.5 + m), yOf(ARENA.riverMax + ARENA.pocketDepth - m)];
       rects.push(lane === 0 ? [0.5 + m, ARENA.mid - m, Math.min(py[0], py[1]), Math.max(py[0], py[1])] : [ARENA.mid + m, W - 0.5 - m, Math.min(py[0], py[1]), Math.max(py[0], py[1])]);
     }
     const clampTo = (r: [number, number, number, number], px: number, py: number) => ({ x: Math.min(r[1], Math.max(r[0], px)), y: Math.min(r[3], Math.max(r[2], py)) });
@@ -165,7 +174,7 @@ export class Simulation {
     const consider = (px: number, py: number) => {
       const c = { x: r2(px), y: r2(py) };
       const d = dist2(c.x, c.y, x, y);
-      if (d < bestD && this.canDeployUnitAt(team, c.x, c.y)) { best = c; bestD = d; }
+      if (d < bestD && ok(c.x, c.y)) { best = c; bestD = d; }
     };
     for (const r of rects) {
       const c = clampTo(r, x, y);
@@ -203,7 +212,18 @@ export class Simulation {
 
   /** Where a card dropped at (x, y) really lands: spells go anywhere, units and buildings snap (snapDeploy). */
   dropSpot(team: Team, card: CardId, x: number, y: number): { x: number; y: number } | null {
-    return CARDS[card].kind === 'spell' ? { x, y } : this.snapDeploy(team, x, y);
+    return CARDS[card].kind === 'spell' ? { x, y } : this.snapDeploy(team, x, y, !!this.cardEffects(team, card).deployAnywhere);
+  }
+
+  /** Mecha Shark: anywhere on the field except the river and on top of towers / buildings. */
+  canDeployAnywhereAt(x: number, y: number): boolean {
+    if (x < 0.5 || x > ARENA.width - 0.5 || y < 0.5 || y > ARENA.height - 0.5) return false;
+    if (y > ARENA.riverMin - 0.5 && y < ARENA.riverMax + 0.5) return false;
+    for (const e of this.entities) {
+      if (!e.alive || e.kind === 'unit') continue;
+      if (dist(x, y, e.x, e.y) < e.radius + 0.4) return false;
+    }
+    return true;
   }
 
   /** Full placement check for any card (used by UI highlight, bot and rules). */
@@ -219,6 +239,7 @@ export class Simulation {
       if (card === 'portal' && this.portalCandidates(team, x, y).length === 0) return { ok: false, reason: 'drop it on one of your units' };
       return { ok: true };
     }
+    if (this.cardEffects(team, card).deployAnywhere) return this.canDeployAnywhereAt(x, y) ? { ok: true } : { ok: false, reason: 'not there' };
     return this.canDeployUnitAt(team, x, y) ? { ok: true } : { ok: false, reason: 'not on your side' };
   }
 
@@ -324,6 +345,19 @@ export class Simulation {
         u.diveY = clamp(y, 0.6, ARENA.height - 0.6);
         u.targetId = -1;
       }
+      else if (ef.kind === 'blackhole') {
+        if (u !== own[0]) continue; // one black hole per press
+        const tgt = u.targetId >= 0 ? this.entity(u.targetId) : undefined;
+        let x = tx ?? tgt?.x ?? u.x, y = ty ?? tgt?.y ?? u.y + forward(team) * 4;
+        const d = dist(u.x, u.y, x, y);
+        if (d > ef.range) { x = u.x + ((x - u.x) / d) * ef.range; y = u.y + ((y - u.y) / d) * ef.range; }
+        const lv = levelMult(p.levels[card] ?? 1), cfx = this.cardEffects(team, card);
+        this.zones.push({
+          id: this.nextId++, team, kind: 'blackhole', card, x: clamp(x, 0.6, ARENA.width - 0.6), y: clamp(y, 0.6, ARENA.height - 0.6),
+          radius: ef.radius * (cfx.radiusMult ?? 1), ticksLeft: ticks(ef.seconds), amount: Math.round((ef.dps * lv) / 4), fx: {},
+          strength: ef.strength, blast: Math.round(ef.blast * lv), blastRadius: ef.blastRadius * (cfx.radiusMult ?? 1),
+        });
+      }
       else if (ef.kind === 'shockwave') {
         for (const e of this.entities) {
           if (!e.alive || e.team === team || e.kind === 'tower') continue;
@@ -380,6 +414,9 @@ export class Simulation {
       lifetime: isBuilding ? ticks((s.lifetime ?? 30) + (fx.durationAdd ?? 0)) : -1,
       fx, mods, group, deployTicks: deploy,
     });
+    if (fx.hops) e.hopsLeft = fx.hops;
+    if (fx.firstHitMult) e.firstHit = true;
+    if (fx.summonEvery || fx.paintEvery) e.summonTimer = ticks(1.5);
     this.events.push({ type: 'spawn', id: e.id, card, team, x: e.x, y: e.y });
     return e;
   }
@@ -389,7 +426,17 @@ export class Simulation {
     const count = (s.count ?? 1) + (fx.countAdd ?? 0);
     const group = this.nextGroup++;
     const offsets = formation(count, s.radius);
-    for (const [ox, oy] of offsets) this.spawnUnit(team, card, 'normal', s, x + ox, y + oy * forward(team), fx, mods, group);
+    // Mecha Shark: tunnels from your main tower to the spot (longer trip = longer underground)
+    let deploy = ticks(RULES.deploySeconds);
+    if (fx.deployAnywhere) {
+      const home = this.entities.find((e) => e.kind === 'tower' && e.team === team && e.towerType === 'main');
+      const trip = home ? dist(home.x, home.y, x, y) : 10;
+      deploy = ticks((0.6 + trip / 9) * (fx.tunnelMult ?? 1));
+    }
+    for (const [ox, oy] of offsets) {
+      const e = this.spawnUnit(team, card, 'normal', s, x + ox, y + oy * forward(team), fx, mods, group, deploy);
+      if (fx.deployAnywhere) e.tunnelling = true;
+    }
   }
 
   // ------------------------------------------------------------------ spells
@@ -495,6 +542,9 @@ export class Simulation {
     }
     if (e.card === 'stormWyrm' && e.variant === 'normal' && fx.splitWyrms) {
       for (const [ox, oy] of formation(fx.splitWyrms, 0.7)) this.spawnUnit(e.team, 'stormWyrm', 'smallWyrm', TOKENS.smallWyrm, e.x + ox, e.y + oy, { chainBounces: 1, chainFactor: 0.5 }, e.mods, e.group, ticks(0.3));
+    }
+    if (e.card === 'voidColossus' && e.variant === 'normal' && fx.shards) {
+      for (const [ox, oy] of formation(fx.shards, 0.6)) this.spawnUnit(e.team, 'voidColossus', 'voidShard', TOKENS.voidShard, e.x + ox, e.y + oy, {}, e.mods, e.group, ticks(0.4));
     }
     if (e.card === 'scrapBot' && e.variant === 'normal' && fx.deathBurst) {
       for (const [ox, oy] of formation(fx.deathBurst, 0.3)) this.spawnUnit(e.team, 'scrapBot', 'miniBot', TOKENS.miniBot, e.x + ox, e.y + oy, {}, e.mods, e.group, ticks(0.3));
@@ -647,6 +697,35 @@ export class Simulation {
           t.slowed = Math.max(t.slowed, 3);
           if (z.ticksLeft % 5 === 0 && z.amount > 0) this.damage(t, z.amount, z.team, z.card!, {});
         }
+      } else if (z.kind === 'paint') {
+        // Graffiti Kid: allies on the paint speed up, enemies slow down (and toxic paint hurts)
+        for (const t of this.entities) {
+          if (!t.alive || t.kind !== 'unit' || t.flying) continue;
+          const r = z.radius + t.radius;
+          if (dist2(t.x, t.y, z.x, z.y) > r * r) continue;
+          if (t.team === z.team) { if (t.boost <= 3) { t.boost = 3; t.boostSpeed = 1.35; t.boostHit = 1; } }
+          else {
+            t.slowed = Math.max(t.slowed, 3);
+            if (z.amount > 0 && z.ticksLeft % 5 === 0) this.damage(t, z.amount, z.team, 'graffitiKid', {});
+          }
+        }
+      } else if (z.kind === 'blackhole') {
+        const step = (z.strength ?? 1.5) / TICK_RATE;
+        for (const t of this.entities) {
+          if (!t.alive || t.team === z.team || t.kind !== 'unit') continue;
+          const r = z.radius + t.radius;
+          const d2 = dist2(t.x, t.y, z.x, z.y);
+          if (d2 > r * r) continue;
+          const d = Math.sqrt(d2);
+          if (d > 0.25) { t.x += ((z.x - t.x) / d) * Math.min(step, d - 0.25); t.y += ((z.y - t.y) / d) * Math.min(step, d - 0.25); if (!t.flying) this.keepOutOfRiver(t); }
+          t.slowed = Math.max(t.slowed, 3);
+          if (z.ticksLeft % 5 === 0 && z.amount > 0) this.damage(t, z.amount, z.team, z.card ?? 'voidColossus', {});
+        }
+        if (z.ticksLeft <= 0) {
+          // collapse: one big blast (towers take a third)
+          this.events.push({ type: 'collapse', x: z.x, y: z.y, radius: z.blastRadius ?? 2.5, team: z.team });
+          this.splash(z.team, z.x, z.y, z.blastRadius ?? 2.5, z.blast ?? 300, z.card ?? 'voidColossus', false, 0.35);
+        }
       } else if (z.kind === 'slime') {
         for (const t of this.entities) {
           if (!t.alive || t.team === z.team || t.kind !== 'unit' || t.flying) continue;
@@ -660,7 +739,7 @@ export class Simulation {
 
   private push(e: Entity, dx: number, dy: number, amount: number) {
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
-    const heavy = e.card === 'mechTitan' ? 0.3 : 1;
+    const heavy = e.card === 'mechTitan' || e.card === 'voidColossus' ? 0.3 : 1;
     e.x = clamp(e.x + (dx / d) * amount * heavy, 0.4, ARENA.width - 0.4);
     e.y = clamp(e.y + (dy / d) * amount * heavy, 0.4, ARENA.height - 0.4);
     this.keepOutOfRiver(e);
@@ -675,7 +754,7 @@ export class Simulation {
 
   private canTarget(a: Entity, t: Entity): boolean {
     if (!t.alive || t.team === a.team) return false;
-    if (t.diving) return false; // soaring out of reach (Tempest Dive)
+    if (t.diving || t.tunnelling) return false; // soaring out of reach (Tempest Dive) / underground (Mecha Shark)
     if (a.buildingsOnly) return t.kind !== 'unit';
     if (t.flying) return a.hitsAir;
     return a.hitsGround;
@@ -717,7 +796,8 @@ export class Simulation {
       if (e.disabled > 0) e.disabled--;
       if (e.mindHackCd > 0) e.mindHackCd--;
       if (e.boost > 0) e.boost--;
-      if (e.deployTicks > 0) { e.deployTicks--; continue; }
+      if (e.deployTicks > 0) { e.deployTicks--; if (e.deployTicks === 0 && e.tunnelling) this.emerge(e); continue; }
+      if (e.frenzyTicks && e.frenzyTicks > 0) e.frenzyTicks--;
       if (e.lifetime > 0 && --e.lifetime === 0) { this.kill(e, null); continue; }
       if (e.diving) { this.updateDive(e); continue; }
       if (e.frozen > 0 || e.stunned > 0 || e.disabled > 0) continue;
@@ -726,6 +806,7 @@ export class Simulation {
         this.zones.push({ id: this.nextId++, team: e.team, kind: 'slime', x: e.x, y: e.y, radius: 1.2, ticksLeft: ticks(4), amount: 0, fx: {} });
       }
       if (e.cooldown > 0) e.cooldown--;
+      if (e.summonTimer !== undefined && e.variant === 'normal') this.summonTick(e);
 
       // (re)acquire target every 5 ticks or when the current one is gone
       let target = e.targetId >= 0 ? this.entity(e.targetId) : undefined;
@@ -745,6 +826,40 @@ export class Simulation {
       } else if (e.kind === 'unit') {
         this.moveTowards(e, target);
       }
+    }
+  }
+
+  /** Mecha Shark pops up: a bite around it; Feeding Frenzy starts */
+  private emerge(e: Entity) {
+    e.tunnelling = false;
+    this.events.push({ type: 'emerge', id: e.id, x: e.x, y: e.y, team: e.team });
+    if (e.fx.emergeBite) this.splash(e.team, e.x, e.y, e.fx.biteRadius ?? 1.5, Math.round(e.fx.emergeBite * (e.fx.damageMult ?? 1)), e.card ?? 'mechaShark', false, 0.5);
+    if (e.fx.frenzy) e.frenzyTicks = ticks(4);
+  }
+
+  /** Raven Queen sends ravens / Graffiti Kid sprays paint, every few seconds while fighting */
+  private summonTick(e: Entity) {
+    e.summonTimer = (e.summonTimer ?? 0) - 1;
+    if (e.summonTimer > 0) return;
+    const target = e.targetId >= 0 ? this.entity(e.targetId) : undefined;
+    // only while there's something to fight nearby (not while walking to the towers)
+    if (!target || dist(e.x, e.y, target.x, target.y) > e.sight + 2) { e.summonTimer = 5; return; }
+    const fx = e.fx;
+    if (fx.summonEvery) {
+      e.summonTimer = ticks(fx.summonEvery);
+      const n = Math.max(1, fx.summonCount ?? 1);
+      for (const [ox, oy] of formation(n, 0.3)) {
+        const r = this.spawnUnit(e.team, e.card, 'raven', TOKENS.raven, e.x + ox, e.y + oy, { stealElixir: fx.stealElixir ?? 0 }, e.mods, e.group, ticks(0.15));
+        r.kamikaze = true;
+        r.targetId = target.id;
+      }
+    } else if (fx.paintEvery) {
+      e.summonTimer = ticks(fx.paintEvery);
+      // the paint lands between the kid and its target, nearer the target
+      const px = e.x + (target.x - e.x) * 0.7, py = e.y + (target.y - e.y) * 0.7;
+      const radius = (fx.paintRadius ?? 2);
+      this.zones.push({ id: this.nextId++, team: e.team, kind: 'paint', card: 'graffitiKid', x: px, y: py, radius, ticksLeft: ticks(fx.paintSeconds ?? 5), amount: Math.round((fx.paintDps ?? 0) / 4), fx: {} });
+      this.events.push({ type: 'paint', x: px, y: py, radius, team: e.team, id: e.id });
     }
   }
 
@@ -778,6 +893,7 @@ export class Simulation {
 
   private attack(e: Entity, t: Entity) {
     let hitTicks = e.boost > 0 ? Math.max(1, Math.round(e.hitTicks * e.boostHit)) : e.hitTicks;
+    if (e.frenzyTicks && e.frenzyTicks > 0 && e.fx.frenzy) hitTicks = Math.max(1, Math.round(hitTicks * e.fx.frenzy));
     if (e.fx.rageBelowHalf && e.hp < e.maxHp / 2) hitTicks = Math.max(1, Math.round(hitTicks / e.fx.rageBelowHalf));
     e.cooldown = hitTicks;
     this.events.push({ type: 'attack', id: e.id, target: t.id });
@@ -786,6 +902,20 @@ export class Simulation {
     if (e.card === 'hacker' && targetIsBuilding && e.fx.buildingDamageMult) dmg = Math.round(dmg * e.fx.buildingDamageMult);
     if (e.card === 'raptorRider' && e.charging) { dmg *= 2; e.charging = false; e.chargeDist = 0; }
     else if (e.card === 'raptorRider') e.chargeDist = 0;
+    if (e.firstHit) { dmg = Math.round(dmg * (e.fx.firstHitMult ?? 1)); e.firstHit = false; }
+    // a raven dives into its target and is gone (ravens that hit a tower steal elixir)
+    if (e.kamikaze) {
+      this.applyHit(e, t, dmg);
+      if (t.kind === 'tower' && e.fx.stealElixir) {
+        const enemy = this.players[t.team], mine = this.players[e.team];
+        const amt = Math.min(enemy.energy, Math.round(e.fx.stealElixir * ENERGY_UNIT));
+        enemy.energy -= amt;
+        mine.energy = Math.min(RULES.energyMax * ENERGY_UNIT, mine.energy + amt);
+        if (amt > 0) this.events.push({ type: 'steal', team: e.team, amount: amt / ENERGY_UNIT, x: t.x, y: t.y });
+      }
+      this.kill(e, null);
+      return;
+    }
 
     // Mind Hack: instead of shooting, take control of an enemy unit
     if (e.card === 'hacker' && e.fx.mindHackMaxHp && t.kind === 'unit' && e.mindHackCd <= 0 && t.maxHp <= e.fx.mindHackMaxHp) {
@@ -829,6 +959,11 @@ export class Simulation {
     if (!t.alive) return;
     const sx = src?.x ?? t.x, sy = src?.y ?? t.y;
     this.damage(t, dmg, team, card, fx);
+    // Bubble Cannon: trapped in a floating bubble
+    if (fx.bubbleSeconds && t.alive && t.kind === 'unit' && !t.flying) {
+      t.stunned = Math.max(t.stunned, ticks(fx.bubbleSeconds));
+      this.events.push({ type: 'bubble', id: t.id, seconds: fx.bubbleSeconds });
+    }
     // Cyber Yeti: freezing hits slow
     if (fx.slowHit && t.alive && t.kind === 'unit') t.slowed = Math.max(t.slowed, ticks(fx.slowHit));
     // Hacker: disable buildings/towers
@@ -908,6 +1043,8 @@ export class Simulation {
     let dx = tx - e.x, dy = ty - e.y;
     const d = Math.sqrt(dx * dx + dy * dy);
     if (d < 1e-6) return;
+    // Pogo Bot: an enemy right in front -> bounce over it
+    if (e.hopsLeft && e.hopsLeft > 0 && this.pogoHop(e, dx / d, dy / d)) return;
     const stepLen = Math.min(speed, d);
     dx /= d; dy /= d;
     const wasRiver = inRiver(e.y);
@@ -922,6 +1059,31 @@ export class Simulation {
     }
   }
 
+  /** Pogo Bot: bounce ~3 tiles on if a ground enemy is blocking the way just ahead. */
+  private pogoHop(e: Entity, nx: number, ny: number): boolean {
+    let blocker: Entity | null = null;
+    for (const o of this.entities) {
+      if (!o.alive || o.team === e.team || o.kind !== 'unit' || o.flying) continue;
+      const ox = o.x - e.x, oy = o.y - e.y;
+      const ahead = ox * nx + oy * ny;
+      if (ahead <= 0 || ahead > e.radius + o.radius + 0.9) continue;
+      const side = Math.abs(ox * ny - oy * nx);
+      if (side > e.radius + o.radius) continue;
+      blocker = o; break;
+    }
+    if (!blocker) return false;
+    const fromX = e.x, fromY = e.y;
+    e.x = clamp(e.x + nx * 3.2, 0.4, ARENA.width - 0.4);
+    e.y = clamp(e.y + ny * 3.2, 0.4, ARENA.height - 0.4);
+    // never land in the river: a bounce that would, carries on to the far bank
+    if (inRiver(e.y) && !onBridge(e.x)) e.y = ny > 0 ? ARENA.riverMax + 0.3 : ARENA.riverMin - 0.3;
+    e.px = e.x; e.py = e.y;
+    e.hopsLeft = (e.hopsLeft ?? 1) - 1;
+    this.events.push({ type: 'hop', id: e.id, fromX, fromY, x: e.x, y: e.y });
+    if (e.fx.hopStomp) this.splash(e.team, e.x, e.y, 1.5, Math.round(e.fx.hopStomp * (e.fx.damageMult ?? 1)), e.card ?? 'pogoBot', true);
+    return true;
+  }
+
   /** Push overlapping bodies apart (ground with ground, air with air); keep out of towers. */
   private separate() {
     const list = this.entities;
@@ -930,7 +1092,7 @@ export class Simulation {
       if (!a.alive) continue;
       for (let j = i + 1; j < list.length; j++) {
         const b = list[j];
-        if (!b.alive || a.flying !== b.flying) continue;
+        if (!b.alive || a.flying !== b.flying || a.tunnelling || b.tunnelling) continue;
         const aMoves = a.kind === 'unit', bMoves = b.kind === 'unit';
         if (!aMoves && !bMoves) continue;
         const r = a.radius + b.radius;

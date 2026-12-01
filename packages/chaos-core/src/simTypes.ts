@@ -22,7 +22,7 @@ export type Command =
   | { tick: number; team: Team; type: 'ability'; card: CardId; x?: number; y?: number };
 
 export type EntityKind = 'unit' | 'building' | 'tower';
-export type Variant = 'normal' | 'miniBot' | 'smallGoo' | 'smallWyrm';
+export type Variant = 'normal' | 'miniBot' | 'smallGoo' | 'smallWyrm' | 'raven' | 'voidShard';
 
 export interface Entity {
   id: number;
@@ -73,6 +73,17 @@ export interface Entity {
   diving?: number;
   diveX?: number;
   diveY?: number;
+  /** Raven Queen / Graffiti Kid: ticks until the next raven / paint */
+  summonTimer?: number;
+  /** Pogo Bot: hops left */
+  hopsLeft?: number;
+  /** Mecha Shark: ticks of Feeding Frenzy left; true until it has popped up */
+  frenzyTicks?: number;
+  tunnelling?: boolean;
+  /** Skate Goblins Grind Rail: the first hit is still to come */
+  firstHit?: boolean;
+  /** Raven: dives into its target and is gone */
+  kamikaze?: boolean;
 }
 
 export interface Projectile {
@@ -93,7 +104,7 @@ export interface Projectile {
 export interface Zone {
   id: number;
   team: Team;
-  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm';
+  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm' | 'paint' | 'blackhole';
   /** the spell that made it (bombs from new damage spells, pull zones) */
   card?: CardId;
   x: number; y: number; radius: number;
@@ -101,6 +112,10 @@ export interface Zone {
   /** damage per application (burn) / bomb damage */
   amount: number;
   fx: ModEffect;
+  /** black hole: pull strength (tiles/s) and the collapse blast (damage, radius) */
+  strength?: number;
+  blast?: number;
+  blastRadius?: number;
 }
 
 export interface ModOffer {
@@ -146,6 +161,18 @@ export type SimEvent =
   | { type: 'knock'; id: number }
   | { type: 'hack'; id: number; team: Team }
   | { type: 'leap'; id: number }
+  /** Pogo Bot bounced from (fromX, fromY) over an enemy */
+  | { type: 'hop'; id: number; fromX: number; fromY: number; x: number; y: number }
+  /** Mecha Shark burst out of the ground */
+  | { type: 'emerge'; id: number; x: number; y: number; team: Team }
+  /** Bubble Cannon trapped a unit */
+  | { type: 'bubble'; id: number; seconds: number }
+  /** a raven stole elixir from a tower */
+  | { type: 'steal'; team: Team; amount: number; x: number; y: number }
+  /** Graffiti Kid sprayed paint */
+  | { type: 'paint'; x: number; y: number; radius: number; team: Team; id: number }
+  /** a black hole collapsed */
+  | { type: 'collapse'; x: number; y: number; radius: number; team: Team }
   | { type: 'offer'; team: Team; offer: ModOffer }
   | { type: 'modPicked'; team: Team; modId: string; auto: boolean }
   | { type: 'played'; team: Team; card: CardId; x: number; y: number }

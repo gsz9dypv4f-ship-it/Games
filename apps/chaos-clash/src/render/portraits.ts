@@ -14,11 +14,51 @@ import { loadModel } from './modelUnits';
 import { makeScanInstances, scanStore, scansWanted } from './scans';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
-const BG: Record<string, [string, string]> = {
-  unit: ['#5aaeff', '#1b4fb0'],
-  building: ['#ffbb55', '#c0601b'],
-  spell: ['#bb77ff', '#5a1fb0'],
+/** card backdrops by rarity: [glow centre, edge] - a soft spotlight behind the hero */
+const BG_RARITY: Record<string, [string, string, string]> = {
+  common: ['#8fd2ff', '#2a62c8', '#0f2a66'],
+  rare: ['#ffd27a', '#e0782a', '#6a2a12'],
+  epic: ['#e7a8ff', '#8a3ad8', '#2c0f5e'],
+  legendary: ['#b8fff6', '#2ab8b0', '#0b3a46'],
+  mythic: ['#ffb8f0', '#c03ac8', '#2a0a46'],
+  god: ['#fff2a8', '#e0a020', '#5a3200'],
 };
+/** A card backdrop: radial spotlight, vignette, a floor glow and drifting sparkles (canvas, drawn once per card). */
+function backdrop(rarity: string, seed: number): HTMLCanvasElement {
+  const [c0, c1, c2] = BG_RARITY[rarity] ?? BG_RARITY.common;
+  const W = 256, H = 320;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d')!;
+  const rad = g.createRadialGradient(W * 0.5, H * 0.42, 10, W * 0.5, H * 0.5, H * 0.75);
+  rad.addColorStop(0, c0); rad.addColorStop(0.45, c1); rad.addColorStop(1, c2);
+  g.fillStyle = rad; g.fillRect(0, 0, W, H);
+  // light rays from behind the hero
+  g.save(); g.translate(W / 2, H * 0.42); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 12; i++) {
+    g.rotate((Math.PI * 2) / 12);
+    const ray = g.createLinearGradient(0, 0, 0, -H);
+    ray.addColorStop(0, 'rgba(255,255,255,0.10)'); ray.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = ray; g.beginPath(); g.moveTo(-10, 0); g.lineTo(10, 0); g.lineTo(40, -H); g.lineTo(-40, -H); g.fill();
+  }
+  g.restore();
+  // floor glow where the hero stands
+  const fl = g.createRadialGradient(W / 2, H * 0.86, 4, W / 2, H * 0.86, W * 0.5);
+  fl.addColorStop(0, 'rgba(255,255,255,0.35)'); fl.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = fl; g.fillRect(0, H * 0.6, W, H * 0.4);
+  // sparkles
+  let r = seed * 9301 + 49297;
+  const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * W, y = rnd() * H * 0.8, s = 0.6 + rnd() * 2.2;
+    g.fillStyle = `rgba(255,255,255,${0.25 + rnd() * 0.5})`;
+    g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fill();
+  }
+  // vignette
+  const v = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.72);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)');
+  g.fillStyle = v; g.fillRect(0, 0, W, H);
+  return c;
+}
 
 /** a code-built model; scanLook: shaded like the scanned models (no outline), see units.ts */
 function nodeModel(parts: BuiltPart[], team: 0 | 1, mats: ReturnType<typeof makeMaterials>, scanLook: THREE.Material | null = null): THREE.Group {
@@ -31,7 +71,7 @@ function nodeModel(parts: BuiltPart[], team: 0 | 1, mats: ReturnType<typeof make
   return g;
 }
 
-function lights(scene: THREE.Scene) {
+export function lights(scene: THREE.Scene) {
   scene.add(new THREE.HemisphereLight('#ffffff', '#6b6f8a', 2.1));
   const key = new THREE.DirectionalLight('#fff1d6', 2.6);
   key.position.set(-2.5, 4, 5);
@@ -43,7 +83,7 @@ function lights(scene: THREE.Scene) {
 
 /** Render views full-canvas with the camera offset so the portrait sits in the
  *  centre of the canvas, and copy that centre rectangle out. */
-function withCentre(renderer: THREE.WebGPURenderer, w: number, h: number, cam: THREE.PerspectiveCamera, draw: (render: (scene: THREE.Scene) => HTMLCanvasElement) => void) {
+export function withCentre(renderer: THREE.WebGPURenderer, w: number, h: number, cam: THREE.PerspectiveCamera, draw: (render: (scene: THREE.Scene) => HTMLCanvasElement) => void) {
   const canvas = renderer.domElement;
   const cw = canvas.width, ch = canvas.height;
   const k = Math.min(1, cw / w, ch / h);
@@ -75,7 +115,32 @@ function blank(c: HTMLCanvasElement): boolean {
   return mx < 10;
 }
 
-export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w: 320, h: 400 }): Promise<Partial<Record<CardId, string>>> {
+/** The 3D model shown for a card: its scan (when scans are on), a model file (GOD cards),
+ *  its code-built model, or a spell icon. */
+function cardModel(id: CardId, mats: ReturnType<typeof makeMaterials>, scanLook: THREE.Material | null, files: Map<CardId, THREE.Object3D>): THREE.Object3D {
+  const kind = CARD_MODEL[id];
+  const scan = kind && scansWanted() ? scanStore.scans?.get(kind) : undefined;
+  let model: THREE.Object3D;
+  if (scan && kind) {
+    // the scanned model (blue team), at the code model's size so framing stays the same
+    const si = makeScanInstances(scan, 1, { shadows: false, rim: 0.25, bloom: false });
+    si.mesh.count = 1;
+    si.mesh.setMatrixAt(0, new THREE.Matrix4());
+    const h = unitDef(kind).height;
+    const holder = new THREE.Group();
+    si.mesh.scale.setScalar(h);
+    holder.add(si.mesh);
+    // InstancedMesh bounds: give it the geometry's own box
+    scan.geometry.computeBoundingBox();
+    si.mesh.computeBoundingBox?.();
+    model = holder;
+  } else model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats, scanLook) : (spellGroup(id) as unknown as THREE.Group));
+  model.rotation.y = kind === 'laserDrone' ? 0.5 : 0.6; // a 3/4 hero angle
+  if (kind === 'alienSwarm') model.scale.setScalar(1.5);
+  return model;
+}
+
+export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w: 480, h: 600 }): Promise<Partial<Record<CardId, string>>> {
   // model-file cards (GOD scans): load their files first
   const files = new Map<CardId, THREE.Object3D>();
   for (const id of CARD_IDS) {
@@ -91,34 +156,10 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
   const camera = new THREE.PerspectiveCamera(30, size.w / size.h, 0.1, 50);
   const jobs = CARD_IDS.filter((id) => !CARDS[id].art && (CARDS[id].model ? files.has(id) : true)).map((id) => {
     const def = CARDS[id];
-    const [c1, c2] = def.rarity === 'god' ? ['#ffe680', '#b07a00'] : BG[def.kind];
-    const bg = document.createElement('canvas');
-    bg.width = 4; bg.height = 64;
-    const g2 = bg.getContext('2d')!;
-    const grad = g2.createLinearGradient(0, 0, 0, 64);
-    grad.addColorStop(0, c1); grad.addColorStop(1, c2);
-    g2.fillStyle = grad; g2.fillRect(0, 0, 4, 64);
+    const bg = backdrop(def.rarity, CARD_IDS.indexOf(id) + 1);
     const bgTex = new THREE.CanvasTexture(bg);
     bgTex.colorSpace = THREE.SRGBColorSpace;
-    const kind = CARD_MODEL[id];
-    const scan = kind && scansWanted() ? scanStore.scans?.get(kind) : undefined;
-    let model: THREE.Object3D;
-    if (scan && kind) {
-      // the scanned model (blue team), at the code model's size so framing stays the same
-      const si = makeScanInstances(scan, 1, { shadows: false, rim: 0.25, bloom: false });
-      si.mesh.count = 1;
-      si.mesh.setMatrixAt(0, new THREE.Matrix4());
-      const h = unitDef(kind).height;
-      const holder = new THREE.Group();
-      si.mesh.scale.setScalar(h);
-      holder.add(si.mesh);
-      // InstancedMesh bounds: give it the geometry's own box
-      scan.geometry.computeBoundingBox();
-      si.mesh.computeBoundingBox?.();
-      model = holder;
-    } else model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats, scanLook) : (spellGroup(id) as unknown as THREE.Group));
-    model.rotation.y = kind === 'laserDrone' ? 0.5 : 0.45;
-    if (kind === 'alienSwarm') model.scale.setScalar(1.5);
+    const model = cardModel(id, mats, scanLook, files);
     return { id, model, bgTex };
   });
   // compile every shader up front: browsers compile in the background and
@@ -133,10 +174,11 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
       model.visible = true;
       const box = new THREE.Box3().setFromObject(model);
       const centre = box.getCenter(new THREE.Vector3());
-      const span = Math.max(box.max.y - box.min.y, (box.max.x - box.min.x) * 1.15) * 1.08;
+      // a close hero shot: the model fills the card, seen from a little below eye level
+      const span = Math.max(box.max.y - box.min.y, (box.max.x - box.min.x) * 1.05) * 0.94;
       const dist = span / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-      camera.position.set(centre.x, centre.y + span * 0.22, centre.z + dist * 1.05);
-      camera.lookAt(centre.x, centre.y - span * 0.02, centre.z);
+      camera.position.set(centre.x, centre.y + span * 0.12, centre.z + dist * 1.02);
+      camera.lookAt(centre.x, centre.y + span * 0.02, centre.z);
       camera.updateMatrixWorld();
       const c = render(scene);
       if (!blank(c)) out[id] = c.toDataURL('image/jpeg', 0.9);
@@ -174,4 +216,46 @@ export function renderTurnaroundMain(renderer: THREE.WebGPURenderer, what: UnitM
     }
   });
   return views;
+}
+
+/** Frames of a card's model turning a full circle (the card info page plays them as a
+ *  flipbook, and dragging turns it): rendered with the main renderer like the portraits.
+ *  Transparent background, lit like the cards. */
+export async function renderSpin(renderer: THREE.WebGPURenderer, id: CardId, frames = 36, size = 300): Promise<string[]> {
+  const files = new Map<CardId, THREE.Object3D>();
+  const m = CARDS[id].model;
+  if (m) { try { const g = await loadModel(m.file); const o = cloneSkinned(g.scene); o.scale.setScalar(m.scale ?? 1); files.set(id, o); } catch { /* glyph */ } }
+  const mats = makeMaterials(0.03, 0.3, false);
+  const scanLook = scansWanted() && scanStore.scans?.size ? makeScanLookMaterial() : null;
+  const scene = new THREE.Scene();
+  lights(scene);
+  const model = cardModel(id, mats, scanLook, files);
+  const turn = new THREE.Group();
+  turn.add(model);
+  scene.add(turn);
+  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
+  try { await renderer.compileAsync(scene, camera); } catch { /* render anyway */ }
+  // frame the model from its widest turn so it never leaves the picture
+  const box = new THREE.Box3();
+  let r = 0;
+  for (let i = 0; i < 8; i++) { turn.rotation.y = (i / 8) * Math.PI * 2; turn.updateMatrixWorld(true); box.setFromObject(turn); r = Math.max(r, box.max.y - box.min.y, (box.max.x - box.min.x) * 1.05); }
+  box.setFromObject(turn);
+  const centre = box.getCenter(new THREE.Vector3());
+  const dist = (r * 1.12) / (2 * Math.tan(THREE.MathUtils.degToRad(13)));
+  camera.position.set(centre.x, centre.y + r * 0.28, centre.z + dist);
+  camera.lookAt(centre.x, centre.y, centre.z);
+  camera.updateMatrixWorld();
+  const out: string[] = [];
+  const clear = renderer.getClearAlpha();
+  renderer.setClearAlpha(0);
+  try {
+    withCentre(renderer, size, size, camera, (render) => {
+      for (let f = 0; f < frames; f++) {
+        turn.rotation.y = (f / frames) * Math.PI * 2;
+        const c = render(scene);
+        out.push(c.toDataURL('image/webp', 0.85));
+      }
+    });
+  } finally { renderer.setClearAlpha(clear); }
+  return out;
 }

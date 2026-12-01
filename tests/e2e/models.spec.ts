@@ -17,7 +17,7 @@ test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');
   await page.evaluate((cards) => {
     const sim = window.__chaos!.match()!.sim;
-    cards.forEach((c, i) => { sim.debugSpawn(0, c as never, 3 + (i % 5) * 4.75, 12 + Math.floor(i / 5) * 3.6); sim.debugSpawn(1, c as never, 3 + (i % 5) * 4.75, 34 - Math.floor(i / 5) * 3.6); });
+    cards.forEach((c, i) => { sim.debugSpawn(0, c as never, 3.5 + (i % 5) * 5.5, 13.5 + Math.floor(i / 5) * 4); sim.debugSpawn(1, c as never, 3.5 + (i % 5) * 5.5, 38.5 - Math.floor(i / 5) * 4); });
   }, SCANNED);
   await page.waitForTimeout(3000);
   const perf = await page.evaluate(() => window.__chaos!.perf!());

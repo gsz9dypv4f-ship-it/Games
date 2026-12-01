@@ -7,7 +7,7 @@
 // shadows off) and steps back up once it's been stable near 60 for a while.
 // High tier adds bloom on glowing parts.
 import * as THREE from 'three/webgpu';
-import { ARENA } from '@games/chaos-core';
+import { ARENA, towerSpots } from '@games/chaos-core';
 import { createRenderer } from '@games/engine';
 import { float, mrt, output, pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
@@ -161,7 +161,8 @@ export class View {
     const corners = [
       new THREE.Vector3(-hw, 0, hd), new THREE.Vector3(hw, 0, hd),
       new THREE.Vector3(-hw, 0, -hd), new THREE.Vector3(hw, 0, -hd),
-      new THREE.Vector3(0, 7.9, -hd + 3.2),
+      // the top of the enemy main tower plus its health bar
+      new THREE.Vector3(0, 8.6, -(ARENA.height / 2 - (towerSpots(0).find((t) => t.type === 'main')?.y ?? 4.75)) - 1.1),
     ];
     const yMin = -1 + 2 * this.bottomInset, yMax = 1 - 2 * this.topInset;
     const place = (d: number) => {
@@ -198,6 +199,7 @@ export class View {
     }
     place(d);
     this.fitDist = d;
+    this.fitFog();
     this.fitDir.copy(dir);
     this.fitTarget.copy(this.target);
     if (this.flipped) {
@@ -207,6 +209,16 @@ export class View {
       cam.updateMatrixWorld();
     }
     this.baseCamPos.copy(cam.position);
+  }
+
+  /** The haze only covers the far-away scenery: it starts past the arena's far edge whatever
+   *  the camera distance (a bigger field puts the camera further back). Call after building a world. */
+  fitFog() {
+    const d = this.fitDist || 60;
+    const fog = this.scene.fog as THREE.Fog | null;
+    if (fog && 'near' in fog) { fog.near = d + ARENA.height * 0.75; fog.far = fog.near + 110; }
+    this.camera.far = Math.max(260, d + ARENA.height * 2 + 120);
+    this.camera.updateProjectionMatrix();
   }
 
   private flipped = false;

@@ -185,7 +185,7 @@ let ringI = 0;
 /** a scratch vector, valid until 8 more are taken (emit() copies its inputs straight away) */
 const vv = (x = 0, y = 0, z = 0) => ring[(ringI = (ringI + 1) & 7)].set(x, y, z);
 const COL = { white: new THREE.Color('#ffffff'), laser: new THREE.Color('#ff4a5a'), turret: new THREE.Color('#ffe14d'), hack: new THREE.Color('#4dff6a'),
-  burn: new THREE.Color('#ff5a1f'), storm: new THREE.Color('#1e5d8a'), bolt: new THREE.Color('#bff6ff'), pull: new THREE.Color('#5a2cc0'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
+  burn: new THREE.Color('#ff5a1f'), storm: new THREE.Color('#1e5d8a'), bolt: new THREE.Color('#bff6ff'), pull: new THREE.Color('#5a2cc0'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), hole: new THREE.Color('#2a0a4a'), paint: [new THREE.Color('#3df0e0'), new THREE.Color('#ff4fd8')], team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
 /** O(1) unordered remove without allocating (splice returns a new array) */
 function swapRemove<T>(a: T[], i: number) { a[i] = a[a.length - 1]; a.pop(); }
 const tmpEuler = new THREE.Euler(), tmpCol = new THREE.Color(), posV = new THREE.Vector3(), dirV = new THREE.Vector3(), srcV = new THREE.Vector3();
@@ -199,6 +199,8 @@ interface Num { el: HTMLDivElement; pos: THREE.Vector3; age: number; active: boo
 const rnd = (a = 1) => (Math.random() - 0.5) * 2 * a;
 
 export class FxRenderer {
+  /** units trapped in a Bubble Cannon bubble: id -> seconds left */
+  private bubbles = new Map<number, number>();
   private add: ParticleSystem;
   private smoke: ParticleSystem;
   private bursts: Burst[] = [];
@@ -406,6 +408,19 @@ export class FxRenderer {
             this.sparks(toWorld(ev.x, ev.y, 1.8), this.quality === 'high' ? 18 : 9, '#bff6ff', 6, 0.3, 0.5, 4);
             this.shake = Math.max(this.shake, 0.4);
           }
+          const sp = sim.entity(ev.id);
+          if (ev.card === 'voidColossus' && sp?.variant === 'normal') {
+            // entrance: a violet rift opens and the ground shakes
+            this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#b56cff', 0.5, 3.4, 0.9, 0.9, 4);
+            this.burst('flash', toWorld(ev.x, ev.y, 2.0), '#d8a8ff', 0.4, 3.0, 0.4, 0.8);
+            this.chunks(toWorld(ev.x, ev.y, 0.4), ['#4a4458', '#2f2a3c', '#b56cff'], this.quality === 'high' ? 16 : 8, 5, 0.3);
+            this.shake = Math.max(this.shake, 0.5);
+          } else if (ev.card === 'ravenQueen' && sp?.variant === 'normal') {
+            this.puff(toWorld(ev.x, ev.y, 1.8), this.quality === 'high' ? 10 : 5, '#26232e', 1.2, 0.8, 1.0); // a burst of black feathers
+            this.sparks(toWorld(ev.x, ev.y, 1.8), 10, '#b56cff', 4, 0.22, 0.5, 2);
+          } else if (ev.card === 'mechaShark' && sp?.tunnelling) {
+            this.puff(toWorld(ev.x, ev.y, 0.1), 5, '#8a6a48', 0.9, 0.5, 0.8); // the dig-in spot
+          }
           const p = toWorld(ev.x, ev.y, 0.05);
           this.burst('ring', p, TEAM_COLORS[colorOf(ev.team)], 0.2, 1.3, 0.45);
           if (this.quality === 'high') this.puff(p, 3, '#e8dcc4', 0.5, 0.6, 0.6);
@@ -531,6 +546,49 @@ export class FxRenderer {
           if (e) this.sparks(toWorld(e.x, e.y, 0.3), 8, '#ffffff', 3, 0.2, 0.4);
           break;
         }
+        // ---- Update A cards ----
+        case 'hop': {
+          this.puff(toWorld(ev.fromX, ev.fromY, 0.1), 4, '#e8dcc0', 0.7, 0.6, 0.6);
+          this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#ffd23d', 0.3, 1.6, 0.4, 0.7);
+          this.puff(toWorld(ev.x, ev.y, 0.1), 4, '#e8dcc0', 0.7, 0.6, 0.6);
+          break;
+        }
+        case 'emerge': {
+          // the shark bursts out of the ground: dirt, a ring and a jolt
+          this.chunks(toWorld(ev.x, ev.y, 0.3), ['#7a5a3a', '#5a4028', '#9a7a52', '#5d7a99'], this.quality === 'high' ? 18 : 9, 6, 0.22);
+          this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#c8a070', 0.4, 2.4, 0.5, 0.85);
+          this.puff(toWorld(ev.x, ev.y, 0.2), 8, '#8a6a48', 1.2, 1.0, 0.9);
+          this.shake = Math.max(this.shake, 0.3);
+          break;
+        }
+        case 'bubble': {
+          const e = sim.entity(ev.id);
+          if (e) {
+            this.bubbles.set(e.id, ev.seconds);
+            this.burst('dome', toWorld(e.x, e.y, 0.1), '#bff0ff', 0.4, 1.1, 0.35, 0.55);
+            this.sparks(toWorld(e.x, e.y, 0.8), 6, '#ffffff', 2, 0.18, 0.4, 0);
+          }
+          break;
+        }
+        case 'steal': {
+          const p = toWorld(ev.x, ev.y, 3.0);
+          this.sparks(p, this.quality === 'high' ? 14 : 7, '#e05cff', 4, 0.25, 0.7, 0);
+          this.burst('flash', p, '#e05cff', 0.5, 1.6, 0.3, 0.8);
+          break;
+        }
+        case 'paint': {
+          const c = COL.paint[colorOf(ev.team)];
+          this.burst('disc', toWorld(ev.x, ev.y, 0.05), c, 0.3, ev.radius, 0.3, 0.9);
+          this.puff(toWorld(ev.x, ev.y, 0.4), 6, `#${c.getHexString()}`, 0.8, 0.8, 0.6);
+          break;
+        }
+        case 'collapse': {
+          // the black hole implodes, then blasts outwards
+          this.burst('dome', toWorld(ev.x, ev.y, 0.1), '#b56cff', ev.radius * 1.2, 0.2, 0.25, 0.9);
+          this.explosion(ev.x, ev.y, ev.radius * 0.9, '#b56cff');
+          this.shake = Math.max(this.shake, 0.7);
+          break;
+        }
         case 'towerDestroyed': {
           const p = toWorld(ev.x, ev.y, 1.5);
           const main = ev.towerType === 'main';
@@ -620,7 +678,14 @@ export class FxRenderer {
       if (nz >= 60) break;
       const flicker = z.kind === 'burn' ? 0.9 + Math.random() * 0.15 : 1;
       this.zones.setMatrixAt(nz, this.m.compose(toWorldInto(posV, z.x, z.y, 0.03 + nz * 0.002), this.q.identity(), this.s.set(z.radius * flicker, 1, z.radius * flicker)));
-      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'storm' ? COL.storm : z.kind === 'slime' ? COL.slime : z.kind === 'pull' ? COL.pull : COL.bomb);
+      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'storm' ? COL.storm : z.kind === 'slime' ? COL.slime : z.kind === 'pull' ? COL.pull : z.kind === 'blackhole' ? COL.hole : z.kind === 'paint' ? COL.paint[colorOf(z.team)] : COL.bomb);
+      // the black hole: violet sparks spiral into the centre
+      if (z.kind === 'blackhole') for (let k = 0; k < (this.quality === 'high' ? 3 : 1); k++) {
+        const a = Math.random() * Math.PI * 2, r = z.radius * (0.6 + Math.random() * 0.4);
+        const from = toWorldInto(vv(), z.x + Math.cos(a) * r, z.y + Math.sin(a) * r, 0.3 + Math.random() * 0.8);
+        const to = toWorldInto(vv(), z.x, z.y, 0.6);
+        this.add.emit(from, to.sub(from).multiplyScalar(2.2).add(vv(-Math.sin(a) * 2, 0, Math.cos(a) * 2)), 0.45, 0.35, 0.05, Math.random() < 0.5 ? '#b56cff' : '#5a2cc0', 0, 0);
+      }
       // Tempest Dive's lightning storm: bolts strike inside it
       if (z.kind === 'storm' && Math.random() < (this.quality === 'high' ? 0.35 : 0.18)) {
         const a = Math.random() * Math.PI * 2, r = Math.random() * z.radius;
@@ -634,6 +699,14 @@ export class FxRenderer {
       }
     }
     this.zones.count = nz; this.zones.instanceMatrix.needsUpdate = true; if (this.zones.instanceColor) this.zones.instanceColor.needsUpdate = true;
+    // Bubble Cannon: trapped units shimmer inside a bubble while they're stuck
+    for (const [id, left] of this.bubbles) {
+      const e = sim.entity(id);
+      const rest = left - dt;
+      if (!e || !e.alive || rest <= 0) { this.bubbles.delete(id); continue; }
+      this.bubbles.set(id, rest);
+      if (Math.random() < (this.quality === 'high' ? 0.6 : 0.3)) this.add.emit(toWorldInto(vv(), e.x + rnd(0.5), e.y + rnd(0.5), 0.6 + Math.random() * 0.8), vv(rnd(0.2), 0.6, rnd(0.2)), 0.5, 0.35, 0.5, '#d8f6ff', 0, 0);
+    }
     // ice spikes
     let ns = 0;
     for (let i = this.spikeList.length - 1; i >= 0; i--) {
