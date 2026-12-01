@@ -157,7 +157,7 @@ export interface ScanInstances {
  *  p2 = armL.pz, armR.pz (or head.pz recoil), tail.rx, tail.ry
  *  p3 = team (0 blue / 1 red), rotor angle, wiggle phase, wiggle amount
  */
-export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number }): ScanInstances {
+export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number; /** glow feeds the battle bloom pass (off for card pictures: no bloom target there) */ bloom?: boolean }): ScanInstances {
   const poseArr = new Float32Array(capacity * POSE_FLOATS);
   // four vec4 views of ONE per-instance buffer (built directly: the TSL helper drops the instancing flag for vec4)
   const buffer = new THREE.InstancedInterleavedBuffer(poseArr, POSE_FLOATS, 1);
@@ -234,7 +234,7 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   if (scan.normalMap) mat.normalNode = normalMap(texture(scan.normalMap, uv()));
   if (scan.rmMap) { const rm = texture(scan.rmMap, uv()); mat.roughnessNode = rm.g.mul(0.9).add(0.08); mat.metalnessNode = rm.b.mul(0.6); }
   // glowing veins bloom on High
-  if (wyrm && bloomState.active) mat.mrtNode = mrt({ bloomIntensity: glowMask.mul(1.4) });
+  if (wyrm && bloomState.active && opts.bloom !== false) mat.mrtNode = mrt({ bloomIntensity: glowMask.mul(1.4) });
 
   const mesh = new THREE.InstancedMesh(scan.geometry, mat, capacity);
   mesh.count = 0;

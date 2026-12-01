@@ -105,7 +105,7 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
     let model: THREE.Object3D;
     if (scan && kind) {
       // the scanned model (blue team), at the code model's size so framing stays the same
-      const si = makeScanInstances(scan, 1, { shadows: false, rim: 0.25 });
+      const si = makeScanInstances(scan, 1, { shadows: false, rim: 0.25, bloom: false });
       si.mesh.count = 1;
       si.mesh.setMatrixAt(0, new THREE.Matrix4());
       const h = unitDef(kind).height;
