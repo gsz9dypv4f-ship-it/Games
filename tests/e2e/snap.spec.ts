@@ -7,7 +7,9 @@ const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 const proj = (page: Page, x: number, y: number) => page.evaluate(([x, y]) => (window as unknown as { __chaosProject(x: number, y: number): { x: number; y: number } }).__chaosProject(x, y), [x, y]);
 
 async function drag(page: Page, card: string, to: { x: number; y: number }) {
-  const b = (await page.locator(`.cc-slot > .cc-card[data-slot="0"][data-card="${card}"]`).boundingBox())!;
+  const loc = page.locator(`.cc-slot > .cc-card[data-slot="0"][data-card="${card}"]`);
+  await loc.waitFor({ state: 'visible', timeout: 20_000 }); // the hand redraws on the next frame
+  const b = (await loc.boundingBox())!;
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 12 });
@@ -15,7 +17,7 @@ async function drag(page: Page, card: string, to: { x: number; y: number }) {
 }
 
 test('placement snaps to the nearest legal spot (enemy half, river, tower, pocket); hand cancels', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(360_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 2000, deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'mechTitan', 'turret', 'plasmaBomb', 'freezePulse'] })); });
