@@ -103,6 +103,9 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', { tag: '@
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Battle vs Bot' }).click();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');
+  // this test is about the battle screen, not the bot: at 2000 trophies the bot is strong (level 5-8
+  // cards) against this level-1 test deck and could win before the steps below on a slow machine
+  await page.evaluate(() => { (window.__chaos!.match() as unknown as { bot: { think: () => unknown[] } }).bot.think = () => []; });
   await expect(page.locator('.cc-slot > .cc-card')).toHaveCount(4);
   // the bot's name plate: a fun name, its level (= its tower level) and trophies
   await expect(page.locator('.cc-opp .cl')).toHaveText(/^Level \d+ · Bot$/);

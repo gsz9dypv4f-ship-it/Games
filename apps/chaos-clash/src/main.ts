@@ -20,6 +20,7 @@ import type { MatchStart, LockstepClient } from '@games/chaos-online';
 import type { Connection } from './online/connection';
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { cardArt, clearCardArt, hasAllArt, setCardArt } from './ui/art';
+import { renderCardArt } from './render/cardArt';
 import { Menus } from './ui/menus';
 
 /** test / tooling hooks on window (automated browsers or ?debug only) */
@@ -170,7 +171,7 @@ async function main() {
   const loadArt = async () => {
     try { setCardArt(await renderPortraits(view.renderer)); } catch (err) { console.warn('main-renderer portraits failed', err); }
     // fallback (separate small WebGL renderer, loaded only if needed)
-    if (!hasAllArt(CARD_IDS)) { try { const { renderCardArt } = await import('./render/cardArt'); setCardArt(renderCardArt()); } catch (err) { console.warn('card art failed', err); } }
+    if (!hasAllArt(CARD_IDS)) { try { setCardArt(renderCardArt()); } catch (err) { console.warn('card art failed', err); } }
     artReady = true;
     menus.refreshArt();
   };
