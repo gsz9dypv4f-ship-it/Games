@@ -21,17 +21,17 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
 3. Knock down the red **main tower** to win instantly. Otherwise whoever earned more **crowns** (towers destroyed) when the 3:00 clock runs out wins. If it's tied, there's 1 minute of overtime where the first tower destroyed wins.
 
 **Menu (tab bar at the bottom: tap or swipe):**
-- Top bar: your level, coins and gems (coins and gems are placeholders until the shop arrives in Phase 3; a win gives +25 coins).
-- *Battle*: your name and trophies, a 3D model of the current arena, the trophy road to the next arena, and the big **Battle** button. The card on its left opens your deck; **Modes** on its right lets you pick the bot's difficulty (Easy / Normal / Hard). Friend battles and Ranked show as coming soon.
-- *Cards*: your 8-card deck (2 rows of 4, average elixir underneath) and the rest of the collection. Tap a card for its stats and the 3 chaos upgrades it can roll, press **Use**, then tap the deck card to swap out. Card levels show "Level 1" until card upgrades arrive.
-- *Shop*, *Friends*, *Events*: previews of what's coming.
-- The gear button opens *Settings*: mute, volume, music, music volume, graphics (Auto / Low / High).
+- Top bar: your level, coins and gems (earned from chests, the shop's free gift, the trophy road, quests and achievements).
+- *Battle*: your name and trophies, a 3D model of the current arena, the trophy road to the next arena, and the big **Battle** button. The card on its left opens your deck; **Modes** on its right lists Battle vs Bot, 1v1 Friends (online) and what's coming (2v2, Ranked). There's no difficulty to pick: the bot is matched to your arena (see *Bots* below).
+- *Cards*: your 8-card deck (2 rows of 4, average elixir underneath) and the rest of the collection. Tap a card for its stats and the 3 chaos upgrades it can roll, press **Use**, then tap the deck card to swap out. Cards you can upgrade show a green arrow; upgrades cost copies and coins.
+- *Shop*: a free gift, daily card deals, chests and coin bundles (coins and gems only, no real money). *Friends*: 1v1 Friends rooms (create a room, share the code or invite link, play online). *Quests*: daily quests and achievements.
+- The gear button opens *Settings*: sound, volume, music, music volume, graphics (Auto / Low / High), units (Detailed scanned models / Classic), your name, emotes, the save code and secret codes.
 
 **Battle screen:** the opponent's name and trophies are top-left and the timer top-right. Health bars: enemy towers show theirs above the tower, yours below; main towers show only a level badge until they're hit; units get a small bar only once damaged. When a card is played its name pops up for a moment. In the bottom panel, the **⋯** button has sound and *Leave match*.
 
-**Art:** every unit and tower is a stylised 3D model built in code from the concept art in `apps/chaos-clash/concept` (`apps/chaos-clash/src/models`): rounded shapes, 3-tone cel shading, a dark outline of the same thickness everywhere, a rim light and glowing parts (with bloom on High graphics). Surfaces are "painted" in the shader: metal gets scratches and a shiny highlight, rust gets darker patches, fabric gets a fine weave, slime looks wet; creases are darkened (baked ambient occlusion) and edges are lightened. The card pictures are rendered from those same models when the game loads. Effects use one hand-painted sprite sheet (smoke puffs, fire, sparks, ice, portal swirls). There are no floating damage numbers: health bars drain smoothly with a lighter "chip" that catches up.
+**Art:** the 11 original cards and the towers use real 3D models (`apps/chaos-clash/public/models`, made from `assets-src/models`, see that README), rigged and animated in code. The other cards, and every unit when *Units: Classic* is picked, are stylised 3D models built in code from the concept art in `apps/chaos-clash/concept` (`apps/chaos-clash/src/models`): rounded shapes, 3-tone cel shading, a dark outline of the same thickness everywhere, a rim light and glowing parts (with bloom on High graphics). Surfaces are "painted" in the shader: metal gets scratches and a shiny highlight, rust gets darker patches, fabric gets a fine weave, slime looks wet; creases are darkened (baked ambient occlusion) and edges are lightened. The card pictures are rendered from those same models when the game loads. Effects use one hand-painted sprite sheet (smoke puffs, fire, sparks, ice, portal swirls). There are no floating damage numbers: health bars drain smoothly with a lighter "chip" that catches up.
 
-**Arena:** 21 × 38 tiles (bigger than before so units have room). Towers: main 3500 HP / 80 damage, side 2050 HP / 62 damage.
+**Arena:** 25 × 46 tiles; units walk 15% faster than their listed speed so a crossing takes about as long as on the old, smaller field. Every unit is drawn to fit its ground footprint. Towers: main 3500 HP / 80 damage, side 2050 HP / 62 damage.
 
 **Sound:** real recorded sound effects (CC0 packs, see Credits) layered with small sounds made in code (a low thump, a sparkle, a brass sting). Every unit has its own deploy, attack and death sound. Menu and battle have different music; the battle music speeds up and brightens at Double Elixir and again at Overtime, with a short sting at each start. Files: `apps/chaos-clash/public/audio` (all clips are in one file, `sfx.mp3`, with timings in `sfx.json`; rebuilt by `scripts/chaos-audio/build_sprite.py`).
 
@@ -49,7 +49,7 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
   - Gems open a chest early (1 gem per 10 minutes left).
 - **Trophies:** a win is +30 and a loss -20, but you never drop below your current arena's start.
 - **Arenas:** Sunny Park (0), Neon Rooftop (400), Junkyard (1000), Alien World (2000), Lab (3500). Each arena unlocks new card drops.
-- **Bots:** they get harder as you climb, and their card levels match yours.
+- **Bots:** there's no difficulty setting. The bot's skill, deck, card levels and tower level come from your trophies: beginner in Sunny Park up to expert in the Lab, sliding smoothly inside each arena. Its deck is random but sensible (only cards unlocked at your arena), each card's level is rolled in the arena's range, and it has a fun name. Every number is in **`packages/chaos-core/src/botTiers.ts`**; `arenaBots.test.ts` checks an average player wins about 45-60% in every arena (`test-results/chaos-arena-bots.md`).
 - **Trophy road:** chests, coins, gems, arenas, tower skins and card backs.
 - **Quests and achievements:** 3 daily quests that reset at midnight, plus one-off achievements.
 - **Saving:** progress is saved on the device (versioned, with migrations; old saves carry over).
@@ -62,9 +62,9 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
 
 **Graphics settings:** High = up to 2x pixel density, sharper shadows, bloom and extra model detail. Low = up to 1.5x pixel density and simpler models. Both use anti-aliasing and never drop below 85% resolution.
 
-**Tweaking balance:** every card's numbers and all 36 chaos upgrades are in **`packages/chaos-core/src/balance.ts`**. Change a number, and the tests re-measure win rates over 200 bot-vs-bot matches (`test-results/chaos-balance.md`).
+**Tweaking balance:** every card's numbers and all 60 chaos upgrades (3 per card) are in **`packages/chaos-core/src/balance.ts`**. Change a number, and the tests re-measure win rates over 400 bot-vs-bot matches (`test-results/chaos-balance.md`).
 
-**How it's built (for later online play):** the game rules (`packages/chaos-core`) are plain TypeScript with no graphics. They run at a fixed 20 steps per second with seeded random numbers, and every player action is a timestamped command. Same seed + same commands = exactly the same match (there's a test for that), so online matches only need to send commands. The 3D view (`apps/chaos-clash`, three.js WebGPU renderer with WebGL2 fallback) just draws whatever the rules say.
+**How it's built (and why online works):** the game rules (`packages/chaos-core`) are plain TypeScript with no graphics. They run at a fixed 20 steps per second with seeded random numbers, and every player action is a timestamped command. Same seed + same commands = exactly the same match (there's a test for that), so online matches only send commands: 1v1 Friends runs on a small Cloudflare relay (`apps/chaos-relay`, see `docs/online-switch-on.md`). The 3D view (`apps/chaos-clash`, three.js WebGPU renderer with WebGL2 fallback) just draws whatever the rules say.
 
 ## Room Scan: how to use it
 
@@ -167,11 +167,17 @@ Phones and low-memory devices automatically get the lighter file. On phones the 
 npm ci                     # install exact pinned versions
 npm run dev                # local dev server for apps/room
 npm run dev:chaos          # local dev server for Chaos Clash
-npm test                   # unit tests (Vitest)
-npm run build              # production build of apps/room
-npm run test:e2e           # Playwright tests (headless Chromium, SwiftShader)
+npm test                   # unit tests (Vitest): rules, economy, bots, online relay
+npm run build              # production builds of apps/room and Chaos Clash
+npm run test:smoke         # the quick @smoke browser set (what pull requests run)
+npm run test:e2e           # the full browser suite (Chromium desktop + iPhone size, real WebKit iPhone)
+npm run test:ports         # stop leftover test servers on ports 4173/4174/8787
 npm run typecheck
 ```
+
+Browser tests always start fresh servers; `test:e2e` / `test:smoke` stop leftovers first, so an old build can never answer. Tests tagged `@manual` (art sheets, perf, full-size scan screenshots) only run when asked for by name.
+
+**CI** (`.github/workflows/deploy.yml`): a pull request runs type check + unit tests + build in one job and three quick browser jobs in parallel (desktop, real WebKit iPhone, one online match). `main` runs the full browser suite in 4 parallel shards, then deploys the relay (if the Cloudflare secrets are set) and the site. Playwright browsers are cached between runs.
 
 Process a scan (needs the raw PLY, kept in `.cache/`, which git ignores):
 

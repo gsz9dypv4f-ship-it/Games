@@ -9,7 +9,8 @@
 //  1. Put the model in apps/chaos-clash/public/models/ (glTF .glb / .gltf).
 //  2. Add an entry to GOD_CARDS (copy the template), with render: 'realistic'
 //     for a photoreal scan (keeps its own materials, no toon outline).
-//  3. Optional: a card picture in public/cards/ (`art`), else the card picture
+//  3. Optional: a card picture in apps/chaos-clash/public/cards/ (create the folder;
+//     `art: 'cards/<file>.png'`), else the card picture
 //     is rendered from the model.
 //  4. Optional: a secret code -> node scripts/hash-code.mjs "CODE", add the hash
 //     to SECRET_CODES in codes.ts with reward { type: 'card', card: '<id>' }.

@@ -2,7 +2,7 @@
 
 *Written for a beginner. Nothing here costs money unless a step clearly says so.*
 
-> **Status (Dec 2026): built and tested; waiting to be switched on.** It uses the recommended design below: lockstep, a Cloudflare Workers + Durable Objects relay, and replay checking. The code lives in `packages/chaos-online` (rules), `apps/chaos-relay` (the server) and `apps/chaos-clash/src/online` (the game side). To switch it on, follow **[online-switch-on.md](online-switch-on.md)**: two GitHub secrets, then everything else is automatic.
+> **Status (Dec 2026): built, tested and switched on** (the Cloudflare secrets are set; the relay deploys with every update to main). It uses the recommended design below: lockstep, a Cloudflare Workers + Durable Objects relay, and replay checking. The code lives in `packages/chaos-online` (rules), `apps/chaos-relay` (the server) and `apps/chaos-clash/src/online` (the game side). To switch it on, follow **[online-switch-on.md](online-switch-on.md)**: two GitHub secrets, then everything else is automatic.
 
 ## Where we are today
 

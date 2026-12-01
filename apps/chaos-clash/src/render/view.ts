@@ -12,7 +12,7 @@ import { createRenderer } from '@games/engine';
 import { float, mrt, output, pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { bloomState } from './materials';
-import { fromWorld } from './world';
+import { fromWorld } from './coords';
 
 export type Quality = 'low' | 'high';
 const UP = new THREE.Vector3(0, 1, 0);

@@ -11,7 +11,7 @@ import * as THREE from 'three/webgpu';
 import { CARDS, type CardDef, type CardId, type Entity, type Simulation } from '@games/chaos-core';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { toWorld } from './world';
+import { toWorld } from './coords';
 
 const BASE = import.meta.env.BASE_URL;
 const cache = new Map<string, Promise<GLTF>>();

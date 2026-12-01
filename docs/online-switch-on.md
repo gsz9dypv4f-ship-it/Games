@@ -35,9 +35,9 @@ Still on the Workers & Pages page, find **Account ID** on the right-hand side an
    - Name `CLOUDFLARE_ACCOUNT_ID`, value: the Account ID from step 3
 4. Go to the **Actions** tab, choose **Test and deploy to GitHub Pages**, click **Run workflow**, keep **main**, and press **Run workflow**. Any future push to main does the same.
 
-## What then happens by itself (about 25–30 minutes)
+## What then happens by itself (about 15 minutes)
 
-1. **test**: all the usual checks run, as on every update.
+1. **checks** and **browser tests (full 1/4 … 4/4)**: all the usual checks run, in parallel, as on every update to main.
 2. **relay**: sees the two secrets, deploys the online server (the Worker `chaos-clash-relay` with its Durable Objects), finds its `workers.dev` address, and checks that it answers.
 3. **deploy**: builds the game with that address inside it and publishes it to GitHub Pages as usual.
 

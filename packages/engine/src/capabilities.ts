@@ -64,13 +64,10 @@ function probeCapabilities(): Capabilities {
 // Asked once per page and kept: requesting many adapters (and letting them be
 // garbage-collected) has been seen to drop the page's WebGPU instance.
 let adapterCheck: Promise<boolean> | null = null;
-let keptAdapter: unknown = null;
 export function hasWebGPUAdapter(): Promise<boolean> {
   if (adapterCheck) return adapterCheck;
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
   if (!gpu) return (adapterCheck = Promise.resolve(false));
-  adapterCheck = gpu.requestAdapter().then((a) => { keptAdapter = a; return !!a; }, () => false);
+  adapterCheck = gpu.requestAdapter().then((a) => !!a, () => false);
   return adapterCheck;
 }
-/** for debugging: the adapter used for the check */
-export const webgpuAdapter = () => keptAdapter;

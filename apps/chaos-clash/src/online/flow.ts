@@ -7,6 +7,7 @@ import { formatRoomCode, inviteLink, type Team } from '@games/chaos-core';
 import type { Match } from '../game/match';
 import { ICON } from '../ui/icons';
 import { Connection, relayUrl, savedSession, type ConnState, type Me } from './connection';
+import { el, esc } from '../ui/dom';
 
 export interface OnlineContext {
   parent: HTMLElement;
@@ -21,13 +22,6 @@ export interface OnlineContext {
   toast(text: string): void;
 }
 
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '') => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (html) e.innerHTML = html;
-  return e;
-};
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export const ONLINE_OFF_TEXT = 'Online not switched on yet';
 
