@@ -419,7 +419,10 @@ export const LEVELS = { max: 10, step: 0.1 };
 /** stat multiplier for a card or tower level (1 at level 1); fixed 3-decimal table so every machine agrees */
 export function levelMult(level: number): number {
   const l = Math.max(1, Math.min(20, Math.floor(level)));
-  return Math.round(Math.pow(1 + LEVELS.step, l - 1) * 1000) / 1000;
+  // plain multiplication (exactly rounded everywhere) instead of Math.pow, so online peers agree bit-for-bit
+  let m = 1;
+  for (let i = 1; i < l; i++) m *= 1 + LEVELS.step;
+  return Math.round(m * 1000) / 1000;
 }
 
 /** Deck rules: 8 different cards, at most 1 Mythic and 1 GOD. */
