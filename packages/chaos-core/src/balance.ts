@@ -469,10 +469,10 @@ export const CARDS: Record<CardId, CardDef> = {
   voidColossus: {
     id: 'voidColossus', name: 'Void Colossus', cost: 8, kind: 'unit', rarity: 'mythic', icon: '',
     description: 'A huge, slow cosmic stone giant that only attacks buildings. Ability: Black Hole.',
-    unit: { hp: 6300, damage: 440, hitSpeed: 1.9, speed: 0.8, range: 1.0, sight: 7, radius: 1.25, targets: 'ground', buildingsOnly: true },
+    unit: { hp: 6700, damage: 460, hitSpeed: 1.9, speed: 0.9, range: 1.0, sight: 7, radius: 1.25, targets: 'ground', buildingsOnly: true },
     ability: {
-      name: 'Black Hole', description: 'Opens a black hole on a spot: pulls enemies in for 2.5 s (90 dmg/s), then collapses with a 420 damage blast', cost: 2, cooldown: 15,
-      effect: { kind: 'blackhole', range: 10, radius: 3.0, seconds: 2.5, strength: 1.8, dps: 90, blast: 420, blastRadius: 2.6 },
+      name: 'Black Hole', description: 'Opens a black hole on a spot: pulls enemies in for 2.5 s (100 dmg/s), then collapses with a 480 damage blast', cost: 2, cooldown: 15,
+      effect: { kind: 'blackhole', range: 10, radius: 3.0, seconds: 2.5, strength: 1.8, dps: 100, blast: 480, blastRadius: 2.6 },
     },
     modifiers: mods('voidColossus', [
       { key: 'core', rarity: 'common', name: 'Dense Core', description: '+15% HP', effect: { hpMult: 1.15 } },
@@ -538,7 +538,7 @@ export const CARDS: Record<CardId, CardDef> = {
   fireflyDrones: {
     id: 'fireflyDrones', name: 'Firefly Drones', cost: 2, kind: 'unit', rarity: 'common', icon: '',
     description: 'Four tiny glowing flyers. Cheap and great against air.',
-    unit: { hp: 66, damage: 24, hitSpeed: 1.0, speed: 1.5, range: 2.2, sight: 5.5, radius: 0.3, flying: true, targets: 'both', count: 4, projectile: 'laser' },
+    unit: { hp: 64, damage: 22, hitSpeed: 1.0, speed: 1.5, range: 2.2, sight: 5.5, radius: 0.3, flying: true, targets: 'both', count: 4, projectile: 'laser' },
     modifiers: mods('fireflyDrones', [
       { key: 'glow', rarity: 'common', name: 'Brighter Glow', description: '+15% HP', effect: { hpMult: 1.15 } },
       { key: 'fifth', rarity: 'rare', name: 'Fifth Firefly', description: '+1 firefly', effect: { countAdd: 1 } },
@@ -548,7 +548,7 @@ export const CARDS: Record<CardId, CardDef> = {
   pogoBot: {
     id: 'pogoBot', name: 'Pogo Bot', cost: 3, kind: 'unit', rarity: 'common', icon: '',
     description: 'Bounces over the first enemy that gets in its way and heads for the towers.',
-    unit: { hp: 1000, damage: 175, hitSpeed: 1.2, speed: 1.4, range: 0.7, sight: 5.5, radius: 0.45, targets: 'ground', buildingsOnly: true },
+    unit: { hp: 1160, damage: 195, hitSpeed: 1.2, speed: 1.45, range: 0.7, sight: 5.5, radius: 0.45, targets: 'ground', buildingsOnly: true },
     traits: { hops: 1 },
     modifiers: mods('pogoBot', [
       { key: 'spring', rarity: 'common', name: 'Steel Spring', description: '+15% HP', effect: { hpMult: 1.15 } },
