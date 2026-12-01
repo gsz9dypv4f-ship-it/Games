@@ -95,7 +95,7 @@ export function encodeReplay(r: Replay): string {
   const cmds = r.commands.map((c) =>
     c.type === 'play' ? [c.tick, c.team, TYPE.play, c.card, c.x, c.y]
       : c.type === 'pickMod' ? [c.tick, c.team, TYPE.pickMod, c.offerId, c.choice]
-        : [c.tick, c.team, TYPE.ability, c.card]);
+        : c.x !== undefined && c.y !== undefined ? [c.tick, c.team, TYPE.ability, c.card, c.x, c.y] : [c.tick, c.team, TYPE.ability, c.card]);
   return JSON.stringify({ v: r.v, o: r.options, c: cmds, k: r.checkpoints.map((k) => [k.tick, k.hash]), r: r.result, t: r.ticks });
 }
 
@@ -105,7 +105,7 @@ export function decodeReplay(text: string): Replay {
     const [tick, team, t] = a as [number, 0 | 1, string];
     if (t === TYPE.play) return { tick, team, type: 'play', card: a[3] as never, x: a[4] as number, y: a[5] as number };
     if (t === TYPE.pickMod) return { tick, team, type: 'pickMod', offerId: a[3] as number, choice: a[4] as 0 | 1 };
-    if (t === TYPE.ability) return { tick, team, type: 'ability', card: a[3] as never };
+    if (t === TYPE.ability) return a.length >= 6 ? { tick, team, type: 'ability', card: a[3] as never, x: a[4] as number, y: a[5] as number } : { tick, team, type: 'ability', card: a[3] as never };
     throw new Error('bad command');
   });
   return { v: o.v, options: o.o, commands, checkpoints: o.k.map(([tick, hash]) => ({ tick, hash })), result: o.r, ticks: o.t };

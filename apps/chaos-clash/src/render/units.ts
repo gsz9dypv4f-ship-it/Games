@@ -10,6 +10,10 @@ import { primeFootprint, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 import { commitPose, makeScanInstances, packPose, type Scan, type ScanInstances } from './scans';
+import { CARDS, TICK_RATE } from '@games/chaos-core';
+
+/** Tempest Dive time in the air, in ticks (the renderer draws the climb and the swoop) */
+const DIVE_TICKS = (() => { const e = CARDS.stormWyrm.ability?.effect; return e && e.kind === 'dive' ? Math.round(e.airSeconds * TICK_RATE) : 22; })();
 import { TOWER_HEIGHT } from '../models/towers';
 
 const RARITY_COLOR = { common: new THREE.Color('#3dff8a'), rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('#ffcc3d') };
@@ -21,6 +25,8 @@ const TOWER_TOP = { main: 3.6, side: 2.6 };
 interface PartMeshes { part: BuiltPart; lit: (THREE.InstancedMesh | null)[]; glow: (THREE.InstancedMesh | null)[]; outline: (THREE.InstancedMesh | null)[] }
 interface Visual {
   born: number; phase: number; move: number; attack: number; yaw: number; lastX: number; lastY: number; seed: number;
+  /** smoothed turning speed (rad/s): flyers bank into turns */
+  turn?: number;
   /** time of the last hit taken (knockback + squash) */
   hit: number;
 }
@@ -106,7 +112,7 @@ export class UnitRenderer {
       const max = kind === 'alienSwarm' || kind === 'miniBot' ? 90 : kind === 'smallGoo' ? 30 : 40;
       const list: PartMeshes[] = [];
       // the split-off small goo blobs use the Goo Monster scan too
-      const scan = scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind);
+      const scan = scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind);
       if (scan) {
         const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn });
         scene.add(si.mesh);
@@ -273,11 +279,14 @@ export class UnitRenderer {
       let dy = wantYaw - v.yaw;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       v.yaw += dy * Math.min(1, dt * 10);
+      v.turn = (v.turn ?? 0) + ((dt > 0 ? (dy * Math.min(1, dt * 10)) / dt : 0) - (v.turn ?? 0)) * Math.min(1, dt * 4);
 
       // animation pose
       const st = this.state;
       st.age = time - v.born; st.phase = v.phase; st.move = v.move; st.attack = time - v.attack; st.time = time; st.seed = v.seed;
       st.deploy = 1 - Math.min(1, e.deployTicks / 20); st.special = e.charging;
+      st.turn = v.turn ?? 0;
+      st.dive = e.diving ? 1 - e.diving / DIVE_TICKS : 0;
       for (const k in this.poses) delete this.poses[k];
       def.anim(st, this.poses);
       // turrets aim the whole head instead of the body
@@ -293,7 +302,15 @@ export class UnitRenderer {
       const kbDist = kb * Math.min(0.22, 0.08 + e.radius * 0.2) * (e.kind === 'building' ? 0 : 1);
       const land = dr.squash * (1 - kb * 0.06);
       tmpQ.setFromAxisAngle(UP, rootYaw);
-      const base = toWorldInto(baseV, x - Math.sin(rootYaw) * kbDist, y + Math.cos(rootYaw) * kbDist, hover + dr.y);
+      // Tempest Dive: climb out of reach, then swoop down onto the target spot
+      let bx = x, by = y, lift = 0;
+      if (st.dive && e.diveX !== undefined && e.diveY !== undefined) {
+        const k = st.dive, glide = k < 0.45 ? 0 : (k - 0.45) / 0.55;
+        bx = x + (e.diveX - x) * glide * glide; by = y + (e.diveY - y) * glide * glide;
+        lift = k < 0.45 ? 7 * Math.sin((k / 0.45) * (Math.PI / 2)) : 7 * (1 - glide * glide);
+        rootYaw = Math.atan2(e.diveX - x, -(e.diveY - y));
+      }
+      const base = toWorldInto(baseV, bx - Math.sin(rootYaw) * kbDist, by + Math.cos(rootYaw) * kbDist, hover + dr.y + lift);
       const root = rootM.compose(base, tmpQ, tmpS.set(scale / land ** 0.5, scale * land, scale / land ** 0.5));
 
       // colour: hit flash / frozen / stunned / deploying

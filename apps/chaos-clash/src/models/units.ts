@@ -841,11 +841,95 @@ const junkGolem: ModelDef = {
   },
 };
 
+// ------------------------------------------------------------------ Storm Wyrm (Mythic)
+// A huge storm dragon (concept: assets-src/models/_storm-wyrm-preview.jpg): dark slate-blue
+// scales, glowing cyan veins, lightning-bolt horns and tail tip, big bat wings. Faces +Z.
+// The wings, head and tail are separate parts so they move from the shoulders / neck / hips;
+// the scanned Tripo model uses the same poses (see scripts/build-models.mjs, rig 'wyrm').
+function wyrmParts(k: Kit): PartSpec[] {
+  const SCALE = '#2e4a6b', SCALE_D = '#1d3049', BELLY = '#4f7fa8', MEMB = '#5fb8d8', HORN = '#c9e8ff';
+  return [
+    part(k, 'body', [0, 0.85, 0], () => {
+      k.blob(0.62, SCALE, [0, 0.9, 0.05], [1.0, 0.82, 1.35]); // chest + barrel
+      k.blob(0.42, BELLY, [0, 0.72, 0.28], [0.9, 0.7, 1.0]); // pale belly plates
+      for (let i = 0; i < 5; i++) k.box(0.36 - i * 0.03, 0.05, 0.16, BELLY, [0, 0.62 - i * 0.02, 0.5 - i * 0.2], [0.15, 0, 0], false, 0.02);
+      k.tube([[0, 1.05, 0.55], [0, 1.25, 0.8], [0, 1.4, 0.95]], 0.22, SCALE); // neck
+      for (let i = 0; i < 6; i++) k.cone(0.07, 0.22, SCALE_D, [0, 1.36 - i * 0.12 + (i < 2 ? 0.15 : 0), 0.85 - i * 0.28], [-0.3, 0, 0], 5); // back spines
+      // glowing veins over the flanks
+      for (const sx of [1, -1]) {
+        k.tube([[sx * 0.52, 1.0, 0.35], [sx * 0.6, 0.85, 0.05], [sx * 0.5, 0.75, -0.3]], 0.025, G, true);
+        k.tube([[sx * 0.45, 1.15, 0.0], [sx * 0.58, 0.95, -0.2]], 0.02, G, true);
+      }
+      // folded legs (it hovers)
+      for (const [sx, z] of [[1, 0.42], [-1, 0.42], [1, -0.38], [-1, -0.38]] as const) {
+        k.blob(0.18, SCALE_D, [sx * 0.42, 0.55, z], [0.9, 1.2, 1]);
+        k.tube([[sx * 0.42, 0.45, z], [sx * 0.44, 0.22, z + 0.12], [sx * 0.42, 0.12, z + 0.22]], 0.07, SCALE_D);
+        for (const dx of [-0.05, 0, 0.05]) k.cone(0.025, 0.09, HORN, [sx * 0.42 + dx, 0.08, z + 0.3], [1.4, 0, 0], 4);
+      }
+    }),
+    part(k, 'head', [0, 1.4, 0.95], () => {
+      k.blob(0.26, SCALE, [0, 1.5, 1.15], [1, 0.85, 1.3]); // skull
+      k.blob(0.18, SCALE_D, [0, 1.42, 1.42], [0.9, 0.6, 1.2]); // snout
+      k.blob(0.13, SCALE_D, [0, 1.32, 1.35], [0.85, 0.4, 1.3]); // jaw
+      for (const sx of [1, -1]) {
+        k.light(0.09, 0.04, 0.03, G, [sx * 0.15, 1.56, 1.32], [0, sx * 0.4, 0]); // glowing eyes
+        // lightning-bolt horns: zig-zag
+        k.tube([[sx * 0.12, 1.64, 1.05], [sx * 0.2, 1.82, 0.95], [sx * 0.14, 1.92, 0.82], [sx * 0.24, 2.1, 0.7]], 0.045, HORN);
+        k.cone(0.04, 0.16, HORN, [sx * 0.25, 2.16, 0.66], [-0.6, 0, sx * -0.3], 5);
+      }
+      for (let i = 0; i < 3; i++) k.cone(0.04, 0.14, SCALE_D, [0, 1.66, 1.08 - i * 0.12], [-0.5, 0, 0], 4); // crest
+    }),
+    ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.42, 1.18, 0.2], () => {
+      // wing: an arm bone, three finger spars and the membrane between them
+      const sh: [number, number, number] = [sx * 0.42, 1.18, 0.2], el: [number, number, number] = [sx * 0.95, 1.65, 0.05], tip: [number, number, number] = [sx * 1.55, 1.95, -0.1];
+      k.tube([sh, el, tip], 0.07, SCALE_D);
+      const fingers: Array<[number, number, number]> = [[sx * 1.75, 1.35, -0.35], [sx * 1.5, 0.95, -0.5], [sx * 1.05, 0.8, -0.45]];
+      for (const f of fingers) k.tube([el, f], 0.035, SCALE_D);
+      // membrane: overlapping flattened blobs between the spars
+      const pts: Array<[number, number, number]> = [tip, ...fingers, [sx * 0.55, 0.95, -0.2]];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const c: [number, number, number] = [(a[0] + b[0] + el[0]) / 3, (a[1] + b[1] + el[1]) / 3, (a[2] + b[2] + el[2]) / 3];
+        k.blob(0.34, i % 2 ? MEMB : '#4aa0c4', c, [1.15, 1.0, 0.08], -1, [0, sx * 0.25, sx * 0.2]);
+      }
+      k.tube([[sx * 1.2, 1.5, -0.1], [sx * 1.35, 1.15, -0.32]], 0.018, G, true); // a glowing vein in the membrane
+      k.cone(0.045, 0.16, HORN, [sx * 1.6, 2.02, -0.12], [0, 0, sx * -0.6], 5); // wing claw
+    })),
+    part(k, 'tail', [0, 0.85, -0.55], () => {
+      k.tube([[0, 0.85, -0.55], [0, 0.78, -0.95], [0, 0.72, -1.35], [0, 0.78, -1.7]], 0.17, SCALE);
+      k.tube([[0, 0.78, -1.7], [0, 0.86, -1.95]], 0.08, SCALE_D);
+      // lightning-bolt tip (glowing)
+      k.tube([[0, 0.86, -1.95], [0.12, 1.02, -2.05], [-0.05, 1.12, -2.12], [0.08, 1.32, -2.2]], 0.045, G, true);
+      for (let i = 0; i < 4; i++) k.cone(0.05, 0.16, SCALE_D, [0, 0.98 - i * 0.03, -0.75 - i * 0.3], [-0.6, 0, 0], 4);
+    }),
+  ];
+}
+const stormWyrm: ModelDef = {
+  build: wyrmParts, height: 2.2, scale: 1.0, hover: 1.7, debris: ['#2e4a6b', '#5fb8d8', '#c9e8ff', '#1d3049'], death: 'shatter',
+  anim(s, o) {
+    const dive = s.dive ?? 0;
+    const a = ease.strike(s.attack, 0.7); // lightning breath: head lunges, wings flare
+    // slow, powerful wing beats (faster while climbing in a dive); the downstroke lifts the body
+    const beat = s.time * (dive ? 6 : 2.6) + s.seed * 6;
+    const flap = Math.sin(beat);
+    const tuck = dive > 0.45 ? Math.min(1, (dive - 0.45) * 4) : 0; // wings swept back for the plunge
+    const wing = (0.15 + flap * 0.62) * (1 - tuck) + tuck * -0.9 + a * 0.35;
+    o.armL = { rz: wing, rx: -tuck * 0.6 - a * 0.2 };
+    o.armR = { rz: -wing, rx: -tuck * 0.6 - a * 0.2 };
+    // hover bob in time with the wings; pitch into the flight; bank into turns
+    const turn = Math.max(-1.5, Math.min(1.5, s.turn ?? 0));
+    o.body = { py: -flap * 0.1 + Math.sin(s.time * 1.3 + s.seed) * 0.05, rx: s.move * 0.18 - a * 0.12 + tuck * 0.5, rz: -turn * 0.28 };
+    o.head = { rx: -a * 0.45 + Math.sin(s.time * 1.1 + s.seed) * 0.06, ry: Math.sin(s.time * 0.7 + s.seed * 3) * 0.18 - turn * 0.2 };
+    o.tail = { ry: Math.sin(s.time * 1.6 + s.seed) * 0.35 + turn * 0.35, rx: Math.sin(s.time * 1.1) * 0.12 + tuck * 0.3 };
+  },
+};
+
 export const UNIT_MODELS = {
   scrapBot, miniBot: { ...scrapBot, scale: scrapBot.scale * 1.15 } as ModelDef,
   laserDrone, streetBrawler, alienSwarm, hacker, mechTitan, raptorRider,
   gooMonster, smallGoo: { ...gooMonster, scale: gooMonster.scale * 1.15 } as ModelDef,
   turret,
   ratPack, rocketKid, teslaCoil, cyberYeti, octoOverlord, junkGolem,
+  stormWyrm, smallWyrm: { ...stormWyrm, hover: 1.4 } as ModelDef,
 };
 export type UnitModelKind = keyof typeof UNIT_MODELS;
