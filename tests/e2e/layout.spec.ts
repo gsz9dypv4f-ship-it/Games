@@ -26,7 +26,7 @@ for (const size of SIZES) {
       (m.bot as unknown as { think: () => unknown[] }).think = () => [];
       for (const t of sim.entities.filter((e) => e.kind === 'tower')) t.hp = Math.round(t.maxHp * 0.6);
       const put = (team: 0 | 1, card: string, x: number, y: number) => { for (const e of sim.debugSpawn(team, card as never, x, y)) { e.speed = 0; e.damage = 0; e.hp = Math.round(e.maxHp * 0.5); } };
-      put(0, 'streetBrawler', 5, 11); put(0, 'hacker', 13, 11); put(1, 'raptorRider', 5, 21); put(1, 'gooMonster', 13, 21); put(1, 'alienSwarm', 9, 19);
+      put(0, 'streetBrawler', 6, 13.3); put(0, 'hacker', 15.5, 13.3); put(1, 'raptorRider', 6, 25.4); put(1, 'gooMonster', 15.5, 25.4); put(1, 'alienSwarm', 10.7, 23);
     });
     await page.waitForTimeout(1500);
     const boxes = await page.evaluate(() => {

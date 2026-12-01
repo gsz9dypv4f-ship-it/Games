@@ -22,13 +22,13 @@ test('new cards, Mythic ability and emotes', async ({ page }) => {
   // spawn every new unit/building and cast both new spells: nothing crashes
   await page.evaluate(() => {
     const sim = window.__chaos!.match()!.sim;
-    for (const [c, x, y] of [['ratPack', 4, 14], ['rocketKid', 8, 14], ['teslaCoil', 13, 11], ['cyberYeti', 16, 15], ['junkGolem', 6, 22]] as const) sim.debugSpawn(c === 'junkGolem' ? 1 : 0, c as never, x, y);
-    sim.debugSpawn(0, 'gravityWell' as never, 9, 24); sim.debugSpawn(0, 'meteorStrike' as never, 15, 23);
+    for (const [c, x, y] of [['ratPack', 4.8, 17], ['rocketKid', 9.5, 17], ['teslaCoil', 15.5, 13.3], ['cyberYeti', 19, 18], ['junkGolem', 7.1, 26.6]] as const) sim.debugSpawn(c === 'junkGolem' ? 1 : 0, c as never, x, y);
+    sim.debugSpawn(0, 'gravityWell' as never, 10.7, 29); sim.debugSpawn(0, 'meteorStrike' as never, 17.9, 27.8);
   });
   await page.waitForTimeout(1500);
   // Mythic ability: the button appears once the Octo is on the field and works
   await expect(page.locator('.cc-ability')).toBeHidden();
-  await page.evaluate(() => { const sim = window.__chaos!.match()!.sim; sim.debugSpawn(0, 'octoOverlord' as never, 10.5, 15); sim.setEnergy(0, 10); });
+  await page.evaluate(() => { const sim = window.__chaos!.match()!.sim; sim.debugSpawn(0, 'octoOverlord' as never, 12.5, 18); sim.setEnergy(0, 10); });
   const btn = page.getByRole('button', { name: /Ink Storm ability/ });
   await expect(btn).toBeVisible();
   await btn.click({ force: true });
