@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 
-test('1v1 Friends: room code screen, join-code checking, invite link', async ({ page }) => {
+test('1v1 Friends: room code screen, join-code checking, invite link', { tag: '@smoke' }, async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

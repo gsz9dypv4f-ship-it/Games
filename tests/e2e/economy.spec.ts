@@ -15,7 +15,7 @@ const tap = async (page: Page, sel: Parameters<Page['locator']>[0] | ReturnType<
   await loc.first().click();
 };
 
-test('new player: tutorial battle -> first chest -> first upgrade', async ({ page }) => {
+test('new player: tutorial battle -> first chest -> first upgrade', { tag: '@smoke' }, async ({ page }) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

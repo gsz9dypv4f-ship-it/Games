@@ -76,8 +76,8 @@ async function finish(a: Page, b: Page) {
   return { sa, sb };
 }
 
-test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards, a chaos pick, a Mythic ability and an emote', async () => {
-  test.setTimeout(720_000);
+test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards, a chaos pick, a Mythic ability and an emote', { tag: ['@online', '@smoke'] }, async () => {
+  test.setTimeout(480_000);
   const cb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const wb = await webkit.launch({ args: [] });
   const A = await player(cb, { viewport: { width: 1280, height: 720 } }, 'Ana', DECK_A);
@@ -144,8 +144,8 @@ test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards,
   await cb.close(); await wb.close();
 });
 
-test('online 1v1: a dropped connection comes back and catches up; Rematch starts a new match', async () => {
-  test.setTimeout(720_000);
+test('online 1v1: a dropped connection comes back and catches up; Rematch starts a new match', { tag: ['@online'] }, async () => {
+  test.setTimeout(480_000);
   const cb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const wb = await webkit.launch({ args: [] });
   const A = await player(cb, { viewport: { width: 1280, height: 720 } }, 'Ana', DECK_A);
@@ -186,8 +186,8 @@ test('online 1v1: a dropped connection comes back and catches up; Rematch starts
   await cb.close(); await wb.close();
 });
 
-test('online 1v1: still in sync on a bad network (delay, jitter, reordering)', async () => {
-  test.setTimeout(720_000);
+test('online 1v1: still in sync on a bad network (delay, jitter, reordering)', { tag: ['@online'] }, async () => {
+  test.setTimeout(480_000);
   // two WebKit iPhones (the slow software-rendered desktop browser would only make this test long)
   const wb = await webkit.launch({ args: [] });
   const bad = '&netsim=160,120,0.25';

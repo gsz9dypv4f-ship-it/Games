@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { enter, renderAndMeasure, waitReady, watchErrors } from './helpers';
 
 // Full-size sample scan, as deployed. Slow on a software GPU, so one test per device.
-test('real sample scan renders (screenshot)', async ({ page }, info) => {
+test('real sample scan renders (screenshot)', { tag: '@manual' }, async ({ page }, info) => {
   test.setTimeout(600_000);
   const errors = watchErrors(page);
   await page.goto('./');
