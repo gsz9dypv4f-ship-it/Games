@@ -184,6 +184,8 @@ export interface CardDef {
   /** a card picture file (used when there's no code-built model to render) */
   art?: string;
   /** new card still being tuned: shown with a BETA tag */
+  /** a test / tooling card (e.g. the ?devgod stand-in): never handed out by codes or chests */
+  dev?: boolean;
   beta?: boolean;
   /** simple icon (emoji) used by the placeholder UI */
   icon: string;

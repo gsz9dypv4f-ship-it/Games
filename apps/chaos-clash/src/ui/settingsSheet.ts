@@ -2,6 +2,7 @@
 import { COSMETICS, exportCode, importCode, redeemCode } from '@games/chaos-core';
 import { type Settings } from '../settings';
 import { toast } from './economyUi';
+import { showCodeRewards } from './codeRewards';
 import { button, el } from './dom';
 import { DEFAULT_EMOTES, EMOTES } from './emotes';
 import type { Menus } from './menus';
@@ -118,19 +119,31 @@ export function openSettings(m: Menus) {
   ci.type = 'text';
   ci.autocomplete = 'off';
   ci.setAttribute('aria-label', 'Secret code');
-  ci.placeholder = 'Code';
+  ci.placeholder = 'XXXX-XXXX-XXXX';
+  ci.autocapitalize = 'characters';
+  ci.spellcheck = false;
+  const msg = el('div', 'cc-codemsg');
+  msg.setAttribute('role', 'status');
   const cb = button('Redeem', 'small green', () => {
     const r = redeemCode(m.p, ci.value);
-    if (!r.ok) { m.snd('deny'); toast(m.overlayParent, r.reason); return; }
-    m.save();
-    m.snd('win');
+    m.save(); // wrong tries count towards the rate limit, even across reloads
+    if (!r.ok) {
+      m.snd('deny');
+      msg.textContent = r.reason;
+      msg.className = `cc-codemsg bad ${r.why}`;
+      ci.classList.remove('shake'); void ci.offsetWidth; ci.classList.add('shake');
+      return;
+    }
+    msg.textContent = '';
     ci.value = '';
-    toast(m.overlayParent, r.reward.type === 'card' ? `Unlocked: ${r.cardName}!` : r.reward.type === 'gems' ? `+${r.reward.amount} gems` : `+${r.reward.amount} coins`, 'good');
+    m.closeSheet();
     m.refreshAll();
+    showCodeRewards(m.overlayParent, r.granted, (n) => m.snd(n), () => m.refreshAll());
   });
+  ci.addEventListener('keydown', (e) => { if (e.key === 'Enter') cb.click(); });
   const ecRow = el('div', 'cc-row');
   ecRow.append(ci, cb);
-  ec.appendChild(ecRow);
+  ec.append(ecRow, msg);
   box.appendChild(ec);
   box.appendChild(el('p', '', '<small>Auto picks Low graphics on phones and older devices (simpler models, no glow, smoother).</small>'));
   const row = el('div', 'cc-row');

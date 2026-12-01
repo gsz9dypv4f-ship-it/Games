@@ -84,6 +84,8 @@ export function sanitize(o: Partial<Profile>, seed: number): Profile {
   if (o.achievements && typeof o.achievements === 'object') for (const [k, v] of Object.entries(o.achievements)) if (v && (v as { claimed?: unknown }).claimed === true) p.achievements[k] = { claimed: true };
   if (o.stats && typeof o.stats === 'object') for (const [k, v] of Object.entries(o.stats)) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) p.stats[k] = Math.floor(v);
   if (Array.isArray(o.codes)) p.codes = o.codes.filter((x) => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x));
+  if (Array.isArray(o.pendingCards)) p.pendingCards = o.pendingCards.filter((x) => x && typeof x.card === 'string' && /^[a-zA-Z0-9]{1,40}$/.test(x.card)).map((x) => ({ card: x.card, count: num(x.count, 0, 1e6, 0) })).slice(0, 50);
+  if (Array.isArray(o.codeFails)) p.codeFails = o.codeFails.filter((x) => typeof x === 'number' && Number.isFinite(x)).slice(-10);
   if (o.login && typeof o.login.day === 'number' && typeof o.login.streak === 'number') p.login = { day: Math.floor(o.login.day), streak: Math.max(1, Math.min(7, Math.floor(o.login.streak))) };
   if (o.shop && typeof o.shop.day === 'number' && Array.isArray(o.shop.bought)) p.shop = { day: Math.floor(o.shop.day), bought: o.shop.bought.filter((x) => typeof x === 'string').slice(0, 50) };
   if (Array.isArray(o.emotes)) p.emotes = o.emotes.filter((x) => typeof x === 'string' && /^[a-z]{1,16}$/.test(x)).slice(0, 4);
