@@ -15,6 +15,7 @@ Source models for the 9 original units and 2 towers. ~38k triangles each, one ba
 | turret.glb | Turret |
 | side-tower.glb | Side Tower |
 | main-tower.glb | Main Tower |
+| storm-wyrm.glb | Storm Wyrm (Mythic, flying dragon) — ~38.6k tris, base colour + normal/roughness maps, not rigged. Preview: _storm-wyrm-preview.jpg |
 
 `_preview-sheet.jpg` is a quick software render (front + angled view) of each file.
 
@@ -37,3 +38,8 @@ These sources are never changed. `npm run models` (scripts/build-models.mjs) tur
 5. **Compression:** meshopt.
 
 Re-run it after changing a source file or a budget/skeleton in the script.
+
+| raven-queen.glb | Raven Queen (Legendary, upcoming card) — ~38k tris, not rigged |
+| void-colossus.glb | Void Colossus (Mythic, upcoming card) — ~38k tris, not rigged |
+
+Preview of the two upcoming cards: _raven-queen-void-colossus-preview.jpg
