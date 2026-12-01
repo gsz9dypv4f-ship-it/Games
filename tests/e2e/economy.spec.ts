@@ -156,3 +156,30 @@ test('daily login reward, secret code box, GOD card pipeline (?devgod stand-in)'
   await expect.poll(() => page.evaluate(() => window.__chaos!.match()!.sim.entities.filter((e) => e.card === ('devGod' as never) && e.alive).length)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('shop: free gift, a daily card deal, a chest for gems (coins and gems only)', async ({ page }) => {
+  test.setTimeout(240_000);
+  page.on('dialog', (d) => d.accept());
+  await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 600, coins: 3000, gems: 500, deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider'] })); });
+  await page.goto(URL);
+  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
+  const prof = () => page.evaluate(() => ({ coins: window.__chaos!.profile!().coins, gems: window.__chaos!.profile!().gems }));
+  await page.getByRole('tab', { name: 'Shop tab' }).click();
+  const before = await prof();
+  await page.getByRole('button', { name: 'Claim free gift' }).click();
+  await expect(page.getByRole('button', { name: 'Free gift (claimed)' })).toBeVisible();
+  expect((await prof()).coins).toBeGreaterThan(before.coins);
+  // a card deal
+  const deal = page.locator('button.cc-deal:not(.free)').first();
+  await deal.click();
+  await page.getByRole('button', { name: 'Buy!' }).click();
+  for (let i = 0; i < 6 && !(await page.locator('.cc-chestopen .sum').count()); i++) { await page.locator('.cc-chestopen').click(); await page.waitForTimeout(250); }
+  await page.locator('.cc-chestopen .cc-btn').click();
+  await expect(page.locator('button.cc-deal.sold:not(.free)')).toHaveCount(1);
+  // a Silver Chest for 60 gems
+  const g = (await prof()).gems;
+  await page.getByRole('button', { name: 'Buy Silver Chest for 60 gems' }).click();
+  await page.getByRole('button', { name: 'Buy!' }).click();
+  await expect(page.getByRole('dialog', { name: 'Silver Chest opening' })).toBeVisible();
+  expect((await prof()).gems).toBeLessThanOrEqual(g - 60 + 3);
+});

@@ -332,6 +332,8 @@ export interface Profile {
   codes?: string[];
   /** daily login reward: last claimed day number and the current streak (1..7) */
   login?: { day: number; streak: number };
+  /** shop purchases today (daily deals / gift / weekly offer are once only) */
+  shop?: { day: number; bought: string[] };
 }
 
 export const PROFILE_VERSION = 2;
