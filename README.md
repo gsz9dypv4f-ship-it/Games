@@ -66,6 +66,13 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
 
 **How it's built (and why online works):** the game rules (`packages/chaos-core`) are plain TypeScript with no graphics. They run at a fixed 20 steps per second with seeded random numbers, and every player action is a timestamped command. Same seed + same commands = exactly the same match (there's a test for that), so online matches only send commands: 1v1 Friends runs on a small Cloudflare relay (`apps/chaos-relay`, see `docs/online-switch-on.md`). The 3D view (`apps/chaos-clash`, three.js WebGPU renderer with WebGL2 fallback) just draws whatever the rules say.
 
+### Play it like an app (Home Screen)
+
+- **iPhone:** open the game in Safari, tap **Share**, then **Add to Home Screen**. It opens full screen with its own icon and launch screen. The game shows this guide once, after your first battle; Settings → *Add to Home Screen* shows it again.
+- **Chromebook / Android:** Chrome offers **Install** (address bar, or the game's one-time prompt). It opens in its own full-screen window.
+- Offline play isn't supported; the game still needs the internet.
+- Icons and launch screens are made by `node scripts/make-app-icons.mjs` (into `apps/chaos-clash/public/app/`). The manifest is `apps/chaos-clash/public/manifest.webmanifest`.
+
 ## Room Scan: how to use it
 
 Open the link, wait for the loading bar, then **click** (laptop) or **tap** (phone) to enter.
