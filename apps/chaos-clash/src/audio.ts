@@ -339,6 +339,14 @@ export class AudioEngine {
         else if (A) { this.s('laser_r', { gain: 0.35, rate: 0.8 }); this.s('slime', { gain: 0.3, rate: 1.4 }); }
         else { this.s('splash', { gain: 0.9, rate: 0.8 }); this.s('slime2', { gain: 0.7 }); this.thump(60, 0.4, 0.5); }
         break;
+      case 'stormWyrm':
+        if (D) { // entrance: a thunderclap, a deep roar, heavy wing beats
+          this.s('boom_crunch_big', { gain: 0.9, rate: 0.7 }); this.s('emp', { gain: 0.5, rate: 0.7, delay: 0.05 });
+          this.s('earth', { gain: 0.9, rate: 0.55, delay: 0.35, dur: 1.2 }); this.thump(42, 0.7, 0.9, 0.35);
+          for (let i = 0; i < 3; i++) this.s('cloth', { gain: 0.6, rate: 0.55, delay: 0.6 + i * 0.38, dur: 0.3 });
+        } else if (A) { this.s('elec_short', { gain: 0.5, rate: 0.75, dur: 0.4 }); this.s('zap', { gain: 0.4, rate: 0.6, delay: 0.04 }); this.s('wind', { gain: 0.25, rate: 1.4, dur: 0.3 }); }
+        else { this.s('earth', { gain: 0.8, rate: 0.5, dur: 1.0 }); this.s('emp', { gain: 0.7 }); this.s('boom_crunch_big', { gain: 0.8, delay: 0.4 }); this.thump(40, 0.6, 0.9, 0.4); }
+        break;
       case 'junkGolem':
         if (D) { this.s('metal_fall', { gain: 1.0, rate: 0.8 }); this.s('boom_low', { gain: 0.7, delay: 0.15 }); this.thump(50, 0.5, 0.7, 0.15); }
         else if (A) { this.s('metal_hit1', { gain: 0.8, rate: 0.7 }); this.s('wood_break', { gain: 0.4, rate: 0.9, delay: 0.05 }); this.thump(60, 0.3, 0.6); }

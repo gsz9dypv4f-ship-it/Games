@@ -13,6 +13,7 @@ export { UNIT_MODELS, type UnitModelKind };
 export function modelKind(e: Pick<Entity, 'card' | 'variant'>): UnitModelKind | null {
   if (e.variant === 'miniBot') return 'miniBot';
   if (e.variant === 'smallGoo') return 'smallGoo';
+  if (e.variant === 'smallWyrm') return 'smallWyrm';
   // cards drawn from a model file (GOD scans etc.) have no code-built model
   return e.card && e.card in UNIT_MODELS ? (e.card as UnitModelKind) : null;
 }
@@ -22,6 +23,7 @@ export const CARD_MODEL: Partial<Record<CardId, UnitModelKind>> = {
   scrapBot: 'scrapBot', laserDrone: 'laserDrone', streetBrawler: 'streetBrawler', alienSwarm: 'alienSwarm', hacker: 'hacker',
   mechTitan: 'mechTitan', raptorRider: 'raptorRider', gooMonster: 'gooMonster', turret: 'turret',
   ratPack: 'ratPack', rocketKid: 'rocketKid', teslaCoil: 'teslaCoil', cyberYeti: 'cyberYeti', octoOverlord: 'octoOverlord', junkGolem: 'junkGolem',
+  stormWyrm: 'stormWyrm',
 };
 
 const cache = new Map<string, BuiltPart[]>();
@@ -31,7 +33,7 @@ export function builtUnit(kind: UnitModelKind, detail: Detail): BuiltPart[] {
   let parts = cache.get(key);
   if (!parts) {
     // mini variants share the parent's geometry
-    const base = kind === 'miniBot' ? 'scrapBot' : kind === 'smallGoo' ? 'gooMonster' : kind;
+    const base = kind === 'miniBot' ? 'scrapBot' : kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind;
     const baseKey = `${base}:${detail}`;
     parts = cache.get(baseKey) ?? buildParts(UNIT_MODELS[base].build(new Kit(detail)));
     cache.set(baseKey, parts);

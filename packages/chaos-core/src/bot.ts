@@ -93,7 +93,11 @@ export class Bot {
         if (!CARDS[card].ability || !sim.canUseAbility(this.team, card).ok) continue;
         const busy = sim.entities.some((e) => e.alive && e.team === this.team && e.card === card && e.targetId >= 0);
         if (!busy) continue;
-        if (this.roll(this.profile.ability)) { out.push({ tick: at, team: this.team, type: 'ability', card }); break; }
+        if (this.roll(this.profile.ability)) {
+          const aim = CARDS[card].ability!.effect.kind === 'dive' ? this.diveSpot(sim, card) : null;
+          out.push(aim ? { tick: at, team: this.team, type: 'ability', card, x: aim.x, y: aim.y } : { tick: at, team: this.team, type: 'ability', card });
+          break;
+        }
         this.abilityAt = sim.tick + 20 + Math.round((1 - this.profile.ability) * (40 + this.rng.int(120)));
       }
     }
@@ -102,6 +106,20 @@ export class Bot {
     const play = this.decide(sim);
     if (play) out.push({ tick: at, team: this.team, type: 'play', card: play.card, x: play.x, y: play.y });
     return out;
+  }
+
+  /** Tempest Dive: land on the most valuable enemy group within reach, else the weakest enemy tower within reach */
+  private diveSpot(sim: Simulation, card: CardId): { x: number; y: number } | null {
+    const ef = CARDS[card].ability!.effect;
+    if (ef.kind !== 'dive') return null;
+    const me = sim.entities.find((e) => e.alive && e.team === this.team && e.card === card && e.variant === 'normal');
+    if (!me) return null;
+    const enemy = this.team === 0 ? 1 : 0;
+    const reach = (e: { x: number; y: number }) => dist2(e.x, e.y, me.x, me.y) <= ef.range * ef.range;
+    const c = this.bestCluster(sim, sim.entities.filter((e) => e.alive && e.team === enemy && e.kind === 'unit' && reach(e)), ef.radius);
+    if (c && c.value >= 4) return { x: c.x, y: c.y };
+    const towers = sim.towers(enemy).filter(reach).sort((a, b) => a.hp - b.hp);
+    return towers[0] ? { x: towers[0].x, y: towers[0].y } : c ? { x: c.x, y: c.y } : null;
   }
 
   private chooseMod(sim: Simulation, options: [string, string]): 0 | 1 {

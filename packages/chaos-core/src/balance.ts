@@ -11,7 +11,9 @@ export type CardId =
   | 'scrapBot' | 'laserDrone' | 'streetBrawler' | 'alienSwarm' | 'hacker' | 'mechTitan'
   | 'raptorRider' | 'gooMonster' | 'turret' | 'plasmaBomb' | 'freezePulse' | 'portal'
   // M3 (beta)
-  | 'ratPack' | 'rocketKid' | 'teslaCoil' | 'meteorStrike' | 'gravityWell' | 'cyberYeti' | 'octoOverlord' | 'junkGolem';
+  | 'ratPack' | 'rocketKid' | 'teslaCoil' | 'meteorStrike' | 'gravityWell' | 'cyberYeti' | 'octoOverlord' | 'junkGolem'
+  // Mythic: Storm Wyrm
+  | 'stormWyrm';
 
 export type Rarity = 'common' | 'rare' | 'epic';
 /** card rarity (decides frame, drop rate, upgrade costs). Data-driven: add a card
@@ -31,7 +33,10 @@ export interface AbilityDef {
     | { kind: 'heal'; fraction: number }
     | { kind: 'shield'; amount: number }
     | { kind: 'rage'; seconds: number; speedMult: number; hitSpeedMult: number }
-    | { kind: 'shockwave'; radius: number; damage: number; push: number };
+    | { kind: 'shockwave'; radius: number; damage: number; push: number }
+    /** soar up out of reach for `airSeconds`, then crash down on a spot (tap to aim; within `range`
+     *  tiles): damage + knock-back in `radius`, then a lightning storm there for `stormSeconds` */
+    | { kind: 'dive'; range: number; airSeconds: number; radius: number; damage: number; push: number; stormSeconds: number; stormDps: number };
 }
 export type TargetKind = 'ground' | 'air' | 'both';
 
@@ -141,6 +146,11 @@ export interface ModEffect {
   /** Plasma Bomb: burning zone: seconds and damage per second */
   burnSeconds?: number;
   burnDps?: number;
+  /** Storm Wyrm: the breath leaves crackling ground at the target (seconds, damage per second) */
+  groundBurnSeconds?: number;
+  groundBurnDps?: number;
+  /** Storm Wyrm: splits into this many smaller wyrms when destroyed */
+  splitWyrms?: number;
   /** Freeze Pulse: frozen enemies take extra damage (multiplier) */
   shatter?: number;
   /** Freeze Pulse: towers & buildings freeze too */
@@ -404,6 +414,22 @@ export const CARDS: Record<CardId, CardDef> = {
       { key: 'quake', rarity: 'epic', name: 'Junk Quake', description: 'Hits stun nearby enemies', effect: { stompRadius: 3, stompStun: 0.7 } },
     ]),
   },
+  stormWyrm: {
+    id: 'stormWyrm', name: 'Storm Wyrm', cost: 7, kind: 'unit', rarity: 'mythic', icon: '',
+    description: 'A huge storm dragon. Flies. Lightning breath chains to 3 more enemies. Ability: Tempest Dive.',
+    // big, slow, flying; hits air and ground; its breath arcs on to up to 3 nearby enemies
+    unit: { hp: 2300, damage: 128, hitSpeed: 1.8, speed: 0.72, range: 3.4, sight: 6.5, radius: 1.05, flying: true, targets: 'both', projectile: 'laser' },
+    traits: { chainBounces: 3, chainFactor: 0.55 },
+    ability: {
+      name: 'Tempest Dive', description: 'Soars out of reach, then dives on a spot: 280 damage, knock-back and a 3 s lightning storm', cost: 2, cooldown: 14,
+      effect: { kind: 'dive', range: 9, airSeconds: 1.1, radius: 2.8, damage: 280, push: 2.0, stormSeconds: 3, stormDps: 90 },
+    },
+    modifiers: mods('stormWyrm', [
+      { key: 'scales', rarity: 'common', name: 'Storm Scales', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'crackle', rarity: 'rare', name: 'Crackling Breath', description: 'The breath leaves crackling ground (60 dmg/s for 2 s)', effect: { groundBurnSeconds: 2, groundBurnDps: 60 } },
+      { key: 'brood', rarity: 'epic', name: 'Twin Brood', description: 'Splits into 2 smaller wyrms when destroyed', effect: { splitWyrms: 2 } },
+    ]),
+  },
 };
 
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
@@ -442,6 +468,7 @@ export function deckProblem(deck: readonly string[]): string | null {
 export const TOKENS = {
   miniBot: { hp: 110, damage: 35, hitSpeed: 1.0, speed: 1.5, range: 0.5, sight: 5, radius: 0.28, targets: 'ground' } as UnitStats,
   smallGoo: { hp: 470, damage: 60, hitSpeed: 1.2, speed: 1.3, range: 0.6, sight: 5.5, radius: 0.45, targets: 'ground' } as UnitStats,
+  smallWyrm: { hp: 640, damage: 62, hitSpeed: 1.5, speed: 0.9, range: 2.6, sight: 6, radius: 0.6, flying: true, targets: 'both', projectile: 'laser' } as UnitStats,
 };
 
 /** Towers. Side towers guard each lane; destroying the main tower wins instantly. */

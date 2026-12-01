@@ -16,11 +16,12 @@ import type { PartPose } from '../models/kit';
 
 // the shader graph below uses TSL loosely typed (its typings don't model swizzles on mixed nodes)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const { abs, add, atan, attribute, cos, dot, float, max, min, mix, normalView, positionLocal, normalLocal, positionViewDirection, sin, smoothstep, step, texture, uv, vec3, vec4 } = TSL as any;
+const { abs, add, atan, attribute, cos, dot, float, max, min, mix, mrt, normalMap, normalView, positionLocal, normalLocal, positionViewDirection, sin, smoothstep, step, texture, uv, vec3, vec4 } = TSL as any;
+import { bloomState } from './materials';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
-export type ScanRig = 'humanoid' | 'raptor' | 'drone' | 'alien' | 'goo' | 'turret' | 'tower';
+export type ScanRig = 'humanoid' | 'raptor' | 'drone' | 'alien' | 'goo' | 'turret' | 'tower' | 'wyrm';
 
 /** what the pipeline wrote to public/models/manifest.json (per model + level) */
 interface ManifestEntry {
@@ -35,6 +36,10 @@ export interface Scan {
   rig: ScanRig;
   geometry: THREE.BufferGeometry;
   map: THREE.Texture;
+  /** surface detail kept from the source model (the Storm Wyrm's scales): tangent-space normals,
+   *  and roughness (G) / metalness (B) */
+  normalMap?: THREE.Texture;
+  rmMap?: THREE.Texture;
   /** bone pivots in model space (height 1, feet at 0, facing +Z) */
   bones: Record<string, [number, number, number]>;
   tris: number;
@@ -74,7 +79,8 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
       if (!map) return;
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 4;
-      out.set(kind, { kind, rig: m.rig, geometry: mm.geometry, map, bones: e.rig, tris: e.tris, bytes: e.bytes });
+      const std = mm.material as THREE.MeshStandardMaterial;
+      out.set(kind, { kind, rig: m.rig, geometry: mm.geometry, map, normalMap: std.normalMap ?? undefined, rmMap: std.roughnessMap ?? std.metalnessMap ?? undefined, bones: e.rig, tris: e.tris, bytes: e.bytes });
     } catch (err) {
       console.warn(`scanned model ${kind} failed to load; using the built-in model`, err);
     }
@@ -151,7 +157,7 @@ export interface ScanInstances {
  *  p2 = armL.pz, armR.pz (or head.pz recoil), tail.rx, tail.ry
  *  p3 = team (0 blue / 1 red), rotor angle, wiggle phase, wiggle amount
  */
-export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number }): ScanInstances {
+export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number; /** glow feeds the battle bloom pass (off for card pictures: no bloom target there) */ bloom?: boolean }): ScanInstances {
   const poseArr = new Float32Array(capacity * POSE_FLOATS);
   // four vec4 views of ONE per-instance buffer (built directly: the TSL helper drops the instancing flag for vec4)
   const buffer = new THREE.InstancedInterleavedBuffer(poseArr, POSE_FLOATS, 1);
@@ -173,14 +179,14 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   let position: N = pos, normal: N = nor;
   const rig = scan.rig;
   const g = (v: N, c: 'x' | 'y' | 'z' | 'w') => v[c];
-  if (rig === 'humanoid' || rig === 'raptor' || rig === 'turret' || rig === 'tower' || rig === 'drone') {
+  if (rig === 'humanoid' || rig === 'raptor' || rig === 'turret' || rig === 'tower' || rig === 'drone' || rig === 'wyrm') {
     const pivot = add(pv(1, 'legL'), pv(2, 'legR'), pv(3, 'armL'), pv(4, 'armR'), pv(5, 'head'),
       rig === 'drone' ? add(pv(6, 'rotor0'), pv(7, 'rotor1'), pv(8, 'rotor2'), pv(9, 'rotor3')) : pv(6, 'tail'));
     const rx = add(is(1).mul(g(p0, 'x')), is(2).mul(g(p0, 'y')), is(3).mul(g(p0, 'z')), is(4).mul(g(p0, 'w')), is(5).mul(g(p1, 'z')),
-      rig === 'raptor' ? is(6).mul(g(p2, 'z')) : float(0)).mul(w);
+      rig === 'raptor' || rig === 'wyrm' ? is(6).mul(g(p2, 'z')) : float(0)).mul(w);
     const rz = add(is(3).mul(g(p1, 'x')), is(4).mul(g(p1, 'y'))).mul(w);
     const spin = rig === 'drone' ? add(is(6), is(8)).sub(add(is(7), is(9))).mul(g(p3, 'y')) : float(0); // neighbours spin opposite ways
-    const ry = add(is(5).mul(g(p1, 'w')), rig === 'raptor' ? is(6).mul(g(p2, 'w')) : float(0), spin).mul(w);
+    const ry = add(is(5).mul(g(p1, 'w')), rig === 'raptor' || rig === 'wyrm' ? is(6).mul(g(p2, 'w')) : float(0), spin).mul(w);
     const pz = add(is(3).mul(g(p2, 'x')), is(4).mul(g(p2, 'y')), rig === 'turret' || rig === 'tower' ? is(5).mul(g(p2, 'y')) : float(0)).mul(w);
     position = rotate(pos.sub(pivot), rx, ry, rz).add(pivot).add(vec3(0, 0, pz));
     normal = rotate(nor, rx, ry, rz);
@@ -209,15 +215,26 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   const cyan = smoothstep(0.08, 0.22, b.sub(r)).mul(smoothstep(0.04, 0.16, gg.sub(r))).mul(smoothstep(0.42, 0.68, mx));
   const redGlow = smoothstep(0.85, 0.97, r).mul(smoothstep(0.42, 0.25, max(gg, b)));
   const team = g(p3, 'x');
-  const teamCol = mix(vec3(0.2, 0.5, 1.0), vec3(1.0, 0.16, 0.16), team);
-  const glowMask = max(cyan, redGlow);
-  let col = mix(c, teamCol.mul(lum.mul(1.1).add(0.08)), grey.mul(0.62));
+  const wyrm = rig === 'wyrm';
+  // the Storm Wyrm's veins glow storm-cyan on your side, red on the enemy's
+  const teamCol = wyrm ? mix(vec3(0.3, 0.9, 1.0), vec3(1.0, 0.22, 0.25), team) : mix(vec3(0.2, 0.5, 1.0), vec3(1.0, 0.16, 0.16), team);
+  // the Storm Wyrm's scales are blue all over: only its bright, saturated cyan veins glow
+  const veins = smoothstep(0.82, 0.9, lum).mul(smoothstep(0.25, 0.4, b.sub(r)))
+    // the light-teal wing membranes are nearly as bright: on the wing bones only a little glow
+    .mul(float(1).sub(is(3).add(is(4)).mul(step(0.5, w)).mul(0.75)));
+  const glowMask = wyrm ? veins : max(cyan, redGlow);
+  let col = mix(c, teamCol.mul(lum.mul(1.1).add(0.08)), grey.mul(wyrm ? 0.25 : 0.62));
   col = mix(col, teamCol.mul(1.15), glowMask.mul(0.85));
   mat.colorNode = vec4(col, 1);
   // soft rim light so the models read against the arena; glowing parts glow in team colour
   const facing = normalView.dot(positionViewDirection).clamp(0, 1);
   const rim = float(1).sub(facing).pow(2.5).mul(opts.rim ?? 0.35);
-  mat.emissiveNode = teamCol.mul(glowMask.mul(0.85)).add(vec3(1, 0.96, 0.88).mul(rim).mul(lum.add(0.4)));
+  mat.emissiveNode = teamCol.mul(glowMask.mul(wyrm ? 1.6 : 0.85)).add(vec3(1, 0.96, 0.88).mul(rim).mul(lum.add(0.4)));
+  // kept surface detail (the Storm Wyrm's scales): normal map, roughness / metalness map
+  if (scan.normalMap) mat.normalNode = normalMap(texture(scan.normalMap, uv()));
+  if (scan.rmMap) { const rm = texture(scan.rmMap, uv()); mat.roughnessNode = rm.g.mul(0.9).add(0.08); mat.metalnessNode = rm.b.mul(0.6); }
+  // glowing veins bloom on High
+  if (wyrm && bloomState.active && opts.bloom !== false) mat.mrtNode = mrt({ bloomIntensity: glowMask.mul(1.4) });
 
   const mesh = new THREE.InstancedMesh(scan.geometry, mat, capacity);
   mesh.count = 0;

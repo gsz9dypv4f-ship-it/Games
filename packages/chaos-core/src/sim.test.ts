@@ -436,6 +436,46 @@ describe('every chaos modifier does what it says', () => {
     'junkGolem.plate': statHp('junkGolem', 1.15),
     'junkGolem.swing': knocks('junkGolem'),
     'junkGolem.quake': stunsNearby('junkGolem'),
+    'stormWyrm.scales': statHp('stormWyrm', 1.15),
+    'stormWyrm.crackle': (s: Simulation) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'stormWyrm', NEUTRAL.x, NEUTRAL.y);
+      const [foe] = s.debugSpawn(1, 'cyberYeti', NEUTRAL.x, NEUTRAL.y + 3); foe.deployTicks = 1e9;
+      let burning = false;
+      for (let i = 0; i < 80 && !burning; i++) { s.step(); burning = s.zones.some((z) => z.kind === 'burn' && z.team === 0); }
+      expect(burning).toBe(true);
+    },
+    'stormWyrm.brood': (s: Simulation) => {
+      freezeTowers(s);
+      const [u] = s.debugSpawn(0, 'stormWyrm', NEUTRAL.x, NEUTRAL.y); u.hp = 1; u.damage = 0;
+      s.debugSpawn(1, 'laserDrone', NEUTRAL.x, NEUTRAL.y + 1.5); // the killer (hits air)
+      run(s, 80);
+      expect(u.alive).toBe(false);
+      expect(s.entities.filter((e) => e.alive && e.variant === 'smallWyrm' && e.team === 0)).toHaveLength(2);
+    },
+  });
+
+  it('Storm Wyrm: flies, its breath chains to 3 more enemies, and Tempest Dive takes it out of reach, then lands with a storm', () => {
+    const s = modSim('stormWyrm'); freezeTowers(s);
+    const [w] = s.debugSpawn(0, 'stormWyrm', NEUTRAL.x, NEUTRAL.y);
+    expect(w.flying).toBe(true);
+    const foes = [0, 1, 2, 3].map((i) => { const [f] = s.debugSpawn(1, 'streetBrawler', NEUTRAL.x - 1.5 + i, NEUTRAL.y + 3.5); f.deployTicks = 1e9; return f; });
+    run(s, 60);
+    expect(foes.filter((f) => f.hp < f.maxHp).length).toBeGreaterThanOrEqual(3);
+    // Tempest Dive on a spot: untargetable while in the air, then lands there with damage + a lightning storm
+    s.setEnergy(0, 10);
+    for (const f of foes) f.hp = f.maxHp;
+    s.queue({ tick: s.tick, team: 0, type: 'ability', card: 'stormWyrm', x: NEUTRAL.x, y: NEUTRAL.y + 4 });
+    run(s, 2);
+    expect(w.diving).toBeGreaterThan(0);
+    const [hunter] = s.debugSpawn(1, 'laserDrone', NEUTRAL.x + 1, NEUTRAL.y);
+    run(s, 4);
+    expect(hunter.targetId).not.toBe(w.id);
+    run(s, 30);
+    expect(w.diving).toBe(0);
+    expect(Math.hypot(w.x - NEUTRAL.x, w.y - (NEUTRAL.y + 4))).toBeLessThan(0.5);
+    expect(s.zones.some((z) => z.kind === 'storm' && z.team === 0)).toBe(true);
+    expect(foes.filter((f) => f.hp < f.maxHp).length).toBeGreaterThanOrEqual(3);
   });
 
   it('M3 traits: the Tesla Coil chains and the Cyber Yeti slows without any modifier', () => {
@@ -460,8 +500,8 @@ describe('every chaos modifier does what it says', () => {
     expect(f2.stunned).toBeGreaterThan(0);
   });
 
-  it('has a test for all 60 modifiers', () => {
-    expect(ALL_MODS.length).toBe(60);
+  it('has a test for all 63 modifiers', () => {
+    expect(ALL_MODS.length).toBe(63);
     expect(Object.keys(cases).sort()).toEqual(ALL_MODS.map((m) => m.id).sort());
   });
   for (const mod of ALL_MODS) {

@@ -19,10 +19,10 @@ export type Command =
   | { tick: number; team: Team; type: 'play'; card: CardId; x: number; y: number }
   | { tick: number; team: Team; type: 'pickMod'; offerId: number; choice: 0 | 1 }
   /** Mythic cards: trigger the card's ability (costs elixir, then cools down) */
-  | { tick: number; team: Team; type: 'ability'; card: CardId };
+  | { tick: number; team: Team; type: 'ability'; card: CardId; x?: number; y?: number };
 
 export type EntityKind = 'unit' | 'building' | 'tower';
-export type Variant = 'normal' | 'miniBot' | 'smallGoo';
+export type Variant = 'normal' | 'miniBot' | 'smallGoo' | 'smallWyrm';
 
 export interface Entity {
   id: number;
@@ -69,6 +69,10 @@ export interface Entity {
   boost: number;
   boostSpeed: number;
   boostHit: number;
+  /** Tempest Dive: ticks left in the air (out of reach, not attacking); then it lands on dive x/y */
+  diving?: number;
+  diveX?: number;
+  diveY?: number;
 }
 
 export interface Projectile {
@@ -89,7 +93,7 @@ export interface Projectile {
 export interface Zone {
   id: number;
   team: Team;
-  kind: 'burn' | 'slime' | 'bomb' | 'pull';
+  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm';
   /** the spell that made it (bombs from new damage spells, pull zones) */
   card?: CardId;
   x: number; y: number; radius: number;
