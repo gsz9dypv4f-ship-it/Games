@@ -5,32 +5,11 @@
 import { ARENA, dist2, laneOf, type Team } from './arena';
 import { CARDS, MOD_BY_ID, type CardId } from './balance';
 import { Rng } from './rng';
+import { BOT_PRESETS, type BotSkill, type Difficulty } from './botTiers';
+import { RULES } from './balance';
 import { ENERGY_UNIT, MOD_CHOICE_TICKS, type Command, type Entity, type Simulation } from './sim';
 
-export type Difficulty = 'easy' | 'normal' | 'hard';
-
-interface Profile {
-  /** ticks between decisions */
-  period: number;
-  /** ticks between deciding and the command landing (reaction time) */
-  reaction: number;
-  /** energy to sit on before starting a push */
-  pushAt: number;
-  /** placement wobble in tiles */
-  jitter: number;
-  /** chance to skip a good defensive play (slow reactions) */
-  sloppiness: number;
-  /** use spells smartly (lead moving targets, finish towers) */
-  smartSpells: boolean;
-  /** wait for attackers to cross so the tower helps */
-  patientDefense: boolean;
-}
-
-const PROFILES: Record<Difficulty, Profile> = {
-  easy: { period: 30, reaction: 24, pushAt: 9.5, jitter: 1.6, sloppiness: 0.45, smartSpells: false, patientDefense: false },
-  normal: { period: 14, reaction: 10, pushAt: 8, jitter: 0.7, sloppiness: 0.12, smartSpells: true, patientDefense: false },
-  hard: { period: 6, reaction: 4, pushAt: 7, jitter: 0.25, sloppiness: 0, smartSpells: true, patientDefense: true },
-};
+// How good the bot is comes from a BotSkill (see botTiers.ts for what each number does).
 
 /** Rough "how much energy is this thing worth" for threat sums. */
 function worth(e: Entity): number {
@@ -41,16 +20,46 @@ function worth(e: Entity): number {
 }
 
 export class Bot {
-  readonly profile: Profile;
+  readonly profile: BotSkill;
   private rng: Rng;
   private lastAct = -999;
   private handledOffer = -1;
+  /** when the bot will next consider pressing a ready ability */
+  private abilityAt = 0;
+  /** its guess at the opponent's energy, from watching what they play (what a sharp human does) */
+  private enemyEnergy = RULES.energyStart;
+  /** energy the opponent just sank into one lane (for counter-pushes) */
+  private enemyCommit: { lane: 0 | 1; energy: number; tick: number } | null = null;
   /** optional decision log (tests / tuning) */
   trace: string[] | null = null;
 
-  constructor(readonly team: Team, readonly difficulty: Difficulty, seed: number) {
-    this.profile = PROFILES[difficulty];
+  constructor(readonly team: Team, skill: Difficulty | BotSkill, seed: number) {
+    this.profile = typeof skill === 'string' ? BOT_PRESETS[skill] : skill;
     this.rng = new Rng(seed ^ 0x5bd1e995);
+  }
+
+  /** a skill check: true with probability `p` (no random draw when it's certain) */
+  private roll(p: number): boolean {
+    if (p >= 1) return true;
+    if (p <= 0) return false;
+    return this.rng.next() < p;
+  }
+
+  /** keep a running estimate of the opponent's energy from the cards they play */
+  private watch(sim: Simulation) {
+    const enemy: Team = this.team === 0 ? 1 : 0;
+    const perTick = (sim.doubleEnergy ? 2 : 1) / (RULES.energySeconds * 20);
+    this.enemyEnergy = Math.min(RULES.energyMax, this.enemyEnergy + perTick);
+    for (const ev of sim.events) {
+      if (ev.type === 'played' && ev.team === enemy) {
+        const cost = CARDS[ev.card].cost;
+        this.enemyEnergy = Math.max(0, this.enemyEnergy - cost);
+        const lane = laneOf(ev.x);
+        if (this.enemyCommit && this.enemyCommit.lane === lane && sim.tick - this.enemyCommit.tick < 100) this.enemyCommit.energy += cost;
+        else this.enemyCommit = { lane, energy: cost, tick: sim.tick };
+      }
+      if (ev.type === 'ability' && ev.team === enemy) this.enemyEnergy = Math.max(0, this.enemyEnergy - (CARDS[ev.card].ability?.cost ?? 2));
+    }
   }
 
   /** "my side" distance: 0 = my back wall, 32 = enemy back wall */
@@ -69,20 +78,24 @@ export class Bot {
   think(sim: Simulation): Command[] {
     const out: Command[] = [];
     const me = sim.players[this.team];
-    const at = sim.tick + this.profile.reaction;
+    const at = sim.tick + Math.round(this.profile.reaction);
+    if (this.profile.punish > 0) this.watch(sim);
     // modifier choice
     // modifier choice: decide once per offer, about a second after it appears
     if (me.offer && me.offer.id !== this.handledOffer && sim.tick >= me.offer.expiresTick - MOD_CHOICE_TICKS + 20) {
       this.handledOffer = me.offer.id;
       out.push({ tick: at, team: this.team, type: 'pickMod', offerId: me.offer.id, choice: this.chooseMod(sim, me.offer.options) });
     }
-    // Mythic ability: use it as soon as it's ready and the unit is in a fight
-    // (easy bots wait a while longer before pressing it)
-    for (const card of me.deck) {
-      if (!CARDS[card].ability || !sim.canUseAbility(this.team, card).ok) continue;
-      if (this.difficulty === 'easy' && this.rng.int(4) !== 0) continue;
-      const busy = sim.entities.some((e) => e.alive && e.team === this.team && e.card === card && e.targetId >= 0);
-      if (busy) { out.push({ tick: at, team: this.team, type: 'ability', card }); break; }
+    // Mythic ability: a sharp bot presses it as soon as it's ready and the unit is in a fight;
+    // a weaker one hesitates (or forgets) for a few seconds each time
+    if (sim.tick >= this.abilityAt) {
+      for (const card of me.deck) {
+        if (!CARDS[card].ability || !sim.canUseAbility(this.team, card).ok) continue;
+        const busy = sim.entities.some((e) => e.alive && e.team === this.team && e.card === card && e.targetId >= 0);
+        if (!busy) continue;
+        if (this.roll(this.profile.ability)) { out.push({ tick: at, team: this.team, type: 'ability', card }); break; }
+        this.abilityAt = sim.tick + 20 + Math.round((1 - this.profile.ability) * (40 + this.rng.int(120)));
+      }
     }
     if (sim.tick - this.lastAct < this.profile.period || sim.result) return out;
     this.lastAct = sim.tick;
@@ -92,14 +105,14 @@ export class Bot {
   }
 
   private chooseMod(sim: Simulation, options: [string, string]): 0 | 1 {
-    if (this.difficulty === 'easy') return this.rng.int(2) as 0 | 1;
+    if (!this.roll(this.profile.mods)) return this.rng.int(2) as 0 | 1;
     const score = (id: string) => {
       const m = MOD_BY_ID[id];
       const r = m.rarity === 'epic' ? 3 : m.rarity === 'rare' ? 2 : 1;
       // prefer upgrading cards it plays a lot (cheap cards cycle more often)
       const cycle = 1 + (5 - Math.min(5, CARDS[m.card].cost)) * 0.1;
       // hard bot knows some modifiers are only good with others in the deck
-      const synergy = this.difficulty === 'hard' && m.card === 'portal' && sim.players[this.team].deck.includes('mechTitan') ? 0.5 : 0;
+      const synergy = this.profile.mods >= 0.95 && m.card === 'portal' && sim.players[this.team].deck.includes('mechTitan') ? 0.5 : 0;
       return r * cycle + synergy;
     };
     return score(options[1]) > score(options[0]) ? 1 : 0;
@@ -111,55 +124,70 @@ export class Bot {
     const enemyTeam: Team = this.team === 0 ? 1 : 0;
     const affordable = me.hand.filter((c) => CARDS[c].cost <= energy);
     if (!affordable.length) return null;
+    const sk = this.profile;
+    const smart = this.roll(sk.spells);
 
     // ---------- defend ----------
-    const threats = sim.entities.filter((e) => e.alive && e.team === enemyTeam && e.kind === 'unit' && this.home(e.y) < (this.profile.patientDefense ? 17 : 20));
+    const patient = this.roll(sk.patience);
+    const threats = sim.entities.filter((e) => e.alive && e.team === enemyTeam && e.kind === 'unit' && this.home(e.y) < (patient ? 17 : 20));
     if (threats.length) {
       if (this.rng.next() < this.profile.sloppiness) { this.trace?.push(`${sim.tick} sloppy skip`); return null; }
-      const d = this.defend(sim, threats, affordable, energy);
+      const d = this.defend(sim, threats, affordable, patient, smart);
       this.trace?.push(`${sim.tick} defend e=${energy.toFixed(1)} threats=${threats.length} hand=${affordable.join(',')} -> ${d ? d.card + '@' + d.x.toFixed(1) + ',' + d.y.toFixed(1) : 'none'}`);
       if (d) return d;
     }
 
+    // ---------- beginners waste energy: a random card somewhere for no reason ----------
+    if (this.roll(sk.waste)) {
+      const any = this.rng.pick(affordable.filter((c) => CARDS[c].kind !== 'spell'));
+      if (any) { this.trace?.push(`${sim.tick} waste ${any}`); return this.at(sim, any, 2 + this.rng.next() * (ARENA.width - 4), this.fromHome(2 + this.rng.next() * 10)); }
+    }
+
     // ---------- spells on clumps / finishing towers ----------
-    if (this.profile.smartSpells && affordable.includes('plasmaBomb')) {
+    if (smart && affordable.includes('plasmaBomb')) {
       const enemyTowers = sim.towers(enemyTeam);
       const low = enemyTowers.find((t) => t.hp <= CARDS.plasmaBomb.spell!.damage * CARDS.plasmaBomb.spell!.towerFactor);
       if (low) return { card: 'plasmaBomb', x: low.x, y: low.y };
       const clump = this.bestCluster(sim, sim.entities.filter((e) => e.alive && e.team === enemyTeam && e.kind === 'unit'), CARDS.plasmaBomb.spell!.radius);
-      if (clump && clump.value >= 5.5) return { card: 'plasmaBomb', ...this.lead(clump) };
+      if (clump && clump.value >= 5.5) return { card: 'plasmaBomb', ...this.lead(clump, true) };
     }
 
     // ---------- attack ----------
-    const lane = this.attackLane(sim);
+    // a sharp bot hits back in the other lane when you've just sunk a lot into one,
+    // and pushes when it reckons you're out of energy
+    const commit = this.enemyCommit && sim.tick - this.enemyCommit.tick < 160 && this.enemyCommit.energy >= 7 ? this.enemyCommit : null;
+    const punishing = sk.punish > 0 && energy >= 5 && (commit !== null || this.enemyEnergy <= 2.5) && this.roll(sk.punish);
+    const lane: 0 | 1 = punishing && commit ? (commit.lane === 0 ? 1 : 0) : this.attackLane(sim);
     const laneX = ARENA.bridges[lane];
     const mine = sim.entities.filter((e) => e.alive && e.team === this.team && e.kind === 'unit');
     const pushing = mine.filter((e) => this.home(e.y) > 11);
     const tank = pushing.find((e) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler');
 
     // support a tank that's on its way
-    if (tank && energy >= 3) {
-      const support = this.pick(affordable, ['laserDrone', 'hacker', 'alienSwarm', 'scrapBot', 'streetBrawler']);
-      if (support && energy >= CARDS[support].cost + (this.difficulty === 'hard' ? 0 : 1)) {
+    if (tank && energy >= 3 && this.roll(sk.combo)) {
+      const support = this.pick(affordable, ['laserDrone', 'hacker', 'rocketKid', 'alienSwarm', 'ratPack', 'scrapBot', 'streetBrawler']);
+      if (support && energy >= CARDS[support].cost + (sk.combo >= 0.95 ? 0 : 1)) {
         return this.at(sim, support, tank.x + this.jit(), this.fromHome(Math.min(this.home(tank.y) - 1.8, 13.5)));
       }
       // portal the tank over the gap
-      if (affordable.includes('portal') && this.home(tank.y) > 9 && this.home(tank.y) < 14 && this.difficulty !== 'easy') {
+      if (affordable.includes('portal') && this.home(tank.y) > 9 && this.home(tank.y) < 14 && sk.combo >= 0.5) {
         return { card: 'portal', x: tank.x, y: tank.y };
       }
     }
 
     // portal a raptor (or any building-hunter) that's about to reach the bridge
-    if (affordable.includes('portal') && this.difficulty !== 'easy') {
+    if (affordable.includes('portal') && sk.combo >= 0.5) {
       const runner = mine.find((e) => e.buildingsOnly && this.home(e.y) > 10 && this.home(e.y) < 14.5);
       if (runner && energy >= 4) return { card: 'portal', x: runner.x, y: runner.y };
     }
 
-    if (energy < this.profile.pushAt && energy < 10) return null;
+    const pushAt = sim.doubleEnergy ? sk.pushAt - sk.pressure : sk.pushAt;
+    if (!punishing && energy < pushAt && energy < 10) return null;
+    if (punishing) this.trace?.push(`${sim.tick} punish lane ${lane} (they have ~${this.enemyEnergy.toFixed(1)})`);
 
     // start a push from the back with a tank
-    const tankCard = this.pick(affordable, ['mechTitan', 'gooMonster', 'streetBrawler']);
-    if (tankCard && (tankCard !== 'mechTitan' || energy >= (this.difficulty === 'hard' ? 9 : 8))) {
+    const tankCard = this.pick(affordable, ['mechTitan', 'cyberYeti', 'junkGolem', 'gooMonster', 'streetBrawler']);
+    if (tankCard && (tankCard !== 'mechTitan' || energy >= (sk.combo >= 0.95 ? 9 : 8))) {
       const backY = tankCard === 'mechTitan' ? 1.6 : 4;
       return this.at(sim, tankCard, laneX + (lane === 0 ? 1.5 : -1.5) + this.jit(), this.fromHome(backY));
     }
@@ -167,15 +195,20 @@ export class Bot {
     if (affordable.includes('raptorRider') && energy >= 6) {
       return this.at(sim, 'raptorRider', laneX + this.jit(), this.fromHome(13.5));
     }
+    // a punish with no tank: send the fastest threat in
+    if (punishing) {
+      const fast = this.pick(affordable, ['raptorRider', 'alienSwarm', 'ratPack', 'scrapBot', 'streetBrawler', 'rocketKid']);
+      if (fast) return this.at(sim, fast, laneX + this.jit(), this.fromHome(13.5));
+    }
     // leaking energy: play something cheap at the back
-    if (energy >= 9.5 || this.difficulty === 'easy') {
+    if (energy >= 9.5 || this.roll(sk.waste * 2)) {
       const any = affordable.filter((c) => CARDS[c].kind !== 'spell').sort((a, b) => CARDS[a].cost - CARDS[b].cost)[0];
       if (any) return this.at(sim, any, laneX + this.jit(), this.fromHome(3 + this.rng.next() * 2));
     }
     return null;
   }
 
-  private defend(sim: Simulation, threats: Entity[], hand: CardId[], _energy: number): { card: CardId; x: number; y: number } | null {
+  private defend(sim: Simulation, threats: Entity[], hand: CardId[], patient: boolean, smart: boolean): { card: CardId; x: number; y: number } | null {
     // where is the danger?
     // closer threats count more (urgency), so the right lane gets defended first
     const danger = (t: Entity) => worth(t) * (1 + Math.max(0, 12 - this.home(t.y)) / 6);
@@ -192,12 +225,12 @@ export class Bot {
     const front = inLane.reduce((a, t) => (this.home(t.y) < this.home(a.y) ? t : a), inLane[0]);
     if (!front) return null;
     // patient defence: let them walk into tower range first (unless something dangerous is close)
-    if (this.profile.patientDefense && this.home(front.y) > 13 && total < 6) return null;
+    if (patient && this.home(front.y) > 13 && total < 6) return null;
 
     // splash spell on a clump
     if (hand.includes('plasmaBomb')) {
       const c = this.bestCluster(sim, threats, CARDS.plasmaBomb.spell!.radius);
-      if (c && c.value >= (this.profile.smartSpells ? 4 : 6)) return { card: 'plasmaBomb', ...this.lead(c) };
+      if (c && c.value >= (smart ? 4 : 6)) return { card: 'plasmaBomb', ...this.lead(c, smart) };
     }
     if (hand.includes('freezePulse') && total >= 7 && this.home(front.y) < 9) {
       return { card: 'freezePulse', x: front.x, y: front.y };
@@ -205,7 +238,7 @@ export class Bot {
     // M3 spells: a meteor on a clump (it lands late: lead it more), a gravity well to bunch them up
     if (hand.includes('meteorStrike')) {
       const c = this.bestCluster(sim, threats, CARDS.meteorStrike.spell!.radius);
-      if (c && c.value >= (this.profile.smartSpells ? 4.5 : 6.5)) { const l = this.lead(c); return { card: 'meteorStrike', x: l.x, y: l.y + (l.y - c.y) * 0.6 }; }
+      if (c && c.value >= (smart ? 4.5 : 6.5)) { const l = this.lead(c, smart); return { card: 'meteorStrike', x: l.x, y: l.y + (l.y - c.y) * 0.6 }; }
     }
     if (hand.includes('gravityWell') && total >= 5 && this.home(front.y) < 11) {
       const c = this.bestCluster(sim, threats, CARDS.gravityWell.spell!.radius);
@@ -230,6 +263,8 @@ export class Bot {
         if (swarm >= 3 && c === 'turret') s += 1;
       }
       s -= def.cost * 0.45;
+      // a weaker bot misjudges which card is the right answer
+      if (this.profile.counter < 1) s += (this.rng.next() - 0.5) * 2 * (1 - this.profile.counter) * 3;
       if (s > bestScore) { bestScore = s; best = c; }
     }
     if (!best) return null;
@@ -260,9 +295,9 @@ export class Bot {
   }
 
   /** Aim where a moving group will be when a delayed spell lands. */
-  private lead(c: { x: number; y: number; vx: number; vy: number }): { x: number; y: number } {
-    if (!this.profile.smartSpells) return { x: c.x + this.jit(), y: c.y + this.jit() };
-    const t = this.profile.reaction + 14; // reaction + bomb delay, in ticks
+  private lead(c: { x: number; y: number; vx: number; vy: number }, smart: boolean): { x: number; y: number } {
+    if (!smart) return { x: c.x + this.jit(), y: c.y + this.jit() };
+    const t = Math.round(this.profile.reaction) + 14; // reaction + bomb delay, in ticks
     return { x: c.x + c.vx * t, y: c.y + c.vy * t };
   }
 

@@ -25,8 +25,8 @@ test('new player: tutorial battle -> first chest -> first upgrade', async ({ pag
   await expect(page.locator('.cc-tutbubble')).toContainText('first match');
   await tap(page, page.getByRole('button', { name: 'Battle vs Bot' }));
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');
-  // the tutorial bot is easy and decks are level 1
-  expect(await page.evaluate(() => window.__chaos!.match()!.sim.players[1].levels)).toEqual({});
+  // the tutorial bot is easy and its cards are all level 1
+  expect(new Set(Object.values(await page.evaluate(() => window.__chaos!.match()!.sim.players[1].levels)))).toEqual(new Set([1]));
   // win quickly
   await page.evaluate(() => { const sim = window.__chaos!.match()!.sim; const t = sim.entities.find((e) => e.kind === 'tower' && e.team === 1 && e.towerType === 'main')!; t.hp = 1; sim.debugSpawn(0, 'scrapBot', 12.5, 37.5); });
   await page.waitForFunction(() => window.__chaos!.screen() === 'results', null, { timeout: 60_000 });

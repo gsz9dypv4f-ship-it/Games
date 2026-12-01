@@ -1,16 +1,17 @@
 // "Play 200 games": simulates players progressing through the economy (chests,
 // upgrades, trophies, quests, road) in real time, and reports where they are
 // after 1 day, 1 week and 200 games (test-results/chaos-progression.md).
-// Battles use a win-chance model (bot difficulty rises with trophies; levels
-// matter), not full simulations, so this runs in a second.
+// Battles use a win-chance model (the bot's levels come from its arena, as in
+// the game; levels matter), not full simulations, so this runs in a second.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CARDS, type CardId } from './balance';
 import {
-  ACHIEVEMENTS, applyBattle, ARENAS, arenaIndex, botDifficultyFor, botLevels, cardLevel, cardProgress, chestState, claimAchievement, claimQuest,
+  ACHIEVEMENTS, applyBattle, ARENAS, arenaIndex, cardLevel, cardProgress, chestState, claimAchievement, claimQuest,
   claimRoad, gemsToOpen, newProfile, openChest, refreshQuests, setDeckCard, startUnlock, TROPHY_ROAD, upgradeCard, type Profile,
 } from './economy';
 import { Rng } from './rng';
+import { makeBotOpponent } from './botSetup';
 
 const H = 3600 * 1000;
 const START = Date.UTC(2026, 11, 1, 6, 0, 0);
@@ -65,10 +66,11 @@ function play(gamesPerDay: number, total: number, seed: number) {
       let now = START + day * 24 * H + sessionHours[s] * H;
       housekeeping(now);
       for (let g = 0; g < perSession && games < total; g++) {
-        const diff = botDifficultyFor(p.trophies);
-        const bot = botLevels(p, p.deck, () => rng.next());
-        const botAvg = Object.values(bot).reduce((a, b) => a + (b ?? 1), 0) / 8;
-        const base = diff === 'easy' ? 0.72 : diff === 'normal' ? 0.55 : 0.48;
+        const bot = makeBotOpponent(p.trophies, rng.nextU32());
+        const botAvg = Object.values(bot.levels).reduce((a, b) => a + (b ?? 1), 0) / 8;
+        // full-match sims (arenaBots.test.ts) put a typical player at ~54-58% in every arena;
+        // a person beats the clumsy low-arena bots a bit more often than a same-skill bot does
+        const base = bot.label === 'beginner' ? 0.62 : bot.label === 'decent' ? 0.58 : 0.55;
         const pw = Math.max(0.1, Math.min(0.9, base + 0.07 * (deckAvg(p) - botAvg) - Math.max(0, p.trophies - 1500) / 20000));
         const r = rng.next();
         const result = r < pw ? 'win' : r < pw + 0.04 ? 'draw' : 'loss';

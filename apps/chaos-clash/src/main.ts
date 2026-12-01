@@ -1,7 +1,7 @@
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './ui/style.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { applyBattle, ARENAS, COSMETICS, arenaIndex, botDifficultyFor, botLevels, Bot, CARD_IDS, cardLevel, cardPool, Rng, STARTER_DECK, towerLevel, type Difficulty, type Profile } from '@games/chaos-core';
+import { applyBattle, ARENAS, COSMETICS, arenaIndex, Bot, CARD_IDS, cardLevel, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type Difficulty, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
@@ -17,7 +17,7 @@ import { relayUrl } from './online/connection';
 import { toast } from './ui/economyUi';
 import type { MatchStart, LockstepClient } from '@games/chaos-online';
 import type { Connection } from './online/connection';
-import { botDeck, loadSettings, saveSettings, type Settings } from './settings';
+import { loadSettings, saveSettings, type Settings } from './settings';
 import { cardArt, clearCardArt, hasAllArt, setCardArt } from './ui/art';
 import { Menus } from './ui/menus';
 
@@ -52,7 +52,6 @@ declare global {
   }
 }
 
-const BOT_NAMES = ['Bolt', 'Sprocket', 'Gizmo', 'Rivet', 'Widget', 'Cog', 'Zapper', 'Dynamo'];
 
 /**
  * Page lock tuned for iPhone Safari:
@@ -237,7 +236,7 @@ async function main() {
       const tl = start.options.towerLevels ?? [1, 1];
       const lv = start.options.levels ?? [{}, {}];
       match = new Match(view, ui, {
-        deck: start.options.decks[you], botDeck: start.options.decks[them], difficulty: 'easy', seed: start.options.seed, quality: worldQuality,
+        deck: start.options.decks[you], botDeck: start.options.decks[them], seed: start.options.seed, quality: worldQuality,
         names: [start.names[you], start.names[them]], levels: [tl[you], tl[them]], cardLevels: [lv[you], lv[them]],
         trophies: [profile.trophies, 0],
         muted: !settings.sound,
@@ -274,26 +273,24 @@ async function main() {
     ensureWorld();
     menus.show(null);
     const seed = rng.nextU32();
-    const botName = `${BOT_NAMES[seed % BOT_NAMES.length]} Bot`;
-    const names: [string, string] = [profile.name, botName];
-    // first battle (tutorial): easy bot, starter deck; then the bot rises with trophies
+    // first battle (tutorial): a soft bot with level 1 cards; after that the bot's skill,
+    // deck, card levels and towers all come from your trophies (see botTiers.ts)
     const tutorial = profile.tutorial === 'battle';
-    const difficulty: Difficulty = tutorial ? 'easy' : botDifficultyFor(profile.trophies);
+    const bot = makeBotOpponent(profile.trophies, seed, { tutorial });
+    const names: [string, string] = [profile.name, bot.name];
     const deck = tutorial ? STARTER_DECK.slice() : profile.deck.slice();
     const myLevels = Object.fromEntries(deck.map((c) => [c, cardLevel(profile, c)]));
-    const bDeck = botDeck(() => rng.next(), cardPool(arenaIndex(profile.trophies)));
-    const bLevels = tutorial ? {} : botLevels(profile, bDeck, () => rng.next());
     const lvl = towerLevel(profile);
     match = new Match(view, ui, {
       deck,
-      botDeck: bDeck,
-      difficulty,
+      botDeck: bot.deck,
+      botSkill: bot.skill,
       seed,
       quality: worldQuality,
       names,
-      levels: [lvl, tutorial ? 1 : lvl],
-      cardLevels: [myLevels, bLevels],
-      trophies: [profile.trophies, Math.max(0, profile.trophies + ((seed % 61) - 30))],
+      levels: [lvl, bot.playerLevel],
+      cardLevels: [myLevels, bot.levels],
+      trophies: [profile.trophies, bot.trophies],
       muted: !settings.sound,
       towerSkin: profile.cosmetics.towerSkin === 'skin.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.towerSkin)?.colors ?? null,
       cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,

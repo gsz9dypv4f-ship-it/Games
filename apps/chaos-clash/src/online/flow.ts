@@ -129,6 +129,12 @@ export class OnlineFlow {
   // ------------------------------------------------------------------ messages
 
   private onMessage(m: ServerMsg) {
+    // a player who never set a name is "You" on their own screen: show them as "Friend" here
+    if (m.type === 'start' || m.type === 'resume') {
+      const them = m.you === 0 ? 1 : 0;
+      const n = m.names[them]?.trim();
+      if (!n || n === 'You') { m.names = [...m.names] as typeof m.names; m.names[them] = 'Friend'; }
+    }
     switch (m.type) {
       case 'room':
         this.code = m.code;
