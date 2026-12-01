@@ -14,6 +14,9 @@ const DECK_B = ['junkGolem', 'cyberYeti', 'gravityWell', 'gooMonster', 'scrapBot
 // runs once, from the desktop project: each test opens its own Chromium + WebKit browsers
 test.beforeEach(() => { test.skip(test.info().project.name !== 'desktop', 'desktop project only'); });
 
+const t0 = Date.now();
+const mark = (s: string) => console.log(`[online ${Math.round((Date.now() - t0) / 1000)}s] ${s}`);
+
 async function player(browser: Browser, opts: Parameters<Browser['newContext']>[0], name: string, deck: string[], extra = '') {
   const ctx = await browser.newContext(opts);
   const page = await ctx.newPage();
@@ -90,6 +93,7 @@ test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards,
   await expect(b.locator('.cc-opp .cl')).toContainText('Friend');
   await expect(b.locator('.cc-ping')).toBeVisible({ timeout: 10_000 });
 
+  mark('met');
   // ---- Ana plays a card by tapping it, then tapping her side of the arena ----
   await a.waitForFunction(() => { const o = window.__chaos!.online!(); return o.lock!.sim.energyOf(o.start!.you) >= 4; }, null, { timeout: 60_000 });
   const card = await a.evaluate(() => { const o = window.__chaos!.online!(); const p = o.lock!.sim.players[o.start!.you]; return p.hand.find((c) => ['rocketKid', 'ratPack', 'hacker'].includes(c)) ?? p.hand[0]; });
@@ -101,15 +105,18 @@ test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards,
   // ...and lands on both screens
   await expect.poll(() => b.evaluate((c) => window.__chaos!.online!().lock!.sim.log.some((m) => m.type === 'play' && m.team === 0 && m.card === c), card), { timeout: 30_000 }).toBe(true);
 
+  mark('card played');
   // ---- Ben picks a Chaos upgrade from the offer panel ----
   await b.locator('.cc-offer:not([hidden]) .cc-opt').first().click({ timeout: 120_000 });
   await expect.poll(() => a.evaluate(() => window.__chaos!.online!().lock!.sim.log.some((m) => m.type === 'pickMod' && m.team === 1)), { timeout: 30_000 }).toBe(true);
 
+  mark('chaos pick');
   // ---- Ana sends an emote; Ben sees it ----
   await a.getByRole('button', { name: 'Emotes' }).click();
   await a.getByRole('button', { name: 'Emote: Haha!' }).click();
   await b.waitForSelector('.cc-emote.them', { state: 'attached', timeout: 15_000 });
 
+  mark('emote');
   // ---- Ana cycles her cards until the Octo Overlord comes up, plays it, and presses its ability ----
   await a.waitForFunction(() => {
     const o = window.__chaos!.online!();
@@ -121,12 +128,14 @@ test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards,
     else { const cheap = hand.filter((c) => c !== 'octoOverlord').sort((x, y) => x.length - y.length)[0]; if (e >= 4.5) l.issue({ type: 'play', card: cheap, x: 4 + Math.random() * 12, y: 6 }); }
     return false;
   }, null, { timeout: 200_000, polling: 300 });
+  mark('octo on field');
   const before = await a.evaluate(() => window.__chaos!.online!().lock!.sim.players[0].abilitiesUsed);
   const ability = a.getByRole('button', { name: /Ink Storm ability/ });
   await expect(ability).toBeEnabled({ timeout: 60_000 });
-  await ability.click();
+  await ability.click({ force: true }); // it pulses, so it never counts as "stable"
   await expect.poll(() => b.evaluate(() => window.__chaos!.online!().lock!.sim.players[0].abilitiesUsed), { timeout: 30_000 }).toBeGreaterThan(before);
 
+  mark('ability used');
   // ---- play it out: both phones agree on everything ----
   await finish(a, b);
   expect([...A.errors, ...B.errors]).toEqual([]);

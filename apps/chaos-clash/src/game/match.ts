@@ -135,7 +135,10 @@ export class Match {
         n++;
         if (this.sim.result) break;
       }
-      if (this.acc >= DT && !online.lock.canStep() && !this.sim.result) { this.stalled += dt; this.acc = Math.min(this.acc, DT * 2); } else this.stalled = 0;
+      // "waiting" only counts while no tick at all can be played
+      if (n > 0 || this.sim.result) this.stalled = 0;
+      else if (this.acc >= DT) this.stalled += dt;
+      if (!online.lock.canStep()) this.acc = Math.min(this.acc, DT * 2);
       online.lock.flush();
     } else if (!this.ended) {
       this.acc += Math.min(dt, 0.25);
