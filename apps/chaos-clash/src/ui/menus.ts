@@ -213,7 +213,9 @@ export class Menus {
   }
 
   private swipe(box: HTMLElement) {
-    let sx = 0, sy = 0, id = -1, dragging = false;
+    let sx = 0, sy = 0, id = -1, dragging = false, swallowUntil = 0;
+    // a swipe that ends over a button must not press it (the browser still sends a click after a drag)
+    box.addEventListener('click', (e) => { if (performance.now() < swallowUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
     const w = () => box.clientWidth || 1;
     const idx = () => TABS.findIndex((t) => t.id === this.tab);
     box.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('input')) return; sx = e.clientX; sy = e.clientY; id = e.pointerId; dragging = false; });
@@ -233,6 +235,7 @@ export class Menus {
       this.track.style.transition = '';
       if (!dragging) return;
       dragging = false;
+      swallowUntil = performance.now() + 400;
       const dx = e.clientX - sx;
       const next = Math.max(0, Math.min(TABS.length - 1, idx() + (dx < -w() * 0.18 ? 1 : dx > w() * 0.18 ? -1 : 0)));
       if (next !== idx()) this.cb.tab();
