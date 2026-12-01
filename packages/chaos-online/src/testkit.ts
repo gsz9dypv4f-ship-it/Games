@@ -1,0 +1,174 @@
+// Test kit: a room + two lockstep phones over a simulated network, in virtual time.
+// Each phone is played by a bot. The network can add delay, jitter and reordering.
+import { Bot, Rng, type CardId, type Team } from '@games/chaos-core';
+import { LockstepClient } from './lockstep';
+import type { ClientMsg, Hello, MoveRequest, ServerMsg } from './protocol';
+import { RoomCore, type RoomTimings, DEFAULT_TIMINGS } from './room';
+
+export interface NetConfig { delayMs: number; jitterMs: number; reorder: number; seed: number }
+export const PERFECT: NetConfig = { delayMs: 1, jitterMs: 0, reorder: 0, seed: 1 };
+
+export const DECK_A: CardId[] = ['octoOverlord', 'mechTitan', 'rocketKid', 'meteorStrike', 'ratPack', 'teslaCoil', 'freezePulse', 'hacker'];
+export const DECK_B: CardId[] = ['junkGolem', 'cyberYeti', 'gravityWell', 'gooMonster', 'turret', 'alienSwarm', 'plasmaBomb', 'raptorRider'];
+
+export const hello = (mode: Hello['mode'], deck: CardId[], extra: Partial<Hello> = {}): Hello =>
+  ({ type: 'hello', v: 1, mode, code: 'ABCDEF', name: mode === 'create' ? 'Ana' : 'Ben', deck, levels: {}, towerLevel: 3, ...extra });
+
+interface Phone {
+  team: Team;
+  inbox: ServerMsg[];
+  client: LockstepClient | null;
+  bot: Bot | null;
+  connected: boolean;
+  token: string;
+  lastStep: number;
+  pings: number[];
+  emotes: string[];
+  results: Array<Extract<ServerMsg, { type: 'result' }>>;
+  voided: boolean;
+  closed: string[];
+  replaySent: number;
+}
+
+export class World {
+  now = 1_000_000;
+  private q: Array<{ at: number; n: number; fn: () => void }> = [];
+  private n = 0;
+  private rng: Rng;
+  room: RoomCore;
+  phones: [Phone, Phone];
+  log: string[] = [];
+  private tokens = 0;
+  private seeds: Rng;
+
+  constructor(readonly net: NetConfig = PERFECT, timings: RoomTimings = DEFAULT_TIMINGS, readonly bots = true) {
+    this.rng = new Rng(net.seed);
+    this.seeds = new Rng(net.seed * 7 + 3);
+    const mk = (team: Team): Phone => ({ team, inbox: [], client: null, bot: null, connected: false, token: '', lastStep: 0, pings: [], emotes: [], results: [], voided: false, closed: [], replaySent: 0 });
+    this.phones = [mk(0), mk(1)];
+    this.room = new RoomCore({
+      send: (t, m) => this.toPhone(t, m),
+      close: (t, reason) => { this.phones[t].closed.push(reason); },
+      rand32: () => this.seeds.nextU32(),
+      token: () => `token-${++this.tokens}`,
+    }, timings);
+  }
+
+  /** run fn after the simulated network delay (jitter / reorder included) */
+  private wire(fn: () => void) {
+    const { delayMs, jitterMs, reorder } = this.net;
+    let d = delayMs + this.rng.next() * jitterMs;
+    if (this.rng.next() < reorder) d += this.rng.next() * 150; // this one overtakes / gets overtaken
+    this.at(this.now + d, fn);
+  }
+
+  at(t: number, fn: () => void) { this.q.push({ at: t, n: this.n++, fn }); }
+
+  private toPhone(team: Team, m: ServerMsg) {
+    const copy = JSON.parse(JSON.stringify(m)) as ServerMsg;
+    this.wire(() => { if (this.phones[team].connected) this.receive(team, copy); });
+  }
+
+  toRoom(team: Team, m: ClientMsg) {
+    const copy = JSON.parse(JSON.stringify(m)) as ClientMsg;
+    this.wire(() => { if (this.phones[team].connected) this.room.message(team, copy, this.now); });
+  }
+
+  connect(team: Team, h: Hello) {
+    this.phones[team].connected = true;
+    const r = this.room.hello(JSON.parse(JSON.stringify(h)), this.now);
+    if (!r.ok) { this.phones[team].connected = false; return r; }
+    return r;
+  }
+
+  disconnect(team: Team) {
+    this.phones[team].connected = false;
+    this.room.disconnected(team, this.now);
+  }
+
+  private receive(team: Team, m: ServerMsg) {
+    const p = this.phones[team];
+    p.inbox.push(m);
+    const send = (msg: ClientMsg) => this.toRoom(team, msg);
+    switch (m.type) {
+      case 'room': p.token = m.token; break;
+      case 'start':
+        p.client = new LockstepClient(m.match, m.options, m.you, send);
+        p.bot = this.bots ? new Bot(m.you, 'hard', 99 + team) : null;
+        p.lastStep = this.now + m.startIn;
+        break;
+      case 'resume':
+        if (this.rejoinInPlace && p.client && p.client.match === m.match) { p.client.rejoined(m); break; }
+        p.client = LockstepClient.resume(m.match, m.options, m.you, send, m);
+        p.bot = this.bots ? new Bot(m.you, 'hard', 99 + team) : null;
+        p.lastStep = this.now;
+        break;
+      case 'frame': p.client?.onFrame(m); break;
+      case 'pong': p.pings.push(this.now - m.t); p.client?.setPing(this.now - m.t); break;
+      case 'emote': p.emotes.push(m.id); break;
+      case 'result': p.results.push(m); break;
+      case 'void': p.voided = true; break;
+    }
+  }
+
+  /** each phone: think + step at 20 ticks/s of virtual time; ping every 2 s */
+  private phoneTick(team: Team) {
+    const p = this.phones[team];
+    const c = p.client;
+    if (!p.connected || !c || this.now < p.lastStep) return;
+    if (c.sim.result) { this.sendReplay(team); return; }
+    if (this.bots && p.bot) {
+      for (const cmd of p.bot.think(c.sim)) {
+        const flying = c.inFlight();
+        if (cmd.type !== 'play' && flying.some((f) => f.type === cmd.type)) continue;
+        const { tick: _t, team: _team, ...move } = cmd;
+        c.issue(move as MoveRequest);
+      }
+    }
+    c.flush(); // promise the next ticks even while waiting (it's what lets the match start)
+    let n = 0;
+    while (this.now - p.lastStep >= 50 && c.canStep() && n < 3) { c.step(); p.lastStep += 50; n++; }
+    c.flush();
+    if (this.now - p.lastStep > 150) p.lastStep = this.now - 150; // stalled: don't build up a huge backlog
+    this.sendReplay(team);
+  }
+
+  private sendReplay(team: Team) {
+    const p = this.phones[team], c = p.client!;
+    if (!c.sim.result || p.replaySent === c.match || !this.autoReplay) return;
+    p.replaySent = c.match;
+    this.toRoom(team, { type: 'replay', match: c.match, data: this.tamper?.(team, c.replayText()) ?? c.replayText() });
+  }
+  autoReplay = true;
+  /** a reconnecting phone keeps its match and catches up (like the game does on the same page) */
+  rejoinInPlace = false;
+  tamper: ((team: Team, data: string) => string) | null = null;
+
+  /** run the world for ms of virtual time */
+  run(ms: number, until?: () => boolean) {
+    const end = this.now + ms;
+    let nextFrame = this.now;
+    let nextPing = this.now;
+    while (this.now < end) {
+      if (until?.()) return true;
+      // deliver everything due before the next 10 ms slice
+      const slice = Math.min(end, this.now + 10);
+      this.q.sort((a, b) => a.at - b.at || a.n - b.n);
+      while (this.q.length && this.q[0].at <= slice) { const e = this.q.shift()!; this.now = Math.max(this.now, e.at); e.fn(); }
+      this.now = slice;
+      if (this.now >= nextFrame) { nextFrame += 50; this.phoneTick(0); this.phoneTick(1); }
+      if (this.now >= nextPing) { nextPing += 2000; for (const t of [0, 1] as Team[]) if (this.phones[t].connected) this.toRoom(t, { type: 'ping', t: this.now }); }
+      const d = this.room.nextDeadline(this.now);
+      if (d !== null && d <= this.now) this.room.tick(this.now);
+    }
+    return until?.() ?? false;
+  }
+
+  /** both phones in a fresh room, match started */
+  start(equal = true) {
+    this.room.claim('ABCDEF', this.now);
+    this.connect(0, hello('create', DECK_A, { equal }));
+    this.connect(1, hello('join', DECK_B));
+    this.run(100);
+  }
+}

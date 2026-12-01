@@ -1,0 +1,12 @@
+{
+  "name": "@games/chaos-online",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chaos Clash online 1v1: message protocol, the room state machine (runs inside the Cloudflare Durable Object) and the lockstep client (runs in the game). Plain TypeScript, no platform code.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit -p ." },
+  "dependencies": { "@games/chaos-core": "0.1.0" }
+}

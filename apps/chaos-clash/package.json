@@ -9,5 +9,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p ."
   },
-  "dependencies": { "@games/engine": "0.1.0", "@games/chaos-core": "0.1.0" }
+  "dependencies": {
+    "@games/engine": "0.1.0",
+    "@games/chaos-core": "0.1.0",
+    "@games/chaos-online": "0.1.0"
+  }
 }

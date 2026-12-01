@@ -7,7 +7,7 @@ import { C, ease, type AnimState, type BuiltPart, type Detail, type PartPose } f
 import { makeMaterials } from './materials';
 import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, visualScale, type UnitModelKind } from '../models';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
-import { TEAM_COLORS, toWorld, toWorldInto } from './world';
+import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './world';
 
 const RARITY_COLOR = { common: new THREE.Color('#3dff8a'), rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('#ffcc3d') };
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
@@ -129,8 +129,8 @@ export class UnitRenderer {
         const inner = new THREE.Group();
         inner.position.copy(bp.pivot).multiplyScalar(-1);
         holder.add(inner);
-        if (bp.lit[t.team]) { const m = new THREE.Mesh(bp.lit[t.team]!, mats.lit); m.castShadow = shadowsOn; m.receiveShadow = shadowsOn; inner.add(m); }
-        if (bp.glow[t.team]) inner.add(new THREE.Mesh(bp.glow[t.team]!, mats.glow));
+        if (bp.lit[colorOf(t.team)]) { const m = new THREE.Mesh(bp.lit[colorOf(t.team)]!, mats.lit); m.castShadow = shadowsOn; m.receiveShadow = shadowsOn; inner.add(m); }
+        if (bp.glow[colorOf(t.team)]) inner.add(new THREE.Mesh(bp.glow[colorOf(t.team)]!, mats.glow));
         if (bp.outline) inner.add(new THREE.Mesh(bp.outline, towerOutline(type, towerScale)));
         group.add(holder);
         parts.set(bp.name, holder);
@@ -139,7 +139,7 @@ export class UnitRenderer {
       const rubble = new THREE.Group();
       const rmat = new THREE.MeshStandardMaterial({ color: '#4a4d57', flatShading: true, roughness: 1 });
       for (let i = 0; i < 9; i++) {
-        const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + (i % 3) * 0.15, 0), i % 3 === 0 ? new THREE.MeshStandardMaterial({ color: TEAM_COLORS[t.team], flatShading: true }) : rmat);
+        const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + (i % 3) * 0.15, 0), i % 3 === 0 ? new THREE.MeshStandardMaterial({ color: TEAM_COLORS[colorOf(t.team)], flatShading: true }) : rmat);
         const a = i * 2.1;
         m.position.set(Math.sin(a) * (0.3 + (i % 4) * 0.25), 0.2 + (i % 2) * 0.15, Math.cos(a) * (0.3 + (i % 4) * 0.25));
         m.rotation.set(a, a * 0.7, 0);
@@ -149,7 +149,7 @@ export class UnitRenderer {
       rubble.visible = false;
       group.add(rubble);
       // tower skin: a pennant in the skin's colours on top of the player's towers
-      if (skin && t.team === 0) {
+      if (skin && colorOf(t.team) === 0) {
         const flag = new THREE.Group();
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.6, 6), new THREE.MeshToonMaterial({ color: skin[1] }));
         pole.position.y = 0.8;
@@ -268,11 +268,12 @@ export class UnitRenderer {
 
       const list = this.kinds.get(kind)!;
       const cnt = counts.get(kind)!;
-      const i = cnt[e.team]++;
+      const ct = colorOf(e.team);
+      const i = cnt[ct]++;
       for (const pm of list) {
         const local = poseMatrix(pm.part.pivot, this.poses[pm.part.name], tmpM);
         const world = tmpM2.multiplyMatrices(root, local);
-        setInst(pm.lit[e.team], i, world); setInst(pm.glow[e.team], i, world); setInst(pm.outline[e.team], i, world);
+        setInst(pm.lit[ct], i, world); setInst(pm.glow[ct], i, world); setInst(pm.outline[ct], i, world);
       }
       const ground = toWorldInto(groundV, x, y, 0.02);
       // small units get a wider, bolder team ring so they stand out
@@ -281,7 +282,7 @@ export class UnitRenderer {
       if (shadows < 240) { this.shadows.setMatrixAt(shadows++, tmpM.compose(ground, tmpQ.identity(), tmpS.set(r * (hover ? 0.8 : 1.1), 1, r * (hover ? 0.8 : 1.1)))); }
       if (rings < 240) {
         this.rings.setMatrixAt(rings, tmpM.compose(tmpV.copy(ground).setY(0.03), tmpQ.identity(), tmpS.set(r, 1, r)));
-        this.rings.setColorAt(rings++, TEAM_COLORS[e.team]);
+        this.rings.setColorAt(rings++, TEAM_COLORS[ct]);
       }
       if (e.mods.length && auras < 240) {
         let best: 'common' | 'rare' | 'epic' = 'common';

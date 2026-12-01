@@ -1,0 +1,198 @@
+// Online 1v1 against the relay on the local Cloudflare runtime (wrangler dev,
+// started by playwright.config.ts). Two separate browsers: Chromium on a
+// desktop screen and real WebKit on an iPhone screen.
+import { expect, test, webkit, chromium, devices, type Browser, type Page } from '@playwright/test';
+
+const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
+const RELAY = process.env.RELAY_URL ?? 'ws://127.0.0.1:8787';
+// test-only knobs (honoured only against a local relay): faster clock, longer input delay
+// (headless Chromium draws with a software GPU at a few frames a second)
+const FAST = `relay=${encodeURIComponent(RELAY)}&simspeed=8&inputdelay=30`;
+const DECK_A = ['octoOverlord', 'mechTitan', 'rocketKid', 'meteorStrike', 'ratPack', 'teslaCoil', 'freezePulse', 'hacker'];
+const DECK_B = ['junkGolem', 'cyberYeti', 'gravityWell', 'gooMonster', 'scrapBot', 'alienSwarm', 'plasmaBomb', 'raptorRider'];
+
+// runs once, from the desktop project: each test opens its own Chromium + WebKit browsers
+test.beforeEach(() => { test.skip(test.info().project.name !== 'desktop', 'desktop project only'); });
+
+const t0 = Date.now();
+const mark = (s: string) => console.log(`[online ${Math.round((Date.now() - t0) / 1000)}s] ${s}`);
+
+async function player(browser: Browser, opts: Parameters<Browser['newContext']>[0], name: string, deck: string[], extra = '') {
+  const ctx = await browser.newContext(opts);
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+  page.on('dialog', (d) => d.accept());
+  await page.addInitScript(([n, d]) => {
+    if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 2500, name: n, deck: d, quality: 'low' }));
+  }, [name, deck] as const);
+  await page.goto(`${URL}?${FAST}${extra}`);
+  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
+  return { page, errors, close: () => ctx.close() };
+}
+
+const state = (p: Page) => p.evaluate(() => {
+  const o = window.__chaos!.online!();
+  return { screen: o.screen, match: o.lock?.match ?? 0, tick: o.lock?.sim.tick ?? 0, hash: o.lock?.sim.hash() ?? '', you: o.start?.you ?? -1, seed: o.start?.options.seed ?? 0 };
+});
+
+/** A makes a room from the Friends tab; B opens the invite link and joins */
+async function meet(a: Page, b: Page, extraB = '') {
+  await a.getByRole('tab', { name: 'Friends tab' }).click();
+  await a.waitForTimeout(900);
+  await a.getByRole('button', { name: 'Open 1v1 Friends' }).click();
+  await expect(a.getByRole('checkbox', { name: 'Equal levels' })).toBeChecked();
+  await a.getByRole('button', { name: 'Create room' }).click();
+  const codeBox = a.locator('.cc-online .cc-roomcode');
+  await expect(codeBox).toHaveAttribute('data-room', /^[A-HJKMNP-Z2-9]{6}$/, { timeout: 15_000 });
+  await expect(a.locator('.cc-online')).toContainText('Waiting for a friend');
+  await expect(a.getByRole('button', { name: 'Share invite' })).toBeEnabled();
+  const code = (await codeBox.getAttribute('data-room'))!;
+  // the friend opens the invite link: the code is already filled in
+  await b.goto(`${URL}?${FAST}${extraB}&room=${code}`);
+  await b.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
+  await expect(b.getByLabel('Room code', { exact: true })).toHaveValue(`${code.slice(0, 3)}-${code.slice(3)}`);
+  await b.getByRole('button', { name: 'Join room' }).click();
+  // both see "Ana vs Ben" and a countdown, then the battle
+  await expect(b.locator('.cc-vs')).toContainText('Ana', { timeout: 15_000 });
+  for (const p of [a, b]) await p.waitForFunction(() => window.__chaos!.online!().screen === 'battle', null, { timeout: 30_000 });
+  return code;
+}
+
+async function finish(a: Page, b: Page) {
+  for (const p of [a, b]) await p.evaluate(() => window.__chaos!.autopilot!('hard'));
+  for (const p of [a, b]) await p.waitForFunction(() => window.__chaos!.online!().screen === 'results', null, { timeout: 300_000 });
+  // both screens: the right result, confirmed by the server
+  for (const p of [a, b]) await expect(p.locator('.cc-online .verify')).toContainText('Result confirmed by the server', { timeout: 30_000 });
+  const [sa, sb] = [await state(a), await state(b)];
+  expect(sa.hash).toBe(sb.hash); // the two phones ended in exactly the same state
+  const ta = await a.locator('.cc-online h2').innerText(), tb = await b.locator('.cc-online h2').innerText();
+  const pairs: Record<string, string> = { 'You won!': 'You lost', 'You lost': 'You won!', Draw: 'Draw' };
+  expect(pairs[ta]).toBe(tb);
+  if (ta !== 'Draw') {
+    await expect(a.locator('.cc-online .sub')).toContainText(ta === 'You won!' ? 'You won vs Ben' : 'You lost vs Ben');
+    await expect(b.locator('.cc-online .sub')).toContainText(tb === 'You won!' ? 'You won vs Ana' : 'You lost vs Ana');
+  }
+  return { sa, sb };
+}
+
+test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards, a chaos pick, a Mythic ability and an emote', async () => {
+  test.setTimeout(480_000);
+  const cb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const wb = await webkit.launch({ args: [] });
+  const A = await player(cb, { viewport: { width: 1280, height: 720 } }, 'Ana', DECK_A);
+  const B = await player(wb, { ...devices['iPhone 14'] }, 'Ben', DECK_B);
+  const a = A.page, b = B.page;
+  await meet(a, b);
+  const [s0, s1] = [await state(a), await state(b)];
+  expect(s0.you).toBe(0);
+  expect(s1.you).toBe(1);
+  expect(s0.seed).toBe(s1.seed);
+  // the second player sees their own towers at the bottom, in blue: the camera looks from their end
+  await expect(b.locator('.cc-opp .nm')).toHaveText('Ana');
+  await expect(b.locator('.cc-opp .cl')).toContainText('Friend');
+  await expect(b.locator('.cc-ping')).toBeVisible({ timeout: 10_000 });
+
+  mark('met');
+  // ---- Ana plays a card by tapping it, then tapping her side of the arena ----
+  await a.waitForFunction(() => { const o = window.__chaos!.online!(); return o.lock!.sim.energyOf(o.start!.you) >= 4; }, null, { timeout: 60_000 });
+  const card = await a.evaluate(() => { const o = window.__chaos!.online!(); const p = o.lock!.sim.players[o.start!.you]; return p.hand.find((c) => ['rocketKid', 'ratPack', 'hacker'].includes(c)) ?? p.hand[0]; });
+  const spot = await a.evaluate(() => window.__chaos!.screenOf!(10.5, 10));
+  await a.locator(`.cc-hand .cc-slot > [data-card="${card}"]`).click();
+  await a.mouse.click(spot.x, spot.y);
+  // instant feedback: the card left the hand at once
+  await expect.poll(() => a.evaluate((c) => window.__chaos!.online!().lock!.moves.some((m) => m.cmd.type === 'play' && m.cmd.card === c), card)).toBe(true);
+  // ...and lands on both screens
+  await expect.poll(() => b.evaluate((c) => window.__chaos!.online!().lock!.sim.log.some((m) => m.type === 'play' && m.team === 0 && m.card === c), card), { timeout: 30_000 }).toBe(true);
+
+  mark('card played');
+  // ---- Ben picks a Chaos upgrade from the offer panel ----
+  await b.locator('.cc-offer:not([hidden]) .cc-opt').first().click({ timeout: 120_000 });
+  await expect.poll(() => a.evaluate(() => window.__chaos!.online!().lock!.sim.log.some((m) => m.type === 'pickMod' && m.team === 1)), { timeout: 30_000 }).toBe(true);
+
+  mark('chaos pick');
+  // ---- Ana sends an emote; Ben sees it ----
+  await a.getByRole('button', { name: 'Emotes' }).click();
+  await a.getByRole('button', { name: 'Emote: Haha!' }).click();
+  await b.waitForSelector('.cc-emote.them', { state: 'attached', timeout: 15_000 });
+
+  mark('emote');
+  // ---- Ana cycles her cards until the Octo Overlord comes up, plays it, and presses its ability ----
+  await a.waitForFunction(() => {
+    const o = window.__chaos!.online!();
+    const l = o.lock!, me = o.start!.you, sim = l.sim;
+    if (sim.entities.some((e) => e.alive && e.team === me && e.card === 'octoOverlord')) return true;
+    if (l.inFlight().length) return false;
+    const hand = sim.players[me].hand, e = sim.energyOf(me);
+    if (hand.includes('octoOverlord') && e >= 5) l.issue({ type: 'play', card: 'octoOverlord', x: 9, y: 12 });
+    else { const cheap = hand.filter((c) => c !== 'octoOverlord').sort((x, y) => x.length - y.length)[0]; if (e >= 4.5) l.issue({ type: 'play', card: cheap, x: 4 + Math.random() * 12, y: 6 }); }
+    return false;
+  }, null, { timeout: 200_000, polling: 300 });
+  mark('octo on field');
+  const before = await a.evaluate(() => window.__chaos!.online!().lock!.sim.players[0].abilitiesUsed);
+  const ability = a.getByRole('button', { name: /Ink Storm ability/ });
+  await expect(ability).toBeEnabled({ timeout: 60_000 });
+  await ability.click({ force: true }); // it pulses, so it never counts as "stable"
+  await expect.poll(() => b.evaluate(() => window.__chaos!.online!().lock!.sim.players[0].abilitiesUsed), { timeout: 30_000 }).toBeGreaterThan(before);
+
+  mark('ability used');
+  // ---- play it out: both phones agree on everything ----
+  await finish(a, b);
+  expect([...A.errors, ...B.errors]).toEqual([]);
+  await a.screenshot({ path: 'screenshots/online-results-desktop.png' });
+  await b.screenshot({ path: 'screenshots/online-results-iphone.png' });
+  await cb.close(); await wb.close();
+});
+
+test('online 1v1: a dropped connection comes back and catches up; Rematch starts a new match', async () => {
+  test.setTimeout(480_000);
+  const cb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const wb = await webkit.launch({ args: [] });
+  const A = await player(cb, { viewport: { width: 1280, height: 720 } }, 'Ana', DECK_A);
+  const B = await player(wb, { ...devices['iPhone 14'] }, 'Ben', DECK_B);
+  const a = A.page, b = B.page;
+  await meet(a, b);
+  for (const p of [a, b]) await p.evaluate(() => window.__chaos!.autopilot!('normal'));
+  await a.waitForFunction(() => window.__chaos!.online!().lock!.sim.tick > 300, null, { timeout: 120_000 });
+  // Ben walks into a dead zone
+  await b.evaluate(() => { const c = window.__chaos!.online!().conn!; c.holdOffline = true; c.drop(); });
+  await expect(a.locator('.cc-waitover')).toContainText('Ben is reconnecting', { timeout: 15_000 });
+  await expect(b.locator('.cc-waitover')).toContainText('Reconnecting', { timeout: 15_000 });
+  const paused = (await state(a)).tick;
+  await a.waitForTimeout(2500);
+  expect((await state(a)).tick - paused).toBeLessThan(40); // lockstep: nobody plays on alone
+  // ...and comes back
+  await b.evaluate(() => { window.__chaos!.online!().conn!.holdOffline = false; });
+  await expect(a.locator('.cc-waitover')).toHaveCount(0, { timeout: 20_000 });
+  await expect.poll(async () => (await state(a)).tick, { timeout: 30_000 }).toBeGreaterThan(paused + 100);
+  const first = await finish(a, b);
+
+  // ---- Rematch: both press it, a new match (new seed) starts in the same room ----
+  await a.getByRole('button', { name: 'Rematch' }).click();
+  await expect(b.locator('.cc-online')).toContainText('Ana wants a rematch!', { timeout: 15_000 });
+  await b.getByRole('button', { name: 'Rematch' }).click();
+  for (const p of [a, b]) await p.waitForFunction(() => window.__chaos!.online!().screen === 'battle' && window.__chaos!.online!().lock!.match === 2, null, { timeout: 30_000 });
+  const second = await state(a);
+  expect(second.seed).not.toBe(first.sa.seed);
+  await a.getByRole('button', { name: 'Match options' }).click();
+  await a.getByRole('button', { name: /Leave/ }).click();
+  // Ana left mid-match: Ben wins
+  await expect(b.locator('.cc-online h2')).toHaveText('You won!', { timeout: 30_000 });
+  await expect(b.locator('.cc-online .sub')).toContainText('Ana left the match');
+  expect([...A.errors, ...B.errors]).toEqual([]);
+  await cb.close(); await wb.close();
+});
+
+test('online 1v1: still in sync on a bad network (delay, jitter, reordering)', async () => {
+  test.setTimeout(480_000);
+  // two WebKit iPhones (the slow software-rendered desktop browser would only make this test long)
+  const wb = await webkit.launch({ args: [] });
+  const bad = '&netsim=160,120,0.25';
+  const A = await player(wb, { ...devices['iPhone 14'] }, 'Ana', DECK_A, bad);
+  const B = await player(wb, { ...devices['iPhone 14'] }, 'Ben', DECK_B, bad);
+  await meet(A.page, B.page, bad);
+  await finish(A.page, B.page);
+  for (const p of [A.page, B.page]) expect(await p.locator('.cc-online h2').innerText()).not.toBe('Match void');
+  expect([...A.errors, ...B.errors]).toEqual([]);
+  await wb.close();
+});

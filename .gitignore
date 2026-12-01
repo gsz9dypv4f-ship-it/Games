@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 dist/
 *.ply
 !**/fixtures/*.ply
@@ -7,3 +7,4 @@ test-results/
 playwright-report/
 screenshots/
 *.tsbuildinfo
+.wrangler/

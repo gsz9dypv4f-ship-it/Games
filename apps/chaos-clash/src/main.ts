@@ -10,7 +10,12 @@ import { renderPortraits, renderTurnaroundMain } from './render/portraits';
 import { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
 import { View, type Quality } from './render/view';
-import { toWorld, type World } from './render/world';
+import { toWorld, viewer, type World } from './render/world';
+import { OnlineFlow } from './online/flow';
+import { relayUrl } from './online/connection';
+import { toast } from './ui/economyUi';
+import type { MatchStart, LockstepClient } from '@games/chaos-online';
+import type { Connection } from './online/connection';
 import { botDeck, loadSettings, saveSettings, type Settings } from './settings';
 import { clearCardArt, hasAllArt, setCardArt } from './ui/art';
 import { Menus } from './ui/menus';
@@ -35,6 +40,8 @@ declare global {
       dropCardArt?: () => void;
       perfReset?: () => void;
       sceneBreakdown?: () => Record<string, number>;
+      online?: () => OnlineFlow;
+      screenOf?: (x: number, y: number) => { x: number; y: number };
       error?: string;
       frames: number;
     };
@@ -136,8 +143,9 @@ async function main() {
   // the arena you're in (by trophies) decides the battle world
   const ensureWorld = () => {
     const arena = ARENAS[arenaIndex(profile.trophies)].id;
-    if (world && worldArena !== arena) { world.group.removeFromParent(); world = null; }
-    if (!world) { world = buildSunnyWorld(view.scene, worldQuality, view.renderer, arena); worldArena = arena; }
+    const key = `${arena}|${viewer.team}`; // online as the second player: the arena is drawn from the other end, in your colours
+    if (world && worldArena !== key) { world.group.removeFromParent(); world = null; }
+    if (!world) { world = buildSunnyWorld(view.scene, worldQuality, view.renderer, arena); worldArena = key; }
     return world;
   };
   view.setShadows = (on) => world?.setShadows?.(on);
@@ -191,8 +199,64 @@ async function main() {
       }
     },
     start: () => startMatch(),
+    online: {
+      available: () => OnlineFlow.available(),
+      create: (equal: boolean) => online.create(equal),
+      join: (code: string) => online.join(code),
+    },
     replaceProfile: (p: Profile) => { for (const k of Object.keys(profile)) delete (profile as unknown as Record<string, unknown>)[k]; Object.assign(profile, p); saveProfile(profile); },
     sound: (n) => audio.play(n),
+  });
+
+  // ---- online 1v1 with a friend ----
+  const testSpeed = (() => {
+    // TEST HOOK: ?simspeed=N runs online battles faster, only against a local test server
+    const n = Number(new URLSearchParams(location.search).get('simspeed'));
+    return n > 0 && /^ws:\/\/(localhost|127\.0\.0\.1)/.test(relayUrl() ?? '') ? Math.min(n, 8) : 1;
+  })();
+  const online = new OnlineFlow({
+    parent: ui,
+    me: () => ({ name: profile.name, deck: profile.deck.slice(), levels: Object.fromEntries(profile.deck.map((c) => [c, cardLevel(profile, c)])), towerLevel: towerLevel(profile) }),
+    startBattle: (start: MatchStart, lock: LockstepClient, conn: Connection, onEnd: () => void) => {
+      match?.dispose();
+      const you = start.you, them = you === 0 ? 1 : 0;
+      // the second player sees the arena from their own end, in blue
+      viewer.team = you;
+      view.setFlipped(you === 1);
+      ensureWorld();
+      menus.show(null);
+      const tl = start.options.towerLevels ?? [1, 1];
+      const lv = start.options.levels ?? [{}, {}];
+      match = new Match(view, ui, {
+        deck: start.options.decks[you], botDeck: start.options.decks[them], difficulty: 'easy', seed: start.options.seed, quality: worldQuality,
+        names: [start.names[you], start.names[them]], levels: [tl[you], tl[them]], cardLevels: [lv[you], lv[them]],
+        trophies: [profile.trophies, 0],
+        muted: !settings.sound,
+        towerSkin: profile.cosmetics.towerSkin === 'skin.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.towerSkin)?.colors ?? null,
+        cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,
+        emotes: profile.emotes,
+        toggleMute: () => { settings.sound = !settings.sound; saveSettings(settings); audio.setSound(settings.sound); return !settings.sound; },
+        onQuit: () => online.leave(), // leaving an online match hands the win to your friend
+        onEnd: () => onEnd(),
+        online: { lock, emote: (id) => conn.send({ type: 'emote', id }), speed: testSpeed },
+      });
+      inBattle = true;
+      audio.setTrack('battle');
+      requestAnimationFrame(resize);
+      return match;
+    },
+    endBattle: () => {
+      inBattle = false;
+      match?.dispose();
+      match = null;
+      viewer.team = 0;
+      view.setFlipped(false);
+      audio.setTrack('menu');
+      resize();
+    },
+    showMenus: () => { menus.show('main'); resize(); },
+    sound: (n) => audio.play(n),
+    toast: (text) => toast(ui, text),
   });
 
   const rng = new Rng((Date.now() ^ 0x9e3779b9) >>> 0);
@@ -267,6 +331,8 @@ async function main() {
 
   menus.show('main');
   resize();
+  // back from a reload in the middle of an online match: rejoin it
+  online.resumeSaved();
   // chest timers / quest reset / badges tick while the menu is up
   setInterval(() => menus.tick(), 1000);
   progress(1);
@@ -355,7 +421,14 @@ async function main() {
     match: () => match,
     fastForward: (s) => match?.fastForward(s),
     audioReady: () => audio.ready,
-    autopilot: (d: Difficulty) => { if (match) match.autopilot = new Bot(ME, d, 4242); },
+    autopilot: (d: Difficulty) => { if (match) match.autopilot = new Bot(match.me, d, 4242); },
+    online: () => online,
+    // TEST HOOK: where an arena point is on the page (to tap it like a player would)
+    screenOf: (x: number, y: number) => {
+      const v = toWorld(x, y, 0).project(view.camera);
+      const r = view.renderer.domElement.getBoundingClientRect();
+      return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+    },
     backend: () => view.backend,
     quality: () => worldQuality,
     artReady: () => artReady && hasAllArt(CARD_IDS),

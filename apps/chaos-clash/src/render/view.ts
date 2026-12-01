@@ -193,10 +193,24 @@ export class View {
       }
     }
     place(d);
-    this.baseCamPos.copy(cam.position);
     this.fitDist = d;
     this.fitDir.copy(dir);
     this.fitTarget.copy(this.target);
+    if (this.flipped) {
+      // online as the second player: look from the other end (turned 180° around the arena centre)
+      cam.position.set(-cam.position.x, cam.position.y, -cam.position.z);
+      cam.lookAt(-this.target.x, this.target.y, -this.target.z);
+      cam.updateMatrixWorld();
+    }
+    this.baseCamPos.copy(cam.position);
+  }
+
+  private flipped = false;
+  /** view the battle from team 1's end (online second player) */
+  setFlipped(on: boolean) {
+    if (on === this.flipped) return;
+    this.flipped = on;
+    this.resize(this.width, this.height);
   }
 
   private fitDist = 60;

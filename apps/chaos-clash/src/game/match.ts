@@ -8,6 +8,7 @@ import { PlacementView } from '../render/placement';
 import { UnitRenderer } from '../render/units';
 import { ModelUnitRenderer } from '../render/modelUnits';
 import type { View } from '../render/view';
+import type { LockstepClient } from '@games/chaos-online';
 import { Hud } from '../ui/hud';
 
 export interface MatchOptions {
@@ -31,6 +32,16 @@ export interface MatchOptions {
   cardBack?: [string, string] | null;
   /** the player's 4 emotes */
   emotes?: string[];
+  /** online 1v1: the battle is driven by the lockstep client instead of a bot */
+  online?: OnlineBattle;
+}
+
+export interface OnlineBattle {
+  lock: LockstepClient;
+  /** send one of my emotes to the opponent */
+  emote(id: string): void;
+  /** TEST HOOK: run the clock faster (both phones must use the same) */
+  speed?: number;
 }
 
 export const ME: Team = 0;
@@ -38,6 +49,10 @@ export const ME: Team = 0;
 export class Match {
   readonly sim: Simulation;
   readonly bot: Bot;
+  /** which side I play (online the second player is team 1) */
+  readonly me: Team;
+  /** seconds the online match has been waiting for the other phone */
+  stalled = 0;
   readonly hud: Hud;
   private units: UnitRenderer;
   private modelUnits: ModelUnitRenderer;
@@ -53,7 +68,10 @@ export class Match {
   private time = 0;
 
   constructor(private view: View, uiParent: HTMLElement, private opts: MatchOptions) {
-    this.sim = new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels });
+    const online = opts.online;
+    this.sim = online ? online.lock.sim : new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels });
+    this.me = online ? online.lock.you : ME;
+    const me = this.me;
     this.bot = new Bot(1, opts.difficulty, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
     this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null);
@@ -61,20 +79,29 @@ export class Match {
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality);
     this.units.onStomp = (x, y) => this.fx.stomp(x, y);
-    this.hud = new Hud(uiParent, ME, view, this.placement, () => this.sim, {
-      play: (card, x, y) => this.sim.queue({ tick: this.sim.tick, team: ME, type: 'play', card, x, y }),
+    this.hud = new Hud(uiParent, me, view, this.placement, () => this.sim, {
+      play: (card, x, y) => (online ? online.lock.issue({ type: 'play', card, x, y }) : this.sim.queue({ tick: this.sim.tick, team: me, type: 'play', card, x, y })),
       pick: (choice) => {
-        const offer = this.sim.players[ME].offer;
-        if (offer) { this.sim.queue({ tick: this.sim.tick, team: ME, type: 'pickMod', offerId: offer.id, choice }); audio.play('pick'); }
+        const offer = this.sim.players[me].offer;
+        if (!offer) return;
+        if (online) { if (!online.lock.inFlight().some((c) => c.type === 'pickMod')) online.lock.issue({ type: 'pickMod', offerId: offer.id, choice }); }
+        else this.sim.queue({ tick: this.sim.tick, team: me, type: 'pickMod', offerId: offer.id, choice });
+        audio.play('pick');
       },
       quit: () => opts.onQuit(),
-      ability: (card) => this.sim.queue({ tick: this.sim.tick, team: ME, type: 'ability', card }),
+      ability: (card) => (online ? online.lock.issue({ type: 'ability', card }) : this.sim.queue({ tick: this.sim.tick, team: me, type: 'ability', card })),
+      emote: (id) => online?.emote(id),
       toggleMute: () => opts.toggleMute(),
       sound: (n) => audio.play(n),
     }, opts.names, opts.levels, opts.muted, opts.trophies);
     if (opts.cardBack) { this.hud.root.style.setProperty('--cb1', opts.cardBack[0]); this.hud.root.style.setProperty('--cb2', opts.cardBack[1]); }
     this.hud.modelHeight = (c) => this.modelUnits.heightOf(c);
     if (opts.emotes?.length) this.hud.setEmotes(opts.emotes);
+    if (online) {
+      // a card I play leaves my hand at once and a ghost marks the spot until it lands
+      this.hud.inFlight = () => online.lock.inFlight();
+      this.hud.setOpponentTag(`Level ${opts.levels[1]} · Friend`);
+    }
     // compile every unit / effect shader now, in the background, so nothing
     // stutters the first time it appears mid-fight
     const done = this.fx.prewarm();
@@ -87,7 +114,33 @@ export class Match {
   /** Called every animation frame. */
   frame(dt: number, time: number) {
     this.time = time;
-    if (!this.ended) {
+    const online = this.opts.online;
+    if (!this.ended && online) {
+      // TEST/DEMO HOOK: a bot playing my side sends its moves the same way I would
+      if (this.autopilot) {
+        for (const c of this.autopilot.think(this.sim)) {
+          if (c.type !== 'play' && online.lock.inFlight().some((f) => f.type === c.type)) continue;
+          const { tick: _t, team: _team, ...move } = c;
+          online.lock.issue(move as never);
+        }
+      }
+      // lockstep: step only through ticks the server has confirmed for both phones
+      this.acc += Math.min(dt, 0.25) * (online.speed ?? 1);
+      let n = 0;
+      const maxSteps = Math.ceil(12 * (online.speed ?? 1));
+      while (this.acc >= DT && online.lock.canStep() && n < maxSteps) {
+        online.lock.step();
+        this.onEvents(this.sim.events);
+        this.acc -= DT;
+        n++;
+        if (this.sim.result) break;
+      }
+      // "waiting" only counts while no tick at all can be played
+      if (n > 0 || this.sim.result) this.stalled = 0;
+      else if (this.acc >= DT) this.stalled += dt;
+      if (!online.lock.canStep()) this.acc = Math.min(this.acc, DT * 2);
+      online.lock.flush();
+    } else if (!this.ended) {
       this.acc += Math.min(dt, 0.25);
       while (this.acc >= DT) {
         this.tick();
@@ -95,14 +148,14 @@ export class Match {
         if (this.sim.result) break;
       }
     }
-    if (!this.ended && Math.random() < dt / 45) this.botEmote(['think', 'chaos', 'wow', 'laugh'][Math.floor(Math.random() * 4)]);
+    if (!this.ended && !online && Math.random() < dt / 45) this.botEmote(['think', 'chaos', 'wow', 'laugh'][Math.floor(Math.random() * 4)]);
     if (this.sim.result && !this.ended) {
       this.ended = true;
-      if (this.sim.result.winner === 1) this.botEmote(Math.random() < 0.5 ? 'gg' : 'laugh'); else if (this.sim.result.winner === 0) this.botEmote('cry');
+      if (!online) { if (this.sim.result.winner === 1) this.botEmote(Math.random() < 0.5 ? 'gg' : 'laugh'); else if (this.sim.result.winner === 0) this.botEmote('cry'); }
       this.endTimer = 1.8;
       const r = this.sim.result;
-      audio.play(r.winner === ME ? 'win' : r.winner === null ? 'draw' : 'lose');
-      this.hud.banner(r.winner === ME ? 'Victory!' : r.winner === null ? 'Draw' : 'Defeat', r.winner === ME ? 'sun' : r.winner === null ? 'gem' : 'red');
+      audio.play(r.winner === this.me ? 'win' : r.winner === null ? 'draw' : 'lose');
+      this.hud.banner(r.winner === this.me ? 'Victory!' : r.winner === null ? 'Draw' : 'Defeat', r.winner === this.me ? 'sun' : r.winner === null ? 'gem' : 'red');
     }
     if (this.endTimer > 0) {
       this.endTimer -= dt;
@@ -132,6 +185,7 @@ export class Match {
 
   /** TEST HOOK: run the simulation forward quickly (no rendering in between). */
   fastForward(seconds: number) {
+    if (this.opts.online) return; // online the clock is shared
     const n = Math.round(seconds / DT);
     for (let i = 0; i < n && !this.sim.result; i++) this.tick();
   }
@@ -146,7 +200,7 @@ export class Match {
   }
 
   private onEvents(events: SimEvent[]) {
-    this.fx.onEvents(events, this.sim, ME);
+    this.fx.onEvents(events, this.sim, this.me);
     this.units.onEvents(events, this.time);
     this.hud.onEvents(events);
     for (const ev of events) {
@@ -154,12 +208,12 @@ export class Match {
         case 'played':
           if (CARDS[ev.card].rarity === 'god') {
             // GOD card: dim, title, then a slam landing with a shockwave
-            this.hud.godMoment(CARDS[ev.card].name, ev.team === ME);
+            this.hud.godMoment(CARDS[ev.card].name, ev.team === this.me);
             audio.play('overtime');
             const { x, y } = ev;
             setTimeout(() => { this.fx.godSlam(x, y); audio.play('boomFall'); }, 450);
           }
-          if (ev.team === ME) { audio.play('place'); this.deployed[ev.card] = (this.deployed[ev.card] ?? 0) + 1; } if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;
+          if (ev.team === this.me) { audio.play('place'); this.deployed[ev.card] = (this.deployed[ev.card] ?? 0) + 1; } if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;
         case 'attack': {
           const e = this.sim.entity(ev.id);
           if (!e) break;
@@ -186,7 +240,7 @@ export class Match {
         case 'hack': audio.play('hack'); break;
         case 'towerDestroyed':
           // the bot gloats or grumbles now and then
-          if (Math.random() < 0.55) this.botEmote(ev.team === ME ? (Math.random() < 0.5 ? 'laugh' : 'cool') : (Math.random() < 0.5 ? 'angry' : 'cry'));
+          if (!this.opts.online && Math.random() < 0.55) this.botEmote(ev.team === this.me ? (Math.random() < 0.5 ? 'laugh' : 'cool') : (Math.random() < 0.5 ? 'angry' : 'cry'));
           audio.play('towerFall');
           setTimeout(() => audio.play('crown'), 450);
           this.hud.towerDestroyed(ev.team, ev.towerType);
@@ -195,8 +249,8 @@ export class Match {
         case 'overtime': audio.play('overtime'); audio.intensity(2); this.hud.banner('Overtime!', 'red'); this.hud.note('Sudden death: first tower down wins', 2600); break;
         case 'modPicked': {
           const m = MOD_BY_ID[ev.modId];
-          const who = ev.team === ME ? 'You' : 'Enemy';
-          this.hud.note(`${who} upgraded ${CARDS[m.card].name}: ${m.name}${ev.auto && ev.team === ME ? ' (auto-picked)' : ''}`, 2600);
+          const who = ev.team === this.me ? 'You' : 'Enemy';
+          this.hud.note(`${who} upgraded ${CARDS[m.card].name}: ${m.name}${ev.auto && ev.team === this.me ? ' (auto-picked)' : ''}`, 2600);
           break;
         }
       }

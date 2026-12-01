@@ -10,6 +10,12 @@ export const toWorldInto = (out: THREE.Vector3, x: number, y: number, h = 0) => 
 export const fromWorld = (v: THREE.Vector3) => ({ x: v.x + ARENA.width / 2, y: ARENA.riverCenter - v.z });
 
 export const TEAM_COLORS = [new THREE.Color('#2f9bff'), new THREE.Color('#ff2f5f')];
+
+/** Whose side the screen shows: that team is drawn blue and at the bottom.
+ *  (Online, the second player is team 1 in the shared simulation.) */
+export const viewer = { team: 0 as 0 | 1 };
+/** colour slot for a team: 0 = blue (the viewer's own), 1 = red */
+export const colorOf = (team: 0 | 1): 0 | 1 => (team === viewer.team ? 0 : 1);
 export const NEON = { cyan: '#2ff3ff', magenta: '#ff3df2', amber: '#ffb13d', lime: '#9dff3d' };
 
 function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
@@ -80,7 +86,7 @@ export function buildNeonWorld(scene: THREE.Scene, quality: 'low' | 'high'): Wor
       group.add(m);
     };
     const near = side === 0 ? 1 : -1;
-    const edgeColor = side === 0 ? '#2f9bff' : '#ff2f5f';
+    const edgeColor = colorOf(side as 0 | 1) === 0 ? '#2f9bff' : '#ff2f5f';
     edge(ARENA.width + 1, 0.12, 0, zc + near * depth / 2, edgeColor);
     edge(ARENA.width + 1, 0.12, 0, zc - near * depth / 2, NEON.magenta); // gap edge
     edge(0.12, depth, -(ARENA.width + 1) / 2, zc, edgeColor);

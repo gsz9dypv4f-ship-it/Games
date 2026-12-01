@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
 import { CARDS, type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
-import { TEAM_COLORS, toWorld, toWorldInto } from './world';
+import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './world';
 
 // ---------------------------------------------------------------- particles
 // Stylised flipbook sprites from ONE painted 4x4 atlas (512 px):
@@ -380,7 +380,7 @@ export class FxRenderer {
           break;
         case 'spawn': {
           const p = toWorld(ev.x, ev.y, 0.05);
-          this.burst('ring', p, TEAM_COLORS[ev.team], 0.2, 1.3, 0.45);
+          this.burst('ring', p, TEAM_COLORS[colorOf(ev.team)], 0.2, 1.3, 0.45);
           if (this.quality === 'high') this.puff(p, 3, '#e8dcc4', 0.5, 0.6, 0.6);
           break;
         }
@@ -391,7 +391,7 @@ export class FxRenderer {
           const n = this.quality === 'high' ? 1 : 0.5;
           if (!info || info.style === 'poof') {
             this.puff(p, Math.ceil(6 * n), '#f2eee6', 0.9, 1.4, 0.8);
-            this.sparks(p, Math.ceil(10 * n), TEAM_COLORS[ev.team], 4, 0.3, 0.5);
+            this.sparks(p, Math.ceil(10 * n), TEAM_COLORS[colorOf(ev.team)], 4, 0.3, 0.5);
           } else if (info.style === 'shatter') {
             this.chunks(p, info.colors, Math.ceil(9 * n), 5, 0.22);
             this.sparks(p, Math.ceil(12 * n), '#ffd36b', 5, 0.25, 0.4);
@@ -488,9 +488,9 @@ export class FxRenderer {
         case 'towerDestroyed': {
           const p = toWorld(ev.x, ev.y, 1.5);
           const main = ev.towerType === 'main';
-          this.explosion(ev.x, ev.y, main ? 3.2 : 2.5, TEAM_COLORS[ev.team]);
-          this.burst('ring', toWorld(ev.x, ev.y, 0.06), TEAM_COLORS[ev.team], 1, main ? 8 : 6, 0.8);
-          this.chunks(p, ['#4a4d57', '#dfe2e8', '#ff8a1f', `#${TEAM_COLORS[ev.team].getHexString()}`], this.quality === 'high' ? 30 : 16, 8, 0.4);
+          this.explosion(ev.x, ev.y, main ? 3.2 : 2.5, TEAM_COLORS[colorOf(ev.team)]);
+          this.burst('ring', toWorld(ev.x, ev.y, 0.06), TEAM_COLORS[colorOf(ev.team)], 1, main ? 8 : 6, 0.8);
+          this.chunks(p, ['#4a4d57', '#dfe2e8', '#ff8a1f', `#${TEAM_COLORS[colorOf(ev.team)].getHexString()}`], this.quality === 'high' ? 30 : 16, 8, 0.4);
           this.shake = Math.max(this.shake, main ? 1.0 : 0.6);
           break;
         }
@@ -532,7 +532,7 @@ export class FxRenderer {
       }
       if (p.sourceCard === 'hacker' && src) { if (nh < 16) { const hp = hackers[nh++]; toWorldInto(hp[0], src.x, src.y, 1.4); hp[1].copy(pos); } continue; }
       if (n >= 160) continue;
-      const color = p.kind === 'laser' ? COL.laser : p.sourceCard === 'turret' ? COL.turret : COL.team[p.team];
+      const color = p.kind === 'laser' ? COL.laser : p.sourceCard === 'turret' ? COL.turret : COL.team[colorOf(p.team)];
       const len = p.kind === 'laser' ? 2.2 : p.kind === 'tower' ? 1.6 : 1.2;
       this.shots.setMatrixAt(n, this.m.compose(pos, this.q, this.s.set(p.kind === 'tower' ? 1.4 : 1, p.kind === 'tower' ? 1.4 : 1, len)));
       this.shots.setColorAt(n++, color);

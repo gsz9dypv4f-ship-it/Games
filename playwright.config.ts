@@ -29,6 +29,15 @@ export default defineConfig({
   ],
   webServer: [
     {
+      // the online relay on the local Cloudflare runtime (online.spec.ts); test limits are relaxed
+      command: 'npx wrangler dev --local --port 8787 --ip 127.0.0.1 --persist-to .wrangler/e2e --var COUNTDOWN_MS:1500 --var CREATES_PER_DEVICE:1000 --var CREATES_PER_IP:1000 --var JOINS_PER_DEVICE:1000',
+      cwd: 'apps/chaos-relay',
+      url: 'http://127.0.0.1:8787/health',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: { WRANGLER_SEND_METRICS: 'false', CI: '1' },
+    },
+    {
       command: 'npx vite preview --config apps/room/vite.config.ts apps/room --port 4173 --strictPort',
       url: 'http://localhost:4173/',
       reuseExistingServer: !process.env.CI,

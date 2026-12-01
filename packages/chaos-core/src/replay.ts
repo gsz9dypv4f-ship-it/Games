@@ -47,23 +47,43 @@ export class ReplayRecorder {
 
 export type ReplayCheck = { ok: true; sim: Simulation } | { ok: false; sim: Simulation; divergedAt: number; reason: string };
 
+/** Replays a match a slice at a time (so a server can spread the work over
+ *  several short requests). Call run() until it returns a ReplayCheck. */
+export class ReplayRunner {
+  readonly sim: Simulation;
+  private want: Map<number, string>;
+  private limit: number;
+  constructor(readonly replay: Replay, private onTick?: (sim: Simulation) => void) {
+    if (replay.v !== REPLAY_VERSION) throw new Error(`Replay version ${replay.v} is not supported`);
+    this.sim = new Simulation(cloneOptions(replay.options));
+    for (const c of replay.commands) this.sim.queue({ ...c });
+    this.want = new Map(replay.checkpoints.map((c) => [c.tick, c.hash]));
+    this.limit = Math.max(replay.ticks, 0) || MATCH_TICKS + OVERTIME_TICKS + 5;
+  }
+  /** advance up to maxTicks; returns the verdict when finished, else null */
+  run(maxTicks = Infinity): ReplayCheck | null {
+    const sim = this.sim;
+    for (let n = 0; n < maxTicks; n++) {
+      if (!(sim.tick < this.limit && !sim.result)) return this.finish();
+      sim.step();
+      this.onTick?.(sim);
+      const h = this.want.get(sim.tick);
+      if (h !== undefined && h !== sim.hash()) return { ok: false, sim, divergedAt: sim.tick, reason: 'state hash differs' };
+    }
+    return sim.tick < this.limit && !sim.result ? null : this.finish();
+  }
+  private finish(): ReplayCheck {
+    const sim = this.sim, r = this.replay;
+    const last = r.checkpoints[r.checkpoints.length - 1];
+    if (last && last.tick === sim.tick && last.hash !== sim.hash()) return { ok: false, sim, divergedAt: sim.tick, reason: 'final state differs' };
+    if (JSON.stringify(sim.result) !== JSON.stringify(r.result)) return { ok: false, sim, divergedAt: sim.tick, reason: 'result differs' };
+    return { ok: true, sim };
+  }
+}
+
 /** Play a replay back. `onTick` runs after every tick (to draw it, for example). */
 export function playReplay(r: Replay, onTick?: (sim: Simulation) => void): ReplayCheck {
-  if (r.v !== REPLAY_VERSION) throw new Error(`Replay version ${r.v} is not supported`);
-  const sim = new Simulation(cloneOptions(r.options));
-  for (const c of r.commands) sim.queue({ ...c });
-  const want = new Map(r.checkpoints.map((c) => [c.tick, c.hash]));
-  const limit = Math.max(r.ticks, 0) || MATCH_TICKS + OVERTIME_TICKS + 5;
-  while (sim.tick < limit && !sim.result) {
-    sim.step();
-    onTick?.(sim);
-    const h = want.get(sim.tick);
-    if (h !== undefined && h !== sim.hash()) return { ok: false, sim, divergedAt: sim.tick, reason: 'state hash differs' };
-  }
-  const last = r.checkpoints[r.checkpoints.length - 1];
-  if (last && last.tick === sim.tick && last.hash !== sim.hash()) return { ok: false, sim, divergedAt: sim.tick, reason: 'final state differs' };
-  if (JSON.stringify(sim.result) !== JSON.stringify(r.result)) return { ok: false, sim, divergedAt: sim.tick, reason: 'result differs' };
-  return { ok: true, sim };
+  return new ReplayRunner(r, onTick).run()!;
 }
 
 // ---- compact text form (to save, share or send) ----
