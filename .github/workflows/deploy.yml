@@ -16,7 +16,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -33,7 +33,7 @@ jobs:
       - name: Install headless Chromium + WebKit for Playwright
         run: npx playwright install --with-deps chromium webkit
       - name: Browser tests (Chromium desktop + iPhone size, real WebKit iPhone)
-        run: npx playwright test smoke enter chaos iphone layout economy cards friends online --trace off
+        run: npx playwright test smoke enter chaos iphone layout economy cards friends online models --trace off
       - name: Keep test screenshots / failures
         if: always()
         uses: actions/upload-artifact@v7
