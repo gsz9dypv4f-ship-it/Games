@@ -347,6 +347,47 @@ export class AudioEngine {
         } else if (A) { this.s('elec_short', { gain: 0.5, rate: 0.75, dur: 0.4 }); this.s('zap', { gain: 0.4, rate: 0.6, delay: 0.04 }); this.s('wind', { gain: 0.25, rate: 1.4, dur: 0.3 }); }
         else { this.s('earth', { gain: 0.8, rate: 0.5, dur: 1.0 }); this.s('emp', { gain: 0.7 }); this.s('boom_crunch_big', { gain: 0.8, delay: 0.4 }); this.thump(40, 0.6, 0.9, 0.4); }
         break;
+      // ---- Update A cards ----
+      case 'voidColossus':
+        if (D) { this.s('portal', { gain: 0.8, rate: 0.45, dur: 1.4 }); this.s('rock_break', { gain: 1.0, rate: 0.6, delay: 0.3 }); this.thump(36, 0.8, 0.9, 0.3); this.s('earth', { gain: 0.8, rate: 0.5, delay: 0.5, dur: 1.0 }); }
+        else if (A) { this.s('rock_break', { gain: 0.8, rate: 0.75 }); this.thump(45, 0.35, 0.7); }
+        else { this.s('rock_break', { gain: 1.0, rate: 0.55 }); this.s('portal', { gain: 0.6, rate: 0.5, delay: 0.1 }); this.thump(35, 0.7, 0.9); }
+        break;
+      case 'ravenQueen':
+        if (D) { for (let i = 0; i < 3; i++) this.s('cloth', { gain: 0.55, rate: 1.1, delay: i * 0.18, dur: 0.25 }); this.s('portal', { gain: 0.4, rate: 1.3, delay: 0.2, dur: 0.6 }); this.tone(1300, 0.18, 'sawtooth', 0.04, 700, 0.3); }
+        else if (A) { this.s('laser_r', { gain: 0.3, rate: 0.7 }); this.tone(1500, 0.08, 'square', 0.025, 900); }
+        else { this.s('cloth', { gain: 0.7, rate: 0.8 }); this.tone(900, 0.4, 'sawtooth', 0.05, 300); }
+        break;
+      case 'mechaShark':
+        if (D) { this.s('earth', { gain: 0.7, rate: 1.3, dur: 0.8 }); this.s('door_mech', { gain: 0.5, rate: 0.8, delay: 0.1 }); }
+        else if (A) { this.s('metal_hit1', { gain: 0.7, rate: 1.1 }); this.s('slice', { gain: 0.3, rate: 0.8, delay: 0.03 }); }
+        else { this.s('break1', { gain: 0.7, rate: 0.8 }); this.s('boom_small', { gain: 0.6 }); }
+        break;
+      case 'graffitiKid':
+        if (D) { this.s('ui_confirm', { gain: 0.35, rate: 1.3 }); this.s('wind', { gain: 0.3, rate: 2.2, dur: 0.25, delay: 0.1 }); }
+        else if (A) { this.s('wind', { gain: 0.35, rate: 2.6, dur: 0.2 }); this.tone(5200, 0.12, 'sawtooth', 0.012, 4800); }
+        else { this.s('splash', { gain: 0.6, rate: 1.5 }); this.s('glitch', { gain: 0.25 }); }
+        break;
+      case 'skateGoblins':
+        if (D) { this.s('wood_break', { gain: 0.3, rate: 1.8 }); this.tone(900, 0.1, 'square', 0.03, 1400, 0.1); this.tone(1100, 0.08, 'square', 0.03, 1600, 0.2); }
+        else if (A) { this.s('punch_h1', { gain: 0.45, rate: 1.5 }); }
+        else { this.s('wood_break', { gain: 0.5, rate: 1.4 }); this.tone(700, 0.2, 'square', 0.03, 300); }
+        break;
+      case 'bubbleCannon':
+        if (D) { this.s('door_mech', { gain: 0.5, rate: 1.2 }); this.s('splash', { gain: 0.4, rate: 1.6, delay: 0.25 }); }
+        else if (A) { this.s('splash', { gain: 0.35, rate: 2.2, dur: 0.25 }); this.tone(600, 0.15, 'sine', 0.05, 1400); }
+        else { this.s('splash', { gain: 0.8, rate: 1.2 }); this.s('break1', { gain: 0.4, rate: 1.3 }); }
+        break;
+      case 'fireflyDrones':
+        if (D) { for (let i = 0; i < 4; i++) this.tone(2400 + i * 200, 0.06, 'sine', 0.02, 2800, i * 0.05); }
+        else if (A) { this.s('zap', { gain: 0.15, rate: 1.8 }); }
+        else { this.tone(1800, 0.1, 'sine', 0.03, 600); }
+        break;
+      case 'pogoBot':
+        if (D) { this.tone(300, 0.15, 'sine', 0.06, 900); this.s('metal_click', { gain: 0.5, delay: 0.1 }); }
+        else if (A) { this.s('metal_hit1', { gain: 0.5, rate: 1.4 }); }
+        else { this.tone(800, 0.25, 'sine', 0.05, 200); this.s('break1', { gain: 0.5, rate: 1.3 }); }
+        break
       case 'junkGolem':
         if (D) { this.s('metal_fall', { gain: 1.0, rate: 0.8 }); this.s('boom_low', { gain: 0.7, delay: 0.15 }); this.thump(50, 0.5, 0.7, 0.15); }
         else if (A) { this.s('metal_hit1', { gain: 0.8, rate: 0.7 }); this.s('wood_break', { gain: 0.4, rate: 0.9, delay: 0.05 }); this.thump(60, 0.3, 0.6); }

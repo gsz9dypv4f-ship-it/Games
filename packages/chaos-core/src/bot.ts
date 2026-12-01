@@ -94,7 +94,8 @@ export class Bot {
         const busy = sim.entities.some((e) => e.alive && e.team === this.team && e.card === card && e.targetId >= 0);
         if (!busy) continue;
         if (this.roll(this.profile.ability)) {
-          const aim = CARDS[card].ability!.effect.kind === 'dive' ? this.diveSpot(sim, card) : null;
+          const k = CARDS[card].ability!.effect.kind;
+          const aim = k === 'dive' || k === 'blackhole' ? this.diveSpot(sim, card) : null;
           out.push(aim ? { tick: at, team: this.team, type: 'ability', card, x: aim.x, y: aim.y } : { tick: at, team: this.team, type: 'ability', card });
           break;
         }
@@ -108,10 +109,10 @@ export class Bot {
     return out;
   }
 
-  /** Tempest Dive: land on the most valuable enemy group within reach, else the weakest enemy tower within reach */
+  /** Tempest Dive / Black Hole: the most valuable enemy group within reach, else the weakest enemy tower within reach */
   private diveSpot(sim: Simulation, card: CardId): { x: number; y: number } | null {
     const ef = CARDS[card].ability!.effect;
-    if (ef.kind !== 'dive') return null;
+    if (ef.kind !== 'dive' && ef.kind !== 'blackhole') return null;
     const me = sim.entities.find((e) => e.alive && e.team === this.team && e.card === card && e.variant === 'normal');
     if (!me) return null;
     const enemy = this.team === 0 ? 1 : 0;
@@ -341,6 +342,11 @@ export class Bot {
 
   /** Nudge a spot until it's a legal drop for this card. */
   private at(sim: Simulation, card: CardId, x: number, y: number): { card: CardId; x: number; y: number } | null {
+    // Mecha Shark: a sharp bot sends it straight to the weakest enemy tower (just in front of it)
+    if (sim.cardEffects(this.team, card).deployAnywhere && this.roll(Math.min(1, this.profile.combo + 0.2))) {
+      const t = sim.towers(this.team === 0 ? 1 : 0).sort((a, b) => (a.towerType === 'side' ? 0 : 1) - (b.towerType === 'side' ? 0 : 1) || a.hp - b.hp)[0];
+      if (t) { x = t.x; y = t.y - (this.team === 0 ? 1 : -1) * (t.radius + 1.4); }
+    }
     const tries: Array<[number, number]> = [[0, 0], [0.8, 0], [-0.8, 0], [0, -1], [0, -2], [1.5, -1], [-1.5, -1], [0, 1]];
     for (const [dx, dy] of tries) {
       const px = Math.min(ARENA.width - 0.6, Math.max(0.6, x + dx));

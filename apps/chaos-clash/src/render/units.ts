@@ -10,7 +10,7 @@ import { primeFootprint, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 import { commitPose, makeScanInstances, packPose, type Scan, type ScanInstances } from './scans';
-import { CARDS, TICK_RATE } from '@games/chaos-core';
+import { CARDS, inRiver, onBridge, TICK_RATE } from '@games/chaos-core';
 
 /** Tempest Dive time in the air, in ticks (the renderer draws the climb and the swoop) */
 const DIVE_TICKS = (() => { const e = CARDS.stormWyrm.ability?.effect; return e && e.kind === 'dive' ? Math.round(e.airSeconds * TICK_RATE) : 22; })();
@@ -29,6 +29,8 @@ interface Visual {
   turn?: number;
   /** time of the last hit taken (knockback + squash) */
   hit: number;
+  /** Pogo Bot: the bounce in progress (from -> to) */
+  hop?: { t: number; fx: number; fy: number; x: number; y: number };
 }
 
 export interface TowerView {
@@ -229,6 +231,10 @@ export class UnitRenderer {
         const v = this.visuals.get(ev.id);
         if (v && ev.amount > 0) v.hit = time;
       }
+      if (ev.type === 'hop') {
+        const v = this.visuals.get(ev.id);
+        if (v) v.hop = { t: time, fx: ev.fromX, fy: ev.fromY, x: ev.x, y: ev.y };
+      }
       if (ev.type === 'attack') {
         const v = this.visuals.get(ev.id);
         if (v) v.attack = time;
@@ -285,6 +291,10 @@ export class UnitRenderer {
       const st = this.state;
       st.age = time - v.born; st.phase = v.phase; st.move = v.move; st.attack = time - v.attack; st.time = time; st.seed = v.seed;
       st.deploy = 1 - Math.min(1, e.deployTicks / 20); st.special = e.charging;
+      // Skate Goblins kickflip over the water; Pogo Bot is mid-bounce
+      const skating = !!e.fx.leap && !e.flying && inRiver(y) && !onBridge(x);
+      const hopK = v.hop ? (time - v.hop.t) / 0.4 : 2;
+      if (skating || hopK < 1) st.special = true;
       st.turn = v.turn ?? 0;
       st.dive = e.diving ? 1 - e.diving / DIVE_TICKS : 0;
       for (const k in this.poses) delete this.poses[k];
@@ -304,6 +314,8 @@ export class UnitRenderer {
       tmpQ.setFromAxisAngle(UP, rootYaw);
       // Tempest Dive: climb out of reach, then swoop down onto the target spot
       let bx = x, by = y, lift = 0;
+      if (hopK < 1 && v.hop) { bx = v.hop.fx + (v.hop.x - v.hop.fx) * hopK; by = v.hop.fy + (v.hop.y - v.hop.fy) * hopK; lift = Math.sin(hopK * Math.PI) * 1.6; }
+      if (skating) lift = 0.35;
       if (st.dive && e.diveX !== undefined && e.diveY !== undefined) {
         const k = st.dive, glide = k < 0.45 ? 0 : (k - 0.45) / 0.55;
         bx = x + (e.diveX - x) * glide * glide; by = y + (e.diveY - y) * glide * glide;

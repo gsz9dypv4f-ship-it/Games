@@ -51,7 +51,9 @@ export class PlacementView {
     const enemyCenter = team === 0 ? (ARENA.height + ARENA.riverMin - 0.5) / 2 : (ARENA.height - ARENA.riverMin + 0.5) / 2;
     this.own.position.copy(toWorld(ARENA.width / 2, ownCenter, 0.03));
     this.enemy.position.copy(toWorld(ARENA.width / 2, enemyCenter, 0.03));
-    this.own.visible = this.enemy.visible = !isSpell;
+    this.own.visible = !isSpell;
+    // the Mecha Shark tunnels anywhere: the enemy half isn't shaded as off-limits for it
+    this.enemy.visible = !isSpell && !sim.cardEffects(team, card).deployAnywhere;
     // lane pockets unlocked by destroyed enemy side towers
     const enemyTeam = team === 0 ? 1 : 0;
     for (let lane = 0; lane < 2; lane++) {
