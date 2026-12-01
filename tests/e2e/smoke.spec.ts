@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { enter, renderAndMeasure, serveFixtureScan, waitReady, watchErrors } from './helpers';
 
 test.describe('smoke (tiny test scan)', () => {
-  test('loads, enters, draws a non-black picture, no console errors', async ({ page }, info) => {
+  test('loads, enters, draws a non-black picture, no console errors', { tag: '@smoke' }, async ({ page }, info) => {
     const errors = watchErrors(page);
     await serveFixtureScan(page);
     await page.goto('./?scan=e2e');

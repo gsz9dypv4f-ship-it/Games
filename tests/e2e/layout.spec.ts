@@ -11,7 +11,8 @@ const SIZES = [
 ];
 
 for (const size of SIZES) {
-  test(`no HUD overlaps on ${size.name}`, async ({ browser }, info) => {
+  // iPhone SE (the tightest screen) is in the quick PR set
+  test(`no HUD overlaps on ${size.name}`, { tag: size.name === 'iPhone SE' ? ['@smoke'] : [] }, async ({ browser }, info) => {
     test.skip(info.project.name !== 'desktop' && info.project.name !== 'webkit-iphone', 'runs its own device sizes (Chromium + WebKit)');
     test.setTimeout(180_000);
     const ctx = await browser.newContext({ viewport: size.viewport, isMobile: size.mobile && browser.browserType().name() !== 'firefox', hasTouch: size.mobile, deviceScaleFactor: 2 });
