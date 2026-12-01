@@ -1,0 +1,23 @@
+# Chaos Clash online relay (Cloudflare Workers + Durable Objects, free plan).
+# Deployed by .github/workflows/relay.yml once the repository has the secrets
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Run locally: npm run dev -w apps/chaos-relay
+name = "chaos-clash-relay"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+
+# one Durable Object per room (named by its code) + one per device/IP for rate limits
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "LIMITER"
+class_name = "Limiter"
+
+# SQLite-backed Durable Objects are the kind the free plan includes
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Limiter"]
+
+[observability]
+enabled = true

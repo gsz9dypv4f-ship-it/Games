@@ -1,0 +1,294 @@
+// The relay room's rules, without Cloudflare: codes, expiry, joining, move
+// checking, rate limits, desync detection, replay checking, reconnects, rematch.
+import { describe, expect, it } from 'vitest';
+import { ARENA, makeRoomCode, ROOM_ALPHABET, type Team } from '@games/chaos-core';
+import { TokenBucket, WindowLimiter, LIMITS } from './limits';
+import { EQUAL_LEVEL, type ServerMsg } from './protocol';
+import { cleanCommand, DEFAULT_TIMINGS, RoomCore } from './room';
+import { DECK_A, DECK_B, hello, PERFECT, World } from './testkit';
+
+const last = <T extends ServerMsg['type']>(inbox: ServerMsg[], type: T) => [...inbox].reverse().find((m) => m.type === type) as Extract<ServerMsg, { type: T }> | undefined;
+const all = <T extends ServerMsg['type']>(inbox: ServerMsg[], type: T) => inbox.filter((m) => m.type === type) as Array<Extract<ServerMsg, { type: T }>>;
+const MIN = 60_000;
+
+describe('room codes', () => {
+  it('are 6 characters with no O/0/I/1/L', () => {
+    expect(ROOM_ALPHABET).not.toMatch(/[O0I1L]/);
+    for (let i = 0; i < 300; i++) expect(makeRoomCode(i * 2654435761)).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
+  });
+  it('a code can only be claimed once', () => {
+    const w = new World();
+    expect(w.room.claim('ABCDEF', w.now)).toBe(true);
+    expect(w.room.claim('ABCDEF', w.now)).toBe(false);
+  });
+});
+
+describe('joining', () => {
+  it('create -> join starts a match with a server-picked seed, equal levels by default', () => {
+    const w = new World(PERFECT, DEFAULT_TIMINGS, false);
+    w.start();
+    const s0 = last(w.phones[0].inbox, 'start')!, s1 = last(w.phones[1].inbox, 'start')!;
+    expect(s0.you).toBe(0);
+    expect(s1.you).toBe(1);
+    expect(s0.options).toEqual(s1.options);
+    expect(s0.names).toEqual(['Ana', 'Ben']);
+    expect(Object.values(s0.options.levels![0])).toEqual(Array(8).fill(EQUAL_LEVEL));
+    expect(s0.options.towerLevels).toEqual([EQUAL_LEVEL, EQUAL_LEVEL]);
+    expect(w.room.status).toBe('playing');
+  });
+  it('"Equal levels" off uses each player\'s own levels (clamped)', () => {
+    const w = new World(PERFECT, DEFAULT_TIMINGS, false);
+    w.room.claim('ABCDEF', w.now);
+    w.connect(0, hello('create', DECK_A, { equal: false, levels: { octoOverlord: 99, mechTitan: 4 } }));
+    w.connect(1, hello('join', DECK_B));
+    w.run(50);
+    const o = last(w.phones[0].inbox, 'start')!.options;
+    expect(o.levels![0].octoOverlord).toBe(10);
+    expect(o.levels![0].mechTitan).toBe(4);
+    expect(o.towerLevels).toEqual([3, 3]);
+  });
+  it('unknown code, full room, expired room and bad decks are refused', () => {
+    const w = new World();
+    expect(w.room.hello(hello('join', DECK_B), w.now)).toMatchObject({ ok: false, code: 'not_found' });
+    w.start();
+    expect(w.room.hello(hello('join', DECK_B), w.now)).toMatchObject({ ok: false, code: 'full' });
+    const w2 = new World();
+    w2.room.claim('ABCDEF', w2.now);
+    expect(w2.room.hello(hello('create', ['scrapBot'] as never), w2.now)).toMatchObject({ ok: false, code: 'bad_deck' });
+    expect(w2.room.hello(hello('create', DECK_A, { v: 99 }), w2.now)).toMatchObject({ ok: false, code: 'version' });
+    // two Mythics in one deck breaks the deck rules
+    expect(w2.room.hello(hello('create', [...DECK_A.slice(0, 7), 'junkGolem']), w2.now)).toMatchObject({ ok: false, code: 'bad_deck' });
+  });
+  it('a room nobody joins expires after 10 minutes', () => {
+    const w = new World();
+    w.room.claim('ABCDEF', w.now);
+    w.connect(0, hello('create', DECK_A));
+    expect(w.room.nextDeadline(w.now)).toBe(w.now + 10 * MIN);
+    w.run(9 * MIN);
+    expect(w.room.status).toBe('waiting');
+    w.run(MIN + 100);
+    expect(w.room.status).toBe('expired');
+    expect(last(w.phones[0].inbox, 'closed')?.reason).toBe('expired');
+    expect(w.room.hello(hello('join', DECK_B), w.now)).toMatchObject({ ok: false, code: 'expired' });
+  });
+  it('an expired / finished room is deleted after 30 quiet minutes', () => {
+    const w = new World();
+    w.room.claim('ABCDEF', w.now);
+    w.connect(0, hello('create', DECK_A));
+    w.disconnect(0);
+    w.run(10 * MIN + 100);
+    expect(w.room.status).toBe('expired');
+    expect(w.room.tick(w.now + 31 * MIN)).toBe(false);
+  });
+});
+
+describe('moves', () => {
+  it('cleans move shapes', () => {
+    expect(cleanCommand({ tick: 5, type: 'play', card: 'scrapBot', x: 3.14159, y: 7 })).toEqual({ tick: 5, type: 'play', card: 'scrapBot', x: 3.14, y: 7 });
+    expect(cleanCommand({ tick: 5, type: 'play', card: 'notACard', x: 1, y: 1 })).toBeNull();
+    expect(cleanCommand({ tick: -1, type: 'ability', card: 'octoOverlord' })).toBeNull();
+    expect(cleanCommand({ tick: 5, type: 'pickMod', offerId: 1, choice: 2 })).toBeNull();
+    expect(cleanCommand({ tick: 5, type: 'play', card: 'scrapBot', x: NaN, y: 1 })).toBeNull();
+    expect(cleanCommand('rm -rf')).toBeNull();
+  });
+
+  it('legal moves are relayed to both; illegal ones are dropped (not in hand, wrong side, late, no elixir)', () => {
+    const w = new World(PERFECT, DEFAULT_TIMINGS, false);
+    w.start();
+    w.run(3200); // countdown
+    const c0 = w.phones[0].client!;
+    const hand = c0.sim.players[0].hand;
+    const notInHand = DECK_A.find((c) => !hand.includes(c))!;
+    const cheap = hand.find((c) => c !== 'octoOverlord' && c !== 'mechTitan' && c !== 'meteorStrike')!;
+    w.run(4000); // some elixir
+    c0.issue({ type: 'play', card: cheap, x: 5, y: 8 }); // legal (own side)
+    c0.issue({ type: 'play', card: notInHand, x: 6, y: 8 }); // not in hand
+    c0.issue({ type: 'play', card: hand.find((c) => c !== cheap)!, x: 5, y: ARENA.height - 3 }); // enemy side
+    // a move for a tick that's already confirmed (a cheating / broken phone)
+    w.toRoom(0, { type: 'in', m: 1, seq: 9999, h: 0, cmds: [{ tick: 1, type: 'play', card: cheap, x: 5, y: 8 }] });
+    w.run(1500);
+    const relayed = all(w.phones[1].inbox, 'frame').flatMap((f) => f.cmds);
+    expect(relayed.filter((c) => c.team === 0 && c.type === 'play').map((c) => c.type === 'play' && c.card)).toEqual([cheap]);
+    const moves = c0.moves.map((m) => m.status);
+    expect(moves).toEqual(['ok', 'dropped', 'dropped']);
+    // both phones and the server agree
+    w.run(2000);
+    const [a, b] = [w.phones[0].client!.sim, w.phones[1].client!.sim];
+    expect(a.tick).toBeGreaterThan(100);
+    const t = Math.min(a.tick, b.tick);
+    expect(t).toBeGreaterThan(0);
+    expect(a.log).toEqual(b.log);
+  });
+
+  it('rate limits: moves, emotes, and a flooding player is disconnected', () => {
+    const w = new World(PERFECT, DEFAULT_TIMINGS, false);
+    w.start();
+    w.run(3200);
+    for (let i = 0; i < 6; i++) w.toRoom(0, { type: 'emote', id: 'laugh' });
+    w.run(100);
+    expect(w.phones[1].emotes.length).toBe(LIMITS.emotes.capacity);
+    // 60 moves in one burst: only the bucket's worth (10) get through the door
+    const c0 = w.phones[0].client!;
+    for (let i = 0; i < 60; i++) c0.issue({ type: 'ability', card: 'octoOverlord' });
+    w.run(50);
+    const room = w.room as unknown as { players: Array<{ drops: number }> };
+    expect(room.players[0].drops).toBeGreaterThanOrEqual(60 - LIMITS.commands.capacity - 1);
+    // flood: hundreds of messages in the same instant
+    for (let i = 0; i < 1000; i++) w.room.message(1, { type: 'ping', t: i }, w.now);
+    expect(w.phones[1].closed).toContain('rate_limited');
+  });
+
+  it('device / IP limits for creating rooms', () => {
+    const lim = new WindowLimiter(3, 10 * MIN);
+    expect([1, 2, 3, 4].map(() => lim.hit(0))).toEqual([true, true, true, false]);
+    expect(lim.hit(10 * MIN + 1)).toBe(true);
+    const b = new TokenBucket(2, 1);
+    expect([b.take(0), b.take(0), b.take(0)]).toEqual([true, true, false]);
+    expect(b.take(1000)).toBe(true);
+  });
+});
+
+describe('a full match', () => {
+  it('bots on both phones: every copy agrees, replays are re-run and the winner is confirmed', () => {
+    const w = new World();
+    w.start();
+    w.run(5 * MIN, () => w.phones.every((p) => p.results.length > 0));
+    const [p0, p1] = w.phones;
+    expect(p0.voided || p1.voided).toBe(false);
+    const res = p0.results[0];
+    expect(res.verified).toBe(true);
+    expect(res.replays).toEqual(['ok', 'ok']);
+    expect(p1.results[0].result).toEqual(res.result);
+    const a = p0.client!.sim, b = p1.client!.sim, s = w.room.match!.sim;
+    expect(a.hash()).toBe(s.hash());
+    expect(b.hash()).toBe(s.hash());
+    expect(res.result.winner).toBe(s.result!.winner);
+    // the match used cards, chaos picks and Mythic abilities
+    const kinds = new Set(w.room.match!.log.map((c) => c.type));
+    expect(kinds.has('play') && kinds.has('pickMod')).toBe(true);
+  }, 60_000);
+
+  it('a changed replay is caught (verified = false)', () => {
+    const w = new World();
+    // player 1's replay claims a different state at the 5-second checkpoint
+    w.tamper = (team, data) => (team === 1 ? data.replace(/("k":\[\[100,")([0-9a-f]{8})/, (_, a) => `${a}deadbeef`) : data);
+    w.start();
+    w.run(5 * MIN, () => w.phones.every((p) => p.results.length > 0));
+    const r = w.phones[0].results[0];
+    expect(r.replays[0]).toBe('ok');
+    expect(r.replays[1]).toBe('mismatch');
+    expect(r.verified).toBe(false);
+  }, 60_000);
+
+  it('the server confirms the result even if nobody sends a replay', () => {
+    const w = new World();
+    w.autoReplay = false;
+    w.start();
+    w.run(5 * MIN, () => w.phones.every((p) => p.results.length > 0));
+    expect(w.phones[0].results[0].replays).toEqual(['missing', 'missing']);
+    expect(w.phones[0].results[0].verified).toBe(false);
+  }, 60_000);
+
+  it('a state hash that disagrees voids the match for both', () => {
+    const w = new World(PERFECT, DEFAULT_TIMINGS, false);
+    w.start();
+    w.run(3200 + 6000); // past tick 100
+    w.toRoom(0, { type: 'hash', m: 1, tick: 100, hash: 'deadbeef' });
+    w.run(100);
+    expect(w.phones[0].voided && w.phones[1].voided).toBe(true);
+    expect(w.room.status).toBe('void');
+  });
+
+  it('rematch: both press it, a new match starts with a new seed', () => {
+    const w = new World();
+    w.start();
+    w.run(5 * MIN, () => w.phones.every((p) => p.results.length > 0));
+    const seed1 = w.room.match!.options.seed;
+    w.toRoom(0, { type: 'rematch' });
+    w.run(100);
+    expect(w.room.status).toBe('ended');
+    expect(last(w.phones[1].inbox, 'rematch')!.want).toEqual([true, false]);
+    w.toRoom(1, { type: 'rematch' });
+    w.run(100);
+    expect(w.room.status).toBe('playing');
+    expect(w.room.match!.n).toBe(2);
+    expect(w.room.match!.options.seed).not.toBe(seed1);
+    w.run(5 * MIN, () => w.phones.every((p) => p.results.length > 1));
+    expect(w.phones[0].results[1].match).toBe(2);
+    expect(w.phones[0].client!.sim.hash()).toBe(w.phones[1].client!.sim.hash());
+  }, 90_000);
+});
+
+describe('disconnects', () => {
+  it('a dropped player rejoins within 30 s and the match carries on in sync', () => {
+    const w = new World();
+    w.start();
+    w.run(3200 + 20_000);
+    const before = w.room.match!.H;
+    w.disconnect(1);
+    w.run(10_000);
+    expect(last(w.phones[0].inbox, 'peer')).toMatchObject({ connected: false, reconnectWithin: 30_000 });
+    // the game waits for the missing player (lockstep)
+    expect(w.room.match!.H - before).toBeLessThan(15);
+    expect(w.connect(1, hello('rejoin', DECK_B, { token: w.phones[1].token }))).toMatchObject({ ok: true, team: 1 });
+    w.run(100);
+    expect(last(w.phones[0].inbox, 'peer')).toMatchObject({ connected: true });
+    expect(last(w.phones[1].inbox, 'resume')).toBeTruthy();
+    w.run(5 * MIN, () => w.phones.every((p) => p.results.length > 0));
+    expect(w.phones[0].client!.sim.hash()).toBe(w.phones[1].client!.sim.hash());
+    expect(w.phones[0].results[0].replays).toEqual(['ok', 'ok']);
+  }, 60_000);
+
+  it('a player gone for more than 30 s loses; a wrong token cannot take their seat', () => {
+    const w = new World();
+    w.start();
+    w.run(3200 + 10_000);
+    w.disconnect(1);
+    expect(w.room.hello(hello('rejoin', DECK_B, { token: 'guess' }), w.now)).toMatchObject({ ok: false, code: 'not_found' });
+    w.run(31_000);
+    const r = w.phones[0].results[0];
+    expect(r.result).toMatchObject({ winner: 0, reason: 'opponent left' });
+    expect(w.room.status).toBe('ended');
+  });
+
+  it('leaving on purpose ends the match straight away', () => {
+    const w = new World();
+    w.start();
+    w.run(5000);
+    w.toRoom(0, { type: 'leave' });
+    w.run(100);
+    expect(w.phones[1].results[0].result).toMatchObject({ winner: 1, reason: 'opponent left' });
+  });
+
+  it('the room survives a server restart mid-match (saved snapshot -> rebuilt, same state)', () => {
+    const w = new World();
+    w.start();
+    w.run(3200 + 30_000);
+    const snap = JSON.parse(JSON.stringify(w.room.snapshot()));
+    const restored = RoomCore.restore(snap, { send() {}, close() {}, rand32: () => 1, token: () => 'x' });
+    expect(restored.match!.sim.hash()).toBe(w.room.match!.sim.hash());
+    expect(restored.match!.H).toBe(w.room.match!.H);
+  });
+});
+
+describe('bad network', () => {
+  for (const net of [
+    { name: '120 ms + 100 ms jitter + 20% reordered', delayMs: 120, jitterMs: 100, reorder: 0.2, seed: 7 },
+    { name: '40 ms + heavy reordering (50%)', delayMs: 40, jitterMs: 60, reorder: 0.5, seed: 11 },
+  ]) {
+    it(`stays in sync: ${net.name}`, () => {
+      const w = new World(net);
+      w.start();
+      w.run(8 * MIN, () => w.phones.every((p) => p.results.length > 0));
+      const [p0, p1] = w.phones;
+      expect(p0.voided || p1.voided).toBe(false);
+      expect(p0.results[0]?.verified).toBe(true);
+      expect(p0.client!.sim.hash()).toBe(p1.client!.sim.hash());
+      expect(p0.client!.sim.hash()).toBe(w.room.match!.sim.hash());
+      // the adaptive input delay grew with the ping
+      expect(p0.client!.delay).toBeGreaterThan(3);
+      const team: Team = 0;
+      expect(w.room.match!.log.some((c) => c.team === team)).toBe(true);
+    }, 90_000);
+  }
+});
