@@ -52,6 +52,15 @@ export class LockstepClient {
   /** never use a shorter input delay than this (tests raise it; the server allows up to MAX_LEAD) */
   minDelay = 3;
 
+  /** Back after a dropped connection on the same page: take the moves we missed, and
+   *  restart our promises from what the server actually received (messages sent
+   *  while offline were lost; without this both sides would wait for each other). */
+  rejoined(r: { cmds: Command[]; upto: number; horizon: number }) {
+    this.onFrame({ type: 'frame', m: this.match, from: this.confirmed + 1, upto: r.upto, cmds: r.cmds.filter((c) => c.tick > this.confirmed) });
+    this.lastH = r.horizon;
+    this.outbox = [];
+  }
+
   setPing(rttMs: number, jitterMs = 0) {
     this.delay = Math.max(this.minDelay, delayFor(rttMs, jitterMs));
   }

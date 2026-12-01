@@ -143,8 +143,7 @@ export class OnlineFlow {
         if (m.ended) { this.lock = LockstepClient.resume(m.match, m.options, m.you, (x) => this.conn?.send(x), m); this.result = { r: m.ended, verified: null, replays: null }; this.endBattle(); break; }
         if (this.match && this.lock && this.lock.match === m.match) {
           // same page, the battle is still on screen: feed it what it missed and carry on
-          const lock = this.lock;
-          lock.onFrame({ type: 'frame', m: m.match, from: lock.confirmed + 1, upto: m.upto, cmds: m.cmds.filter((c) => c.tick > lock.confirmed) });
+          this.lock.rejoined(m);
           break;
         }
         this.lock = LockstepClient.resume(m.match, m.options, m.you, (x) => this.conn?.send(x), m);

@@ -33,7 +33,7 @@ jobs:
       - name: Install headless Chromium + WebKit for Playwright
         run: npx playwright install --with-deps chromium webkit
       - name: Browser tests (Chromium desktop + iPhone size, real WebKit iPhone)
-        run: npx playwright test smoke enter chaos iphone layout economy cards friends --trace off
+        run: npx playwright test smoke enter chaos iphone layout economy cards friends online --trace off
       - name: Keep test screenshots / failures
         if: always()
         uses: actions/upload-artifact@v7
@@ -44,9 +44,68 @@ jobs:
             screenshots/
           if-no-files-found: ignore
 
-  deploy:
+  # Online 1v1 relay (Cloudflare Worker + Durable Objects). Runs ONLY when the
+  # repository has both secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID;
+  # otherwise it skips cleanly and the game shows "Online not switched on yet".
+  # See docs/online-switch-on.md.
+  relay:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Are the Cloudflare secrets set?
+        id: check
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "on=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Online play is off::Add the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to switch it on (docs/online-switch-on.md)."
+          fi
+      - if: steps.check.outputs.on == 'true'
+        uses: actions/checkout@v7
+      - if: steps.check.outputs.on == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.check.outputs.on == 'true'
+        run: npm ci
+      - name: Deploy the relay Worker to Cloudflare
+        if: steps.check.outputs.on == 'true'
+        id: deploy
+        working-directory: apps/chaos-relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npx wrangler deploy 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          if [ -z "$url" ]; then
+            # not printed: ask Cloudflare for the account's workers.dev subdomain
+            sub=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).result?.subdomain??''))")
+            [ -n "$sub" ] && url="https://chaos-clash-relay.$sub.workers.dev"
+          fi
+          if [ -z "$url" ]; then echo "::error::Deployed, but could not find the Worker's address. Open Workers & Pages in Cloudflare once to pick a workers.dev subdomain, then run this workflow again."; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Relay: $url"
+      - name: Check the relay answers
+        if: steps.check.outputs.on == 'true'
+        run: |
+          for i in 1 2 3 4 5 6; do curl -fsS "${{ steps.deploy.outputs.url }}/health" && exit 0; sleep 10; done
+          echo "::error::The relay was deployed but does not answer yet."; exit 1
+
+  deploy:
+    # runs even when the relay was skipped or failed: the game then ships with online switched off
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.test.result == 'success'
+    needs: [test, relay]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -71,6 +130,8 @@ jobs:
         run: npm run build -w apps/chaos-clash
         env:
           BASE_PATH: /${{ github.event.repository.name }}/chaos-clash/
+          # the online relay's address (empty = "Online not switched on yet")
+          VITE_RELAY_URL: ${{ needs.relay.outputs.url }}
       - name: Assemble site (landing page + projects)
         run: |
           mkdir -p _site

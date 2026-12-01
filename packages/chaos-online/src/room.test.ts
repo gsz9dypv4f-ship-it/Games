@@ -239,6 +239,20 @@ describe('disconnects', () => {
     expect(w.phones[0].results[0].replays).toEqual(['ok', 'ok']);
   }, 60_000);
 
+  it('rejoining on the same page (keeping the match) also carries on in sync', () => {
+    const w = new World({ delayMs: 30, jitterMs: 20, reorder: 0.1, seed: 5 });
+    w.rejoinInPlace = true;
+    w.start();
+    w.run(3200 + 15_000);
+    w.disconnect(1);
+    // the phone keeps playing for a moment while its messages go nowhere
+    w.run(3000);
+    expect(w.connect(1, hello('rejoin', DECK_B, { token: w.phones[1].token }))).toMatchObject({ ok: true });
+    w.run(5 * MIN, () => w.phones.every((p) => p.results.length > 0));
+    expect(w.phones[0].results[0]?.result.reason).not.toBe('opponent left');
+    expect(w.phones[0].client!.sim.hash()).toBe(w.phones[1].client!.sim.hash());
+  }, 60_000);
+
   it('a player gone for more than 30 s loses; a wrong token cannot take their seat', () => {
     const w = new World();
     w.start();

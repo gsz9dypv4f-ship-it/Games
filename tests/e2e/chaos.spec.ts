@@ -97,7 +97,7 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
   await page.waitForTimeout(900);
   await page.getByRole('button', { name: 'Game modes' }).click();
   await expect(page.getByRole('dialog', { name: 'Game modes' })).toBeVisible();
-  await expect(page.getByLabel('1v1 Friends (coming soon)')).toBeVisible();
+  await expect(page.getByLabel('1v1 Friends (online not switched on yet)')).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Game modes' })).toContainText('Hard');
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Battle vs Bot' }).click();

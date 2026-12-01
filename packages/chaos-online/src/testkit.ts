@@ -98,6 +98,7 @@ export class World {
         p.lastStep = this.now + m.startIn;
         break;
       case 'resume':
+        if (this.rejoinInPlace && p.client && p.client.match === m.match) { p.client.rejoined(m); break; }
         p.client = LockstepClient.resume(m.match, m.options, m.you, send, m);
         p.bot = this.bots ? new Bot(m.you, 'hard', 99 + team) : null;
         p.lastStep = this.now;
@@ -139,6 +140,8 @@ export class World {
     this.toRoom(team, { type: 'replay', match: c.match, data: this.tamper?.(team, c.replayText()) ?? c.replayText() });
   }
   autoReplay = true;
+  /** a reconnecting phone keeps its match and catches up (like the game does on the same page) */
+  rejoinInPlace = false;
   tamper: ((team: Team, data: string) => string) | null = null;
 
   /** run the world for ms of virtual time */

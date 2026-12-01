@@ -1,4 +1,5 @@
-// M5: the 1v1 Friends screen (room codes; online play marked "Coming soon").
+// The 1v1 Friends screen when no online server is built in: everything is there,
+// and it says "Online not switched on yet" instead of breaking.
 import { expect, test } from '@playwright/test';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
@@ -16,11 +17,11 @@ test('1v1 Friends: room code screen, join-code checking, invite link', async ({ 
   await page.getByRole('button', { name: 'Open 1v1 Friends' }).click();
   const dlg = page.getByRole('dialog', { name: '1v1 Friends' });
   await expect(dlg).toBeVisible();
-  await expect(dlg).toContainText('Coming soon');
-  const code = await dlg.locator('.cc-roomcode').getAttribute('data-room');
-  expect(code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
-  await expect(dlg.getByRole('button', { name: 'Create room (coming soon)' })).toBeDisabled();
-  await expect(dlg.getByRole('button', { name: 'Join room (coming soon)' })).toBeDisabled();
+  await expect(dlg).toContainText('Online not switched on yet');
+  await expect(dlg.getByRole('checkbox', { name: 'Equal levels' })).toBeChecked();
+  await expect(dlg.getByRole('button', { name: 'Create room (online not switched on yet)' })).toBeDisabled();
+  await expect(dlg.getByRole('button', { name: 'Create room (online not switched on yet)' })).toHaveText('Online not switched on yet');
+  await expect(dlg.getByRole('button', { name: 'Join room (online not switched on yet)' })).toBeDisabled();
   // typing a code: tidied as you type, checked
   const input = dlg.getByLabel('Room code', { exact: true });
   await input.fill('kx7p2q');
@@ -37,7 +38,7 @@ test('1v1 Friends: room code screen, join-code checking, invite link', async ({ 
   await page.getByRole('tab', { name: 'Battle tab' }).click();
   await page.waitForTimeout(900);
   await page.getByRole('button', { name: 'Game modes' }).click();
-  await page.getByRole('button', { name: '1v1 Friends (coming soon)' }).click();
+  await page.getByRole('button', { name: '1v1 Friends (online not switched on yet)' }).click();
   await expect(dlg).toBeVisible();
   // an invite link opens the screen with the code filled in
   await page.goto(`${URL}?room=KX7P2Q`);
