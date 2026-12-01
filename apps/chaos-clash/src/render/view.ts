@@ -198,6 +198,7 @@ export class View {
     }
     place(d);
     this.fitDist = d;
+    this.fitFog();
     this.fitDir.copy(dir);
     this.fitTarget.copy(this.target);
     if (this.flipped) {
@@ -207,6 +208,16 @@ export class View {
       cam.updateMatrixWorld();
     }
     this.baseCamPos.copy(cam.position);
+  }
+
+  /** The haze only covers the far-away scenery: it starts past the arena's far edge whatever
+   *  the camera distance (a bigger field puts the camera further back). Call after building a world. */
+  fitFog() {
+    const d = this.fitDist || 60;
+    const fog = this.scene.fog as THREE.Fog | null;
+    if (fog && 'near' in fog) { fog.near = d + ARENA.height * 0.75; fog.far = fog.near + 110; }
+    this.camera.far = Math.max(260, d + ARENA.height * 2 + 120);
+    this.camera.updateProjectionMatrix();
   }
 
   private flipped = false;

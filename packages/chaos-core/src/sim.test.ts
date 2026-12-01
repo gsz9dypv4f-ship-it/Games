@@ -68,9 +68,9 @@ describe('playing cards', () => {
     const s = mk();
     toHand(s, 0, 'scrapBot');
     expect(s.canPlay(0, 'scrapBot', 9, 8).ok).toBe(true);
-    expect(s.canPlay(0, 'scrapBot', 9, 28).ok).toBe(false);   // enemy half
-    expect(s.canPlay(0, 'scrapBot', 9, 23).ok).toBe(false);   // the gap
-    expect(s.canPlay(0, 'scrapBot', 12.5, 4.2).ok).toBe(false); // on top of own main tower
+    expect(s.canPlay(0, 'scrapBot', 9, ARENA.riverMax + 3).ok).toBe(false);   // enemy half
+    expect(s.canPlay(0, 'scrapBot', 9, ARENA.riverCenter).ok).toBe(false);   // the gap
+    expect(s.canPlay(0, 'scrapBot', ARENA.mid, 4.75).ok).toBe(false); // on top of own main tower
     const r = mk(1, [DECK_B, DECK_A]);
     toHand(r, 0, 'plasmaBomb');
     r.setEnergy(0, 10);
@@ -84,11 +84,11 @@ describe('playing cards', () => {
     const s = mk();
     toHand(s, 0, 'scrapBot');
     s.setEnergy(0, 10);
-    expect(s.canPlay(0, 'scrapBot', 4.5, 26.5).ok).toBe(false);
+    expect(s.canPlay(0, 'scrapBot', 4.5, ARENA.riverMax + 2.5).ok).toBe(false);
     const left = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
     left.alive = false;
-    expect(s.canPlay(0, 'scrapBot', 4.5, 26.5).ok).toBe(true);
-    expect(s.canPlay(0, 'scrapBot', 20.5, 26.5).ok).toBe(false);
+    expect(s.canPlay(0, 'scrapBot', 4.5, ARENA.riverMax + 2.5).ok).toBe(true);
+    expect(s.canPlay(0, 'scrapBot', ARENA.width - 4.5, ARENA.riverMax + 2.5).ok).toBe(false);
   });
 });
 

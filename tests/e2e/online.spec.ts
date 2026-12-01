@@ -124,8 +124,8 @@ test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards,
     if (sim.entities.some((e) => e.alive && e.team === me && e.card === 'octoOverlord')) return true;
     if (l.inFlight().length) return false;
     const hand = sim.players[me].hand, e = sim.energyOf(me);
-    if (hand.includes('octoOverlord') && e >= 5) l.issue({ type: 'play', card: 'octoOverlord', x: 11, y: 15 });
-    else { const cheap = hand.filter((c) => c !== 'octoOverlord').sort((x, y) => x.length - y.length)[0]; if (e >= 4.5) l.issue({ type: 'play', card: cheap, x: 3 + Math.random() * 19, y: 14 }); }
+    if (hand.includes('octoOverlord') && e >= 5) l.issue({ type: 'play', card: 'octoOverlord', x: 12.8, y: 17 });
+    else { const cheap = hand.filter((c) => c !== 'octoOverlord').sort((x, y) => x.length - y.length)[0]; if (e >= 4.5) l.issue({ type: 'play', card: cheap, x: 3 + Math.random() * 22, y: 16 }); }
     return false;
   }, null, { timeout: 200_000, polling: 300 });
   mark('octo on field');

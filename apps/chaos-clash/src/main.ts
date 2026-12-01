@@ -166,7 +166,7 @@ async function main() {
     const arena = ARENAS[arenaIndex(profile.trophies)].id;
     const key = `${arena}|${viewer.team}`; // online as the second player: the arena is drawn from the other end, in your colours
     if (world && worldArena !== key) { world.group.removeFromParent(); world = null; }
-    if (!world) { world = buildSunnyWorld(view.scene, worldQuality, view.renderer, arena); worldArena = key; }
+    if (!world) { world = buildSunnyWorld(view.scene, worldQuality, view.renderer, arena); worldArena = key; view.fitFog(); }
     return world;
   };
   view.setShadows = (on) => world?.setShadows?.(on);

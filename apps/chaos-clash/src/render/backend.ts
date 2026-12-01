@@ -79,7 +79,7 @@ export async function benchmark(kind: BackendChoice, quality: Quality, w: number
     const world = host?.world ?? buildSunnyWorld(view.scene, quality, view.renderer);
     const sim = new Simulation({ seed: 7, decks: [BENCH_DECK, BENCH_DECK] });
     let i = 0, n = 0;
-    while (n < 36) { const t = (i % 2) as 0 | 1; n += sim.debugSpawn(t, BENCH_DECK[i % 8], 3 + (i * 5) % 15, t === 0 ? 15 + (i % 3) : 23 - (i % 3)).length; i++; }
+    while (n < 36) { const t = (i % 2) as 0 | 1; n += sim.debugSpawn(t, BENCH_DECK[i % 8], 3.5 + ((i * 5) % 15) * 1.16, t === 0 ? 17 + (i % 3) : 35 - (i % 3)).length; i++; }
     units = new UnitRenderer(view.scene, sim, quality, true);
     fx = new FxRenderer(view.scene, box, quality);
     await view.warmUp();
