@@ -11,6 +11,7 @@ import { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
 import { View, type Quality } from './render/view';
 import { toWorld, viewer, type World } from './render/world';
+import { loadScans, scansWanted, scanStore } from './render/scans';
 import { OnlineFlow } from './online/flow';
 import { relayUrl } from './online/connection';
 import { toast } from './ui/economyUi';
@@ -41,6 +42,7 @@ declare global {
       perfReset?: () => void;
       sceneBreakdown?: () => Record<string, number>;
       online?: () => OnlineFlow;
+      scansReady?: () => number;
       screenOf?: (x: number, y: number) => { x: number; y: number };
       error?: string;
       frames: number;
@@ -341,6 +343,12 @@ async function main() {
   // the rest loads in the background, one piece per idle moment
   const idle = (f: () => void, ms = 60) => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 800 }) : f()), ms);
   idle(() => { void loadArt().then(() => idle(() => { if (!match) { ensureWorld(); } })); });
+  // the scanned 3D models (optimised GLBs): loaded in the background; battles use them once ready,
+  // the code-built models until then (and with ?models=classic)
+  if (scansWanted()) {
+    const level = worldQuality === 'high' ? 'high' : 'low';
+    idle(() => { void loadScans(level).then((m) => { scanStore.scans = m; scanStore.level = level; }).catch((err) => console.warn('scanned models unavailable', err)); });
+  }
 
   // first visit with WebGPU available: measure both backends on a busy battle
   // (while the player is in the menu), keep the faster, remember it
@@ -423,6 +431,7 @@ async function main() {
     audioReady: () => audio.ready,
     autopilot: (d: Difficulty) => { if (match) match.autopilot = new Bot(match.me, d, 4242); },
     online: () => online,
+    scansReady: () => scanStore.scans?.size ?? 0,
     // TEST HOOK: where an arena point is on the page (to tap it like a player would)
     screenOf: (x: number, y: number) => {
       const v = toWorld(x, y, 0).project(view.camera);
