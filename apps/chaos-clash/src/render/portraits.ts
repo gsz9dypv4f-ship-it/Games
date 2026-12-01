@@ -31,7 +31,7 @@ function nodeModel(parts: BuiltPart[], team: 0 | 1, mats: ReturnType<typeof make
   return g;
 }
 
-function lights(scene: THREE.Scene) {
+export function lights(scene: THREE.Scene) {
   scene.add(new THREE.HemisphereLight('#ffffff', '#6b6f8a', 2.1));
   const key = new THREE.DirectionalLight('#fff1d6', 2.6);
   key.position.set(-2.5, 4, 5);
@@ -43,7 +43,7 @@ function lights(scene: THREE.Scene) {
 
 /** Render views full-canvas with the camera offset so the portrait sits in the
  *  centre of the canvas, and copy that centre rectangle out. */
-function withCentre(renderer: THREE.WebGPURenderer, w: number, h: number, cam: THREE.PerspectiveCamera, draw: (render: (scene: THREE.Scene) => HTMLCanvasElement) => void) {
+export function withCentre(renderer: THREE.WebGPURenderer, w: number, h: number, cam: THREE.PerspectiveCamera, draw: (render: (scene: THREE.Scene) => HTMLCanvasElement) => void) {
   const canvas = renderer.domElement;
   const cw = canvas.width, ch = canvas.height;
   const k = Math.min(1, cw / w, ch / h);

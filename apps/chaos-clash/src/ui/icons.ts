@@ -56,3 +56,25 @@ export const CHEV = {
   left: svg('<path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'),
   right: svg('<path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'),
 };
+
+// ---- 3D-lit icons (render/icons3d.ts): once rendered, they replace the drawn coin, gem,
+// trophy and crowns everywhere. They sit inside the same <svg viewBox="0 0 24 24"> wrapper,
+// so every size rule in the CSS keeps working. ----
+const pic = (url: string, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" data-3d="1"><image href="${url}" x="-2.5" y="-2.5" width="29" height="29"${extra}/></svg>`;
+export function useIcons3d(i: { coin?: string; gem?: string; trophy?: string; crown: Partial<Record<'gold' | 'blue' | 'red', string>> }) {
+  if (i.coin) ICON.coin = pic(i.coin);
+  if (i.gem) ICON.gem = pic(i.gem);
+  if (i.trophy) ICON.trophy = pic(i.trophy);
+  const drawn = ICON.crown;
+  if (i.crown.gold) {
+    const c = i.crown;
+    ICON.crown = (fill = '#ffcf33') => {
+      const f = fill.toLowerCase();
+      if (f === '#9aa3bd') return pic(c.gold!, ' style="filter:grayscale(1) brightness(0.75)" opacity="0.7"'); // not earned
+      const rgb = parseInt(f.slice(1), 16), r = rgb >> 16, b = rgb & 255;
+      if (r > b + 40 && c.red && f !== '#ffcf33') return pic(c.red);
+      if (b > r + 40 && c.blue) return pic(c.blue);
+      return c.gold ? pic(c.gold) : drawn(fill);
+    };
+  }
+}

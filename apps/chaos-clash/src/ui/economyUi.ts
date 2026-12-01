@@ -21,7 +21,15 @@ const CHEST_COLORS: Record<ChestKind, { body: string; dark: string; band: string
 };
 
 /** a chunky chest in the same outlined style as the other icons; `open` lifts the lid */
+/** 3D chest pictures (render/icons3d.ts), once rendered: closed + the lid opening frame by frame */
+const chest3d: Partial<Record<ChestKind, { closed: string; open: string[] }>> = {};
+export function useChests3d(c: Partial<Record<ChestKind, { closed: string; open: string[] }>>) { Object.assign(chest3d, c); }
+export const chestFrames = (kind: ChestKind) => chest3d[kind]?.open ?? null;
+const chestPic = (kind: ChestKind, url: string) => `<svg viewBox="0 0 64 60" class="cc-chest-svg ${kind} c3d" aria-hidden="true"><image href="${url}" x="-2" y="-3" width="68" height="64"/></svg>`;
+
 export function chestSvg(kind: ChestKind, open = false): string {
+  const c3 = chest3d[kind];
+  if (c3) return chestPic(kind, open ? c3.open[c3.open.length - 1] : c3.closed);
   const c = CHEST_COLORS[kind];
   const O = 'stroke="#17203a" stroke-width="3" stroke-linejoin="round"';
   const lid = open
@@ -127,7 +135,11 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
     if (!opened) {
       opened = true;
       root.classList.add('opened');
-      if (kind) chest.innerHTML = chestSvg(kind, true);
+      const frames = kind ? chestFrames(kind) : null;
+      if (kind && frames) {
+        // the real chest's lid swings open, then the light bursts out
+        frames.forEach((f, k) => setTimeout(() => { chest.innerHTML = chestPic(kind, f); }, k * 38));
+      } else if (kind) chest.innerHTML = chestSvg(kind, true);
       chest.classList.remove('drop');
       chest.classList.add('pop');
       hint.remove();

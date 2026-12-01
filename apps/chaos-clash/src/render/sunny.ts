@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bloomOn } from './materials';
 import { colorOf, type World } from './coords';
+import { dressArena, tripoBridges, type Prop, type PropName } from './props';
 
 const W = ARENA.width, H = ARENA.height;
 
@@ -132,7 +133,9 @@ const wx = (x: number) => x - W / 2;
 const wz = (y: number) => ARENA.riverCenter - y;
 
 /** Build an arena (Sunny Park by default; other arenas swap colours and prop shapes, see arenaThemes.ts). */
-export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', renderer?: THREE.WebGPURenderer, arena: ArenaId = 'sunny'): World {
+export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', renderer?: THREE.WebGPURenderer, arena: ArenaId = 'sunny', props?: Map<PropName, Prop> | null): World {
+  /** the Tripo props, once loaded (render/props.ts); without them the code-built ones are used */
+  const tripo = props && props.size ? props : null;
   const T = THEMES[arena];
   const group = new THREE.Group();
   scene.add(group);
@@ -339,7 +342,9 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   const stone = new THREE.MeshToonMaterial({ color: T.stone });
   const neon = new THREE.MeshBasicNodeMaterial({ color: T.neon, toneMapped: false });
   neon.mrtNode = bloomOn();
-  for (const bx of ARENA.bridges) {
+  const tripoBridge = tripo?.get('bridge');
+  if (tripoBridge) tripoBridges(group, tripoBridge, T, shadows, wx);
+  else for (const bx of ARENA.bridges) {
     const x = wx(bx), span = ARENA.riverMax - ARENA.riverMin + 1.4, width = ARENA.bridgeHalfWidth * 2 + 0.3;
     const deck = new THREE.Group();
     const n = 9;
@@ -435,7 +440,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     ti++;
   }
   trunks.castShadow = crowns.castShadow = shadows;
-  group.add(trunks, crowns);
+  if (!(tripo?.get('tree') && T.dress.trees)) group.add(trunks, crowns); // the Tripo trees replace them
   const bushGeo = smallPropGeometry(T.small);
   const bushes = new THREE.InstancedMesh(bushGeo, new THREE.MeshToonMaterial({ color: T.smallColor }), 40);
   bushes.setColorAt(0, new THREE.Color());
@@ -500,7 +505,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   }
   group.add(mushStem, mushCap);
   const lampMat = new THREE.MeshToonMaterial({ color: T.lamp });
-  for (const sx of [-1, 1]) for (const z of [-H / 2 + 7, H / 2 - 7]) {
+  if (!(tripo?.get('lamp-post') && T.dress.lamps)) for (const sx of [-1, 1]) for (const z of [-H / 2 + 7, H / 2 - 7]) {
     const lamp = new THREE.Group();
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 2.2, 10), lampMat);
     pole.position.y = 1.1;
@@ -540,7 +545,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     }
   });
   const foamRingMat = new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, depthWrite: false });
-  for (const bx of ARENA.bridges) for (const sx of [-0.75, 0.75]) {
+  if (!tripoBridge) for (const bx of ARENA.bridges) for (const sx of [-0.75, 0.75]) {
     const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.9, 10), pileMat);
     pile.position.set(wx(bx) + sx, -0.25, 0);
     group.add(pile);
@@ -560,13 +565,13 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   const crateMat = new THREE.MeshToonMaterial({ color: T.crate });
   const bandMat = new THREE.MeshToonMaterial({ color: T.band });
   const barrelMat = new THREE.MeshToonMaterial({ color: T.barrel });
-  const props: Array<[number, number, string, number, number]> = [
+  const cornerProps: Array<[number, number, string, number, number]> = [
     [-W / 2 - 2.2, H / 2 - 2.5, 'crate', 0.7, 0.3], [-W / 2 - 1.7, H / 2 - 3.3, 'crate', 0.5, -0.4], [-W / 2 - 2.4, H / 2 - 3.4, 'barrel', 0.45, 0],
     [W / 2 + 2.1, H / 2 - 4.5, 'barrel', 0.5, 0], [W / 2 + 2.6, H / 2 - 5.1, 'barrel', 0.42, 0], [W / 2 + 1.9, H / 2 - 5.4, 'crate', 0.55, 0.6],
     [-W / 2 - 2.0, -H / 2 + 4.0, 'barrel', 0.48, 0], [-W / 2 - 2.6, -H / 2 + 3.5, 'crate', 0.62, 0.2],
     [W / 2 + 2.3, -H / 2 + 3.0, 'crate', 0.66, -0.3], [W / 2 + 2.4, -H / 2 + 3.9, 'crate', 0.46, 0.9], [W / 2 + 1.8, -H / 2 + 3.5, 'barrel', 0.4, 0],
   ];
-  for (const [x, z, kind, sz, rot] of props) {
+  for (const [x, z, kind, sz, rot] of cornerProps) {
     if (kind === 'crate') {
       const c = new THREE.Mesh(new RoundedBoxGeometry(sz, sz, sz, 1, sz * 0.08), crateMat);
       c.position.set(x, sz / 2, z); c.rotation.y = rot; c.castShadow = shadows;
@@ -586,6 +591,8 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   // everything above is static: merge meshes that share a material into one
   // draw call each (bridges, curbs, fences, lamps, banks...)
   batchStatic(group);
+  // Tripo trees, rocks, lamp posts and team banners (instanced: one draw per prop per arena)
+  if (tripo) dressArena(group, tripo, T.dress, quality, shadows, rnd);
 
   const flags: THREE.Mesh[] = [];
   const poleGeos: THREE.BufferGeometry[] = [];

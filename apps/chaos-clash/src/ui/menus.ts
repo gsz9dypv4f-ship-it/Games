@@ -136,6 +136,11 @@ export class Menus {
     this.buildBattle(); this.buildCards(); this.buildShop();
   }
 
+  /** the 3D icons arrived: redraw everything that shows coins, gems, trophies, crowns or chests */
+  refreshIcons() {
+    this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.buildShop(); this.badges();
+  }
+
   /** redraw everything that shows profile data */
   refreshAll() {
     refreshQuests(this.p, Date.now(), new Date().getTimezoneOffset());
