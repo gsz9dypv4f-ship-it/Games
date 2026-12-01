@@ -5,7 +5,8 @@ import * as THREE from 'three/webgpu';
 import { MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { C, ease, type AnimState, type BuiltPart, type Detail, type PartPose } from '../models/kit';
 import { makeMaterials } from './materials';
-import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, visualScale, type UnitModelKind } from '../models';
+import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, type UnitModelKind } from '../models';
+import { scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './world';
 import { commitPose, makeScanInstances, packPose, type Scan, type ScanInstances } from './scans';
@@ -251,8 +252,10 @@ export class UnitRenderer {
       // walk cycle advances with distance: one step (half cycle, pi) covers one
       // stride = 2 * leg length * sin(swing) in world units -> no foot sliding
       const g = def.gait;
-      const worldScale = e.radius * def.scale * visualScale(kind);
-      const stride = g ? Math.max(0.05, 2 * g.legLen * worldScale * Math.sin(g.swing)) : 0.6;
+      const scanned = this.scanned.get(kind);
+      // leg length in the world: the scan's hip height, or the built model's leg
+      const legWorld = scanned ? (scanned.scan.bones.legL?.[1] ?? 0.4) * scanHeight(scanned.scan, e.radius) : (g?.legLen ?? 0.5) * unitScale(kind, e.radius);
+      const stride = g ? Math.max(0.05, 2 * legWorld * Math.sin(g.swing)) : 0.6;
       const prevPhase = v.phase;
       v.phase += (moved * Math.PI) / stride;
       // stomp shake for the titan on each footfall
@@ -278,7 +281,7 @@ export class UnitRenderer {
       // root transform: spawn drop (stretch, squash, overshoot), hover, hit knockback, scale
       const dr = ease.drop(st.age);
       const hover = def.hover ?? 0;
-      const scale = e.radius * def.scale * visualScale(kind);
+      const scale = unitScale(kind, e.radius);
       const since = time - v.hit;
       const kb = since < 0.22 ? Math.sin((since / 0.22) * Math.PI) : 0;
       const kbDist = kb * Math.min(0.22, 0.08 + e.radius * 0.2) * (e.kind === 'building' ? 0 : 1);
@@ -298,7 +301,7 @@ export class UnitRenderer {
       const cnt = counts.get(kind)!;
       const ct = colorOf(e.team);
       const sc = this.scanned.get(kind);
-      if (sc) this.writeScan(sc, kind, root, def.height, st.move, v, time, ct);
+      if (sc) this.writeScan(sc, kind, root, scanHeight(sc.scan, e.radius) / scale, st.move, v, time, ct);
       const i = sc ? 0 : cnt[ct]++;
       for (const pm of sc ? [] : list) {
         const local = poseMatrix(pm.part.pivot, this.poses[pm.part.name], tmpM);
