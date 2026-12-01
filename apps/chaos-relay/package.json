@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@games/chaos-core": "*",
-    "@games/chaos-online": "*"
+    "@games/chaos-core": "0.1.0",
+    "@games/chaos-online": "0.1.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261110.1",

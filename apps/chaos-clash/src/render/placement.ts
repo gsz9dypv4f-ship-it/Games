@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { ARENA, CARDS, type CardId, type Simulation, type Team } from '@games/chaos-core';
 import { builtUnit, CARD_MODEL, unitDef, visualScale } from '../models';
-import { toWorld } from './world';
+import { toWorld, colorOf } from './world';
 
 const GOOD = new THREE.Color('#3dff8a');
 const BAD = new THREE.Color('#ff3d5a');
@@ -114,8 +114,8 @@ export class PlacementView {
       const r = count > 1 ? 0.55 : 0;
       const g = new THREE.Group();
       for (const part of builtUnit(kind, 'low')) {
-        const geo = part.lit[team] ?? part.lit[0];
-        const glow = part.glow[team];
+        const geo = part.lit[colorOf(team)] ?? part.lit[0];
+        const glow = part.glow[colorOf(team)];
         if (geo) g.add(new THREE.Mesh(geo, this.previewMat));
         if (glow) g.add(new THREE.Mesh(glow, this.previewMat));
       }

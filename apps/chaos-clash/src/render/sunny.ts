@@ -6,7 +6,7 @@ import { ARENA, towerSpots } from '@games/chaos-core';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bloomOn } from './materials';
-import type { World } from './world';
+import { colorOf, type World } from './world';
 
 const W = ARENA.width, H = ARENA.height;
 
@@ -592,7 +592,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   for (const [x, z, team] of [[-1, 1, 0], [1, 1, 0], [-1, -1, 1], [1, -1, 1]] as const) {
     const px = x * (W / 2 + 0.18), pz = z * (H / 2 + 0.18);
     poleGeos.push(new THREE.CylinderGeometry(0.04, 0.05, 2.6, 6).translate(px, 1.9, pz));
-    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.6, 6, 1).translate(0.5, 0, 0), new THREE.MeshStandardMaterial({ color: team ? '#ff4a5a' : '#2f9bff', side: THREE.DoubleSide, flatShading: true }));
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.6, 6, 1).translate(0.5, 0, 0), new THREE.MeshStandardMaterial({ color: colorOf(team as 0 | 1) ? '#ff4a5a' : '#2f9bff', side: THREE.DoubleSide, flatShading: true }));
     flag.position.set(px, 2.9, pz);
     flag.rotation.y = x > 0 ? Math.PI : 0;
     flag.userData.base = (flag.geometry.attributes.position.array as Float32Array).slice();

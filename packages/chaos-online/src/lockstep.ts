@@ -49,8 +49,11 @@ export class LockstepClient {
     return c;
   }
 
+  /** never use a shorter input delay than this (tests raise it; the server allows up to MAX_LEAD) */
+  minDelay = 3;
+
   setPing(rttMs: number, jitterMs = 0) {
-    this.delay = delayFor(rttMs, jitterMs);
+    this.delay = Math.max(this.minDelay, delayFor(rttMs, jitterMs));
   }
 
   /** the player pressed something */

@@ -1,0 +1,359 @@
+// Online 1v1 with a friend: the screens around a match (waiting for a friend,
+// joining, "Ana vs Ben 3-2-1", results with Rematch) and the glue between the
+// connection, the lockstep client and the battle.
+import { LockstepClient, type MatchStart, type NetResult, type ReplayVerdict, type ServerMsg } from '@games/chaos-online';
+import { formatRoomCode, inviteLink, type Team } from '@games/chaos-core';
+import type { Match } from '../game/match';
+import { ICON } from '../ui/icons';
+import { Connection, relayUrl, savedSession, type ConnState, type Me } from './connection';
+
+export interface OnlineContext {
+  parent: HTMLElement;
+  me(): Me;
+  /** build the battle (main.ts owns the renderer / HUD wiring) */
+  startBattle(start: MatchStart, lock: LockstepClient, conn: Connection, onEnd: () => void): Match;
+  /** tear the battle down (back to the menu screens underneath) */
+  endBattle(): void;
+  /** show / hide the normal menus under the online screens */
+  showMenus(): void;
+  sound(n: 'click' | 'win' | 'deny' | 'offer' | 'pick'): void;
+  toast(text: string): void;
+}
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '') => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html) e.innerHTML = html;
+  return e;
+};
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export const ONLINE_OFF_TEXT = 'Online not switched on yet';
+
+/** TEST HOOK: ?inputdelay=N (ticks) against a local test server, so slow headless browsers keep up */
+function testMinDelay(): number {
+  const n = Number(new URLSearchParams(location.search).get('inputdelay'));
+  return n > 0 && /^ws:\/\/(localhost|127\.0\.0\.1)/.test(relayUrl() ?? '') ? Math.min(Math.round(n), 38) : 3;
+}
+
+type Screen = 'off' | 'waiting' | 'joining' | 'versus' | 'battle' | 'results' | 'error';
+
+export class OnlineFlow {
+  private root = el('div', 'cc-online');
+  conn: Connection | null = null;
+  lock: LockstepClient | null = null;
+  match: Match | null = null;
+  start: MatchStart | null = null;
+  screen: Screen = 'off';
+  private earlyFrames: Array<Extract<ServerMsg, { type: 'frame' }>> = [];
+  private ticker = 0;
+  private result: { r: NetResult; verified: boolean | null; replays: [ReplayVerdict, ReplayVerdict] | null } | null = null;
+  private voided = false;
+  private rematchWant: [boolean, boolean] = [false, false];
+  private opponentGone = false;
+  private peerDeadline = 0;
+  private countdownTimer = 0;
+  private code = '';
+
+  constructor(private ctx: OnlineContext) {
+    this.root.hidden = true;
+    this.root.setAttribute('role', 'dialog');
+    this.root.setAttribute('aria-label', 'Online battle');
+    ctx.parent.appendChild(this.root);
+  }
+
+  static available() { return relayUrl() !== null; }
+
+  // ------------------------------------------------------------------ entry points
+
+  create(equal: boolean) {
+    if (!this.connect()) return;
+    this.conn!.create(equal);
+    this.show('waiting');
+  }
+
+  join(code: string) {
+    if (!this.connect()) return;
+    this.code = code;
+    this.conn!.join(code);
+    this.show('joining');
+  }
+
+  /** after a page reload in the middle of a match */
+  resumeSaved(): boolean {
+    const s = savedSession();
+    const url = relayUrl();
+    if (!s || !url || s.url !== url) return false;
+    if (!this.connect()) return false;
+    this.code = s.code;
+    this.conn!.rejoin(s.code, s.token);
+    this.show('joining');
+    return true;
+  }
+
+  private connect(): boolean {
+    const url = relayUrl();
+    if (!url) { this.ctx.toast(ONLINE_OFF_TEXT); return false; }
+    this.reset();
+    this.conn = new Connection(url, this.ctx.me());
+    this.conn.on((m) => this.onMessage(m));
+    this.conn.onState((s) => this.onState(s));
+    clearInterval(this.ticker);
+    this.ticker = window.setInterval(() => this.tick(), 250);
+    return true;
+  }
+
+  private reset() {
+    this.conn?.leave();
+    this.conn = null;
+    this.lock = null;
+    this.start = null;
+    this.result = null;
+    this.voided = false;
+    this.rematchWant = [false, false];
+    this.opponentGone = false;
+    this.earlyFrames = [];
+    clearInterval(this.countdownTimer);
+  }
+
+  /** leave everything and go back to the menu */
+  leave() {
+    clearInterval(this.ticker);
+    this.reset();
+    if (this.match) { this.match = null; this.ctx.endBattle(); }
+    this.screen = 'off';
+    this.root.hidden = true;
+    this.ctx.showMenus();
+  }
+
+  // ------------------------------------------------------------------ messages
+
+  private onMessage(m: ServerMsg) {
+    switch (m.type) {
+      case 'room':
+        this.code = m.code;
+        if (this.screen === 'waiting') this.show('waiting');
+        break;
+      case 'start':
+        this.beginCountdown(m, m.startIn);
+        break;
+      case 'resume': {
+        // reconnected (or reloaded): rebuild the match from the server's moves
+        this.start = m;
+        if (m.ended) { this.lock = LockstepClient.resume(m.match, m.options, m.you, (x) => this.conn?.send(x), m); this.result = { r: m.ended, verified: null, replays: null }; this.endBattle(); break; }
+        if (this.match && this.lock && this.lock.match === m.match) {
+          // same page, the battle is still on screen: feed it what it missed and carry on
+          const lock = this.lock;
+          lock.onFrame({ type: 'frame', m: m.match, from: lock.confirmed + 1, upto: m.upto, cmds: m.cmds.filter((c) => c.tick > lock.confirmed) });
+          break;
+        }
+        this.lock = LockstepClient.resume(m.match, m.options, m.you, (x) => this.conn?.send(x), m);
+        this.startBattle();
+        break;
+      }
+      case 'frame':
+        if (this.lock && this.lock.match === m.m) this.lock.onFrame(m);
+        else this.earlyFrames.push(m);
+        break;
+      case 'emote':
+        this.match?.hud.showEmote(m.from, m.id);
+        break;
+      case 'peer':
+        if (!m.connected) {
+          this.peerDeadline = Date.now() + (m.reconnectWithin ?? 0);
+          if (this.screen === 'results') this.opponentGone = true;
+        } else { this.peerDeadline = 0; this.opponentGone = false; }
+        if (this.screen === 'results') this.show('results');
+        break;
+      case 'void':
+        if (this.start && m.m === this.start.match) { this.voided = true; this.endBattle(); }
+        break;
+      case 'result':
+        if (!this.start || m.match !== this.start.match) break;
+        this.result = { r: m.result, verified: m.verified, replays: m.replays };
+        if (this.screen === 'battle') this.endBattle(); // e.g. the opponent left
+        else if (this.screen === 'results') this.show('results');
+        break;
+      case 'rematch':
+        this.rematchWant = m.want;
+        if (this.screen === 'results') this.show('results');
+        if (this.start && m.want[1 - this.start.you] && !m.want[this.start.you]) this.ctx.sound('offer');
+        break;
+      case 'error':
+        this.errorScreen(m.message, m.code);
+        break;
+      case 'closed':
+        if (m.reason === 'expired') this.errorScreen('Nobody joined within 10 minutes, so the room closed. Make a new one.', 'expired');
+        else if (m.reason === 'opponent_left') { this.opponentGone = true; if (this.screen === 'results') this.show('results'); }
+        break;
+    }
+  }
+
+  private onState(s: ConnState) {
+    if (s === 'closed' && this.screen !== 'error' && this.screen !== 'off' && this.screen !== 'results') {
+      this.errorScreen('Lost the connection to the online server.', 'closed');
+    }
+  }
+
+  /** every 250 ms: ping, adaptive delay, overlays */
+  private tick() {
+    const c = this.conn;
+    if (!c) return;
+    if (this.lock && c.rtt) this.lock.setPing(c.rtt, c.jitter);
+    const hud = this.match?.hud;
+    if (!hud || this.screen !== 'battle') return;
+    hud.setPing(c.rtt || null);
+    if (c.state === 'reconnecting') hud.setWaiting('Reconnecting...', 'Hold on, getting you back in.');
+    else if (this.peerDeadline) hud.setWaiting(`${this.opponentName()} is reconnecting...`, `${Math.max(0, Math.ceil((this.peerDeadline - Date.now()) / 1000))} s, then you win`);
+    else if ((this.match?.stalled ?? 0) > 3) hud.setWaiting(`Waiting for ${this.opponentName()}...`, 'Slow connection');
+    else hud.setWaiting(null);
+  }
+
+  private opponentName() {
+    return this.start ? this.start.names[this.start.you === 0 ? 1 : 0] : 'Your friend';
+  }
+
+  // ------------------------------------------------------------------ the match
+
+  private beginCountdown(start: MatchStart, ms: number) {
+    this.start = start;
+    this.result = null;
+    this.voided = false;
+    this.rematchWant = [false, false];
+    this.lock = null;
+    this.earlyFrames = this.earlyFrames.filter((f) => f.m === start.match);
+    if (this.match) { this.match = null; this.ctx.endBattle(); }
+    const end = performance.now() + ms;
+    this.show('versus');
+    const num = this.root.querySelector<HTMLElement>('.cc-vs .count');
+    clearInterval(this.countdownTimer);
+    const step = () => {
+      const left = end - performance.now();
+      if (num) num.textContent = left > 0 ? String(Math.ceil(left / 1000)) : 'Go!';
+      if (left <= 0) {
+        clearInterval(this.countdownTimer);
+        this.lock = new LockstepClient(start.match, start.options, start.you, (x) => this.conn?.send(x));
+        this.startBattle();
+      }
+    };
+    step();
+    this.countdownTimer = window.setInterval(step, 100);
+  }
+
+  private startBattle() {
+    const lock = this.lock!;
+    lock.minDelay = testMinDelay();
+    for (const f of this.earlyFrames.splice(0)) if (f.m === lock.match) lock.onFrame(f);
+    lock.setPing(this.conn?.rtt ?? 0, this.conn?.jitter ?? 0);
+    this.screen = 'battle';
+    this.root.hidden = true;
+    this.match = this.ctx.startBattle(this.start!, lock, this.conn!, () => this.endBattle());
+  }
+
+  /** the battle is over (its own result, a forfeit, or void): send the replay, show results */
+  private endBattle() {
+    const lock = this.lock;
+    if (lock?.sim.result && this.conn && !this.voided) this.conn.send({ type: 'replay', match: lock.match, data: lock.replayText() });
+    if (this.match) { this.match = null; this.ctx.endBattle(); }
+    if (!this.result && lock?.sim.result) this.result = { r: { ...lock.sim.result }, verified: null, replays: null };
+    this.show('results');
+  }
+
+  // ------------------------------------------------------------------ screens
+
+  private errorScreen(message: string, code: string) {
+    clearInterval(this.countdownTimer);
+    if (this.match) { this.match = null; this.ctx.endBattle(); }
+    this.screen = 'error';
+    this.root.hidden = false;
+    this.root.dataset.screen = 'error';
+    this.root.dataset.code = code;
+    this.root.innerHTML = `<div class="cc-onl-card"><h2>Can't play online</h2><p class="msg">${esc(message)}</p></div>`;
+    this.root.querySelector('.cc-onl-card')!.appendChild(this.button('Back', 'blue', () => this.leave()));
+    this.ctx.sound('deny');
+  }
+
+  private button(label: string, cls: string, fn: () => void, aria?: string) {
+    const b = el('button', `cc-btn ${cls}`, `<span>${label}</span>`);
+    b.type = 'button';
+    if (aria) b.setAttribute('aria-label', aria);
+    b.addEventListener('click', () => { this.ctx.sound('click'); fn(); });
+    return b;
+  }
+
+  private show(screen: Screen) {
+    this.screen = screen;
+    this.root.hidden = false;
+    this.root.dataset.screen = screen;
+    delete this.root.dataset.code;
+    const r = this.root;
+    r.innerHTML = '';
+    const card = el('div', 'cc-onl-card');
+    r.appendChild(card);
+    if (screen === 'waiting') {
+      const code = this.conn?.code ?? '';
+      card.innerHTML = `<h2>Your room</h2><p>Send this code to a friend. The battle starts as soon as they join.</p>
+        <div class="cc-roomcode big" data-room="${code}" aria-label="Room code ${code ? formatRoomCode(code).split('').join(' ') : 'loading'}">${(code ? formatRoomCode(code) : '······').split('').map((c) => (c === '-' ? '<i>-</i>' : `<b>${c}</b>`)).join('')}</div>
+        <div class="cc-onl-wait"><span class="spin" aria-hidden="true"></span>Waiting for a friend...</div>`;
+      const row = el('div', 'cc-duelbtns');
+      const share = this.button('Share invite', 'green', () => void this.share(code), 'Share invite');
+      share.disabled = !code;
+      row.append(share, this.button('Cancel', 'red', () => this.leave(), 'Cancel'));
+      card.appendChild(row);
+    } else if (screen === 'joining') {
+      card.innerHTML = `<h2>Joining ${this.code ? formatRoomCode(this.code) : ''}</h2><div class="cc-onl-wait"><span class="spin" aria-hidden="true"></span>Connecting...</div>`;
+      const row = el('div', 'cc-duelbtns');
+      row.append(this.button('Cancel', 'red', () => this.leave(), 'Cancel'));
+      card.appendChild(row);
+    } else if (screen === 'versus') {
+      const s = this.start!;
+      const mine = s.names[s.you], theirs = s.names[s.you === 0 ? 1 : 0];
+      card.classList.add('cc-vs');
+      card.innerHTML = `<div class="side me">${ICON.user}<b>${esc(mine)}</b><small>You</small></div><div class="vs">VS</div><div class="side them">${ICON.user}<b>${esc(theirs)}</b><small>${s.equal ? 'Equal levels' : 'Own levels'}</small></div><div class="count" aria-live="polite">3</div>`;
+    } else if (screen === 'results') {
+      this.drawResults(card);
+    }
+  }
+
+  private drawResults(card: HTMLElement) {
+    const s = this.start;
+    const you: Team = s?.you ?? 0;
+    const them = s ? s.names[you === 0 ? 1 : 0] : 'your friend';
+    const res = this.result;
+    let title = 'Match over', cls = 'draw';
+    if (this.voided) { title = 'Match void'; cls = 'void'; }
+    else if (res) {
+      if (res.r.winner === null) { title = 'Draw'; cls = 'draw'; }
+      else if (res.r.winner === you) { title = 'You won!'; cls = 'win'; }
+      else { title = 'You lost'; cls = 'lose'; }
+    }
+    card.classList.add('cc-onl-results', cls);
+    const sub = this.voided ? `The two games went out of sync, so this match doesn't count. Try a rematch.`
+      : res?.r.reason === 'opponent left' ? (res.r.winner === you ? `${esc(them)} left the match.` : 'You left the match.')
+        : res?.r.winner === null ? `vs ${esc(them)}` : res?.r.winner === you ? `You won vs ${esc(them)}` : `You lost vs ${esc(them)}`;
+    const stars = res ? `<div class="crowns"><span class="me">${'<i></i>'.repeat(res.r.stars[you])}${'<i class="off"></i>'.repeat(3 - res.r.stars[you])}</span><b>${res.r.stars[you]} - ${res.r.stars[you === 0 ? 1 : 0]}</b><span class="them">${'<i></i>'.repeat(res.r.stars[you === 0 ? 1 : 0])}${'<i class="off"></i>'.repeat(3 - res.r.stars[you === 0 ? 1 : 0])}</span></div>` : '';
+    const check = this.voided ? '' : res?.verified === true ? '<div class="verify ok">Result confirmed by the server</div>'
+      : res?.verified === false ? '<div class="verify warn">The server could not double-check this result</div>'
+        : '<div class="verify">Checking the result with the server...</div>';
+    card.innerHTML = `<h2>${title}</h2><p class="sub">${sub}</p>${stars}${check}<p class="note">Friend battles don't change trophies.</p>`;
+    const row = el('div', 'cc-duelbtns');
+    const wantMe = this.rematchWant[you], wantThem = this.rematchWant[you === 0 ? 1 : 0];
+    const label = this.opponentGone ? `${them} left` : wantMe ? `Waiting for ${them}...` : wantThem ? 'Rematch!' : 'Rematch';
+    const re = this.button(label, 'green', () => this.conn?.send({ type: 'rematch' }), 'Rematch');
+    re.disabled = wantMe || this.opponentGone || !this.conn || this.conn.state === 'closed';
+    if (wantThem && !wantMe) re.classList.add('pulse');
+    row.append(re, this.button('Leave', 'blue', () => this.leave(), 'Leave'));
+    card.appendChild(row);
+    if (wantThem && !wantMe && !this.opponentGone) card.insertAdjacentHTML('beforeend', `<p class="note them-wants">${esc(them)} wants a rematch!</p>`);
+  }
+
+  private async share(code: string) {
+    const url = inviteLink(location.href, code);
+    const text = `Battle me in Chaos Clash! Room code ${formatRoomCode(code)}`;
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Chaos Clash', text, url }); return; }
+    } catch { /* cancelled: fall back to copying */ }
+    try { await navigator.clipboard.writeText(`${text}: ${url}`); this.ctx.toast('Invite link copied'); }
+    catch { this.ctx.toast(url); }
+  }
+}

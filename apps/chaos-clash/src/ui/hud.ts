@@ -9,7 +9,7 @@
 //    a played card leaves an empty slot until the next one slides in,
 //    full-width segmented elixir bar with the count on a drop and "Max: 10"
 // Input: drag a card onto the arena, or tap a card then tap the arena.
-import { CARDS, ENERGY_UNIT, MOD_BY_ID, RULES, TICK_RATE, type CardId, type ModDef, type SimEvent, type Simulation, type Team } from '@games/chaos-core';
+import { CARDS, ENERGY_UNIT, MOD_BY_ID, RULES, TICK_RATE, type CardId, type Command, type ModDef, type SimEvent, type Simulation, type Team } from '@games/chaos-core';
 import * as THREE from 'three/webgpu';
 import { modelKind, unitDef, visualScale } from '../models';
 import { TOWER_HEIGHT, TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
@@ -64,6 +64,8 @@ export interface HudCallbacks {
   sound(name: 'click' | 'deny' | 'offer' | 'draw1' | 'elixirFull'): void;
   /** Mythic card ability button */
   ability(card: CardId): void;
+  /** I sent an emote (online: tell the opponent) */
+  emote?(id: string): void;
 }
 
 interface TowerBar { tf?: string; id: number; team: Team; type: 'main' | 'side'; root: HTMLDivElement; bar: HTMLDivElement; fill: HTMLDivElement; num: HTMLSpanElement; anchor: THREE.Vector3; below: boolean; shown: number; dead: boolean }
@@ -265,7 +267,7 @@ export class Hud {
       const b = el('button', `em ${em.anim}`, `${em.svg}<span>${em.text}</span>`);
       b.type = 'button';
       b.setAttribute('aria-label', `Emote: ${em.text}`);
-      b.addEventListener('click', () => { this.emoteTray.hidden = true; if (this.clock - this.lastEmote < 2) return; this.lastEmote = this.clock; this.showEmote(this.team, id); this.cb.sound('click'); });
+      b.addEventListener('click', () => { this.emoteTray.hidden = true; if (this.clock - this.lastEmote < 2) return; this.lastEmote = this.clock; this.showEmote(this.team, id); this.cb.emote?.(id); this.cb.sound('click'); });
       this.emoteTray.appendChild(b);
     }
   }
@@ -334,6 +336,44 @@ export class Hud {
 
   /** height of model-file units (set by the match) */
   modelHeight: (card: CardId) => number = () => 3;
+  /** online: my moves sent but not landed yet (instant feedback hides the card, shows a ghost) */
+  inFlight: () => Command[] = () => [];
+  private ghosts: HTMLDivElement[] = [];
+  private flyingKey = '';
+
+  /** online: what the opponent label says under their name */
+  setOpponentTag(text: string) {
+    const cl = this.root.querySelector<HTMLElement>('.cc-opp .cl');
+    if (cl) cl.textContent = text;
+  }
+
+  private pingEl: HTMLDivElement | null = null;
+  /** online: the connection quality pill (null hides it) */
+  setPing(ms: number | null) {
+    if (ms === null) { this.pingEl?.remove(); this.pingEl = null; return; }
+    if (!this.pingEl) {
+      this.pingEl = el('div', 'cc-ping');
+      this.pingEl.setAttribute('role', 'status');
+      this.root.appendChild(this.pingEl);
+    }
+    const q = ms < 120 ? 'good' : ms < 250 ? 'ok' : 'bad';
+    const t = `${Math.round(ms)} ms`;
+    if (this.pingEl.textContent !== t) { this.pingEl.innerHTML = `<i class="${q}"></i>${t}`; this.pingEl.setAttribute('aria-label', `Ping ${t}`); this.pingEl.className = `cc-ping ${q}`; }
+  }
+
+  private waitEl: HTMLDivElement | null = null;
+  /** online: a dim overlay with a message ("Opponent reconnecting... 27"); null hides it */
+  setWaiting(title: string | null, sub = '') {
+    if (title === null) { this.waitEl?.remove(); this.waitEl = null; return; }
+    if (!this.waitEl) {
+      this.waitEl = el('div', 'cc-waitover');
+      this.waitEl.setAttribute('role', 'alert');
+      this.waitEl.innerHTML = '<div class="box"><div class="spin" aria-hidden="true"></div><b></b><small></small></div>';
+      this.root.appendChild(this.waitEl);
+    }
+    this.waitEl.querySelector('b')!.textContent = title;
+    this.waitEl.querySelector('small')!.textContent = sub;
+  }
   private abilityBtn: HTMLButtonElement;
   private abilityCard: CardId | null = null;
   private abilityKey = '';
@@ -372,8 +412,10 @@ export class Hud {
       pill.classList.remove('pop'); void pill.offsetWidth; pill.classList.add('pop');
       this.crownCount[side] = n;
     });
-    // elixir: smooth fill
-    const e = me.energy / ENERGY_UNIT;
+    // elixir: smooth fill (online: minus what my in-flight moves will spend)
+    const flying = this.inFlight();
+    const spend = flying.reduce((a, c) => a + (c.type === 'play' ? CARDS[c.card].cost : c.type === 'ability' ? CARDS[c.card].ability?.cost ?? 2 : 0), 0);
+    const e = Math.max(0, me.energy / ENERGY_UNIT - spend);
     this.shownElixir = this.shownElixir < 0 ? e : this.shownElixir + (e - this.shownElixir) * Math.min(1, dt * 12);
     this.setText(this.elixirNum, String(Math.floor(e)));
     const ew = `${((this.shownElixir / RULES.energyMax) * 100).toFixed(1)}%`;
@@ -382,7 +424,8 @@ export class Hud {
     const full = e >= RULES.energyMax - 0.01;
     if (full && !this.elixirBox.classList.contains('full') && this.started) this.cb.sound('elixirFull');
     this.elixirBox.classList.toggle('full', full);
-    this.updateHand(me, e);
+    this.updateHand(me, e, flying);
+    this.updateGhosts(flying);
     this.updateTowerBars();
     this.updateUnitBars(alpha);
     this.updatePopups();
@@ -407,11 +450,21 @@ export class Hud {
   private elixirW = '';
   private setText(el: HTMLElement, t: string) { if (el.textContent !== t) el.textContent = t; }
 
-  private updateHand(me: Simulation['players'][number], e: number) {
+  private updateHand(me: Simulation['players'][number], e: number, flying: Command[] = []) {
     const modKey = JSON.stringify(me.mods);
     const modsChanged = modKey !== this.modKey;
     this.modKey = modKey;
+    const away = new Set(flying.filter((c) => c.type === 'play').map((c) => c.type === 'play' && c.card));
+    const fk = [...away].join(',');
+    const flyChanged = fk !== this.flyingKey;
+    this.flyingKey = fk;
     me.hand.forEach((c, i) => {
+      // online: a card I just played leaves the hand at once (it lands a moment later)
+      if (away.has(c)) {
+        if (this.slotShown[i] !== null) { this.slots[i].innerHTML = '<div class="cc-empty"></div>'; this.slotShown[i] = null; }
+        return;
+      }
+      if (flyChanged && this.slotShown[i] === null && this.slotCards[i] === c) this.slotReady[i] = 0; // refused by the server: it comes back
       if (c !== this.slotCards[i]) {
         this.slotCards[i] = c;
         // played card: leave the slot empty for a moment, then slide the new one in
@@ -640,8 +693,34 @@ export class Hud {
     return this.view.pick(x, y);
   }
 
+  private updateGhosts(flying: Command[]) {
+    const plays = flying.filter((c): c is Extract<Command, { type: 'play' }> => c.type === 'play');
+    while (this.ghosts.length < plays.length) {
+      const g = el('div', 'cc-ghost');
+      g.setAttribute('aria-hidden', 'true');
+      this.overlay.appendChild(g);
+      this.ghosts.push(g);
+    }
+    this.ghosts.forEach((g, i) => {
+      const c = plays[i];
+      g.hidden = !c;
+      if (!c) return;
+      if (g.dataset.card !== c.card) {
+        g.dataset.card = c.card;
+        const art = cardArt(c.card);
+        g.innerHTML = `<span class="ring"></span>${art ? `<img src="${art}" alt="">` : cardGlyph(c.card)}`;
+      }
+      const p = this.screen(toWorld(c.x, c.y, 0));
+      g.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`;
+    });
+  }
+
   private tryPlay(card: CardId, x: number, y: number) {
     const sim = this.getSim();
+    const flying = this.inFlight();
+    if (flying.some((c) => c.type === 'play' && c.card === card)) return; // already on its way
+    const spend = flying.reduce((a, c) => a + (c.type === 'play' ? CARDS[c.card].cost : c.type === 'ability' ? CARDS[c.card].ability?.cost ?? 2 : 0), 0);
+    if (spend && sim.players[this.team].energy / ENERGY_UNIT - spend < CARDS[card].cost) { this.cb.sound('deny'); this.note('Not enough elixir', 1200); return; }
     const check = sim.canPlay(this.team, card, x, y);
     if (!check.ok) {
       this.cb.sound('deny');
