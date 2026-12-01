@@ -657,7 +657,11 @@ export class Hud {
     const p = this.overArena(e.clientX, e.clientY);
     this.ghost.hidden = !!p;
     this.ghost.style.transform = `translate(${e.clientX - rr.left}px, ${e.clientY - rr.top - 30}px)`;
-    if (p) this.placement.move(p.x, p.y, this.getSim().canPlay(this.team, d.card, p.x, p.y).ok);
+    // the ghost shows where the card will really land: troops and buildings snap to the
+    // nearest spot they're allowed on (Clash-style), spells go where the finger is
+    const q = p && this.getSim().dropSpot(this.team, d.card, p.x, p.y);
+    if (p && q) this.placement.move(q.x, q.y, this.getSim().canPlay(this.team, d.card, q.x, q.y).ok);
+    else if (p) this.placement.move(p.x, p.y, false);
     else this.placement.hideGhost();
   };
 
@@ -747,6 +751,8 @@ export class Hud {
     if (flying.some((c) => c.type === 'play' && c.card === card)) return; // already on its way
     const spend = flying.reduce((a, c) => a + (c.type === 'play' ? CARDS[c.card].cost : c.type === 'ability' ? CARDS[c.card].ability?.cost ?? 2 : 0), 0);
     if (spend && sim.players[this.team].energy / ENERGY_UNIT - spend < CARDS[card].cost) { this.cb.sound('deny'); this.note('Not enough elixir', 1200); return; }
+    const spot = sim.dropSpot(this.team, card, x, y);
+    if (spot) ({ x, y } = spot);
     const check = sim.canPlay(this.team, card, x, y);
     if (!check.ok) {
       this.cb.sound('deny');
