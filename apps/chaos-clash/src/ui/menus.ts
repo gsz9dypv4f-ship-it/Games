@@ -10,7 +10,7 @@
 //  Step 2: everything reads the player's Profile (economy rules in @games/chaos-core).
 import {
   ARENAS, arenaIndex, botDifficultyFor, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
-  buy, isBought, msToWeekEnd, shopItems,
+  buy, isBought, msToWeekEnd, shopItems, formatRoomCode, makeRoomCode, normalizeRoomCode,
   exportCode, gemsToOpen, importCode, claimLogin, loginStatus, LOGIN_CALENDAR, redeemCode, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock, upgradeCard, upgradeCost, levelMult,
   type BattleRewards, type CardId, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
@@ -72,6 +72,7 @@ export class Menus {
   private swapCard: CardId | null = null;
   private diorama = new Diorama();
   private road = el('div', 'cc-modes cc-roadscreen');
+  private duel = el('div', 'cc-modes cc-duel');
   private overlayParent: HTMLElement;
   private chestRow: HTMLElement | null = null;
   current: string | null = null;
@@ -79,6 +80,7 @@ export class Menus {
   constructor(parent: HTMLElement, private s: Settings, private p: Profile, private cb: MenuCallbacks) {
     this.overlayParent = parent;
     this.road.hidden = true;
+    this.duel.hidden = true;
     this.results.hidden = true;
     this.sheet.hidden = true;
     this.modes.hidden = true;
@@ -102,7 +104,7 @@ export class Menus {
       this.tabButtons.set(t.id, b);
       bar.appendChild(b);
     }
-    this.menu.append(this.topbar, pagesBox, bar, this.modes, this.road);
+    this.menu.append(this.topbar, pagesBox, bar, this.modes, this.road, this.duel);
     this.swipe(pagesBox);
     this.buildTopbar();
     this.buildBattle();
@@ -112,12 +114,15 @@ export class Menus {
     this.buildEvents();
     this.buildModes();
     this.go('battle', false);
+    // an invite link (?room=CODE) opens the 1v1 Friends screen with the code filled in
+    const room = normalizeRoomCode(new URLSearchParams(location.search).get('room') ?? '');
+    if (room) this.openDuel(room);
   }
 
   show(which: 'main' | 'results' | null) {
     this.menu.hidden = which !== 'main';
     this.results.hidden = which !== 'results';
-    if (which !== 'main') { this.closeSheet(); this.closeModes(); this.road.hidden = true; }
+    if (which !== 'main') { this.closeSheet(); this.closeModes(); this.road.hidden = true; this.duel.hidden = true; }
     this.current = which;
     if (which === 'main') this.refreshAll();
   }
@@ -198,7 +203,7 @@ export class Menus {
   private snd(n: 'offer' | 'pick' | 'win' | 'click' | 'deny' | 'crown') { if (this.cb.sound) this.cb.sound(n); else this.cb.click(); }
 
   /** the battle-tab diorama: shown when the main menu is on the Battle tab with nothing on top */
-  get dioramaShown() { return this.current === 'main' && this.tab === 'battle' && this.sheet.hidden && this.modes.hidden && this.road.hidden && !this.overlayParent.querySelector('.cc-chestopen'); }
+  get dioramaShown() { return this.current === 'main' && this.tab === 'battle' && this.sheet.hidden && this.modes.hidden && this.road.hidden && this.duel.hidden && !this.overlayParent.querySelector('.cc-chestopen'); }
   get dioramaView() { return this.diorama; }
 
   /** The menu covers the whole screen (the 3D battle view needn't render). */
@@ -662,6 +667,12 @@ export class Menus {
     const board = el('div', 'cc-board');
     board.innerHTML = `<div class="b">${ICON.shield}<span>2v2</span></div><div class="b">${ICON.swords}<span>Clubs</span></div><div class="b">${ICON.chat}<span>Chat</span></div>`;
     p.appendChild(board);
+    const duel = el('div', 'cc-ticket purple soon cc-duelentry');
+    duel.innerHTML = `<div class="main"><div class="t">1v1 Friends</div><div class="d">Battle a friend with a room code · ${soon()}</div></div><div class="stub">${ICON.swords}</div>`;
+    duel.setAttribute('role', 'button');
+    duel.setAttribute('aria-label', 'Open 1v1 Friends');
+    duel.addEventListener('click', () => { this.cb.click(); this.openDuel(); });
+    p.appendChild(duel);
     const panel = el('div', 'cc-social');
     // reference layout: title bar with small tool buttons, a darker inset list, action buttons at the bottom
     panel.innerHTML = `<div class="hd"><span>Friends</span>${soon()}<span class="tools"><i aria-hidden="true">${ICON.up}</i></span></div>
@@ -717,14 +728,82 @@ export class Menus {
     tr.setAttribute('aria-label', 'Play Battle vs Bot');
     list.appendChild(tr);
     for (const [t, d] of [['1v1 Friends', 'Challenge a friend'], ['2v2 Friends', 'Team up with a friend']]) {
-      const b = el('div', 'cc-ticket purple locked');
+      const one = t === '1v1 Friends';
+      const b = el('div', `cc-ticket purple${one ? ' soon' : ' locked'}`);
       b.innerHTML = `<div class="main"><div class="t">${t}</div><div class="d">${d} · ${soon()}</div></div><div class="stub">${ICON.friends}</div>`;
       b.setAttribute('aria-label', `${t} (coming soon)`);
+      if (one) {
+        b.setAttribute('role', 'button');
+        b.addEventListener('click', () => { this.cb.click(); this.closeModes(); this.openDuel(); });
+      }
       list.appendChild(b);
     }
     list.insertAdjacentHTML('beforeend', '<div class="cc-divider"><span>Competitive Modes</span></div>');
     list.insertAdjacentHTML('beforeend', `<div class="cc-ticket dark locked"><div class="main center"><div class="t">Ranked</div><div class="d">Unlocks at 1000 trophies</div></div><div class="stub">${ICON.lock}</div></div>`);
     m.appendChild(list);
+  }
+
+  // ------------------------------------------------------------ 1v1 Friends (room codes; online play coming soon)
+
+  openDuel(prefill = '') {
+    const d = this.duel;
+    d.innerHTML = '';
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-label', '1v1 Friends');
+    const close = el('button', 'cc-modes-close', ICON.chevDown);
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', () => { this.cb.click(); d.hidden = true; this.refreshAll(); });
+    const body = el('div', 'cc-duelbody');
+    d.append(close, el('div', 'cc-modes-title', '1v1 Friends'), body);
+    // the code this player's room would get (stable per player for now; the server will pick it later)
+    const code = makeRoomCode(this.p.seed ^ 0x5eed);
+    body.innerHTML = `
+      <div class="cc-duelsoon">${soon('Coming soon')}<p>Online battles with friends are on the way. Here's how they'll work:</p></div>
+      <section class="cc-duelcard create" aria-label="Create a room">
+        <h3>Create a room</h3>
+        <p>Get a code, send it to a friend, and the battle starts when they join.</p>
+        <div class="cc-roomcode" data-room="${code}" aria-label="Your room code ${formatRoomCode(code).split('').join(' ')}">${formatRoomCode(code).split('').map((c) => (c === '-' ? '<i>-</i>' : `<b>${c}</b>`)).join('')}</div>
+      </section>
+      <section class="cc-duelcard join" aria-label="Join a room">
+        <h3>Join a room</h3>
+        <p>Type the code your friend sent you.</p>
+        <label class="cc-roominput"><span class="sr">Room code</span><input type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" placeholder="ABC-D23" aria-label="Room code"></label>
+        <div class="cc-roomhint" aria-live="polite"></div>
+      </section>
+      <ol class="cc-duelsteps"><li>Both players bring their own deck and card levels.</li><li>Same rules as Battle vs Bot: 3 minutes, Chaos upgrades, overtime.</li><li>Friend battles don't change trophies.</li></ol>`;
+    const create = body.querySelector('.create')!;
+    const share = button('Share invite', 'small', () => undefined);
+    const make = button('Create room', 'small green', () => undefined);
+    share.disabled = make.disabled = true;
+    share.setAttribute('aria-label', 'Share invite (coming soon)');
+    make.setAttribute('aria-label', 'Create room (coming soon)');
+    const row1 = el('div', 'cc-duelbtns');
+    row1.append(make, share);
+    create.appendChild(row1);
+    const join = body.querySelector('.join')!;
+    const go = button('Join', 'small', () => undefined);
+    go.disabled = true;
+    go.setAttribute('aria-label', 'Join room (coming soon)');
+    const row2 = el('div', 'cc-duelbtns');
+    row2.append(go);
+    join.appendChild(row2);
+    const input = body.querySelector('input')!;
+    const hint = body.querySelector('.cc-roomhint')!;
+    const check = () => {
+      const raw = input.value;
+      const n = normalizeRoomCode(raw);
+      // keep it tidy as they type: upper case, dash after 3
+      const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+      const shown = clean.length > 3 ? `${clean.slice(0, 3)}-${clean.slice(3)}` : clean;
+      if (shown !== raw) input.value = shown;
+      hint.className = `cc-roomhint ${n ? 'ok' : clean.length === 6 ? 'bad' : ''}`;
+      hint.textContent = n ? `Code ${formatRoomCode(n)} looks right. Joining opens when online play arrives.` : clean.length === 6 ? 'Codes never use O, 0, I, 1 or L. Check the letters.' : '';
+    };
+    input.addEventListener('input', check);
+    if (prefill) { input.value = prefill; check(); }
+    d.hidden = false;
+    this.current = 'main';
   }
 
   openModes() { this.buildModes(); this.modes.hidden = false; this.current = 'main'; }

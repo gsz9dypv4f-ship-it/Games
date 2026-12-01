@@ -803,3 +803,29 @@ button.cc-deal { appearance: none; font: inherit; color: inherit; cursor: pointe
 .cc-emotepick .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .cc-emotepick .em { opacity: 0.55; }
 .cc-emotepick .em.on { opacity: 1; border-color: #33b02a; box-shadow: 0 0 0 2px #8ff07c; }
+
+/* ---------- 1v1 Friends (room codes, coming soon) ---------- */
+.cc-ticket.soon { cursor: pointer; }
+.cc-ticket.soon:active { transform: translateY(2px); box-shadow: 0 2px 0 #0d1230; }
+.cc-duelentry { margin: 10px 12px 0; min-height: 78px; }
+.cc-duelbody { flex: 1; overflow-y: auto; padding: 12px 14px calc(var(--sab, 0px) + 20px); display: flex; flex-direction: column; gap: 12px; touch-action: pan-y; overscroll-behavior: contain; }
+.cc-duelsoon { text-align: center; color: #dfe8ff; font-family: var(--body); font-size: 14px; }
+.cc-duelsoon .cc-soon { font-size: 15px; padding: 4px 12px; margin: 0; }
+.cc-duelsoon p { margin: 8px 0 0; }
+.cc-duelcard { background: linear-gradient(180deg, #8b56e6, #5d2fb0); border: 3px solid #0d1230; border-radius: 16px; box-shadow: 0 4px 0 #0d1230, inset 0 2px 0 rgba(255,255,255,0.25); padding: 12px 14px; color: #fff; }
+.cc-duelcard.join { background: linear-gradient(180deg, #4f8ff0, #2a56b8); }
+.cc-duelcard h3 { margin: 0; font-family: var(--title); font-size: 20px; text-shadow: 0 2px 0 #0d1230, 1px 0 0 #0d1230, -1px 0 0 #0d1230; }
+.cc-duelcard p { margin: 4px 0 10px; font-family: var(--body); font-size: 13px; color: #eef2ff; }
+.cc-roomcode { display: flex; justify-content: center; gap: 5px; margin: 4px 0 10px; }
+.cc-roomcode b { width: 36px; height: 46px; display: grid; place-items: center; background: #fff; color: #17203a; border: 2.5px solid #0d1230; border-radius: 9px; box-shadow: 0 3px 0 #0d1230; font-family: var(--title); font-size: 26px; }
+.cc-roomcode i { align-self: center; font-style: normal; font-family: var(--title); font-size: 24px; color: #fff; text-shadow: 0 2px 0 #0d1230; }
+.cc-roominput { display: block; }
+.cc-roominput .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cc-roominput input { width: 100%; box-sizing: border-box; height: 52px; border-radius: 12px; border: 3px solid #0d1230; background: #fff; color: #17203a; font-family: var(--title); font-size: 26px; letter-spacing: 0.18em; text-align: center; text-transform: uppercase; }
+.cc-roominput input:focus { outline: 3px solid #ffcf33; outline-offset: 1px; }
+.cc-roomhint { min-height: 18px; margin-top: 6px; font-family: var(--body); font-size: 13px; }
+.cc-roomhint.ok { color: #b7ff9a; }
+.cc-roomhint.bad { color: #ffd0c4; }
+.cc-duelbtns { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+.cc-duelbtns button:disabled { filter: grayscale(0.5); opacity: 0.75; }
+.cc-duelsteps { margin: 0; padding: 10px 14px 10px 32px; background: rgba(0,0,0,0.25); border-radius: 12px; color: #dfe8ff; font-family: var(--body); font-size: 13px; line-height: 1.5; }
