@@ -94,13 +94,13 @@ export class World {
       case 'room': p.token = m.token; break;
       case 'start':
         p.client = new LockstepClient(m.match, m.options, m.you, send);
-        p.bot = this.bots ? new Bot(m.you, 'hard', 99 + team) : null;
+        p.bot = this.bots ? new Bot(m.you, 'strong', 99 + team) : null;
         p.lastStep = this.now + m.startIn;
         break;
       case 'resume':
         if (this.rejoinInPlace && p.client && p.client.match === m.match) { p.client.rejoined(m); break; }
         p.client = LockstepClient.resume(m.match, m.options, m.you, send, m);
-        p.bot = this.bots ? new Bot(m.you, 'hard', 99 + team) : null;
+        p.bot = this.bots ? new Bot(m.you, 'strong', 99 + team) : null;
         p.lastStep = this.now;
         break;
       case 'frame': p.client?.onFrame(m); break;

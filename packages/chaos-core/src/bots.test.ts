@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CARDS, CARD_IDS, type CardId } from './balance';
 import { Bot, botController } from './bot';
-import type { Difficulty } from './botTiers';
+import type { BotPreset } from './botTiers';
 import { Rng } from './rng';
 import { MATCH_TICKS, OVERTIME_TICKS, Simulation } from './sim';
 import type { Team } from './arena';
@@ -13,7 +13,7 @@ describe('bot vs bot', () => {
   it('plays 400 full matches without crashing and reports card win rates', () => {
     const N = 400;
     const rng = new Rng(2026);
-    const diffs: Difficulty[] = ['easy', 'normal', 'hard'];
+    const diffs: BotPreset[] = ['weak', 'average', 'strong'];
     const perCard: Record<string, { games: number; wins: number; played: number }> = {};
     const reasons: Record<string, number> = {};
     const sides = [0, 0, 0];
@@ -61,7 +61,7 @@ describe('bot vs bot', () => {
     const lines = [
       '# Chaos Clash - bot vs bot balance report',
       '',
-      `${N} matches (easy/normal/hard mirrored), random legal 8-card decks (max 1 Mythic). ${Date.now() - t0} ms.`,
+      `${N} matches (weak/average/strong bots, same on both sides), random legal 8-card decks (max 1 Mythic). ${Date.now() - t0} ms.`,
       `Blue wins ${sides[0]}, red wins ${sides[1]}, draws ${sides[2]}. Avg length ${(totalTicks / N / 20).toFixed(0)} s. Endings: ${Object.entries(reasons).map(([k, v]) => `${k} ${v}`).join(', ')}. Modifiers picked per match: ${(mods / N).toFixed(1)}.`,
       '',
       '| Card | Rarity | Cost | Win rate when in deck | Decks | Times played per match |',

@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import { ARENA, CARDS, type CardId, type Simulation, type Team } from '@games/chaos-core';
 import { builtUnit, CARD_MODEL, unitDef } from '../models';
 import { unitScale } from './unitSize';
-import { toWorld, colorOf } from './world';
+import { toWorld, colorOf } from './coords';
 
 const GOOD = new THREE.Color('#3dff8a');
 const BAD = new THREE.Color('#ff3d5a');

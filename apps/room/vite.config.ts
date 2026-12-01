@@ -8,7 +8,15 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     emptyOutDir: true,
-    chunkSizeWarningLimit: 1500,
+    // the big libraries in their own files: they rarely change, so browsers keep them cached across updates.
+    // Spark (the Gaussian-splat renderer) ships its WebAssembly inside its module, so its chunk alone is
+    // ~2.7 MB and can't be split further; the limit is set just above it.
+    chunkSizeWarningLimit: 2800,
+    rollupOptions: {
+      output: {
+        manualChunks: (id) => (id.includes('node_modules/three/') ? 'three' : id.includes('node_modules/@sparkjsdev/') ? 'spark' : id.includes('node_modules/postprocessing/') ? 'postprocessing' : undefined),
+      },
+    },
   },
   server: { host: true },
   preview: { host: true, port: 4173, strictPort: true },

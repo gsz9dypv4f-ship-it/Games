@@ -9,17 +9,6 @@ export { UNIT_MODELS, type UnitModelKind };
 /** Units are drawn bigger than their collision size so they read well on a
  *  phone (about 1.6x the Phase 2 size). Tuned per model so big units (Titan,
  *  Goo) don't swallow the lane and the six swarm aliens don't pile up. */
-export const UNIT_VISUAL_SCALE = 2.0;
-const VISUAL: Partial<Record<UnitModelKind, number>> = {
-  streetBrawler: 1.75, hacker: 1.6, raptorRider: 2.15, mechTitan: 1.44, gooMonster: 1.75, smallGoo: 1.75,
-  // small units are drawn a bit bigger again so they're easy to spot on a phone
-  alienSwarm: 2.15, laserDrone: 2.4, miniBot: 2.3, turret: 1.75,
-  ratPack: 2.2, rocketKid: 2.0, teslaCoil: 1.75, cyberYeti: 1.5, octoOverlord: 1.6, junkGolem: 1.45,
-};
-export function visualScale(kind: UnitModelKind): number {
-  return VISUAL[kind] ?? UNIT_VISUAL_SCALE;
-}
-
 /** Which model an entity uses (mini-bots and small goos have their own). */
 export function modelKind(e: Pick<Entity, 'card' | 'variant'>): UnitModelKind | null {
   if (e.variant === 'miniBot') return 'miniBot';

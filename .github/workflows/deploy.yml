@@ -65,10 +65,10 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-webkit
       - name: Install Chromium + WebKit
         if: steps.pwcache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium webkit
+        run: for i in 1 2 3 4; do npx playwright install --with-deps chromium webkit && exit 0; echo "retry $i"; sleep $((i*15)); done; exit 1
       - name: Install browser system libraries
         if: steps.pwcache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium webkit
+        run: for i in 1 2 3 4; do npx playwright install-deps chromium webkit && exit 0; echo "retry $i"; sleep $((i*15)); done; exit 1
       - name: Browser tests
         run: npx playwright test --trace off ${{ matrix.args }}
       - name: Keep test screenshots / failures

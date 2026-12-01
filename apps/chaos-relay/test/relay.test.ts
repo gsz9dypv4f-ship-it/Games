@@ -42,8 +42,8 @@ class Phone {
     this.inbox.push(m);
     const send = (x: ClientMsg) => this.send(x);
     if (m.type === 'room') { this.code = m.code; this.token = m.token; }
-    if (m.type === 'start') { this.client = new LockstepClient(m.match, m.options, m.you, send); this.bot = new Bot(m.you, 'hard', 5 + m.you); this.replaySent = 0; }
-    if (m.type === 'resume') { this.client = LockstepClient.resume(m.match, m.options, m.you, send, m); this.bot = new Bot(m.you, 'hard', 5 + m.you); }
+    if (m.type === 'start') { this.client = new LockstepClient(m.match, m.options, m.you, send); this.bot = new Bot(m.you, 'strong', 5 + m.you); this.replaySent = 0; }
+    if (m.type === 'resume') { this.client = LockstepClient.resume(m.match, m.options, m.you, send, m); this.bot = new Bot(m.you, 'strong', 5 + m.you); }
     if (m.type === 'frame') this.client?.onFrame(m);
   }
 

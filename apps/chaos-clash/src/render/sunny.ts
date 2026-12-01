@@ -6,7 +6,7 @@ import { ARENA, towerSpots } from '@games/chaos-core';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bloomOn } from './materials';
-import { colorOf, type World } from './world';
+import { colorOf, type World } from './coords';
 
 const W = ARENA.width, H = ARENA.height;
 

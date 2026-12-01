@@ -1,0 +1,168 @@
+// Simulation constants, state shapes, commands and events (no logic).
+// Split out of sim.ts so the rules file is about how a match plays.
+import type { Team } from './arena';
+import { RULES, type CardId, type ModEffect } from './balance';
+
+export const TICK_RATE = 20;
+export const DT = 1 / TICK_RATE;
+export const ticks = (seconds: number) => Math.round(seconds * TICK_RATE);
+
+export const MATCH_TICKS = ticks(RULES.matchSeconds);
+export const DOUBLE_START = ticks(RULES.matchSeconds - RULES.doubleEnergyLastSeconds);
+export const OVERTIME_TICKS = ticks(RULES.overtimeSeconds);
+export const MOD_INTERVAL = ticks(RULES.modifierEverySeconds);
+export const MOD_CHOICE_TICKS = ticks(RULES.modifierChoiceSeconds);
+/** energy is stored as integer "ticks of regen": 1 energy = ENERGY_UNIT */
+export const ENERGY_UNIT = ticks(RULES.energySeconds);
+
+export type Command =
+  | { tick: number; team: Team; type: 'play'; card: CardId; x: number; y: number }
+  | { tick: number; team: Team; type: 'pickMod'; offerId: number; choice: 0 | 1 }
+  /** Mythic cards: trigger the card's ability (costs elixir, then cools down) */
+  | { tick: number; team: Team; type: 'ability'; card: CardId };
+
+export type EntityKind = 'unit' | 'building' | 'tower';
+export type Variant = 'normal' | 'miniBot' | 'smallGoo';
+
+export interface Entity {
+  id: number;
+  team: Team;
+  kind: EntityKind;
+  card: CardId | null;
+  variant: Variant;
+  towerType: 'main' | 'side' | null;
+  lane: 0 | 1;
+  x: number; y: number;
+  /** position at the start of this tick (for smooth rendering) */
+  px: number; py: number;
+  radius: number;
+  flying: boolean;
+  hp: number; maxHp: number; shield: number;
+  damage: number;
+  hitTicks: number;
+  range: number;
+  sight: number;
+  /** tiles per tick */
+  speed: number;
+  hitsGround: boolean; hitsAir: boolean; buildingsOnly: boolean;
+  cooldown: number;
+  targetId: number;
+  deployTicks: number;
+  frozen: number; stunned: number; slowed: number; disabled: number;
+  /** ticks until a building expires (-1 = never) */
+  lifetime: number;
+  /** modifier effects active on this entity (merged) */
+  fx: ModEffect;
+  /** modifier ids, for the renderer's glow */
+  mods: string[];
+  /** deploy group (for Hive Mind cap) */
+  group: number;
+  chargeDist: number; charging: boolean;
+  slimeTimer: number;
+  mindHackCd: number;
+  /** ticks since last hit taken (for hit flash) */
+  lastHit: number;
+  alive: boolean;
+  /** last moved direction (renderer facing) */
+  dirX: number; dirY: number;
+  /** ticks left of a Mythic "rage" ability (faster moves and attacks) */
+  boost: number;
+  boostSpeed: number;
+  boostHit: number;
+}
+
+export interface Projectile {
+  id: number;
+  team: Team;
+  sourceId: number;
+  targetId: number;
+  damage: number;
+  x: number; y: number; px: number; py: number;
+  /** remaining ticks */
+  ticksLeft: number;
+  kind: 'bolt' | 'laser' | 'rocket' | 'tower';
+  /** effects carried by the shot (from the shooter) */
+  fx: ModEffect;
+  sourceCard: CardId | null;
+}
+
+export interface Zone {
+  id: number;
+  team: Team;
+  kind: 'burn' | 'slime' | 'bomb' | 'pull';
+  /** the spell that made it (bombs from new damage spells, pull zones) */
+  card?: CardId;
+  x: number; y: number; radius: number;
+  ticksLeft: number;
+  /** damage per application (burn) / bomb damage */
+  amount: number;
+  fx: ModEffect;
+}
+
+export interface ModOffer {
+  id: number;
+  options: [string, string];
+  expiresTick: number;
+}
+
+export interface PlayerState {
+  team: Team;
+  /** energy in ENERGY_UNIT steps */
+  energy: number;
+  deck: CardId[];
+  hand: CardId[];
+  /** cards waiting; queue[0] is the "next" card */
+  queue: CardId[];
+  /** card -> modifier ids owned */
+  mods: Partial<Record<CardId, string[]>>;
+  offer: ModOffer | null;
+  stars: number;
+  cardsPlayed: number;
+  energySpent: number;
+  /** card levels (1..10) */
+  levels: Partial<Record<CardId, number>>;
+  /** Mythic ability: tick when each card's ability is ready again */
+  abilityReady: Partial<Record<CardId, number>>;
+  abilitiesUsed: number;
+}
+
+export type SimEvent =
+  | { type: 'spawn'; id: number; card: CardId | null; team: Team; x: number; y: number }
+  | { type: 'death'; id: number; card: CardId | null; variant: Variant; team: Team; x: number; y: number; kind: EntityKind }
+  | { type: 'hit'; id: number; amount: number; x: number; y: number; team: Team; crit?: boolean }
+  | { type: 'shot'; from: number; to: number; kind: Projectile['kind']; team: Team }
+  /** a unit/building/tower starts an attack (for animations; melee and ranged) */
+  | { type: 'attack'; id: number; target: number }
+  | { type: 'beam'; x1: number; y1: number; x2: number; y2: number; team: Team }
+  | { type: 'spell'; card: CardId; team: Team; x: number; y: number; radius: number; phase: 'cast' | 'impact' }
+  | { type: 'freeze'; x: number; y: number; radius: number; team: Team }
+  | { type: 'teleport'; id: number; fromX: number; fromY: number; x: number; y: number; team: Team }
+  | { type: 'towerDestroyed'; id: number; team: Team; towerType: 'main' | 'side'; x: number; y: number }
+  | { type: 'stomp'; x: number; y: number; team: Team }
+  | { type: 'knock'; id: number }
+  | { type: 'hack'; id: number; team: Team }
+  | { type: 'leap'; id: number }
+  | { type: 'offer'; team: Team; offer: ModOffer }
+  | { type: 'modPicked'; team: Team; modId: string; auto: boolean }
+  | { type: 'played'; team: Team; card: CardId; x: number; y: number }
+  | { type: 'rejected'; team: Team; reason: string }
+  | { type: 'ability'; team: Team; card: CardId; ids: number[] }
+  | { type: 'doubleEnergy' }
+  | { type: 'overtime' }
+  | { type: 'end'; winner: Team | null; reason: string };
+
+export interface MatchResult {
+  winner: Team | null;
+  reason: 'main tower' | 'more towers' | 'overtime tower' | 'draw';
+  stars: [number, number];
+  tick: number;
+}
+
+export interface SimOptions {
+  seed: number;
+  decks: [CardId[], CardId[]];
+  /** card levels per team (missing = level 1). Each level is +10% HP and damage. */
+  levels?: [Partial<Record<CardId, number>>, Partial<Record<CardId, number>>];
+  /** tower level per team (= player level; default 1) */
+  towerLevels?: [number, number];
+}

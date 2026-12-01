@@ -100,10 +100,11 @@ export const TOP_TROPHIES = 5000;
 /** Tutorial battle: softer than any arena bot, level 1 cards, level 1 towers. */
 export const TUTORIAL_SKILL: BotSkill = s(40, 32, 9.9, 2.0, 0.6, 0.35, 0.1, 0, 0, 0, 0, 0, 0, 0);
 
-/** Fixed skills for tools and tests (balance reports, online test bots, autopilot). */
+/** Fixed skills for tools and tests (balance reports, online test bots, autopilot).
+ *  Players never pick these: their opponent's skill always comes from BOT_TIERS. */
 export const BOT_PRESETS = {
-  easy: s(30, 24, 9.5, 1.6, 0.45, 0.25, 0.3, 0.2, 0.1, 0, 0.25, 0, 0, 0),
-  normal: s(14, 10, 8, 0.7, 0.12, 0.03, 0.85, 0.8, 0.7, 1, 1, 0.2, 0.1, 1),
-  hard: s(6, 4, 7, 0.25, 0, 0, 1, 1, 1, 1, 1, 1, 0.6, 2),
+  weak: s(30, 24, 9.5, 1.6, 0.45, 0.25, 0.3, 0.2, 0.1, 0, 0.25, 0, 0, 0),
+  average: s(14, 10, 8, 0.7, 0.12, 0.03, 0.85, 0.8, 0.7, 1, 1, 0.2, 0.1, 1),
+  strong: s(6, 4, 7, 0.25, 0, 0, 1, 1, 1, 1, 1, 1, 0.6, 2),
 } satisfies Record<string, BotSkill>;
-export type Difficulty = keyof typeof BOT_PRESETS;
+export type BotPreset = keyof typeof BOT_PRESETS;

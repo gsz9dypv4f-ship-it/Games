@@ -18,7 +18,7 @@ const OPTIONS: SimOptions = {
 
 function record(opts: SimOptions) {
   const rec = new ReplayRecorder(opts);
-  const ctrl = botController([new Bot(0, 'hard', 11), new Bot(1, 'hard', 12)]);
+  const ctrl = botController([new Bot(0, 'strong', 11), new Bot(1, 'strong', 12)]);
   while (!rec.sim.result && rec.sim.tick < MATCH_TICKS + OVERTIME_TICKS + 5) { ctrl(rec.sim); rec.step(); }
   return rec.finish();
 }
