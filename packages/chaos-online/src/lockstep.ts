@@ -6,7 +6,7 @@
 // - The simulation may only step tick T once the server's frames cover T.
 //   If the opponent's promises are late, this phone simply waits.
 import { REPLAY_VERSION, Simulation, encodeReplay, type Command, type Replay, type SimOptions, type Team } from '@games/chaos-core';
-import { HASH_EVERY, type ClientMsg, type MoveRequest, type ServerMsg } from './protocol';
+import { HASH_EVERY, MAX_LEAD, type ClientMsg, type MoveRequest, type ServerMsg } from './protocol';
 
 type Frame = Extract<ServerMsg, { type: 'frame' }>;
 
@@ -61,8 +61,36 @@ export class LockstepClient {
     this.outbox = [];
   }
 
+  private rtt = 0;
+  private jitter = 0;
+  /** extra input delay (ticks) learnt from freezes on this connection */
+  boost = 0;
+  private starveScore = 0;
+  private calmFrames = 0;
+
   setPing(rttMs: number, jitterMs = 0) {
-    this.delay = Math.max(this.minDelay, delayFor(rttMs, jitterMs));
+    this.rtt = rttMs;
+    this.jitter = jitterMs;
+    this.applyDelay();
+  }
+
+  /** The frame pacer reports each frame: repeated freezes (the other phone's moves
+   *  arriving too late, e.g. lost packets on mobile) raise the input delay a tick at a
+   *  time, so cards take a little longer to land but the picture keeps moving; after
+   *  ~20 calm seconds it comes back down one tick at a time. */
+  noteFrame(starved: boolean) {
+    if (starved) {
+      this.calmFrames = 0;
+      this.starveScore += 1;
+      if (this.starveScore >= 6 && this.boost < 6) { this.boost++; this.starveScore = 0; this.applyDelay(); }
+    } else {
+      this.starveScore = Math.max(0, this.starveScore - 0.02);
+      if (++this.calmFrames > 60 * 20 && this.boost > 0) { this.boost--; this.calmFrames = 0; this.applyDelay(); }
+    }
+  }
+
+  private applyDelay() {
+    this.delay = Math.max(this.minDelay, Math.min(MAX_LEAD - 4, delayFor(this.rtt, this.jitter) + this.boost));
   }
 
   /** the player pressed something */

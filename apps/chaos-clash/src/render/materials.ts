@@ -88,3 +88,18 @@ export function makeMaterials(outlineWidth = 0.045, rim = 0.38, bloom = true): S
   outline.positionNode = positionLocal.add(normalLocal.normalize().mul(thickness));
   return { lit, glow, outline, thickness };
 }
+
+/** The look of the scanned 3D models (render/scans.ts), for the code-built units that don't
+ *  have a scan yet: the same physically-based shading (no cel steps, no outline shell), the
+ *  same roughness and the same soft rim light, keeping the painted surface detail. Used for
+ *  code-built units whenever the scanned models are in use, so the two kinds sit together. */
+export function makeScanLookMaterial(): THREE.MeshStandardNodeMaterial {
+  const lit = new THREE.MeshStandardNodeMaterial({ vertexColors: true });
+  lit.roughness = 0.62;
+  lit.metalness = 0;
+  const { f } = paintedSurface();
+  lit.colorNode = vec3(f, f, f);
+  const facing = normalView.dot(positionViewDirection).clamp(0, 1);
+  lit.emissiveNode = vec3(1, 0.96, 0.88).mul(float(1).sub(facing).pow(2.5).mul(0.3));
+  return lit;
+}

@@ -198,7 +198,7 @@ export class OnlineFlow {
     if (this.lock && c.rtt) this.lock.setPing(c.rtt, c.jitter);
     const hud = this.match?.hud;
     if (!hud || this.screen !== 'battle') return;
-    hud.setPing(c.rtt || null);
+    hud.setPing(c.rtt || null, (this.lock?.boost ?? 0) >= 2);
     if (c.state === 'reconnecting') hud.setWaiting('Reconnecting...', 'Hold on, getting you back in.');
     else if (this.peerDeadline) hud.setWaiting(`${this.opponentName()} is reconnecting...`, `${Math.max(0, Math.ceil((this.peerDeadline - Date.now()) / 1000))} s, then you win`);
     else if ((this.match?.stalled ?? 0) > 3) hud.setWaiting(`Waiting for ${this.opponentName()}...`, 'Slow connection');
