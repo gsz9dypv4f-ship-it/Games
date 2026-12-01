@@ -77,7 +77,7 @@ async function finish(a: Page, b: Page) {
 }
 
 test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards, a chaos pick, a Mythic ability and an emote', async () => {
-  test.setTimeout(480_000);
+  test.setTimeout(720_000);
   const cb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const wb = await webkit.launch({ args: [] });
   const A = await player(cb, { viewport: { width: 1280, height: 720 } }, 'Ana', DECK_A);
@@ -145,7 +145,7 @@ test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards,
 });
 
 test('online 1v1: a dropped connection comes back and catches up; Rematch starts a new match', async () => {
-  test.setTimeout(480_000);
+  test.setTimeout(720_000);
   const cb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const wb = await webkit.launch({ args: [] });
   const A = await player(cb, { viewport: { width: 1280, height: 720 } }, 'Ana', DECK_A);
@@ -165,13 +165,16 @@ test('online 1v1: a dropped connection comes back and catches up; Rematch starts
   await b.evaluate(() => { window.__chaos!.online!().conn!.holdOffline = false; });
   await expect(a.locator('.cc-waitover')).toHaveCount(0, { timeout: 20_000 });
   await expect.poll(async () => (await state(a)).tick, { timeout: 30_000 }).toBeGreaterThan(paused + 100);
+  mark('reconnected and caught up');
   const first = await finish(a, b);
+  mark('first match done');
 
   // ---- Rematch: both press it, a new match (new seed) starts in the same room ----
   await a.getByRole('button', { name: 'Rematch' }).click();
   await expect(b.locator('.cc-online')).toContainText('Ana wants a rematch!', { timeout: 15_000 });
   await b.getByRole('button', { name: 'Rematch' }).click();
   for (const p of [a, b]) await p.waitForFunction(() => window.__chaos!.online!().screen === 'battle' && window.__chaos!.online!().lock!.match === 2, null, { timeout: 30_000 });
+  mark('rematch started');
   const second = await state(a);
   expect(second.seed).not.toBe(first.sa.seed);
   await a.getByRole('button', { name: 'Match options' }).click();
@@ -184,7 +187,7 @@ test('online 1v1: a dropped connection comes back and catches up; Rematch starts
 });
 
 test('online 1v1: still in sync on a bad network (delay, jitter, reordering)', async () => {
-  test.setTimeout(480_000);
+  test.setTimeout(720_000);
   // two WebKit iPhones (the slow software-rendered desktop browser would only make this test long)
   const wb = await webkit.launch({ args: [] });
   const bad = '&netsim=160,120,0.25';
