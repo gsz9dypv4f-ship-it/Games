@@ -1,4 +1,5 @@
-// Chaos Clash model pipeline: apps/chaos-clash/assets-src/models/*.glb (Tripo, untouched)
+// Chaos Clash model pipeline (run: npm run models)
+//   apps/chaos-clash/assets-src/models/*.glb (Tripo sources, never modified)
 //   -> apps/chaos-clash/public/models/<name>.high.glb + <name>.low.glb + manifest.json
 //
 // For every model: face +Z, feet at the origin, height 1 -> weld + simplify to a

@@ -17,3 +17,23 @@ Source models for the 9 original units and 2 towers. ~38k triangles each, one ba
 | main-tower.glb | Main Tower |
 
 `_preview-sheet.jpg` is a quick software render (front + angled view) of each file.
+
+## In the game
+
+These sources are never changed. `npm run models` (scripts/build-models.mjs) turns them into the optimised files in `apps/chaos-clash/public/models/`:
+
+1. **Normalise:** face +Z, feet at the origin, height 1.
+2. **Simplify** to a triangle budget, with two levels of detail:
+   - troops: 10k high / 4k low;
+   - Titan and towers: 16–19k high / 6–7k low;
+   - one Swarm alien: 3k high / 1.2k low.
+3. **Auto-rig:**
+   - humanoids get leg, arm and head bones from measured joints;
+   - the raptor gets legs, head and tail;
+   - the drone gets four spinning rotors;
+   - the turret and towers get a head that turns to aim;
+   - skin weights are by proximity.
+4. **Textures:** WebP at 1024 px (high) and 512 px (low).
+5. **Compression:** meshopt.
+
+Re-run it after changing a source file or a budget/skeleton in the script.

@@ -43,7 +43,7 @@ export interface Scan {
 
 /** The loaded scans (main.ts fills this in the background; battles use whatever is ready).
  *  `?models=classic` keeps the code-built models. */
-export const scanStore: { scans: Map<string, Scan> | null; level: 'high' | 'low' | null; enabled: boolean } = { scans: null, level: null, enabled: true };
+export const scanStore: { scans: Map<string, Scan> | null; level: 'high' | 'low' | null; enabled: boolean; portraits: boolean } = { scans: null, level: null, enabled: true, portraits: false };
 export const scansWanted = () => scanStore.enabled && new URLSearchParams(location.search).get('models') !== 'classic';
 
 export const BONE = { legL: 1, legR: 2, armL: 3, armR: 4, head: 5, tail: 6, rotor0: 6, rotor1: 7, rotor2: 8, rotor3: 9 } as const;

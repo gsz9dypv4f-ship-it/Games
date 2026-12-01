@@ -1,0 +1,30 @@
+// The scanned 3D models load and fight on desktop and real WebKit (iPhone):
+// no errors, every scanned unit + both towers drawn, and few draw calls.
+import { expect, test } from '@playwright/test';
+
+const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
+const SCANNED = ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'hacker', 'mechTitan', 'raptorRider', 'gooMonster', 'turret'];
+
+test('scanned models in battle', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 500 })); });
+  await page.goto(URL);
+  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
+  await page.waitForFunction(() => (window.__chaos!.scansReady?.() ?? 0) >= 11, null, { timeout: 120_000 });
+  await page.getByRole('button', { name: 'Battle vs Bot' }).click({ force: true });
+  await page.waitForFunction(() => window.__chaos!.screen() === 'match');
+  await page.evaluate((cards) => {
+    const sim = window.__chaos!.match()!.sim;
+    cards.forEach((c, i) => { sim.debugSpawn(0, c as never, 2.5 + (i % 5) * 4, 10 + Math.floor(i / 5) * 3); sim.debugSpawn(1, c as never, 2.5 + (i % 5) * 4, 28 - Math.floor(i / 5) * 3); });
+  }, SCANNED);
+  await page.waitForTimeout(3000);
+  const perf = await page.evaluate(() => window.__chaos!.perf!());
+  // one instanced mesh per unit type: a busy board stays well under the old ~180-260 draw calls
+  expect(perf.drawCalls).toBeLessThan(150);
+  expect(perf.triangles).toBeGreaterThan(50_000);
+  // the classic models are still there as a fallback
+  expect(await page.evaluate(() => window.__chaos!.match()!.sim.entities.filter((e) => e.alive && e.kind !== 'tower').length)).toBeGreaterThan(18);
+  expect(errors).toEqual([]);
+});

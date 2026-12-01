@@ -44,6 +44,7 @@ declare global {
       online?: () => OnlineFlow;
       scansReady?: () => number;
       cardArtOf?: (id: string) => string | null;
+      scanPortraits?: () => boolean;
       screenOf?: (x: number, y: number) => { x: number; y: number };
       error?: string;
       frames: number;
@@ -359,7 +360,7 @@ async function main() {
         scanStore.scans = m;
         scanStore.level = level;
         // card pictures from the new models (when the menu is up: it borrows the main canvas)
-        const redo = async () => { if (match || !artReady) { setTimeout(() => void redo(), match ? 2000 : 300); return; } try { setCardArt(await renderPortraits(view.renderer)); menus.refreshArt(); } catch (err) { console.warn('scan portraits failed', err); } };
+        const redo = async () => { if (match || !artReady) { setTimeout(() => void redo(), match ? 2000 : 300); return; } try { setCardArt(await renderPortraits(view.renderer)); scanStore.portraits = true; menus.refreshArt(); } catch (err) { console.warn('scan portraits failed', err); } };
         await redo();
       }).catch((err) => console.warn('scanned models unavailable', err));
     });
@@ -447,6 +448,7 @@ async function main() {
     autopilot: (d: Difficulty) => { if (match) match.autopilot = new Bot(match.me, d, 4242); },
     online: () => online,
     scansReady: () => scanStore.scans?.size ?? 0,
+    scanPortraits: () => scanStore.portraits,
     cardArtOf: (id: string) => cardArt(id as never) ?? null,
     // TEST HOOK: where an arena point is on the page (to tap it like a player would)
     screenOf: (x: number, y: number) => {
