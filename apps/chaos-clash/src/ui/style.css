@@ -529,6 +529,7 @@ html.cc-locked body { position: fixed; inset: 0; }
 .cc-ability .cost { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, #ffb1fb, #b020d0); border: 2px solid #0d1230; font-size: 14px; }
 .cc-ability .cd { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: rgba(10, 14, 40, 0.6); font-size: 18px; }
 .cc-ability:disabled { animation: none; filter: saturate(0.6); cursor: default; }
+.cc-ability[hidden] { display: none; }
 @keyframes cc-abpulse { 50% { transform: translateX(-50%) scale(1.06); } }
 
 /* ================= step 2: economy & progression ================= */
