@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS, registerCard, type CardDef, type CardId } from './balance';
-import { hashCode, redeemCode, type SecretCode } from './codes';
+import { claimPendingCards, hashCode, redeemCode, type SecretCode } from './codes';
 import { claimLogin, LOGIN_CALENDAR, loginStatus, newProfile, STARTER_DECK } from './economy';
 import { sha256 } from './sha256';
 import { Simulation } from './sim';
@@ -27,17 +27,21 @@ describe('secret codes', () => {
   it('only hashes are stored; codes match ignoring case and spaces, once per player', () => {
     const p = newProfile(1);
     expect(redeemCode(p, 'nope', list).ok).toBe(false);
-    expect(redeemCode(p, ' GEMS  please ', list)).toEqual({ ok: true, reward: { type: 'gems', amount: 50 }, cardName: undefined });
-    expect(redeemCode(p, 'gemsplease', list)).toEqual({ ok: false, reason: 'You already used this code.' });
+    const r = redeemCode(p, ' GEMS  please ', list);
+    expect(r.ok && r.granted.gems).toBe(50);
+    expect(redeemCode(p, 'gemsplease', list)).toMatchObject({ ok: false, why: 'used' });
   });
 
-  it('a GOD card code says "coming later" until the card exists, then unlocks it', () => {
+  it('a GOD card code saves the unlock until the card exists, then grants it', () => {
     const p = newProfile(1);
-    expect(redeemCode(p, 'hello world', list)).toEqual({ ok: false, reason: 'This code is for a card that arrives in a later update.' });
-    registerCard(god);
     const r = redeemCode(p, 'hello world', list);
-    expect(r.ok).toBe(true);
+    expect(r.ok && r.granted.pending).toEqual(['testGod2']);
+    expect(p.cards['testGod2' as CardId]).toBeUndefined();
+    expect(claimPendingCards(p)).toEqual([]);
+    registerCard(god);
+    expect(claimPendingCards(p)).toEqual(['testGod2']);
     expect(p.cards['testGod2' as CardId]).toEqual({ level: 1, count: 0 });
+    expect(p.pendingCards).toBeUndefined();
   });
 
   it('GOD cards are unique: only one of yours on the field at a time', () => {

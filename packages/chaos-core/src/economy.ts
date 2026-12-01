@@ -326,6 +326,10 @@ export interface Profile {
   tutorial: TutorialStep;
   /** hashes of redeemed secret codes */
   codes?: string[];
+  /** unlocks from codes for cards that aren't in the game yet (granted when they arrive) */
+  pendingCards?: Array<{ card: string; count: number }>;
+  /** times of recent wrong code guesses (rate limit) */
+  codeFails?: number[];
   /** daily login reward: last claimed day number and the current streak (1..7) */
   login?: { day: number; streak: number };
   /** shop purchases today (daily deals / gift / weekly offer are once only) */
