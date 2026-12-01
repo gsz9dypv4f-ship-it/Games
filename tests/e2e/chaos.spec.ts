@@ -42,7 +42,7 @@ async function arenaPoint(page: Page, x: number, y: number) {
   }, [x, y]);
 }
 
-test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ page }, info) => {
+test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', { tag: '@smoke' }, async ({ page }, info) => {
   test.setTimeout(240_000);
   const touch = info.project.name === 'iphone';
   const errors: string[] = [];

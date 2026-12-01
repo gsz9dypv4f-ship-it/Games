@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 const SCANNED = ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'hacker', 'mechTitan', 'raptorRider', 'gooMonster', 'turret'];
 
-test('scanned models in battle', async ({ page }) => {
+test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

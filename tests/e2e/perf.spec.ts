@@ -9,7 +9,7 @@ import { test } from '@playwright/test';
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 
 for (const quality of ['low', 'high'] as const) {
-  test(`busy match frame rate (${quality})`, async ({ page }, info) => {
+  test(`busy match frame rate (${quality})`, { tag: '@manual' }, async ({ page }, info) => {
     test.setTimeout(240_000);
     await page.addInitScript((q) => localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ quality: q })), quality);
     await page.goto(URL);

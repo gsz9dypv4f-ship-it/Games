@@ -15,7 +15,7 @@ const MASTER: Array<[string, string, number, number]> = [
   ['turret', 'Turret', 0, 4], ['mainTower', 'Main Tower', 1, 4],
 ];
 
-test('concept comparison sheet', async ({ page }, info) => {
+test('concept comparison sheet', { tag: '@manual' }, async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop only');
   test.setTimeout(300_000);
   await page.goto(URL);

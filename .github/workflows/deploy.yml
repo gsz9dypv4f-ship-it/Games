@@ -14,9 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  # Fast checks with no browser: types, unit tests (incl. the bot sims and the
+  # relay on the local Cloudflare runtime) and the build.
+  checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -30,15 +32,50 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      - name: Install headless Chromium + WebKit for Playwright
+
+  # Browser tests, split across machines that run at the same time.
+  #  - pull requests: the quick @smoke set (desktop, real WebKit iPhone, one online match)
+  #  - main: the full suite in 4 shards, before anything is deployed
+  e2e:
+    name: browser tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"name":"smoke desktop","args":"--project=desktop --grep @smoke --grep-invert @online"},{"name":"smoke WebKit iPhone","args":"--project=webkit-iphone --grep @smoke"},{"name":"smoke online","args":"online --project=desktop --grep @smoke"}]' || '[{"name":"full 1/4","args":"--grep-invert @manual --shard=1/4"},{"name":"full 2/4","args":"--grep-invert @manual --shard=2/4"},{"name":"full 3/4","args":"--grep-invert @manual --shard=3/4"},{"name":"full 4/4","args":"--grep-invert @manual --shard=4/4"}]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      # the browsers (~400 MB) are cached per Playwright version; only the system libraries are installed each time
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pwcache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-webkit
+      - name: Install Chromium + WebKit
+        if: steps.pwcache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium webkit
-      - name: Browser tests (Chromium desktop + iPhone size, real WebKit iPhone)
-        run: npx playwright test smoke enter chaos iphone layout economy cards friends online models --trace off
+      - name: Install browser system libraries
+        if: steps.pwcache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium webkit
+      - name: Browser tests
+        run: npx playwright test --trace off ${{ matrix.args }}
       - name: Keep test screenshots / failures
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-results
+          name: test-results-${{ strategy.job-index }}
           path: |
             test-results/
             screenshots/
@@ -50,7 +87,7 @@ jobs:
   # See docs/online-switch-on.md.
   relay:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: test
+    needs: [checks, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -104,8 +141,8 @@ jobs:
 
   deploy:
     # runs even when the relay was skipped or failed: the game then ships with online switched off
-    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.test.result == 'success'
-    needs: [test, relay]
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.checks.result == 'success' && needs.e2e.result == 'success'
+    needs: [checks, e2e, relay]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
