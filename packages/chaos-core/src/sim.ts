@@ -10,6 +10,10 @@ import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL,
 
 /** The field grew 20% (see arena.ts): everyone walks 15% faster so a crossing takes about as long as before. */
 export const FIELD_PACE = 1.15;
+
+/** cos/sin of 15 and 22.5 degrees (placement snapping turns a direction in fixed steps) */
+const TURN15 = [0.9659258262890683, 0.25881904510252074] as const;
+const TURN22 = [0.9238795325112867, 0.3826834323650898] as const;
 const effectiveSpeed = (tilesPerSecond: number) => (tilesPerSecond * FIELD_PACE) / TICK_RATE;
 
 /** Merge a list of modifier effects (multipliers multiply, adds add, flags OR). */
@@ -132,6 +136,74 @@ export class Simulation {
       if (dist(x, y, e.x, e.y) < e.radius + 0.4) return false;
     }
     return true;
+  }
+
+  /**
+   * Clash-style snapping: the spot nearest to (x, y) where a team may drop a unit or
+   * building (its own half, or an opened pocket once an enemy side tower is down),
+   * stepping off the river, towers and buildings. Returns (x, y) itself when that is
+   * already fine, null when nowhere is free. Coordinates are rounded to 0.01 (what the
+   * online room keeps), and the result always passes canDeployUnitAt.
+   */
+  snapDeploy(team: Team, x: number, y: number): { x: number; y: number } | null {
+    const r2 = (v: number) => Math.round(v * 100) / 100;
+    if (this.canDeployUnitAt(team, r2(x), r2(y))) return { x: r2(x), y: r2(y) };
+    const W = ARENA.width, H = ARENA.height, m = 0.02;
+    const yOf = (own: number) => (team === 0 ? own : H - own);
+    // allowed rectangles [x0, x1, y0, y1] in arena coordinates
+    const rects: Array<[number, number, number, number]> = [];
+    const own = [yOf(0.5 + m), yOf(ARENA.riverMin - 0.5 - m)];
+    rects.push([0.5 + m, W - 0.5 - m, Math.min(own[0], own[1]), Math.max(own[0], own[1])]);
+    for (const lane of [0, 1] as const) {
+      const side = this.entities.find((e) => e.kind === 'tower' && e.team !== team && e.towerType === 'side' && e.lane === lane);
+      if (side && side.alive) continue;
+      const py = [yOf(ARENA.riverMax + 0.5 + m), yOf(ARENA.riverMax + 5.4 - m)];
+      rects.push(lane === 0 ? [0.5 + m, ARENA.mid - m, Math.min(py[0], py[1]), Math.max(py[0], py[1])] : [ARENA.mid + m, W - 0.5 - m, Math.min(py[0], py[1]), Math.max(py[0], py[1])]);
+    }
+    const clampTo = (r: [number, number, number, number], px: number, py: number) => ({ x: Math.min(r[1], Math.max(r[0], px)), y: Math.min(r[3], Math.max(r[2], py)) });
+    let best: { x: number; y: number } | null = null, bestD = Infinity;
+    const consider = (px: number, py: number) => {
+      const c = { x: r2(px), y: r2(py) };
+      const d = dist2(c.x, c.y, x, y);
+      if (d < bestD && this.canDeployUnitAt(team, c.x, c.y)) { best = c; bestD = d; }
+    };
+    for (const r of rects) {
+      const c = clampTo(r, x, y);
+      consider(c.x, c.y);
+      // blocked by a tower or building: step out from it (then around it) inside this area.
+      // (Directions come from turning a vector by fixed 15 / 22.5 degree steps: no trig in the
+      // battle code, see replay.test.ts. The result is rounded and checked, so this is only UI help.)
+      for (const e of this.entities) {
+        if (!e.alive || e.kind === 'unit' || dist(c.x, c.y, e.x, e.y) >= e.radius + 0.4) continue;
+        const out = e.radius + 0.45;
+        let dx = c.x - e.x, dy = c.y - e.y;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 1e-6) { dx = 0; dy = team === 0 ? -1 : 1; } else { dx /= len; dy /= len; }
+        for (const sgn of [1, -1]) {
+          let ux = dx, uy = dy;
+          for (let k = 0; k < 12; k++) {
+            const q = clampTo(r, e.x + ux * out, e.y + uy * out);
+            consider(q.x, q.y);
+            [ux, uy] = [ux * TURN15[0] - uy * TURN15[1] * sgn, ux * TURN15[1] * sgn + uy * TURN15[0]];
+          }
+        }
+      }
+      // last resort: rings around the clamped point
+      if (!best) for (let rad = 0.25; rad <= 8 && !best; rad += 0.25) {
+        let ux = 1, uy = 0;
+        for (let k = 0; k < 16; k++) {
+          const q = clampTo(r, c.x + ux * rad, c.y + uy * rad);
+          consider(q.x, q.y);
+          [ux, uy] = [ux * TURN22[0] - uy * TURN22[1], ux * TURN22[1] + uy * TURN22[0]];
+        }
+      }
+    }
+    return best;
+  }
+
+  /** Where a card dropped at (x, y) really lands: spells go anywhere, units and buildings snap (snapDeploy). */
+  dropSpot(team: Team, card: CardId, x: number, y: number): { x: number; y: number } | null {
+    return CARDS[card].kind === 'spell' ? { x, y } : this.snapDeploy(team, x, y);
   }
 
   /** Full placement check for any card (used by UI highlight, bot and rules). */

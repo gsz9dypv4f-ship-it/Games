@@ -4,6 +4,7 @@ import { type Settings } from '../settings';
 import { toast } from './economyUi';
 import { showCodeRewards } from './codeRewards';
 import { button, el } from './dom';
+import { canOfferInstall, showInstallGuide } from './install';
 import { DEFAULT_EMOTES, EMOTES } from './emotes';
 import type { Menus } from './menus';
 
@@ -112,6 +113,13 @@ export function openSettings(m: Menus) {
   scRow.append(show, load);
   sc.append(out, inp, scRow);
   box.appendChild(sc);
+  // play full screen from the Home Screen / app shelf (only when that's possible here)
+  if (canOfferInstall()) {
+    const ia = el('div', 'cc-savecode');
+    ia.innerHTML = '<b>Add to Home Screen</b><small>Play full screen with its own icon.</small>';
+    ia.appendChild(button('Show me how', 'small', () => { m.snd('click'); m.closeSheet(); showInstallGuide(m.overlayParent, (n) => m.snd(n)); }));
+    box.appendChild(ia);
+  }
   // secret codes (stored hashed in the game data)
   const ec = el('div', 'cc-savecode cc-entercode');
   ec.innerHTML = '<b>Enter code</b><small>Got a secret code? Type it here.</small>';
