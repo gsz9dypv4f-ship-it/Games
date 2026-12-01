@@ -881,3 +881,33 @@ button.cc-deal { appearance: none; font: inherit; color: inherit; cursor: pointe
 .cc-ghost img, .cc-ghost svg { position: absolute; inset: 6px; width: 32px; height: 32px; border-radius: 8px; opacity: 0.75; filter: saturate(0.6); }
 .cc-ghost .ring { position: absolute; inset: 0; border-radius: 50%; border: 3px dashed #9fd0ff; animation: cc-spin 1.2s linear infinite; }
 @keyframes cc-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+/* secret code box + the "Code redeemed!" popup */
+.cc-codemsg { min-height: 1.2em; margin-top: 6px; font-size: 13px; }
+.cc-codemsg.bad { color: #ff9aa4; }
+.cc-codemsg.used { color: #ffd76a; }
+.cc-entercode input { text-transform: uppercase; letter-spacing: 0.08em; }
+.cc-entercode input.shake { animation: cc-shake 0.35s; }
+@keyframes cc-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+.cc-coderewards { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: auto; background: radial-gradient(circle at 50% 40%, rgba(255, 220, 120, 0.35), rgba(10, 16, 40, 0.75) 60%); animation: cc-fadein 0.25s; }
+.cc-coderewards.out { opacity: 0; transition: opacity 0.25s; }
+.cc-coderewards .box { width: min(92%, 380px); max-height: 86%; overflow: auto; background: linear-gradient(180deg, #4b6fe0, #2b3f9e); border: 3px solid var(--ink); border-radius: 20px; padding: 14px; box-shadow: 0 6px 0 var(--ink), 0 0 40px rgba(255, 207, 51, 0.5); color: #fff; text-align: center; animation: cc-coderpop 0.4s cubic-bezier(.2, 1.5, .4, 1); }
+.cc-coderewards h2 { margin: 2px 0 10px; font-family: var(--title); font-weight: 400; font-size: 32px; color: var(--sun); text-shadow: 0 3px 0 var(--ink); }
+.cc-coderewards .list { display: grid; gap: 8px; }
+.cc-coderewards .item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: rgba(10, 16, 40, 0.35); text-align: left; opacity: 0; animation: cc-itemin 0.35s ease-out forwards; }
+.cc-coderewards .item b { font-size: 18px; }
+.cc-coderewards .item small { flex-basis: 100%; opacity: 0.85; font-size: 12px; }
+.cc-coderewards .ic { width: 34px; height: 34px; display: grid; place-items: center; }
+.cc-coderewards .ic svg { width: 100%; height: 100%; }
+.cc-coderewards .ic.chest { width: 46px; height: 40px; }
+.cc-coderewards .item.pending { background: rgba(255, 79, 216, 0.25); }
+.cc-coderewards .item.cards { flex-direction: column; align-items: stretch; }
+.cc-coderewards .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.cc-coderewards .cardw { position: relative; width: 76px; display: grid; justify-items: center; gap: 2px; }
+.cc-coderewards .grid.many .cardw { width: 52px; }
+.cc-coderewards .cardw .cc-card { width: 100%; }
+.cc-coderewards .cardw .cnt { position: absolute; top: -6px; right: -4px; white-space: nowrap; padding: 1px 6px; border-radius: 10px; background: var(--sun); color: var(--ink); font-size: 11px; border: 2px solid var(--ink); }
+.cc-coderewards .grid.many .cardw .cnt { font-size: 9px; padding: 0 4px; }
+.cc-coderewards .cardw .nm { font-size: 11px; }
+.cc-coderewards .cc-row { margin-top: 12px; justify-content: center; }
+@keyframes cc-coderpop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cc-itemin { from { transform: translateY(10px) scale(0.95); opacity: 0; } to { transform: none; opacity: 1; } }

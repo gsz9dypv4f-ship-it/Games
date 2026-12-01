@@ -1,7 +1,7 @@
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './ui/style.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { applyBattle, ARENAS, COSMETICS, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
+import { applyBattle, ARENAS, claimPendingCards, COSMETICS, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
@@ -45,6 +45,7 @@ declare global {
       setAdaptive?: (on: boolean) => void;
       dropCardArt?: () => void;
       perfReset?: () => void;
+      addTestCode?: (code: string, reward: CodeReward) => void;
       sceneBreakdown?: () => Record<string, number>;
       online?: () => OnlineFlow;
       scansReady?: () => number;
@@ -108,6 +109,9 @@ async function main() {
   const { profile } = loadProfile();
   // ?devgod: a stand-in GOD card (tests the model-file / realistic / GOD-moment pipeline)
   if (new URLSearchParams(location.search).has('devgod')) { try { const { registerDevGod } = await import('./dev/devGod'); await registerDevGod(profile); } catch (err) { console.warn('devgod failed', err); } }
+  // unlocks saved from secret codes for cards that have arrived since (e.g. a GOD card added in an update)
+  const arrived = claimPendingCards(profile);
+  if (arrived.length) saveProfile(profile);
   let inBattle = false;
   lockForGame(() => inBattle);
   const caps = detectCapabilities();
@@ -458,6 +462,8 @@ async function main() {
     (window as unknown as { __chaosArt: unknown }).__chaosArt = { turnaround: (k: string, s?: number) => renderTurnaroundMain(view.renderer, k as never, s) };
 
     window.__chaos = {
+      // TEST HOOK: a made-up secret code (the real ones are never written down in tests)
+      addTestCode: (code: string, reward: CodeReward) => { SECRET_CODES.push({ salt: 'e2e', hash: hashCode(code, 'e2e'), reward }); },
       screen: () => (match && menus.current === null ? 'match' : menus.current),
       match: () => match,
       fastForward: (s) => match?.fastForward(s),

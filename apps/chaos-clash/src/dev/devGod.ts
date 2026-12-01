@@ -30,7 +30,7 @@ export async function registerDevGod(profile: Profile) {
   const url = URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' }));
   const id = 'devGod' as CardId;
   const def: CardDef = {
-    id, name: 'Golden Colossus', cost: 9, kind: 'unit', rarity: 'god', unique: true, icon: '', render: 'realistic',
+    id, name: 'Golden Colossus', cost: 9, kind: 'unit', rarity: 'god', unique: true, dev: true, icon: '', render: 'realistic',
     description: 'TEST GOD card (?devgod): a stand-in until the real scan arrives.',
     model: { file: url, height: 6.5 },
     unit: { hp: 6500, damage: 420, hitSpeed: 1.6, speed: 0.75, range: 1.1, sight: 7, radius: 0.95, targets: 'ground' },

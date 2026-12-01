@@ -137,11 +137,32 @@ test('daily login reward, secret code box, GOD card pipeline (?devgod stand-in)'
   const coins = await page.evaluate(() => window.__chaos!.profile!().coins);
   await page.getByRole('button', { name: 'Claim!' }).click();
   await expect.poll(() => page.evaluate(() => window.__chaos!.profile!().coins)).toBe(coins + 50);
-  // a wrong secret code is refused
+  // secret codes: a wrong one is refused; a (made-up, test-only) right one shows what it gave, once
+  await page.evaluate(() => window.__chaos!.addTestCode!('TEST-E2E-CODE', { type: 'bundle', rewards: [{ type: 'coins', amount: 50_000 }, { type: 'chests', kind: 'legendary', count: 1 }, { type: 'card', card: 'octoOverlord', count: 500 }, { type: 'card', card: 'dexter' }] }));
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByLabel('Secret code').fill('definitely not a code');
   await page.getByRole('button', { name: 'Redeem' }).click();
-  await expect(page.locator('.cc-toast').last()).toContainText("doesn't work");
+  await expect(page.locator('.cc-codemsg')).toHaveText('Invalid code.');
+  const before = await page.evaluate(() => window.__chaos!.profile!().coins);
+  await page.getByLabel('Secret code').fill('test e2e code');
+  await page.getByRole('button', { name: 'Redeem' }).click();
+  const pop = page.getByRole('dialog', { name: 'Code redeemed' });
+  await expect(pop).toContainText('+50,000');
+  await expect(pop).toContainText('Legendary Chest');
+  await expect(pop).toContainText('Octo Overlord');
+  await expect(pop).toContainText('Dexter is coming soon');
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: 'screenshots/code-reward.png' });
+  await pop.getByRole('button', { name: 'Collect!' }).click();
+  await expect(pop).toBeHidden();
+  const after = await page.evaluate(() => { const p = window.__chaos!.profile!(); return { coins: p.coins, octo: p.cards.octoOverlord?.count ?? -1, pending: p.pendingCards }; });
+  expect(after.coins).toBe(before + 50_000);
+  expect(after.octo).toBeGreaterThanOrEqual(500);
+  expect(after.pending).toEqual([{ card: 'dexter', count: 0 }]);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByLabel('Secret code').fill('TEST-E2E-CODE');
+  await page.getByRole('button', { name: 'Redeem' }).click();
+  await expect(page.locator('.cc-codemsg')).toHaveText('Already redeemed.');
   await page.getByRole('button', { name: 'Done' }).click();
   // the stand-in GOD card is in the deck with a GOD frame and a rendered picture
   await page.getByRole('tab', { name: 'Cards tab' }).click();
