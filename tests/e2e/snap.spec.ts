@@ -8,18 +8,18 @@ const proj = (page: Page, x: number, y: number) => page.evaluate(([x, y]) => (wi
 
 async function drag(page: Page, card: string, to: { x: number; y: number }) {
   const loc = page.locator(`.cc-slot > .cc-card[data-slot="0"][data-card="${card}"]`);
+  // (low graphics: the test machines render in software, and every drag waits on frames)
   // the hand redraws (and new cards slide in) on later frames: on a slow machine the card can be
   // replaced between finding it and pressing it, so look again until it holds still
   let b: { x: number; y: number; width: number; height: number } | null = null;
   for (let k = 0; k < 20 && !b; k++) {
     await loc.waitFor({ state: 'visible', timeout: 20_000 });
-    await loc.hover({ timeout: 20_000 }).catch(() => undefined);
     b = await loc.boundingBox();
     if (!b) await page.waitForTimeout(300);
   }
   await page.mouse.move(b!.x + b!.width / 2, b!.y + b!.height / 2);
   await page.mouse.down();
-  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await page.mouse.move(to.x, to.y, { steps: 5 });
   await page.mouse.up();
 }
 
@@ -38,12 +38,10 @@ test('placement snaps to the nearest legal spot (enemy half, river, tower, pocke
   // desktop + real WebKit iPhone cover it; the Chromium touch-emulation project swaps hand cards
   // through the game state faster than its slow CI machines redraw the hand (flaky, not a bug)
   test.skip(testInfo.project.name === 'iphone', 'covered by desktop and WebKit iPhone');
-  // TODO(issue #42): quarantined on CI only: times out on slow CI machines (drag timing), not a game bug
-  test.fixme(!!process.env.CI, 'quarantined on CI: flaky drag timing, see issue #42');
-  test.setTimeout(600_000);
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 2000, deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'mechTitan', 'turret', 'plasmaBomb', 'freezePulse'] })); });
+  await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 2000, quality: 'low', deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'mechTitan', 'turret', 'plasmaBomb', 'freezePulse'] })); });
   await page.goto(URL);
   await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
   await page.getByRole('button', { name: 'Battle vs Bot' }).click();
@@ -60,7 +58,7 @@ test('placement snaps to the nearest legal spot (enemy half, river, tower, pocke
   };
   const mid = A.H / 2;
   // enemy half -> lands on our side, near the river, under the finger
-  let r = await dropAt('streetBrawler', 7, mid + 8);
+let r = await dropAt('streetBrawler', 7, mid + 8);
   expect(r.got.y).toBeLessThan(mid - 1);
   expect(Math.abs(r.got.x - r.expected.x)).toBeLessThan(1.2);
   expect(Math.abs(r.got.y - r.expected.y)).toBeLessThan(1.2);
