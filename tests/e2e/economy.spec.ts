@@ -122,3 +122,37 @@ test('chest timers run in real time; gems finish them; road + quests claim; save
   await expect(page2.locator('.cc-toast').last()).toContainText(/changed|mistyped|read/);
   await ctx2.close();
 });
+
+test('daily login reward, secret code box, GOD card pipeline (?devgod stand-in)', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('dialog', (d) => d.accept());
+  // a returning player (past the tutorial)
+  await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 500, deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider'] })); });
+  await page.goto(URL + '?devgod&login');
+  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
+  // login calendar pops up once a day
+  await expect(page.getByRole('dialog', { name: 'Daily reward' })).toBeVisible();
+  const coins = await page.evaluate(() => window.__chaos!.profile!().coins);
+  await page.getByRole('button', { name: 'Claim!' }).click();
+  await expect.poll(() => page.evaluate(() => window.__chaos!.profile!().coins)).toBe(coins + 50);
+  // a wrong secret code is refused
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByLabel('Secret code').fill('definitely not a code');
+  await page.getByRole('button', { name: 'Redeem' }).click();
+  await expect(page.locator('.cc-toast').last()).toContainText("doesn't work");
+  await page.getByRole('button', { name: 'Done' }).click();
+  // the stand-in GOD card is in the deck with a GOD frame and a rendered picture
+  await page.getByRole('tab', { name: 'Cards tab' }).click();
+  await expect(page.locator('.cc-deck [data-card="devGod"]')).toHaveClass(/r-god/);
+  await expect(page.locator('.cc-deck [data-card="devGod"] img')).toBeVisible();
+  // play it: the GOD moment shows and the model-file unit joins the battle
+  await page.getByRole('tab', { name: 'Battle tab' }).click();
+  await page.getByRole('button', { name: 'Battle vs Bot' }).click();
+  await page.waitForFunction(() => window.__chaos!.screen() === 'match');
+  await page.evaluate(() => { const sim = window.__chaos!.match()!.sim; sim.setEnergy(0, 10); const pl = sim.players[0]; if (!pl.hand.includes('devGod' as never)) pl.hand[0] = 'devGod' as never; sim.queue({ tick: sim.tick, team: 0, type: 'play', card: 'devGod' as never, x: 10.5, y: 12 }); });
+  await page.waitForSelector('.cc-godmoment', { state: 'attached', timeout: 10_000 });
+  await expect.poll(() => page.evaluate(() => window.__chaos!.match()!.sim.entities.filter((e) => e.card === ('devGod' as never) && e.alive).length)).toBe(1);
+  expect(errors).toEqual([]);
+});

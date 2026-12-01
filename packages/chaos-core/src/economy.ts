@@ -328,6 +328,10 @@ export interface Profile {
   achievements: Record<string, { claimed: boolean }>;
   stats: Record<string, number>;
   tutorial: TutorialStep;
+  /** hashes of redeemed secret codes */
+  codes?: string[];
+  /** daily login reward: last claimed day number and the current streak (1..7) */
+  login?: { day: number; streak: number };
 }
 
 export const PROFILE_VERSION = 2;
@@ -344,6 +348,38 @@ export function newProfile(seed: number, name = 'You'): Profile {
 }
 
 export const owns = (p: Profile, c: CardId) => !!p.cards[c];
+
+/** add card copies (the first copy unlocks the card) */
+export function grantCards(p: Profile, c: CardId, n: number) {
+  const o = p.cards[c];
+  if (o) o.count += n; else p.cards[c] = { level: 1, count: Math.max(0, n - 1) };
+  p.stats.cardsFound = Object.keys(p.cards).length;
+}
+
+// ---- daily login reward: a 7-day calendar, the streak restarts if you miss a day ----
+
+export type LoginReward = { type: 'coins'; amount: number } | { type: 'gems'; amount: number } | { type: 'chest'; chest: ChestKind };
+export const LOGIN_CALENDAR: LoginReward[] = [
+  { type: 'coins', amount: 50 }, { type: 'gems', amount: 5 }, { type: 'coins', amount: 120 }, { type: 'chest', chest: 'silver' },
+  { type: 'gems', amount: 10 }, { type: 'coins', amount: 250 }, { type: 'chest', chest: 'gold' },
+];
+/** what today's login reward is (null = already claimed today) */
+export function loginStatus(p: Profile, now: number, tzOffsetMin = 0): { day: number; index: number; claimable: boolean } {
+  const day = dayNumber(now, tzOffsetMin);
+  const last = p.login?.day ?? -10;
+  const streak = last === day - 1 ? (p.login!.streak % LOGIN_CALENDAR.length) + 1 : last === day ? p.login!.streak : 1;
+  return { day, index: streak - 1, claimable: last !== day };
+}
+export function claimLogin(p: Profile, now: number, tzOffsetMin = 0): { reward: LoginReward; chest?: ChestReward } | null {
+  const st = loginStatus(p, now, tzOffsetMin);
+  if (!st.claimable) return null;
+  p.login = { day: st.day, streak: st.index + 1 };
+  const reward = LOGIN_CALENDAR[st.index];
+  if (reward.type === 'coins') p.coins += reward.amount;
+  else if (reward.type === 'gems') p.gems += reward.amount;
+  else return { reward, chest: grantChest(p, reward.chest, arenaIndex(p.trophies)) };
+  return { reward };
+}
 export const cardLevel = (p: Profile, c: CardId) => p.cards[c]?.level ?? 1;
 /** levels to hand to the battle simulation */
 export const deckLevels = (p: Profile): Partial<Record<CardId, number>> => Object.fromEntries(p.deck.map((c) => [c, cardLevel(p, c)]));

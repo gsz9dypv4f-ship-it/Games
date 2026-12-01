@@ -328,6 +328,18 @@ export class FxRenderer {
     for (let i = 0; i < em; i++) this.add.emit(p, new THREE.Vector3(rnd(5), 4 + Math.random() * 6, rnd(5)), 0.9 + Math.random() * 0.6, 0.3, 0.1, '#ffd27a', 9, 0.8, FRAME.ember, 1);
   }
 
+  /** GOD card landing: a big slam with a gold shockwave, dust and a strong shake */
+  godSlam(x: number, y: number) {
+    this.explosion(x, y, 3.2, '#ffd84a');
+    this.burst('ring', toWorld(x, y, 0.1), '#fff3b0', 0.5, 7, 0.7, 1);
+    this.burst('dome', toWorld(x, y, 0), '#ffe680', 0.3, 3, 0.5, 0.5);
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      this.smoke.emit(toWorld(x + Math.cos(a) * 1.2, y + Math.sin(a) * 1.2, 0.3), vv(Math.cos(a) * 4, 0.6, Math.sin(a) * 4), 1.2, 0.8, 2.2, '#cdb894', 0, 1.5);
+    }
+    this.shake = Math.max(this.shake, 1.4);
+  }
+
   /** a titan footstep (small: dust only, no screen shake) */
   stomp(x: number, y: number) {
     const p = toWorld(x, y, 0.1);

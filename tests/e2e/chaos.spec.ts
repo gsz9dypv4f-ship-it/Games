@@ -90,7 +90,11 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
     await page.mouse.up();
   }
   await expect(page.getByRole('tab', { name: 'Battle tab' })).toHaveAttribute('aria-selected', 'true');
+  // finishing a swipe must not press whatever button is under the finger
+  await expect(page.getByRole('dialog', { name: 'Trophy road' })).toBeHidden();
   // the bot's difficulty now rises with trophies (shown in Game Modes)
+  // (wait for the page slide to finish so the tap can't land on something sliding past)
+  await page.waitForTimeout(900);
   await page.getByRole('button', { name: 'Game modes' }).click();
   await expect(page.getByRole('dialog', { name: 'Game modes' })).toBeVisible();
   await expect(page.getByLabel('1v1 Friends (coming soon)')).toBeVisible();
