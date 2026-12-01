@@ -42,7 +42,7 @@ test('card info page: model, stats + next level, upgrades, ability, found in; fr
   if (await spell.count()) {
     await spell.click();
     const d2 = page.getByRole('dialog', { name: 'Plasma Bomb info' });
-    await expect(d2.getByText('Radius')).toBeVisible();
+    await expect(d2.getByText('Radius', { exact: true })).toBeVisible();
     await expect(d2.getByRole('button', { name: 'Use' })).toBeVisible();
     await d2.getByRole('button', { name: 'Close' }).click();
   }
