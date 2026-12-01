@@ -999,3 +999,26 @@ svg[data-3d] image { image-rendering: auto; }
 .cc-card { box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 3px 0 rgba(13, 18, 48, 0.9), 0 6px 8px rgba(5, 10, 40, 0.35); }
 .cc-mtop > *, .cc-mpill { box-shadow: inset 0 2px 0 rgba(255,255,255,0.15), inset 0 -3px 0 rgba(0,0,0,0.3), 0 3px 6px rgba(0,0,0,0.25); }
 @media (prefers-reduced-motion: reduce) { .cc-btn.bounce { animation: none; } }
+
+/* ---- popups and sheets scroll on iPhone (Safari) ----
+   Every sheet / popup is pinned to the screen and its content area scrolls vertically with
+   momentum. (A shared `position: relative` rule above used to win over the sheet's
+   `position: absolute`, so the sheet grew as tall as its content and nothing could scroll.)
+   Heights use the dynamic viewport (dvh: Safari's bars shown or hidden) minus the safe areas. */
+.cc-sheet { position: absolute; inset: 0; }
+.cc-sheet .box, .cc-coderewards .box, .cc-install .box {
+  min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+  max-height: calc(100vh - var(--sat) - var(--sab) - 24px);
+  max-height: min(88%, calc(100dvh - var(--sat) - var(--sab) - 24px)); }
+.cc-sheet .box.cc-cardinfo { max-height: calc(100vh - var(--sat) - 12px); max-height: min(92%, calc(100dvh - var(--sat) - 12px)); }
+.cc-sheet .box { max-height: calc(100vh - var(--sat) - 24px); max-height: min(88%, calc(100dvh - var(--sat) - 24px)); } /* bottom sheet: its own padding covers the home bar */
+/* full-screen overlays with centred content: centred when it fits, scrolls from the top when it doesn't */
+.cc-results, .cc-online { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+.cc-results { justify-content: flex-start; }
+.cc-results::before, .cc-results::after { content: ''; margin: auto; flex: none; }
+.cc-online { display: flex; flex-direction: column; align-items: center; }
+.cc-online > * { margin: auto 0; flex-shrink: 0; }
+.cc-roadbody, .cc-duelbody, .cc-modes-list, .cc-page { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+/* centred popups (grid): a % height would measure the grid row, which grows with the content -
+   so these use the screen height directly */
+.cc-coderewards .box, .cc-install .box { max-height: calc(100vh - var(--sat) - var(--sab) - 32px); max-height: calc(100dvh - var(--sat) - var(--sab) - 32px); }

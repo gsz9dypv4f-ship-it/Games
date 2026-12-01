@@ -83,9 +83,22 @@ function lockForGame(inBattle: () => boolean) {
     if (e.touches.length > 1) { stop(e); return; } // pinch
     const t = e.target as HTMLElement | null;
     if (inBattle() || t?.closest('.cc-battle, .cc-canvas')) { stop(e); return; }
-    if (t?.closest('.cc-page, .cc-modes-list, .cc-sheet .box, .cc-results, input[type=range]')) return;
+    if (t?.closest('input[type=range]') || insideScroller(t)) return;
     stop(e);
   }, { passive: false });
+}
+
+/** Is this touch inside something that can scroll up or down right now (any sheet, page,
+ *  list or popup with overflow-y auto/scroll and more content than fits)? Then the browser
+ *  gets the touch-move and scrolls it with normal momentum; elsewhere it's cancelled so the
+ *  page itself never bounces. Generic on purpose: a new popup scrolls without being listed. */
+export function insideScroller(t: HTMLElement | null): boolean {
+  for (let el = t; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollHeight <= el.clientHeight + 1) continue;
+    const oy = getComputedStyle(el).overflowY;
+    if (oy === 'auto' || oy === 'scroll') return true;
+  }
+  return false;
 }
 
 async function main() {

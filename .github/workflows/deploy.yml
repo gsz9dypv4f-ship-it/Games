@@ -35,15 +35,15 @@ jobs:
 
   # Browser tests, split across machines that run at the same time.
   #  - pull requests: the quick @smoke set (desktop, real WebKit iPhone, one online match)
-  #  - main: the full suite in 4 shards, before anything is deployed
+  #  - main: the full suite in 6 shards, before anything is deployed
   e2e:
     name: browser tests (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"name":"smoke desktop","args":"--project=desktop --grep @smoke --grep-invert @online"},{"name":"smoke WebKit iPhone","args":"--project=webkit-iphone --grep @smoke"},{"name":"smoke online","args":"online --project=desktop --grep @smoke"}]' || '[{"name":"full 1/4","args":"--grep-invert @manual --shard=1/4"},{"name":"full 2/4","args":"--grep-invert @manual --shard=2/4"},{"name":"full 3/4","args":"--grep-invert @manual --shard=3/4"},{"name":"full 4/4","args":"--grep-invert @manual --shard=4/4"}]') }}
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"name":"smoke desktop","args":"--project=desktop --grep @smoke --grep-invert @online"},{"name":"smoke WebKit iPhone","args":"--project=webkit-iphone --grep @smoke"},{"name":"smoke online","args":"online --project=desktop --grep @smoke"}]' || '[{"name":"full 1/6","args":"--grep-invert @manual --shard=1/6"},{"name":"full 2/6","args":"--grep-invert @manual --shard=2/6"},{"name":"full 3/6","args":"--grep-invert @manual --shard=3/6"},{"name":"full 4/6","args":"--grep-invert @manual --shard=4/6"},{"name":"full 5/6","args":"--grep-invert @manual --shard=5/6"},{"name":"full 6/6","args":"--grep-invert @manual --shard=6/6"}]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
