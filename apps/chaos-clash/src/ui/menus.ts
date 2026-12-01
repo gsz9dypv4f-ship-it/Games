@@ -6,20 +6,30 @@
 //  - Battle: player name + trophies, 3D arena diorama, trophy progress bar,
 //    big Battle button with a deck shortcut and a Game Modes button
 //  - Cards: deck (2 rows of 4) with level + upgrade progress, average elixir, collection
-//  - Shop / Friends / Events / Game Modes: polished "coming soon" previews
-import { CARD_IDS, CARDS, type CardId, type Difficulty, type MatchResult, type Simulation, type Team } from '@games/chaos-core';
+//  - Quests: 3 daily quests + achievements; Shop / Friends / Game Modes: previews
+//  Step 2: everything reads the player's Profile (economy rules in @games/chaos-core).
+import {
+  ARENAS, arenaIndex, botDifficultyFor, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
+  exportCode, gemsToOpen, importCode, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock, upgradeCard, upgradeCost, levelMult,
+  type BattleRewards, type CardId, type MatchResult, type Profile, type Simulation, type Team,
+} from '@games/chaos-core';
 import { Diorama } from '../render/diorama';
-import { ARENAS } from '../render/world';
-import { levelFor, type Settings } from '../settings';
+import { type Settings } from '../settings';
 import { cardArt } from './art';
-import { CARD_LEVEL, cardEl, el } from './hud';
+import { buildQuests, buildRoad, chestSvg, fmtTime, openChestSequence, setBadge, toast } from './economyUi';
+import { cardEl, el } from './hud';
 import { CHEV, ICON } from './icons';
 
 export interface MenuCallbacks {
-  start(difficulty: Difficulty): void;
+  start(): void;
   settingsChanged(s: Settings): void;
+  saveProfile(): void;
+  /** a save code was imported: replace the whole profile */
+  replaceProfile(p: Profile): void;
   click(): void;
   tab(): void;
+  /** named UI sounds */
+  sound?(n: 'offer' | 'pick' | 'win' | 'click' | 'deny' | 'crown'): void;
 }
 
 const TABS = [
@@ -27,12 +37,10 @@ const TABS = [
   { id: 'cards', label: 'Cards', icon: ICON.cards },
   { id: 'battle', label: 'Battle', icon: ICON.swords },
   { id: 'friends', label: 'Friends', icon: ICON.friends },
-  { id: 'events', label: 'Events', icon: ICON.events },
+  { id: 'events', label: 'Quests', icon: ICON.events },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
-/** Trophies needed to unlock the next arena (placeholder for Phase 3). */
-const NEXT_ARENA_AT = 400;
 // small inline glyphs for the social action buttons (same outlined style as the other icons)
 const BOLT = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M13 2 4 14h7l-2 8 9-12h-7z" fill="#fff3a0" stroke="#17203a" stroke-width="2" stroke-linejoin="round"/></svg>';
 const PLUS = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z" fill="#fff" stroke="#17203a" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -61,9 +69,14 @@ export class Menus {
   private tab: TabId = 'battle';
   private swapCard: CardId | null = null;
   private diorama = new Diorama();
+  private road = el('div', 'cc-modes cc-roadscreen');
+  private overlayParent: HTMLElement;
+  private chestRow: HTMLElement | null = null;
   current: string | null = null;
 
-  constructor(parent: HTMLElement, private s: Settings, private cb: MenuCallbacks) {
+  constructor(parent: HTMLElement, private s: Settings, private p: Profile, private cb: MenuCallbacks) {
+    this.overlayParent = parent;
+    this.road.hidden = true;
     this.results.hidden = true;
     this.sheet.hidden = true;
     this.modes.hidden = true;
@@ -87,7 +100,7 @@ export class Menus {
       this.tabButtons.set(t.id, b);
       bar.appendChild(b);
     }
-    this.menu.append(this.topbar, pagesBox, bar, this.modes);
+    this.menu.append(this.topbar, pagesBox, bar, this.modes, this.road);
     this.swipe(pagesBox);
     this.buildTopbar();
     this.buildBattle();
@@ -102,8 +115,8 @@ export class Menus {
   show(which: 'main' | 'results' | null) {
     this.menu.hidden = which !== 'main';
     this.results.hidden = which !== 'results';
-    if (which !== 'main') { this.closeSheet(); this.closeModes(); }
-    if (which === 'main') { this.buildTopbar(); this.buildBattle(); this.buildCards(); }
+    if (which !== 'main') { this.closeSheet(); this.closeModes(); this.road.hidden = true; }
+    if (which === 'main') this.refreshAll();
     this.current = which;
   }
 
@@ -112,8 +125,40 @@ export class Menus {
     this.buildBattle(); this.buildCards(); this.buildShop();
   }
 
+  /** redraw everything that shows profile data */
+  refreshAll() {
+    refreshQuests(this.p, Date.now(), new Date().getTimezoneOffset());
+    this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.badges();
+  }
+
+  /** once a second while the menu is up: chest timers, quest reset, badges */
+  tick(now = Date.now()) {
+    if (this.current !== 'main') return;
+    if (refreshQuests(this.p, now, new Date(now).getTimezoneOffset())) { this.cb.saveProfile(); this.buildEvents(); }
+    if (this.chestRow) this.drawChests(now);
+    const reset = this.pages.get('events')!.querySelector('.cc-reset');
+    if (reset) this.buildEventsTimer(reset as HTMLElement, now);
+    this.badges(now);
+  }
+
+  private buildEventsTimer(elm: HTMLElement, now: number) {
+    const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
+    elm.textContent = fmtTime(midnight.getTime() - now);
+  }
+
+  /** red count badges on tabs when something can be claimed / upgraded / opened */
+  private badges(now = Date.now()) {
+    const c = claimables(this.p, now);
+    setBadge(this.tabButtons.get('cards')!, c.upgrades);
+    setBadge(this.tabButtons.get('battle')!, c.chests + c.road);
+    setBadge(this.tabButtons.get('events')!, c.quests + c.achievements);
+  }
+
+  private save() { this.cb.saveProfile(); }
+  private snd(n: 'offer' | 'pick' | 'win' | 'click' | 'deny' | 'crown') { if (this.cb.sound) this.cb.sound(n); else this.cb.click(); }
+
   /** the battle-tab diorama: shown when the main menu is on the Battle tab with nothing on top */
-  get dioramaShown() { return this.current === 'main' && this.tab === 'battle' && this.sheet.hidden && this.modes.hidden; }
+  get dioramaShown() { return this.current === 'main' && this.tab === 'battle' && this.sheet.hidden && this.modes.hidden && this.road.hidden && !this.overlayParent.querySelector('.cc-chestopen'); }
   get dioramaView() { return this.diorama; }
 
   /** The menu covers the whole screen (the 3D battle view needn't render). */
@@ -166,28 +211,30 @@ export class Menus {
   // ------------------------------------------------------------ top bar
 
   private buildTopbar() {
-    const lvl = levelFor(this.s.trophies);
-    const xp = this.s.trophies % 100;
+    const p = this.p;
+    const need = PLAYER_XP[p.level - 1] ?? PLAYER_XP[PLAYER_XP.length - 1];
+    const maxed = p.level > PLAYER_XP.length;
     this.topbar.innerHTML = '';
     const pill = (cls: string, icon: string, inner: string, label: string) => {
-      const p = el('div', `cc-mpill ${cls}`, `<span class="ic">${icon}</span>${inner}`);
-      p.setAttribute('aria-label', label);
-      return p;
+      const e = el('div', `cc-mpill ${cls}`, `<span class="ic">${icon}</span>${inner}`);
+      e.setAttribute('aria-label', label);
+      return e;
     };
     this.topbar.append(
-      pill('lvl', `<span class="lvnum">${lvl}</span>`, `<span class="xp"><i style="width:${xp}%"></i><b>${xp}/100</b></span>`, `Level ${lvl}`),
-      pill('coin', ICON.coin, `<b>${this.s.coins.toLocaleString('en-GB')}</b><span class="plus">+</span>`, 'Coins'),
-      pill('gem', ICON.gem, `<b>${this.s.gems}</b><span class="plus">+</span>`, 'Gems'),
+      pill('lvl', `<span class="lvnum">${p.level}</span>`, `<span class="xp"><i style="width:${maxed ? 100 : Math.min(100, (p.xp / need) * 100)}%"></i><b>${maxed ? 'MAX' : `${p.xp}/${need}`}</b></span>`, `Level ${p.level}`),
+      pill('coin', ICON.coin, `<b class="cc-coins">${p.coins.toLocaleString('en-GB')}</b>`, 'Coins'),
+      pill('gem', ICON.gem, `<b class="cc-gems">${p.gems.toLocaleString('en-GB')}</b>`, 'Gems'),
     );
   }
 
   // ------------------------------------------------------------ Battle tab
 
   private buildBattle() {
-    const p = this.pages.get('battle')!;
-    p.innerHTML = '';
+    const p = this.p;
+    const page = this.pages.get('battle')!;
+    page.innerHTML = '';
     const head = el('div', 'cc-bhead');
-    const prof = el('div', 'cc-profile', `<div class="nm">${this.s.name}</div><div class="sub">Level ${levelFor(this.s.trophies)}</div><div class="tro">${ICON.trophy}<b>${this.s.trophies}</b></div>`);
+    const prof = el('div', 'cc-profile', `<div class="nm">${p.name}</div><div class="sub">Level ${p.level}</div><div class="tro">${ICON.trophy}<b>${p.trophies}</b></div>`);
     const side = el('div', 'cc-bhead-btns');
     const gear = el('button', 'cc-iconbtn', ICON.gear);
     gear.type = 'button';
@@ -199,107 +246,275 @@ export class Menus {
     fr.addEventListener('click', () => { this.cb.tab(); this.go('friends'); });
     side.append(fr, gear);
     head.append(prof, side);
-    // arena diorama + name + trophy road bar
+    // arena diorama + name + trophy road plaque (tap: the trophy road)
+    const ai = arenaIndex(p.trophies);
+    const arena = ARENAS[ai], next = ARENAS[ai + 1];
+    this.diorama.setArena(arena.id);
     const stage = el('div', 'cc-stage');
-    stage.appendChild(el('div', 'cc-arena-title', `<div class="t outline">${ARENAS.sunny.name}</div><div class="sub">Arena 1</div>`));
+    stage.appendChild(el('div', 'cc-arena-title', `<div class="t outline">${arena.name}</div><div class="sub">Arena ${ai + 1}</div>`));
     stage.appendChild(this.diorama.slot);
-    const frac = Math.min(1, this.s.trophies / NEXT_ARENA_AT);
-    const road = el('div', 'cc-road', `${ICON.trophy}<div class="bar"><i style="width:${frac * 100}%"></i><b>${this.s.trophies}/${NEXT_ARENA_AT}</b></div><span class="next">${ICON.lock} ${ARENAS.neon.name}</span>`);
-    road.setAttribute('aria-label', `Trophy road: ${this.s.trophies} of ${NEXT_ARENA_AT} to unlock ${ARENAS.neon.name}`);
+    const from = arena.trophies, to = next?.trophies ?? arena.trophies;
+    const frac = next ? Math.min(1, (p.trophies - from) / (to - from)) : 1;
+    const road = el('button', 'cc-road', `${ICON.trophy}<div class="bar"><i style="width:${frac * 100}%"></i><b>${p.trophies}${next ? `/${to}` : ''}</b></div><span class="next">${next ? `${ICON.lock} ${next.name}` : 'Top arena!'}</span>`);
+    road.type = 'button';
+    road.setAttribute('aria-label', `Trophy road: ${p.trophies} trophies${next ? `, ${to} unlocks ${next.name}` : ''}`);
+    road.addEventListener('click', () => { this.cb.click(); this.openRoad(); });
+    const c = claimables(p, Date.now());
+    setBadge(road, c.road);
     // battle row: deck shortcut, Battle, game modes
     const row = el('div', 'cc-battlerow');
     const deckBtn = el('button', 'cc-deckbtn');
     deckBtn.type = 'button';
     deckBtn.setAttribute('aria-label', 'Deck');
-    const first = this.s.deck[0];
+    const first = p.deck[0];
     const art = cardArt(first);
-    deckBtn.innerHTML = `${art ? `<img src="${art}" alt="">` : ''}<span class="lv">1</span>`;
+    deckBtn.innerHTML = `${art ? `<img src="${art}" alt="">` : ''}<span class="lv">${p.cards[first]?.level ?? 1}</span>`;
     deckBtn.addEventListener('click', () => { this.cb.tab(); this.go('cards'); });
-    const diffName = this.s.difficulty[0].toUpperCase() + this.s.difficulty.slice(1);
-    const battle = button(`Battle<div class="sub">${ICON.swords}vs Bot · ${diffName}</div>`, 'sun cc-battlebtn', () => { this.cb.click(); this.cb.start(this.s.difficulty); });
+    const diff = p.tutorial === 'battle' ? 'easy' : botDifficultyFor(p.trophies);
+    const battle = button(`Battle<div class="sub">${ICON.swords}vs Bot · ${diff[0].toUpperCase() + diff.slice(1)}</div>`, 'sun cc-battlebtn', () => { this.cb.click(); this.cb.start(); });
     battle.setAttribute('aria-label', 'Battle vs Bot');
+    if (p.tutorial === 'battle') { battle.classList.add('cc-tut'); battle.appendChild(el('div', 'cc-tutbubble', 'Tap <b>Battle</b> for your first match!')); }
     const modesBtn = el('button', 'cc-modesbtn', `${ICON.trophy}<span>Modes</span>`);
     modesBtn.type = 'button';
     modesBtn.setAttribute('aria-label', 'Game modes');
     modesBtn.addEventListener('click', () => { this.cb.click(); this.openModes(); });
     row.append(deckBtn, battle, modesBtn);
     stage.appendChild(road); // trophy road sits on the diorama's base, like a plaque
-    p.append(head, stage, row);
+    // 4 chest slots
+    this.chestRow = el('div', 'cc-chests');
+    this.drawChests(Date.now());
+    page.append(head, stage, row, this.chestRow);
+  }
+
+  private drawChests(now: number) {
+    const row = this.chestRow!;
+    const p = this.p;
+    // redraw only when something visible changes (a tap must never hit a node that's being replaced)
+    const key = JSON.stringify(p.chests.map((c) => c && [c.kind, chestState(c, now), c.unlockEnd ? fmtTime(c.unlockEnd - now) : '', p.tutorial]));
+    if (row.dataset.key === key) return;
+    row.dataset.key = key;
+    row.innerHTML = '';
+    p.chests.forEach((c, i) => {
+      const slot = el('button', `cc-chestslot${c ? ` ${c.kind} ${chestState(c, now)}` : ' empty'}`);
+      slot.type = 'button';
+      if (!c) {
+        slot.innerHTML = '<span class="em">Chest slot</span>';
+        slot.disabled = true;
+        slot.setAttribute('aria-label', 'Empty chest slot');
+      } else {
+        const st = chestState(c, now);
+        const label = st === 'ready' ? '<b class="open">OPEN!</b>' : st === 'unlocking' ? `<b>${fmtTime(c.unlockEnd! - now)}</b>` : `<b>${CHESTS[c.kind].hours}h</b><small>Tap to unlock</small>`;
+        slot.innerHTML = `<span class="ar">Arena ${c.arena + 1}</span>${chestSvg(c.kind)}${label}`;
+        slot.setAttribute('aria-label', `${CHESTS[c.kind].name}: ${st === 'ready' ? 'ready to open' : st === 'unlocking' ? `unlocking, ${fmtTime(c.unlockEnd! - now)} left` : 'locked'}`);
+        slot.addEventListener('click', () => { this.cb.click(); this.chestTap(i); });
+        if (p.tutorial === 'chest' && st === 'ready') { slot.classList.add('cc-tut'); slot.appendChild(el('div', 'cc-tutbubble up', 'Your first chest - tap to open!')); }
+      }
+      row.appendChild(slot);
+    });
+  }
+
+  /** chest slot tapped: open if ready, else a sheet with unlock / open-with-gems */
+  private chestTap(i: number) {
+    const p = this.p;
+    const c = p.chests[i];
+    if (!c) return;
+    const now = Date.now();
+    const st = chestState(c, now);
+    if (st === 'ready') { this.openChestNow(i, false); return; }
+    const def = CHESTS[c.kind];
+    const box = el('div', 'box cc-chestsheet');
+    const cards = def.cards + def.cardsPerArena * c.arena;
+    box.innerHTML = `<div class="pic">${chestSvg(c.kind)}</div><h2>${def.name}</h2><div class="cc-subline">Arena ${c.arena + 1} · about ${cards} cards · ${Math.round(def.coins[0] * (1 + c.arena * 0.6))}-${Math.round(def.coins[1] * (1 + c.arena * 0.6))} coins</div>`;
+    const row = el('div', 'cc-row');
+    const gems = gemsToOpen(c, now);
+    const unlocking = p.chests.some((o) => o && o !== c && o.unlockEnd !== null && now < o.unlockEnd);
+    if (st === 'locked') {
+      const u = button(unlocking ? 'Another chest is unlocking' : `Start unlock · ${def.hours}h`, 'blue', () => {
+        if (startUnlock(p, i, Date.now())) return;
+        this.save(); this.closeSheet(); this.refreshAll();
+      });
+      u.disabled = unlocking;
+      row.appendChild(u);
+    } else box.insertAdjacentHTML('beforeend', `<div class="cc-subline">Unlocking: <b>${fmtTime(c.unlockEnd! - now)}</b> left</div>`);
+    const g = button(`Open now · ${gems} ${ICON.gem}`, 'green', () => { this.closeSheet(); this.openChestNow(i, true); });
+    g.disabled = p.gems < gems;
+    g.setAttribute('aria-label', `Open now for ${gems} gems`);
+    row.appendChild(g);
+    box.appendChild(row);
+    const close = el('div', 'cc-row');
+    close.appendChild(button('Close', 'small', () => this.closeSheet()));
+    box.appendChild(close);
+    this.openSheet(box, `${def.name} details`);
+  }
+
+  private openChestNow(i: number, useGems: boolean) {
+    const p = this.p;
+    const kind = p.chests[i]?.kind;
+    const r = openChest(p, i, Date.now(), useGems);
+    if (!r.ok || !kind) { this.snd('deny'); toast(this.overlayParent, r.ok ? '' : r.reason); return; }
+    this.save();
+    openChestSequence(this.overlayParent, kind, r.reward, (n) => this.snd(n), () => this.refreshAll());
+  }
+
+  /** the trophy road: full screen, scrolled to where you are */
+  openRoad() {
+    const r = this.road;
+    r.innerHTML = '';
+    r.setAttribute('role', 'dialog');
+    r.setAttribute('aria-label', 'Trophy road');
+    const close = el('button', 'cc-modes-close', ICON.chevDown);
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', () => { this.cb.click(); r.hidden = true; this.refreshAll(); });
+    const body = el('div', 'cc-roadbody');
+    r.append(close, el('div', 'cc-modes-title', 'Trophy Road'), body);
+    const draw = () => buildRoad(body, this.p, (index, node) => {
+      const reward = claimRoad(this.p, index, Date.now());
+      if (!reward) return;
+      this.save();
+      node.classList.add('claiming');
+      this.snd(reward.type === 'cosmetic' || reward.type === 'chest' ? 'win' : 'pick');
+      setTimeout(() => {
+        if (reward.type === 'chest') {
+          // road chests open straight away (they were added to the profile by claimRoad)
+          toast(this.overlayParent, `${CHESTS[reward.chest].name} opened: rewards added!`, 'good');
+        } else if (reward.type === 'cosmetic') toast(this.overlayParent, `New ${COSMETICS.find((x) => x.id === reward.id)!.kind === 'towerSkin' ? 'tower skin' : 'card back'}: ${COSMETICS.find((x) => x.id === reward.id)!.name}! Pick it in Settings.`, 'good');
+        else if (reward.type === 'coins') toast(this.overlayParent, `+${reward.amount} coins`, 'good');
+        else if (reward.type === 'gems') toast(this.overlayParent, `+${reward.amount} gems`, 'good');
+        this.buildTopbar();
+        draw();
+      }, 420);
+    });
+    draw();
+    r.hidden = false;
+    // scroll so the player's position is in view
+    requestAnimationFrame(() => {
+      const nodes = [...body.querySelectorAll<HTMLElement>('.node.reached')];
+      const target = nodes[0] ?? body.querySelector<HTMLElement>('.node:last-child');
+      if (target) body.scrollTop = Math.max(0, target.offsetTop - body.clientHeight * 0.45);
+    });
   }
 
   // ------------------------------------------------------------ Cards tab
 
-  /** Deck/collection card with its level band and upgrade progress (placeholders until Phase 3). */
+  /** Deck/collection card: rarity frame, level band, copies progress (green + arrow when upgradable). */
   private deckCard(id: CardId, inDeck: boolean): HTMLDivElement {
-    const wrap = el('div', 'cc-dcard');
+    const p = this.p;
+    const owned = !!p.cards[id];
+    const pr = cardProgress(p, id);
+    const wrap = el('div', `cc-dcard r-${CARDS[id].rarity}${owned ? '' : ' unfound'}${pr.canUpgrade ? ' can-up' : ''}`);
     const c = cardEl(id);
-    c.classList.add('lvl');
-    c.appendChild(el('span', `lvband ${CARDS[id].kind}`, `Level ${CARD_LEVEL}`)); // band coloured by card type
+    c.classList.add('lvl', `r-${CARDS[id].rarity}`);
+    c.appendChild(el('span', `lvband ${CARDS[id].rarity}`, owned ? (pr.max ? 'MAX' : `Level ${pr.level}`) : 'Not found'));
     wrap.appendChild(c);
-    wrap.appendChild(el('div', 'cc-prog', `<span class="ar">${ICON.up}</span><div class="bar"><i style="width:0%"></i><b>0/2</b></div>`));
+    if (owned) {
+      const fill = pr.max ? 100 : Math.min(100, (pr.count / Math.max(1, pr.need)) * 100);
+      wrap.appendChild(el('div', `cc-prog${pr.canUpgrade || (!pr.max && pr.count >= pr.need) ? ' full' : ''}`, `<span class="ar">${ICON.up}</span><div class="bar"><i style="width:${fill}%"></i><b>${pr.max ? 'MAX' : `${pr.count}/${pr.need}`}</b></div>`));
+    } else {
+      const where = ARENAS.find((a) => a.cards.includes(id));
+      wrap.appendChild(el('div', 'cc-prog locked', `<b>${where ? where.name : 'Chaos Chest'}</b>`));
+    }
     if (inDeck && this.swapCard) c.classList.add('wiggle');
     return wrap;
   }
 
   private buildCards() {
-    const p = this.pages.get('cards')!;
-    p.innerHTML = '';
-    p.insertAdjacentHTML('beforeend', `<div class="cc-header">${ICON.cards}<span>Battle Deck</span></div>`);
-    const avg = (this.s.deck.reduce((a, c) => a + CARDS[c].cost, 0) / 8).toFixed(1);
+    const p = this.p;
+    const page = this.pages.get('cards')!;
+    const scroll = page.scrollTop;
+    page.innerHTML = '';
+    page.insertAdjacentHTML('beforeend', `<div class="cc-header">${ICON.cards}<span>Battle Deck</span></div>`);
+    const avg = (p.deck.reduce((a, c) => a + CARDS[c].cost, 0) / 8).toFixed(1);
     if (this.swapCard) {
       const tip = el('div', 'cc-tip', `<b>Tap a card in your deck to swap in ${CARDS[this.swapCard].name}.</b>`);
       tip.appendChild(button('Cancel', 'small red', () => { this.swapCard = null; this.buildCards(); }));
-      p.append(tip);
+      page.append(tip);
     }
+    if (p.tutorial === 'upgrade') page.append(el('div', 'cc-tip tut', '<b>Cards with a green bar can be upgraded. Tap one and press Upgrade!</b>'));
     const deckGrid = el('div', 'cc-grid4 cc-deck');
-    for (const id of this.s.deck) {
+    p.deck.forEach((id, slot) => {
       const w = this.deckCard(id, true);
       w.querySelector('.cc-card')!.addEventListener('click', () => {
         this.cb.click();
         if (this.swapCard) {
-          this.s.deck = this.s.deck.map((d) => (d === id ? this.swapCard! : d));
+          const err = setDeckCard(p, slot, this.swapCard);
           this.swapCard = null;
-          this.cb.settingsChanged(this.s);
+          if (err) { this.snd('deny'); toast(this.overlayParent, err); } else this.save();
           this.buildCards();
         } else this.cardInfo(id, true);
       });
       deckGrid.appendChild(w);
-    }
-    p.append(deckGrid, el('div', 'cc-avg', `${ICON.drop}<b>${avg}</b><span>Average elixir</span>`));
-    p.insertAdjacentHTML('beforeend', ribbon('Collection', 'blue'));
+    });
+    page.append(deckGrid, el('div', 'cc-avg', `${ICON.drop}<b>${avg}</b><span>Average elixir</span>`));
+    page.insertAdjacentHTML('beforeend', `<div class="cc-ribbon blue"><span>Collection</span></div>`);
     const collGrid = el('div', 'cc-grid4 cc-collection');
-    for (const id of CARD_IDS.filter((c) => !this.s.deck.includes(c))) {
+    const found = CARD_IDS.filter((c) => p.cards[c] && !p.deck.includes(c));
+    const missing = CARD_IDS.filter((c) => !p.cards[c]);
+    for (const id of [...found, ...missing]) {
       const w = this.deckCard(id, false);
       const c = w.querySelector('.cc-card')!;
       if (id === this.swapCard) c.classList.add('selected');
       c.addEventListener('click', () => { this.cb.click(); this.cardInfo(id, false); });
       collGrid.appendChild(w);
     }
-    p.append(collGrid, el('div', 'cc-foot', `${CARD_IDS.length} of ${CARD_IDS.length} cards found · card levels arrive in a later update`));
+    const nFound = CARD_IDS.filter((c) => p.cards[c]).length;
+    page.append(collGrid, el('div', 'cc-foot', `${nFound} of ${CARD_IDS.length} cards found · new cards drop in higher arenas`));
+    page.scrollTop = scroll;
   }
 
   private cardInfo(id: CardId, inDeck: boolean) {
+    const p = this.p;
     const def = CARDS[id];
+    const owned = !!p.cards[id];
+    const pr = cardProgress(p, id);
+    const lv = owned ? pr.level : 1;
+    const m = levelMult(lv), mNext = levelMult(lv + 1);
     const u = def.unit, sp = def.spell;
-    const stats: Array<[string, string | number]> = u
-      ? [['Hitpoints', u.hp], ['Damage', u.damage + (u.count ? ` ×${u.count}` : '')], ['Hit speed', `${u.hitSpeed}s`], [u.speed ? 'Speed' : 'Lifetime', u.speed ? u.speed : `${u.lifetime}s`], ['Range', u.range], ['Targets', u.buildingsOnly ? 'Buildings' : u.targets === 'both' ? 'Air & ground' : u.targets === 'air' ? 'Air' : 'Ground']]
-      : [['Radius', sp!.radius], ...(sp!.damage ? [['Damage', sp!.damage] as [string, number]] : [])];
+    const up = (v: number) => (owned && !pr.max ? ` <i class="up">+${Math.round(v * mNext) - Math.round(v * m)}</i>` : '');
+    const stats: Array<[string, string]> = u
+      ? [['Hitpoints', `${Math.round(u.hp * m)}${up(u.hp)}`], ['Damage', `${Math.round(u.damage * m)}${up(u.damage)}${u.count ? ` ×${u.count}` : ''}`], ['Hit speed', `${u.hitSpeed}s`], [u.speed ? 'Speed' : 'Lifetime', u.speed ? String(u.speed) : `${u.lifetime}s`], ['Range', String(u.range)], ['Targets', u.buildingsOnly ? 'Buildings' : u.targets === 'both' ? 'Air & ground' : u.targets === 'air' ? 'Air' : 'Ground']]
+      : [['Radius', String(sp!.radius)], ...(sp!.damage ? [['Damage', `${Math.round(sp!.damage * m)}${up(sp!.damage)}`] as [string, string]] : [])];
     const box = el('div', 'box');
     const top = el('div', 'cc-info');
-    top.appendChild(cardEl(id));
+    const ce = cardEl(id);
+    ce.classList.add(`r-${def.rarity}`);
+    top.appendChild(ce);
     const txt = el('div');
-    txt.innerHTML = `<h2>${def.name}</h2><p>${def.description}</p><div class="cc-stats">${stats.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div>`;
+    txt.innerHTML = `<h2>${def.name}</h2><div class="cc-rarity r-${def.rarity}">${RARITY[def.rarity].name}${owned ? ` · Level ${lv}` : ' · not found yet'}</div><p>${def.description}</p><div class="cc-stats">${stats.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div>`;
     top.appendChild(txt);
     box.appendChild(top);
+    if (def.ability) box.appendChild(el('div', 'cc-mods', `<b>Ability: ${def.ability.name}</b> (${def.ability.cost ?? 2} elixir, ${def.ability.cooldown}s cooldown): ${def.ability.description}`));
     const mods = el('div', 'cc-mods');
-    mods.innerHTML = '<b>Chaos upgrades this card can roll:</b>' + def.modifiers.map((m) => `<div class="${m.rarity}"><b>${m.name}</b> (${m.rarity}): ${m.description}</div>`).join('');
+    mods.innerHTML = '<b>Chaos upgrades this card can roll:</b>' + def.modifiers.map((md) => `<div class="${md.rarity}"><b>${md.name}</b> (${md.rarity}): ${md.description}</div>`).join('');
     box.appendChild(mods);
     const row = el('div', 'cc-row');
     row.style.marginTop = '12px';
-    if (!inDeck) row.appendChild(button('Use', 'green', () => { this.swapCard = id; this.closeSheet(); this.buildCards(); }));
+    if (owned && !pr.max) {
+      const cost = upgradeCost(id, lv)!;
+      const ub = button(`Upgrade<div class="sub">${pr.count}/${cost.copies} cards · ${cost.coins} ${ICON.coin}</div>`, pr.canUpgrade ? 'green cc-upbtn' : 'cc-upbtn', () => {
+        const r = upgradeCard(p, id);
+        if (!r.ok) { this.snd('deny'); toast(this.overlayParent, r.reason === 'not enough cards' ? `Need ${cost.copies - pr.count} more ${def.name} cards` : r.reason === 'not enough coins' ? `Need ${cost.coins - p.coins} more coins` : r.reason); return; }
+        this.save();
+        this.snd('win');
+        this.upgradeFx(ce, r.level, r.levelsGained);
+        setTimeout(() => { this.closeSheet(); this.refreshAll(); if (r.levelsGained) toast(this.overlayParent, `Player level ${p.level}!`, 'good'); }, 1300);
+      });
+      ub.setAttribute('aria-label', `Upgrade ${def.name} to level ${lv + 1}`);
+      if (!pr.canUpgrade) ub.classList.add('dim');
+      row.appendChild(ub);
+    }
+    if (owned && !inDeck) row.appendChild(button('Use', 'blue', () => { this.swapCard = id; this.closeSheet(); this.buildCards(); }));
     row.appendChild(button('Close', 'small', () => this.closeSheet()));
     box.appendChild(row);
     this.openSheet(box, `${def.name} info`);
+  }
+
+  /** upgrade celebration: the card glows, a burst, the new level pops */
+  private upgradeFx(card: HTMLElement, level: number, playerLevels: number) {
+    card.classList.add('upgrading');
+    const burst = el('div', 'cc-upburst', `<b class="outline">Level ${level}!</b>`);
+    card.appendChild(burst);
+    if (playerLevels) card.appendChild(el('div', 'cc-upxp outline', 'Level up!'));
   }
 
   // ------------------------------------------------------------ Shop
@@ -339,7 +554,7 @@ export class Menus {
       <div class="sec">Online</div><div class="empty">Invite friends to battle them here.</div>
       <div class="sec">Leaderboard</div>
       ${BOT_FRIENDS.map(([n, t], i) => `<div class="row"><span class="av">${ICON.user}</span><div class="who"><b>${n} Bot</b><small>${i === 0 ? 'Practice partner' : 'Bot'}</small></div><div class="tro">${ICON.trophy}<b>${t}</b></div></div>`).join('')}
-      <div class="row me"><span class="av">${ICON.user}</span><div class="who"><b>${this.s.name}</b><small>You</small></div><div class="tro">${ICON.trophy}<b>${this.s.trophies}</b></div></div>
+      <div class="row me"><span class="av">${ICON.user}</span><div class="who"><b>${this.p.name}</b><small>You</small></div><div class="tro">${ICON.trophy}<b>${this.p.trophies}</b></div></div>
       </div>`;
     const btns = el('div', 'cc-social-btns');
     const q = button(`<span class="bolt" aria-hidden="true">${BOLT}</span>Quickplay`, 'small', () => undefined);
@@ -353,12 +568,16 @@ export class Menus {
   }
 
   private buildEvents() {
-    const p = this.pages.get('events')!;
-    p.innerHTML = '';
-    p.insertAdjacentHTML('beforeend', `${ribbon('Events')}<div class="cc-subline">Special challenges with wild rules · ${soon()}</div>`);
-    for (const [t, d, c] of [['Double Chaos', 'Chaos upgrades every 20 seconds', 'purple'], ['Swarm Party', 'Every deck gets the Alien Swarm', 'green'], ['Titan Clash', 'Start with 10 elixir', 'blue']]) {
-      p.insertAdjacentHTML('beforeend', `<div class="cc-ticket ${c} locked"><div class="main"><div class="t">${t}</div><div class="d">${d}</div></div><div class="stub">${ICON.lock}</div></div>`);
+    const page = this.pages.get('events')!;
+    const scroll = page.scrollTop;
+    buildQuests(page, this.p, Date.now(),
+      (id) => { const r = claimQuest(this.p, id); if (r) { this.save(); this.snd('pick'); toast(this.overlayParent, `+${r.coins} coins${r.gems ? `, +${r.gems} gems` : ''}`, 'good'); this.buildTopbar(); this.buildEvents(); this.badges(); } },
+      (id) => { const g = claimAchievement(this.p, id); if (g !== null) { this.save(); this.snd('win'); toast(this.overlayParent, `+${g} gems`, 'good'); this.buildTopbar(); this.buildEvents(); this.badges(); } });
+    page.insertAdjacentHTML('beforeend', `${ribbon('Events')}<div class="cc-subline">Special challenges with wild rules · ${soon()}</div>`);
+    for (const [t, d, c] of [['Double Chaos', 'Chaos upgrades every 20 seconds', 'purple'], ['Swarm Party', 'Every deck gets the Alien Swarm', 'green']]) {
+      page.insertAdjacentHTML('beforeend', `<div class="cc-ticket ${c} locked"><div class="main"><div class="t">${t}</div><div class="d">${d}</div></div><div class="stub">${ICON.lock}</div></div>`);
     }
+    page.scrollTop = scroll;
   }
 
   // ------------------------------------------------------------ Game modes (slides up)
@@ -376,25 +595,11 @@ export class Menus {
     const list = el('div', 'cc-modes-list');
     // Trophy road vs bot with difficulty
     const tr = el('div', 'cc-ticket blue');
-    tr.innerHTML = `<div class="main"><div class="t">Battle vs Bot</div><div class="d">${ICON.trophy}<b>${this.s.trophies}</b> · win +30, lose -20</div></div><div class="stub">${ICON.trophy}</div>`;
-    const diff = el('div', 'cc-diff');
-    diff.setAttribute('role', 'group');
-    diff.setAttribute('aria-label', 'Bot difficulty');
-    for (const lvl of ['easy', 'normal', 'hard'] as Difficulty[]) {
-      const b = el('button', '', lvl[0].toUpperCase() + lvl.slice(1));
-      b.type = 'button';
-      b.dataset.difficulty = lvl;
-      b.setAttribute('aria-pressed', String(lvl === this.s.difficulty));
-      b.addEventListener('click', () => {
-        this.cb.click();
-        this.s.difficulty = lvl;
-        this.cb.settingsChanged(this.s);
-        for (const x of diff.children) x.setAttribute('aria-pressed', String(x === b));
-        this.buildBattle();
-      });
-      diff.appendChild(b);
-    }
-    tr.querySelector('.main')!.appendChild(diff);
+    const diff = botDifficultyFor(this.p.trophies);
+    tr.innerHTML = `<div class="main"><div class="t">Battle vs Bot</div><div class="d">${ICON.trophy}<b>${this.p.trophies}</b> · win +30, lose -20</div><div class="d">Bot: ${diff[0].toUpperCase() + diff.slice(1)} (gets harder as you climb)</div></div><div class="stub">${ICON.trophy}</div>`;
+    tr.addEventListener('click', () => { this.cb.click(); this.closeModes(); this.cb.start(); });
+    tr.setAttribute('role', 'button');
+    tr.setAttribute('aria-label', 'Play Battle vs Bot');
     list.appendChild(tr);
     for (const [t, d] of [['1v1 Friends', 'Challenge a friend'], ['2v2 Friends', 'Team up with a friend']]) {
       const b = el('div', 'cc-ticket purple locked');
@@ -460,7 +665,45 @@ export class Menus {
     seg('Music', [['on', 'On'], ['off', 'Off']], () => (this.s.music ? 'on' : 'off'), (v) => { this.s.music = v === 'on'; });
     slider('Music volume', () => this.s.musicVolume, (v) => { this.s.musicVolume = v; });
     seg('Graphics', [['auto', 'Auto'], ['low', 'Low'], ['high', 'High']], () => this.s.quality, (v) => { this.s.quality = v as Settings['quality']; });
-    box.appendChild(el('div', 'cc-setting', `<span>Arena</span><span style="font-size:14px">${ARENAS.sunny.name} · <span style="opacity:.6">${ARENAS.neon.name} (locked)</span></span>`));
+    // cosmetics from the trophy road
+    for (const kind of ['towerSkin', 'cardBack'] as const) {
+      const owned = COSMETICS.filter((c) => c.kind === kind && this.p.cosmetics.owned.includes(c.id));
+      if (owned.length < 2) continue;
+      seg(kind === 'towerSkin' ? 'Tower skin' : 'Card back', owned.map((c) => [c.id, c.name] as [string, string]),
+        () => (kind === 'towerSkin' ? this.p.cosmetics.towerSkin : this.p.cosmetics.cardBack),
+        (v) => { if (kind === 'towerSkin') this.p.cosmetics.towerSkin = v; else this.p.cosmetics.cardBack = v; this.save(); });
+    }
+    // save code: move progress to another device
+    const sc = el('div', 'cc-savecode');
+    sc.innerHTML = '<b>Save code</b><small>Copy this code to carry your progress to another phone or computer.</small>';
+    const out = el('textarea');
+    out.readOnly = true;
+    out.rows = 2;
+    out.setAttribute('aria-label', 'Your save code');
+    const scRow = el('div', 'cc-row');
+    const show = button('Show my code', 'small blue', () => {
+      out.value = exportCode(this.p);
+      out.hidden = false;
+      out.select();
+      try { void navigator.clipboard?.writeText(out.value).then(() => toast(this.overlayParent, 'Code copied!', 'good'), () => undefined); } catch { /* select + copy by hand */ }
+    });
+    out.hidden = true;
+    const inp = el('textarea');
+    inp.rows = 2;
+    inp.placeholder = 'Paste a code from another device';
+    inp.setAttribute('aria-label', 'Paste a save code');
+    const load = button('Load code', 'small', () => {
+      const r = importCode(inp.value, this.p.seed);
+      if (!r.ok) { this.snd('deny'); toast(this.overlayParent, r.reason); return; }
+      if (!confirm(`Replace this device's progress with the code's (${r.profile.trophies} trophies, level ${r.profile.level})?`)) return;
+      this.cb.replaceProfile(r.profile);
+      this.closeSheet();
+      this.refreshAll();
+      toast(this.overlayParent, 'Progress loaded!', 'good');
+    });
+    scRow.append(show, load);
+    sc.append(out, inp, scRow);
+    box.appendChild(sc);
     box.appendChild(el('p', '', '<small>Auto picks Low graphics on phones and older devices (simpler models, no glow, smoother).</small>'));
     const row = el('div', 'cc-row');
     row.appendChild(button('Done', 'green', () => this.closeSheet()));
@@ -470,7 +713,7 @@ export class Menus {
 
   // ------------------------------------------------------------ results
 
-  showResults(result: MatchResult, sim: Simulation, me: Team, names: [string, string], trophyDelta: number, onAgain: () => void, onMenu: () => void) {
+  showResults(result: MatchResult, sim: Simulation, me: Team, names: [string, string], rw: BattleRewards, onAgain: () => void, onMenu: () => void) {
     const d = this.results;
     d.innerHTML = '';
     const win = result.winner === me, draw = result.winner === null;
@@ -482,7 +725,15 @@ export class Menus {
     const them: Team = me === 0 ? 1 : 0;
     vs.innerHTML = `<div class="side"><div class="name">${names[0]}</div>${crowns(result.stars[me], '#ffcf33')}</div><div class="t outline" style="font-size:22px">VS</div><div class="side"><div class="name">${names[1]}</div>${crowns(result.stars[them], '#ff8a95')}</div>`;
     d.append(vs);
-    d.append(el('div', 'cc-trophy outline', `${ICON.trophy.replace('<svg', '<svg width="28" height="28" style="vertical-align:-5px"')} ${trophyDelta >= 0 ? '+' : ''}${trophyDelta}`));
+    // rewards: trophies, XP, chest, quests
+    const rew = el('div', 'cc-rewards');
+    rew.innerHTML = `<div class="r tro">${ICON.trophy}<b class="outline">${rw.trophies >= 0 ? '+' : ''}${rw.trophies}</b></div>
+      <div class="r xp"><span class="lvnum">XP</span><b class="outline">+${rw.xp}</b>${rw.levelsGained ? '<i>Level up!</i>' : ''}</div>
+      ${rw.chest ? `<div class="r chest">${chestSvg(rw.chest)}<span>${CHESTS[rw.chest].name}</span></div>` : rw.slotsFull ? `<div class="r chest full">${chestSvg('wooden')}<span>Chest slots full!</span></div>` : ''}`;
+    d.append(rew);
+    if (rw.newArena !== null) d.append(el('div', 'cc-newarena outline', `New arena: ${ARENAS[rw.newArena].name}!`));
+    const qs = rw.quests.filter((q) => q.progress > 0);
+    if (qs.length) d.append(el('div', 'cc-resquests', qs.map((q) => `<div class="${q.done ? 'done' : ''}"><span>${q.text}</span><b>${q.progress}/${q.goal}${q.done ? ' ✓' : ''}</b></div>`).join('')));
     const p = sim.players[me];
     const mods = Object.values(p.mods).flat().length;
     d.append(el('div', 'stat', `Cards played: ${p.cardsPlayed} · Elixir spent: ${p.energySpent} · Chaos upgrades: ${mods} · Time: ${Math.floor(result.tick / 20 / 60)}:${String(Math.floor(result.tick / 20) % 60).padStart(2, '0')}`));

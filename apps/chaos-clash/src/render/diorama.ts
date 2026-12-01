@@ -7,7 +7,7 @@
 // shows around the island.
 import * as THREE from 'three/webgpu';
 import { builtTower } from '../models';
-import { builtDiorama, DIO } from '../models/diorama';
+import { builtDiorama, DIO, type DioPaletteId } from '../models/diorama';
 import type { BuiltPart } from '../models/kit';
 import { makeMaterials } from './materials';
 
@@ -20,6 +20,7 @@ export class Diorama {
   private parts = new Map<string, THREE.Object3D>();
   private rings: THREE.Object3D[] = [];
   visible = false;
+  private arena = 'sunny';
 
   constructor() {
     this.slot.className = 'cc-diorama';
@@ -64,7 +65,7 @@ export class Diorama {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = -1.75;
     this.island.add(shadow);
-    this.add(builtDiorama(), 0, mats, this.island, true);
+    this.add(builtDiorama(this.arena as DioPaletteId), 0, mats, this.island, true);
     // towers: blue near, red far; same models as the battle
     for (const team of [0, 1] as const) {
       DIO.towers[team].forEach(([x, z], i) => {
@@ -77,6 +78,17 @@ export class Diorama {
       });
     }
     s.add(this.island);
+  }
+
+  /** show another arena's tile (rebuilt on change) */
+  setArena(id: string) {
+    if (id === this.arena) return;
+    this.arena = id;
+    this.island.clear();
+    this.parts.clear();
+    this.rings.length = 0;
+    this.scene.clear();
+    this.build();
   }
 
   /** animate (call before drawing) */

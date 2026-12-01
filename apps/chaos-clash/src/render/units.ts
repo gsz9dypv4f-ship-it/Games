@@ -12,6 +12,8 @@ import { TEAM_COLORS, toWorld, toWorldInto } from './world';
 const RARITY_COLOR = { common: new THREE.Color('#3dff8a'), rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('#ffcc3d') };
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
 const SMALL_UNITS = new Set<UnitModelKind>(['alienSwarm', 'miniBot', 'laserDrone']);
+/** tower heights in model units (where the skin pennant goes) */
+const TOWER_TOP = { main: 3.6, side: 2.6 };
 
 interface PartMeshes { part: BuiltPart; lit: (THREE.InstancedMesh | null)[]; glow: (THREE.InstancedMesh | null)[]; outline: (THREE.InstancedMesh | null)[] }
 interface Visual {
@@ -84,7 +86,8 @@ export class UnitRenderer {
   /** titan footsteps etc. report here; the FX layer turns them into shake */
   onStomp: ((x: number, y: number) => void) | null = null;
 
-  constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean) {
+  /** skin: the player's tower skin colours (trophy road cosmetic); null = classic */
+  constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null) {
     const mats = makeMaterials();
     for (const kind of Object.keys(UNIT_MODELS) as UnitModelKind[]) {
       const max = kind === 'alienSwarm' || kind === 'miniBot' ? 90 : kind === 'smallGoo' ? 30 : 40;
@@ -145,6 +148,20 @@ export class UnitRenderer {
       }
       rubble.visible = false;
       group.add(rubble);
+      // tower skin: a pennant in the skin's colours on top of the player's towers
+      if (skin && t.team === 0) {
+        const flag = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.6, 6), new THREE.MeshToonMaterial({ color: skin[1] }));
+        pole.position.y = 0.8;
+        const clothGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.95, -0.22, 0), new THREE.Vector3(0, -0.55, 0)]);
+        clothGeo.computeVertexNormals();
+        const cloth = new THREE.Mesh(clothGeo, new THREE.MeshToonMaterial({ color: skin[0], side: THREE.DoubleSide }));
+        cloth.position.y = 1.55;
+        flag.add(pole, cloth);
+        flag.position.set(type === 'main' ? 0.9 : 0.75, (type === 'main' ? TOWER_TOP.main : TOWER_TOP.side) - 0.2, 0);
+        group.add(flag);
+        parts.set('skinFlag', flag);
+      }
       group.position.copy(toWorld(t.x, t.y));
       group.scale.setScalar(towerScale);
       // blue faces the enemy (away from camera), red faces the camera

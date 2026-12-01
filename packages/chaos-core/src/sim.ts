@@ -2,7 +2,7 @@
 // state only changes in step(), driven by timestamped commands.
 // Same seed + same commands = identical match, which is what online play needs.
 import { ARENA, clamp, dist, dist2, forward, inRiver, laneOf, onBridge, sideOf, towerSpots, type Team } from './arena';
-import { CARDS, MOD_BY_ID, RULES, TOKENS, TOWERS, type CardId, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
+import { CARDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type CardId, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
 import { Rng } from './rng';
 
 export const TICK_RATE = 20;
@@ -19,7 +19,9 @@ export const ENERGY_UNIT = ticks(RULES.energySeconds);
 
 export type Command =
   | { tick: number; team: Team; type: 'play'; card: CardId; x: number; y: number }
-  | { tick: number; team: Team; type: 'pickMod'; offerId: number; choice: 0 | 1 };
+  | { tick: number; team: Team; type: 'pickMod'; offerId: number; choice: 0 | 1 }
+  /** Mythic cards: trigger the card's ability (costs elixir, then cools down) */
+  | { tick: number; team: Team; type: 'ability'; card: CardId };
 
 export type EntityKind = 'unit' | 'building' | 'tower';
 export type Variant = 'normal' | 'miniBot' | 'smallGoo';
@@ -65,6 +67,10 @@ export interface Entity {
   alive: boolean;
   /** last moved direction (renderer facing) */
   dirX: number; dirY: number;
+  /** ticks left of a Mythic "rage" ability (faster moves and attacks) */
+  boost: number;
+  boostSpeed: number;
+  boostHit: number;
 }
 
 export interface Projectile {
@@ -113,6 +119,11 @@ export interface PlayerState {
   stars: number;
   cardsPlayed: number;
   energySpent: number;
+  /** card levels (1..10) */
+  levels: Partial<Record<CardId, number>>;
+  /** Mythic ability: tick when each card's ability is ready again */
+  abilityReady: Partial<Record<CardId, number>>;
+  abilitiesUsed: number;
 }
 
 export type SimEvent =
@@ -135,6 +146,7 @@ export type SimEvent =
   | { type: 'modPicked'; team: Team; modId: string; auto: boolean }
   | { type: 'played'; team: Team; card: CardId; x: number; y: number }
   | { type: 'rejected'; team: Team; reason: string }
+  | { type: 'ability'; team: Team; card: CardId; ids: number[] }
   | { type: 'doubleEnergy' }
   | { type: 'overtime' }
   | { type: 'end'; winner: Team | null; reason: string };
@@ -149,6 +161,10 @@ export interface MatchResult {
 export interface SimOptions {
   seed: number;
   decks: [CardId[], CardId[]];
+  /** card levels per team (missing = level 1). Each level is +10% HP and damage. */
+  levels?: [Partial<Record<CardId, number>>, Partial<Record<CardId, number>>];
+  /** tower level per team (= player level; default 1) */
+  towerLevels?: [number, number];
 }
 
 const effectiveSpeed = (tilesPerSecond: number) => tilesPerSecond / TICK_RATE;
@@ -190,21 +206,25 @@ export class Simulation {
     this.rng = new Rng(opts.seed);
     const mk = (team: Team): PlayerState => {
       const deck = opts.decks[team].slice(0, 8);
-      if (deck.length !== 8 || new Set(deck).size !== 8) throw new Error(`Deck for team ${team} must be 8 different cards`);
+      const problem = deckProblem(deck);
+      if (problem) throw new Error(`Deck for team ${team}: ${problem}`);
       const order = this.rng.shuffle(deck.slice());
       return {
         team, energy: RULES.energyStart * ENERGY_UNIT, deck, hand: order.slice(0, 4), queue: order.slice(4),
         mods: {}, offer: null, stars: 0, cardsPlayed: 0, energySpent: 0,
+        levels: { ...(opts.levels?.[team] ?? {}) }, abilityReady: {}, abilitiesUsed: 0,
       };
     };
     this.players = [mk(0), mk(1)];
     for (const team of [0, 1] as Team[]) {
       for (const t of towerSpots(team)) {
         const s = TOWERS[t.type];
+        const tm = levelMult(opts.towerLevels?.[team] ?? 1);
+        const thp = Math.round(s.hp * tm);
         this.addEntity({
           team, kind: 'tower', card: null, variant: 'normal', towerType: t.type, lane: t.lane === -1 ? laneOf(t.x) : t.lane,
-          x: t.x, y: t.y, radius: s.radius, flying: false, hp: s.hp, maxHp: s.hp, shield: 0,
-          damage: s.damage, hitTicks: ticks(s.hitSpeed), range: s.range, sight: s.range, speed: 0,
+          x: t.x, y: t.y, radius: s.radius, flying: false, hp: thp, maxHp: thp, shield: 0,
+          damage: Math.round(s.damage * tm), hitTicks: ticks(s.hitSpeed), range: s.range, sight: s.range, speed: 0,
           hitsGround: true, hitsAir: true, buildingsOnly: false, lifetime: -1, fx: {}, mods: [], group: 0,
         });
       }
@@ -308,6 +328,7 @@ export class Simulation {
     for (const c of due) {
       this.log.push({ ...c, tick: this.tick });
       if (c.type === 'play') this.play(c.team, c.card, c.x, c.y);
+      else if (c.type === 'ability') this.useAbility(c.team, c.card);
       else this.pickMod(c.team, c.offerId, c.choice, false);
     }
   }
@@ -328,10 +349,67 @@ export class Simulation {
     p.hand[slot] = p.queue.shift()!;
     p.queue.push(card);
     this.events.push({ type: 'played', team, card, x, y });
-    const fx = this.cardEffects(team, card);
+    const lv = levelMult(p.levels[card] ?? 1);
+    const base = this.cardEffects(team, card);
+    // card level: +10% HP and damage per level (exactly 1 at level 1, so level-1 battles are unchanged)
+    const fx = lv === 1 ? base : { ...base, hpMult: (base.hpMult ?? 1) * lv, damageMult: (base.damageMult ?? 1) * lv };
     const mods = [...(p.mods[card] ?? [])];
-    if (def.kind === 'spell') this.castSpell(team, card, x, y, fx);
+    if (def.kind === 'spell') this.castSpell(team, card, x, y, fx, lv);
     else this.spawnCard(team, card, x, y, fx, mods);
+  }
+
+  // ------------------------------------------------------------------ Mythic abilities
+
+  /** Can `team` use `card`'s ability right now? (button shown / bot rule) */
+  canUseAbility(team: Team, card: CardId): { ok: boolean; reason?: string } {
+    const def = CARDS[card];
+    const p = this.players[team];
+    if (this.result) return { ok: false, reason: 'match over' };
+    if (!def?.ability || def.rarity !== 'mythic') return { ok: false, reason: 'no ability' };
+    if (!p.deck.includes(card)) return { ok: false, reason: 'not in deck' };
+    if (!this.entities.some((e) => e.alive && e.team === team && e.card === card && e.kind !== 'tower')) return { ok: false, reason: 'not on the field' };
+    if ((p.abilityReady[card] ?? 0) > this.tick) return { ok: false, reason: 'cooling down' };
+    if (p.energy < (def.ability.cost ?? 2) * ENERGY_UNIT) return { ok: false, reason: 'not enough energy' };
+    return { ok: true };
+  }
+
+  /** ticks until the ability is ready (0 = ready) */
+  abilityCooldown(team: Team, card: CardId): number {
+    return Math.max(0, (this.players[team].abilityReady[card] ?? 0) - this.tick);
+  }
+
+  private useAbility(team: Team, card: CardId) {
+    const check = this.canUseAbility(team, card);
+    if (!check.ok) { this.events.push({ type: 'rejected', team, reason: check.reason ?? 'invalid' }); return; }
+    const ab = CARDS[card].ability!;
+    const p = this.players[team];
+    const cost = ab.cost ?? 2;
+    p.energy -= cost * ENERGY_UNIT;
+    p.energySpent += cost;
+    p.abilityReady[card] = this.tick + ticks(ab.cooldown);
+    p.abilitiesUsed++;
+    const own = this.entities.filter((e) => e.alive && e.team === team && e.card === card && e.kind !== 'tower');
+    const ef = ab.effect;
+    for (const u of own) {
+      if (ef.kind === 'heal') u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * ef.fraction));
+      else if (ef.kind === 'shield') u.shield += ef.amount;
+      else if (ef.kind === 'rage') { u.boost = ticks(ef.seconds); u.boostSpeed = ef.speedMult; u.boostHit = ef.hitSpeedMult; }
+      else if (ef.kind === 'shockwave') {
+        for (const e of this.entities) {
+          if (!e.alive || e.team === team || e.kind === 'tower') continue;
+          const d2 = dist2(e.x, e.y, u.x, u.y);
+          if (d2 > (ef.radius + e.radius) * (ef.radius + e.radius)) continue;
+          this.damage(e, Math.round(ef.damage * levelMult(p.levels[card] ?? 1)), team, card, {});
+          if (e.alive && e.kind === 'unit' && ef.push > 0) {
+            const d = Math.sqrt(d2) || 1;
+            e.x = clamp(e.x + ((e.x - u.x) / d) * ef.push, 0.3, ARENA.width - 0.3);
+            e.y = clamp(e.y + ((e.y - u.y) / d) * ef.push, 0.3, ARENA.height - 0.3);
+            this.keepOutOfRiver(e);
+          }
+        }
+      }
+    }
+    this.events.push({ type: 'ability', team, card, ids: own.map((e) => e.id) });
   }
 
   private pickMod(team: Team, offerId: number, choice: 0 | 1, auto: boolean) {
@@ -346,11 +424,11 @@ export class Simulation {
 
   // ------------------------------------------------------------------ spawning
 
-  private addEntity(e: Omit<Entity, 'id' | 'px' | 'py' | 'cooldown' | 'targetId' | 'deployTicks' | 'frozen' | 'stunned' | 'slowed' | 'disabled' | 'chargeDist' | 'charging' | 'slimeTimer' | 'mindHackCd' | 'lastHit' | 'alive' | 'dirX' | 'dirY'> & { deployTicks?: number }): Entity {
+  private addEntity(e: Omit<Entity, 'boost' | 'boostSpeed' | 'boostHit' | 'id' | 'px' | 'py' | 'cooldown' | 'targetId' | 'deployTicks' | 'frozen' | 'stunned' | 'slowed' | 'disabled' | 'chargeDist' | 'charging' | 'slimeTimer' | 'mindHackCd' | 'lastHit' | 'alive' | 'dirX' | 'dirY'> & { deployTicks?: number }): Entity {
     const ent: Entity = {
       ...e, id: this.nextId++, px: e.x, py: e.y, cooldown: 0, targetId: -1, deployTicks: e.deployTicks ?? 0,
       frozen: 0, stunned: 0, slowed: 0, disabled: 0, chargeDist: 0, charging: false, slimeTimer: 0, mindHackCd: 0,
-      lastHit: 999, alive: true, dirX: 0, dirY: forward(e.team),
+      lastHit: 999, alive: true, dirX: 0, dirY: forward(e.team), boost: 0, boostSpeed: 1, boostHit: 1,
     };
     this.entities.push(ent);
     return ent;
@@ -386,8 +464,10 @@ export class Simulation {
 
   // ------------------------------------------------------------------ spells
 
-  private castSpell(team: Team, card: CardId, x: number, y: number, fx: ModEffect) {
-    const sp = CARDS[card].spell!;
+  private castSpell(team: Team, card: CardId, x: number, y: number, fx: ModEffect, lv = 1) {
+    const base = CARDS[card].spell!;
+    // spell damage scales with the card level (1 at level 1)
+    const sp = lv === 1 ? base : { ...base, damage: Math.round(base.damage * lv) };
     const radius = sp.radius * (fx.radiusMult ?? 1);
     this.events.push({ type: 'spell', card, team, x, y, radius, phase: 'cast' });
     if (card === 'plasmaBomb') {
@@ -675,6 +755,7 @@ export class Simulation {
       if (e.slowed > 0) e.slowed--;
       if (e.disabled > 0) e.disabled--;
       if (e.mindHackCd > 0) e.mindHackCd--;
+      if (e.boost > 0) e.boost--;
       if (e.deployTicks > 0) { e.deployTicks--; continue; }
       if (e.lifetime > 0 && --e.lifetime === 0) { this.kill(e, null); continue; }
       if (e.frozen > 0 || e.stunned > 0 || e.disabled > 0) continue;
@@ -711,7 +792,7 @@ export class Simulation {
   }
 
   private attack(e: Entity, t: Entity) {
-    let hitTicks = e.hitTicks;
+    let hitTicks = e.boost > 0 ? Math.max(1, Math.round(e.hitTicks * e.boostHit)) : e.hitTicks;
     if (e.fx.rageBelowHalf && e.hp < e.maxHp / 2) hitTicks = Math.max(1, Math.round(hitTicks / e.fx.rageBelowHalf));
     e.cooldown = hitTicks;
     this.events.push({ type: 'attack', id: e.id, target: t.id });
@@ -817,7 +898,7 @@ export class Simulation {
 
   /** Walk towards the target, using a bridge if the gap is in the way. */
   private moveTowards(e: Entity, t: Entity) {
-    let speed = e.speed;
+    let speed = e.boost > 0 ? e.speed * e.boostSpeed : e.speed;
     if (e.slowed > 0) speed *= 0.6;
     if (e.card === 'raptorRider') {
       if (e.charging) speed *= e.fx.chargeSpeedMult ?? RULES.raptorChargeSpeedMult;

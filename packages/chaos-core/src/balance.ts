@@ -12,6 +12,26 @@ export type CardId =
   | 'raptorRider' | 'gooMonster' | 'turret' | 'plasmaBomb' | 'freezePulse' | 'portal';
 
 export type Rarity = 'common' | 'rare' | 'epic';
+/** card rarity (decides frame, drop rate, upgrade costs). Data-driven: add a card
+ *  with any rarity and the economy / deck rules pick it up. */
+export type CardRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic' | 'god';
+export const CARD_RARITIES: CardRarity[] = ['common', 'rare', 'epic', 'legendary', 'mythic', 'god'];
+
+/** Mythic cards: a special ability the player triggers while the unit is on the field. */
+export interface AbilityDef {
+  name: string;
+  description: string;
+  /** elixir cost (default 2) */
+  cost?: number;
+  /** seconds before it can be used again */
+  cooldown: number;
+  /** what it does to every living unit of this card on the player's side */
+  effect:
+    | { kind: 'heal'; fraction: number }
+    | { kind: 'shield'; amount: number }
+    | { kind: 'rage'; seconds: number; speedMult: number; hitSpeedMult: number }
+    | { kind: 'shockwave'; radius: number; damage: number; push: number };
+}
 export type TargetKind = 'ground' | 'air' | 'both';
 
 export interface UnitStats {
@@ -138,7 +158,10 @@ export interface CardDef {
   name: string;
   cost: number;
   kind: 'unit' | 'building' | 'spell';
+  rarity: CardRarity;
   description: string;
+  /** Mythic cards only: the ability button's effect */
+  ability?: AbilityDef;
   /** simple icon (emoji) used by the placeholder UI */
   icon: string;
   unit?: UnitStats;
@@ -151,7 +174,7 @@ const mods = (card: CardId, list: Array<Omit<ModDef, 'card' | 'id'> & { key: str
 
 export const CARDS: Record<CardId, CardDef> = {
   scrapBot: {
-    id: 'scrapBot', name: 'Scrap Bot', cost: 2, kind: 'unit', icon: '🤖',
+    id: 'scrapBot', name: 'Scrap Bot', cost: 2, kind: 'unit', rarity: 'common', icon: '🤖',
     description: 'Cheap melee robot. Great for distracting and finishing.',
     unit: { hp: 330, damage: 85, hitSpeed: 1.0, speed: 1.3, range: 0.6, sight: 5.5, radius: 0.4, targets: 'ground' },
     modifiers: mods('scrapBot', [
@@ -161,7 +184,7 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   laserDrone: {
-    id: 'laserDrone', name: 'Laser Drone', cost: 3, kind: 'unit', icon: '🛸',
+    id: 'laserDrone', name: 'Laser Drone', cost: 3, kind: 'unit', rarity: 'common', icon: '🛸',
     description: 'Flying ranged attacker. Hits ground and air.',
     unit: { hp: 360, damage: 75, hitSpeed: 1.0, speed: 1.5, range: 4.5, sight: 6, radius: 0.45, flying: true, targets: 'both' },
     modifiers: mods('laserDrone', [
@@ -171,7 +194,7 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   streetBrawler: {
-    id: 'streetBrawler', name: 'Street Brawler', cost: 3, kind: 'unit', icon: '🥊',
+    id: 'streetBrawler', name: 'Street Brawler', cost: 3, kind: 'unit', rarity: 'common', icon: '🥊',
     description: 'Tough melee fighter. Soaks damage for your push.',
     unit: { hp: 950, damage: 115, hitSpeed: 1.4, speed: 1.0, range: 0.7, sight: 5.5, radius: 0.5, targets: 'ground' },
     modifiers: mods('streetBrawler', [
@@ -181,7 +204,7 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   alienSwarm: {
-    id: 'alienSwarm', name: 'Alien Swarm', cost: 3, kind: 'unit', icon: '👾',
+    id: 'alienSwarm', name: 'Alien Swarm', cost: 3, kind: 'unit', rarity: 'common', icon: '👾',
     description: '6 tiny, fast aliens. Shreds single targets, weak to splash.',
     unit: { hp: 72, damage: 40, hitSpeed: 1.0, speed: 2.0, range: 0.5, sight: 5.5, radius: 0.25, targets: 'ground', count: 6 },
     modifiers: mods('alienSwarm', [
@@ -191,7 +214,7 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   hacker: {
-    id: 'hacker', name: 'Hacker', cost: 4, kind: 'unit', icon: '💻',
+    id: 'hacker', name: 'Hacker', cost: 4, kind: 'unit', rarity: 'epic', icon: '💻',
     description: 'Ranged. Hits briefly disable enemy buildings and towers.',
     unit: { hp: 480, damage: 95, hitSpeed: 1.2, speed: 1.0, range: 5, sight: 6, radius: 0.45, targets: 'both' },
     modifiers: mods('hacker', [
@@ -201,7 +224,7 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   mechTitan: {
-    id: 'mechTitan', name: 'Mech Titan', cost: 7, kind: 'unit', icon: '🦾',
+    id: 'mechTitan', name: 'Mech Titan', cost: 7, kind: 'unit', rarity: 'legendary', icon: '🦾',
     description: 'Huge, slow tank. Only attacks buildings and towers.',
     unit: { hp: 3800, damage: 210, hitSpeed: 1.6, speed: 0.6, range: 0.9, sight: 7, radius: 0.9, targets: 'ground', buildingsOnly: true },
     modifiers: mods('mechTitan', [
@@ -211,7 +234,7 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   raptorRider: {
-    id: 'raptorRider', name: 'Raptor Rider', cost: 4, kind: 'unit', icon: '🦖',
+    id: 'raptorRider', name: 'Raptor Rider', cost: 4, kind: 'unit', rarity: 'rare', icon: '🦖',
     description: 'Fast. Charges buildings: after a run-up its first hit does double damage.',
     unit: { hp: 1150, damage: 165, hitSpeed: 1.5, speed: 2.0, range: 0.7, sight: 7, radius: 0.6, targets: 'ground', buildingsOnly: true },
     modifiers: mods('raptorRider', [
@@ -221,7 +244,7 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   gooMonster: {
-    id: 'gooMonster', name: 'Goo Monster', cost: 5, kind: 'unit', icon: '🟢',
+    id: 'gooMonster', name: 'Goo Monster', cost: 5, kind: 'unit', rarity: 'epic', icon: '🟢',
     description: 'Sturdy blob. Splits into 2 smaller goos when killed.',
     unit: { hp: 1450, damage: 125, hitSpeed: 1.4, speed: 1.0, range: 0.8, sight: 5.5, radius: 0.75, targets: 'ground' },
     modifiers: mods('gooMonster', [
@@ -231,7 +254,7 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   turret: {
-    id: 'turret', name: 'Turret', cost: 4, kind: 'building', icon: '🗼',
+    id: 'turret', name: 'Turret', cost: 4, kind: 'building', rarity: 'rare', icon: '🗼',
     description: 'Defensive building. Shoots ground units. Lasts 30 s.',
     unit: { hp: 950, damage: 80, hitSpeed: 0.8, speed: 0, range: 5.5, sight: 5.5, radius: 0.8, targets: 'ground', lifetime: 30 },
     modifiers: mods('turret', [
@@ -241,7 +264,7 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   plasmaBomb: {
-    id: 'plasmaBomb', name: 'Plasma Bomb', cost: 4, kind: 'spell', icon: '💣',
+    id: 'plasmaBomb', name: 'Plasma Bomb', cost: 4, kind: 'spell', rarity: 'rare', icon: '💣',
     description: 'Area damage anywhere. Towers take reduced damage.',
     spell: { radius: 2.5, damage: 500, towerFactor: 0.35, delay: 0.7 },
     modifiers: mods('plasmaBomb', [
@@ -251,7 +274,7 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   freezePulse: {
-    id: 'freezePulse', name: 'Freeze Pulse', cost: 3, kind: 'spell', icon: '❄️',
+    id: 'freezePulse', name: 'Freeze Pulse', cost: 3, kind: 'spell', rarity: 'rare', icon: '❄️',
     description: 'Freezes enemy units and buildings in an area.',
     spell: { radius: 2.5, damage: 70, towerFactor: 0.35, delay: 0, freeze: 3 },
     modifiers: mods('freezePulse', [
@@ -261,7 +284,7 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   portal: {
-    id: 'portal', name: 'Portal', cost: 2, kind: 'spell', icon: '🌀',
+    id: 'portal', name: 'Portal', cost: 2, kind: 'spell', rarity: 'epic', icon: '🌀',
     description: 'Drop it on one of your units to teleport it 6 tiles forward.',
     spell: { radius: 2.5, damage: 0, towerFactor: 0, delay: 0, pickup: 2.5, jump: 6 },
     modifiers: mods('portal', [
@@ -273,6 +296,33 @@ export const CARDS: Record<CardId, CardDef> = {
 };
 
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
+
+/** Add a card from data (new Mythic / GOD cards, test cards). Its modifiers join MOD_BY_ID. */
+export function registerCard(def: CardDef) {
+  (CARDS as Record<string, CardDef>)[def.id] = def;
+  if (!CARD_IDS.includes(def.id)) CARD_IDS.push(def.id);
+  for (const m of def.modifiers) { MOD_BY_ID[m.id] = m; if (!ALL_MODS.includes(m)) ALL_MODS.push(m); }
+}
+
+// ---- card levels: each level is +10% HP and damage (compounding), levels 1..10 ----
+export const LEVELS = { max: 10, step: 0.1 };
+/** stat multiplier for a card or tower level (1 at level 1); fixed 3-decimal table so every machine agrees */
+export function levelMult(level: number): number {
+  const l = Math.max(1, Math.min(20, Math.floor(level)));
+  return Math.round(Math.pow(1 + LEVELS.step, l - 1) * 1000) / 1000;
+}
+
+/** Deck rules: 8 different cards, at most 1 Mythic and 1 GOD. */
+export const DECK_LIMITS: Partial<Record<CardRarity, number>> = { mythic: 1, god: 1 };
+export function deckProblem(deck: readonly string[]): string | null {
+  if (deck.length !== 8) return 'A deck needs 8 cards';
+  if (new Set(deck).size !== 8) return 'A deck needs 8 different cards';
+  for (const c of deck) if (!(c in CARDS)) return `Unknown card ${c}`;
+  for (const [r, max] of Object.entries(DECK_LIMITS) as Array<[CardRarity, number]>) {
+    if (deck.filter((c) => CARDS[c as CardId].rarity === r).length > max) return `Only ${max} ${r === 'god' ? 'GOD' : r[0].toUpperCase() + r.slice(1)} card per deck`;
+  }
+  return null;
+}
 
 /** Spawned by modifiers / death effects (not playable cards). */
 export const TOKENS = {

@@ -9,10 +9,9 @@ export interface Settings {
   musicVolume: number;
   quality: 'auto' | 'low' | 'high';
   difficulty: Difficulty;
-  /** Phase 2 placeholder progression (real rewards arrive with Phase 3) */
+  /** (v1 only: progression now lives in the profile, see profile.ts; kept so old saves migrate) */
   trophies: number;
   name: string;
-  /** placeholder currencies (shown in the top bar; the economy arrives in Phase 3) */
   coins: number;
   gems: number;
 }
@@ -48,14 +47,15 @@ export function saveSettings(s: Settings) {
 /** Player level shown on name plates (cosmetic, from trophies). */
 export const levelFor = (trophies: number) => 1 + Math.min(13, Math.floor(trophies / 100));
 
-/** A random 8-card deck for the bot (seeded by the caller's RNG function). */
-export function botDeck(rand: () => number): CardId[] {
-  const ids = CARD_IDS.slice();
+/** A random 8-card deck for the bot (seeded by the caller's RNG function), from
+ *  the cards that drop in the player's arena (all cards when that's fewer than 8). */
+export function botDeck(rand: () => number, pool: readonly CardId[] = CARD_IDS): CardId[] {
+  const ids = (pool.length >= 8 ? pool : CARD_IDS).filter((c) => !CARDS[c].ability && CARDS[c].rarity !== 'god');
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
   // make sure the bot has something that hits air and at least one tank/win condition
   const deck = ids.slice(0, 8);
   const hitsAir = (c: CardId) => CARDS[c].kind === 'spell' || CARDS[c].unit?.targets !== 'ground';
   if (!deck.some((c) => CARDS[c].unit && hitsAir(c))) deck[7] = deck.includes('laserDrone') ? 'hacker' : 'laserDrone';
   if (!deck.some((c) => c === 'mechTitan' || c === 'raptorRider' || c === 'gooMonster')) deck[6] = deck.includes('raptorRider') ? 'gooMonster' : 'raptorRider';
-  return Array.from(new Set(deck)).concat(CARD_IDS.filter((c) => !deck.includes(c))).slice(0, 8);
+  return Array.from(new Set(deck)).concat(ids.filter((c) => !deck.includes(c))).slice(0, 8);
 }

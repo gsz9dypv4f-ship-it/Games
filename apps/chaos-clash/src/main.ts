@@ -1,7 +1,8 @@
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './ui/style.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { Bot, CARD_IDS, Rng, type Difficulty } from '@games/chaos-core';
+import { applyBattle, ARENAS, COSMETICS, arenaIndex, botDifficultyFor, botLevels, Bot, CARD_IDS, cardLevel, cardPool, Rng, STARTER_DECK, towerLevel, type Difficulty, type Profile } from '@games/chaos-core';
+import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
 import { benchmark, decide, saveBackend, storedBackend, urlBackend, webgpuAvailable, type StoredBackend } from './render/backend';
@@ -10,7 +11,7 @@ import { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
 import { View, type Quality } from './render/view';
 import { toWorld, type World } from './render/world';
-import { botDeck, levelFor, loadSettings, saveSettings, type Settings } from './settings';
+import { botDeck, loadSettings, saveSettings, type Settings } from './settings';
 import { clearCardArt, hasAllArt, setCardArt } from './ui/art';
 import { Menus } from './ui/menus';
 
@@ -26,6 +27,9 @@ declare global {
       quality: () => Quality;
       artReady: () => boolean;
       backendInfo?: () => { backend: string; note: string; stored: unknown };
+      profile?: () => Profile;
+      refresh?: () => void;
+      menus?: () => Menus;
       perf?: () => { fps: number; cpuMs: number; updateMs: number; worstMs: number; frames: number; pixelRatio: number; drawCalls: number; triangles: number; adaptive: { level: number; bloom: boolean; shadows: boolean; steps: number } };
       setAdaptive?: (on: boolean) => void;
       dropCardArt?: () => void;
@@ -78,6 +82,8 @@ async function main() {
   ui.className = 'cc-ui';
 
   const settings = loadSettings();
+  // progress (coins, gems, cards, chests, trophies): its own versioned save, migrated from the old one
+  const { profile } = loadProfile();
   let inBattle = false;
   lockForGame(() => inBattle);
   const caps = detectCapabilities();
@@ -123,8 +129,12 @@ async function main() {
   let worldQuality = quality();
   // the battle arena is only needed once a battle starts: built right after the menu shows
   let world: World | null = null;
+  let worldArena = '';
+  // the arena you're in (by trophies) decides the battle world
   const ensureWorld = () => {
-    if (!world) world = buildSunnyWorld(view.scene, worldQuality, view.renderer);
+    const arena = ARENAS[arenaIndex(profile.trophies)].id;
+    if (world && worldArena !== arena) { world.group.removeFromParent(); world = null; }
+    if (!world) { world = buildSunnyWorld(view.scene, worldQuality, view.renderer, arena); worldArena = arena; }
     return world;
   };
   view.setShadows = (on) => world?.setShadows?.(on);
@@ -156,7 +166,8 @@ async function main() {
   const unlock = () => { audio.unlock(); if (settings.music) audio.startMusic(); };
   window.addEventListener('pointerdown', unlock, { once: false, capture: true });
 
-  const menus = new Menus(ui, settings, {
+  const menus = new Menus(ui, settings, profile, {
+    saveProfile: () => saveProfile(profile),
     click: () => audio.play('click'),
     tab: () => audio.play('tab'),
     settingsChanged: (s: Settings) => {
@@ -176,47 +187,65 @@ async function main() {
         ensureWorld();
       }
     },
-    start: (d: Difficulty) => startMatch(d),
+    start: () => startMatch(),
+    replaceProfile: (p: Profile) => { for (const k of Object.keys(profile)) delete (profile as unknown as Record<string, unknown>)[k]; Object.assign(profile, p); saveProfile(profile); },
+    sound: (n) => audio.play(n),
   });
 
   const rng = new Rng((Date.now() ^ 0x9e3779b9) >>> 0);
-  let lastDifficulty: Difficulty = settings.difficulty;
-  function startMatch(difficulty: Difficulty) {
-    lastDifficulty = difficulty;
+  function startMatch() {
     match?.dispose();
     ensureWorld();
     menus.show(null);
     const seed = rng.nextU32();
     const botName = `${BOT_NAMES[seed % BOT_NAMES.length]} Bot`;
-    const names: [string, string] = [settings.name, botName];
-    const lvl = levelFor(settings.trophies);
-    const botLvl = Math.max(1, lvl + (difficulty === 'easy' ? -1 : difficulty === 'hard' ? 1 : 0));
+    const names: [string, string] = [profile.name, botName];
+    // first battle (tutorial): easy bot, starter deck; then the bot rises with trophies
+    const tutorial = profile.tutorial === 'battle';
+    const difficulty: Difficulty = tutorial ? 'easy' : botDifficultyFor(profile.trophies);
+    const deck = tutorial ? STARTER_DECK.slice() : profile.deck.slice();
+    const myLevels = Object.fromEntries(deck.map((c) => [c, cardLevel(profile, c)]));
+    const bDeck = botDeck(() => rng.next(), cardPool(arenaIndex(profile.trophies)));
+    const bLevels = tutorial ? {} : botLevels(profile, bDeck, () => rng.next());
+    const lvl = towerLevel(profile);
     match = new Match(view, ui, {
-      deck: settings.deck,
-      botDeck: botDeck(() => rng.next()),
+      deck,
+      botDeck: bDeck,
       difficulty,
       seed,
       quality: worldQuality,
       names,
-      levels: [lvl, botLvl],
-      trophies: [settings.trophies, Math.max(0, settings.trophies + ((seed % 61) - 30))],
+      levels: [lvl, tutorial ? 1 : lvl],
+      cardLevels: [myLevels, bLevels],
+      trophies: [profile.trophies, Math.max(0, profile.trophies + ((seed % 61) - 30))],
       muted: !settings.sound,
+      towerSkin: profile.cosmetics.towerSkin === 'skin.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.towerSkin)?.colors ?? null,
+      cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,
       toggleMute: () => {
         settings.sound = !settings.sound;
         saveSettings(settings);
         audio.setSound(settings.sound);
         return !settings.sound;
       },
-      onQuit: () => { settings.trophies = Math.max(0, settings.trophies - 20); saveSettings(settings); endToMenu(); },
+      onQuit: () => {
+        // leaving counts as a loss
+        applyBattle(profile, { result: 'loss', crowns: match?.sim.players[ME].stars ?? 0, elixir: 0, chaosPicks: 0, deployed: {} }, Date.now());
+        saveProfile(profile);
+        endToMenu();
+      },
       onEnd: (result, sim) => {
         // results take over the screen: hide the in-match HUD
         if (match) match.hud.root.hidden = true;
         inBattle = false;
-        const delta = result.winner === ME ? 30 : result.winner === null ? 0 : -Math.min(20, settings.trophies);
-        settings.trophies = Math.max(0, settings.trophies + delta);
-        if (result.winner === ME) settings.coins += 25; // placeholder reward until the Phase 3 economy
-        saveSettings(settings);
-        menus.showResults(result, sim, ME, names, delta, () => startMatch(lastDifficulty), () => endToMenu());
+        const rewards = applyBattle(profile, {
+          result: result.winner === ME ? 'win' : result.winner === null ? 'draw' : 'loss',
+          crowns: result.stars[ME],
+          elixir: sim.players[ME].energySpent,
+          chaosPicks: Object.values(sim.players[ME].mods).flat().length,
+          deployed: match?.deployed ?? {},
+        }, Date.now());
+        saveProfile(profile);
+        menus.showResults(result, sim, ME, names, rewards, () => startMatch(), () => endToMenu());
       },
     });
     inBattle = true;
@@ -234,6 +263,8 @@ async function main() {
 
   menus.show('main');
   resize();
+  // chest timers / quest reset / badges tick while the menu is up
+  setInterval(() => menus.tick(), 1000);
   progress(1);
   setTimeout(() => { loading.classList.add('hidden'); setTimeout(() => loading.remove(), 450); }, 150);
   performance.mark('cc-menu-visible');
@@ -325,6 +356,10 @@ async function main() {
     quality: () => worldQuality,
     artReady: () => artReady && hasAllArt(CARD_IDS),
     backendInfo: () => ({ backend: view.backend, note: backendNote, stored: benchInfo }),
+    // progress: read / change the live profile, then redraw (tests and screenshots)
+    profile: () => profile,
+    refresh: () => { saveProfile(profile); menus.refreshAll(); },
+    menus: () => menus,
     perf: () => ({ fps: (perf.frames * 1000) / (performance.now() - perf.start), cpuMs: perf.cpuMs / Math.max(1, perf.frames), updateMs: perf.updateMs / Math.max(1, perf.frames), worstMs: perf.worstMs, frames: perf.frames, pixelRatio: view.renderer.getPixelRatio(), drawCalls: view.stats.drawCalls, triangles: view.stats.triangles, adaptive: { ...view.adaptive } }),
     setAdaptive: (on: boolean) => { view.adaptiveOn = on; },
     dropCardArt: () => clearCardArt(),
