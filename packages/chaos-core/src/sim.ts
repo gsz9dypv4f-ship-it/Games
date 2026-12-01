@@ -10,6 +10,10 @@ import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL,
 
 /** The field grew 20% (see arena.ts): everyone walks 15% faster so a crossing takes about as long as before. */
 export const FIELD_PACE = 1.15;
+
+/** cos/sin of 15 and 22.5 degrees (placement snapping turns a direction in fixed steps) */
+const TURN15 = [0.9659258262890683, 0.25881904510252074] as const;
+const TURN22 = [0.9238795325112867, 0.3826834323650898] as const;
 const effectiveSpeed = (tilesPerSecond: number) => (tilesPerSecond * FIELD_PACE) / TICK_RATE;
 
 /** Merge a list of modifier effects (multipliers multiply, adds add, flags OR). */
@@ -166,19 +170,33 @@ export class Simulation {
     for (const r of rects) {
       const c = clampTo(r, x, y);
       consider(c.x, c.y);
-      // blocked by a tower or building: step out from it (then around it) inside this area
+      // blocked by a tower or building: step out from it (then around it) inside this area.
+      // (Directions come from turning a vector by fixed 15 / 22.5 degree steps: no trig in the
+      // battle code, see replay.test.ts. The result is rounded and checked, so this is only UI help.)
       for (const e of this.entities) {
         if (!e.alive || e.kind === 'unit' || dist(c.x, c.y, e.x, e.y) >= e.radius + 0.4) continue;
         const out = e.radius + 0.45;
-        const a0 = Math.atan2(c.y - e.y, c.x - e.x) || (team === 0 ? -Math.PI / 2 : Math.PI / 2);
-        for (let k = 0; k < 24; k++) {
-          const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12);
-          const q = clampTo(r, e.x + Math.cos(a) * out, e.y + Math.sin(a) * out);
-          consider(q.x, q.y);
+        let dx = c.x - e.x, dy = c.y - e.y;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 1e-6) { dx = 0; dy = team === 0 ? -1 : 1; } else { dx /= len; dy /= len; }
+        for (const sgn of [1, -1]) {
+          let ux = dx, uy = dy;
+          for (let k = 0; k < 12; k++) {
+            const q = clampTo(r, e.x + ux * out, e.y + uy * out);
+            consider(q.x, q.y);
+            [ux, uy] = [ux * TURN15[0] - uy * TURN15[1] * sgn, ux * TURN15[1] * sgn + uy * TURN15[0]];
+          }
         }
       }
       // last resort: rings around the clamped point
-      if (!best) for (let rad = 0.25; rad <= 8 && !best; rad += 0.25) for (let k = 0; k < 16; k++) { const q = clampTo(r, c.x + Math.cos(k * Math.PI / 8) * rad, c.y + Math.sin(k * Math.PI / 8) * rad); consider(q.x, q.y); }
+      if (!best) for (let rad = 0.25; rad <= 8 && !best; rad += 0.25) {
+        let ux = 1, uy = 0;
+        for (let k = 0; k < 16; k++) {
+          const q = clampTo(r, c.x + ux * rad, c.y + uy * rad);
+          consider(q.x, q.y);
+          [ux, uy] = [ux * TURN22[0] - uy * TURN22[1], ux * TURN22[1] + uy * TURN22[0]];
+        }
+      }
     }
     return best;
   }
