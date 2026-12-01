@@ -1,16 +1,16 @@
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './ui/style.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { applyBattle, ARENAS, COSMETICS, arenaIndex, Bot, CARD_IDS, cardLevel, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type Difficulty, type Profile } from '@games/chaos-core';
+import { applyBattle, ARENAS, COSMETICS, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
 import { benchmark, decide, saveBackend, storedBackend, urlBackend, webgpuAvailable, type StoredBackend } from './render/backend';
 import { renderPortraits, renderTurnaroundMain } from './render/portraits';
-import { PerfOverlay } from './ui/perfOverlay';
+import type { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
 import { View, type Quality } from './render/view';
-import { toWorld, viewer, type World } from './render/world';
+import { toWorld, viewer, type World } from './render/coords';
 import { loadScans, scanStore } from './render/scans';
 import { OnlineFlow } from './online/flow';
 import { relayUrl } from './online/connection';
@@ -19,7 +19,11 @@ import type { MatchStart, LockstepClient } from '@games/chaos-online';
 import type { Connection } from './online/connection';
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { cardArt, clearCardArt, hasAllArt, setCardArt } from './ui/art';
+import { renderCardArt } from './render/cardArt';
 import { Menus } from './ui/menus';
+
+/** test / tooling hooks on window (automated browsers or ?debug only) */
+const TEST_HOOKS = navigator.webdriver === true || new URLSearchParams(location.search).has('debug');
 
 declare global {
   interface Window {
@@ -28,7 +32,7 @@ declare global {
       match: () => Match | null;
       fastForward: (seconds: number) => void;
       audioReady?: () => boolean;
-      autopilot?: (difficulty: Difficulty) => void;
+      autopilot?: (preset: BotPreset) => void;
       backend: () => string;
       quality: () => Quality;
       artReady: () => boolean;
@@ -159,7 +163,7 @@ async function main() {
   const loadArt = async () => {
     try { setCardArt(await renderPortraits(view.renderer)); } catch (err) { console.warn('main-renderer portraits failed', err); }
     // fallback (separate small WebGL renderer, loaded only if needed)
-    if (!hasAllArt(CARD_IDS)) { try { const { renderCardArt } = await import('./render/cardArt'); setCardArt(renderCardArt()); } catch (err) { console.warn('card art failed', err); } }
+    if (!hasAllArt(CARD_IDS)) { try { setCardArt(renderCardArt()); } catch (err) { console.warn('card art failed', err); } }
     artReady = true;
     menus.refreshArt();
   };
@@ -224,7 +228,7 @@ async function main() {
   })();
   const online = new OnlineFlow({
     parent: ui,
-    me: () => ({ name: profile.name, deck: profile.deck.slice(), levels: Object.fromEntries(profile.deck.map((c) => [c, cardLevel(profile, c)])), towerLevel: towerLevel(profile) }),
+    me: () => ({ name: profile.name, deck: profile.deck.slice(), levels: deckLevels(profile), towerLevel: towerLevel(profile) }),
     startBattle: (start: MatchStart, lock: LockstepClient, conn: Connection, onEnd: () => void) => {
       match?.dispose();
       const you = start.you, them = you === 0 ? 1 : 0;
@@ -390,7 +394,9 @@ async function main() {
 
   // frame timing (read by the frame-rate test): JS time spent per frame
   const perf = { frames: 0, cpuMs: 0, updateMs: 0, worstMs: 0, start: performance.now() };
-  const overlay = params.has('perf') ? new PerfOverlay(root, {
+  // ?perf: the frame-time / draw-call overlay (its code only loads when asked for)
+  let overlay: PerfOverlay | null = null;
+  if (params.has('perf')) void import('./ui/perfOverlay').then(({ PerfOverlay }) => { overlay = new PerfOverlay(root, {
     backend: () => view.backend,
     backendNote: () => backendNote,
     drawCalls: () => view.stats.drawCalls,
@@ -398,7 +404,7 @@ async function main() {
     pixelRatio: () => view.renderer.getPixelRatio(),
     adaptive: () => view.adaptive.level,
     units: () => match ? match.sim.entities.filter((e) => e.alive && e.kind !== 'tower').length : 0,
-  }) : null;
+  }); });
   const loop = new Loop((dt, time) => {
     if (benchRunning) return;
     const t0 = performance.now();
@@ -427,58 +433,62 @@ async function main() {
   });
   loop.start();
 
-  // test helper: screen position of an arena tile
-  (window as unknown as { __chaosProject: (x: number, y: number) => { x: number; y: number } }).__chaosProject = (x, y) => {
-    const v = toWorld(x, y, 0).project(view.camera);
-    const r = view.renderer.domElement.getBoundingClientRect();
-    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
-  };
-
-  // test hook: model turnarounds for the concept comparison sheet
-  (window as unknown as { __chaosArt: unknown }).__chaosArt = { turnaround: (k: string, s?: number) => renderTurnaroundMain(view.renderer, k as never, s) };
-
-  window.__chaos = {
-    screen: () => (match && menus.current === null ? 'match' : menus.current),
-    match: () => match,
-    fastForward: (s) => match?.fastForward(s),
-    audioReady: () => audio.ready,
-    autopilot: (d: Difficulty) => { if (match) match.autopilot = new Bot(match.me, d, 4242); },
-    online: () => online,
-    scansReady: () => scanStore.scans?.size ?? 0,
-    scanPortraits: () => scanStore.portraits,
-    cardArtOf: (id: string) => cardArt(id as never) ?? null,
-    // TEST HOOK: where an arena point is on the page (to tap it like a player would)
-    screenOf: (x: number, y: number) => {
+  // Test / tooling hooks: only for automated browsers (Playwright sets navigator.webdriver)
+  // or with ?debug. Players never get them.
+  if (TEST_HOOKS) {
+    // test helper: screen position of an arena tile
+    (window as unknown as { __chaosProject: (x: number, y: number) => { x: number; y: number } }).__chaosProject = (x, y) => {
       const v = toWorld(x, y, 0).project(view.camera);
       const r = view.renderer.domElement.getBoundingClientRect();
       return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
-    },
-    backend: () => view.backend,
-    quality: () => worldQuality,
-    artReady: () => artReady && hasAllArt(CARD_IDS),
-    backendInfo: () => ({ backend: view.backend, note: backendNote, stored: benchInfo }),
-    // progress: read / change the live profile, then redraw (tests and screenshots)
-    profile: () => profile,
-    refresh: () => { saveProfile(profile); menus.refreshAll(); },
-    menus: () => menus,
-    perf: () => ({ fps: (perf.frames * 1000) / (performance.now() - perf.start), cpuMs: perf.cpuMs / Math.max(1, perf.frames), updateMs: perf.updateMs / Math.max(1, perf.frames), worstMs: perf.worstMs, frames: perf.frames, pixelRatio: view.renderer.getPixelRatio(), drawCalls: view.stats.drawCalls, triangles: view.stats.triangles, adaptive: { ...view.adaptive } }),
-    setAdaptive: (on: boolean) => { view.adaptiveOn = on; },
-    dropCardArt: () => clearCardArt(),
-    // draw-call budget per scene group (which part of the scene costs the most)
-    sceneBreakdown: () => {
-      const out: Record<string, number> = {};
-      for (const top of view.scene.children) {
-        let n = 0;
-        top.traverseVisible((o) => { if ((o as { isMesh?: boolean; isLine?: boolean; isPoints?: boolean; isSprite?: boolean }).isMesh || (o as { isSprite?: boolean }).isSprite || (o as { isPoints?: boolean }).isPoints || (o as { isLine?: boolean }).isLine) n++; });
-        const m = top as { isMesh?: boolean; geometry?: { type?: string; attributes?: { position?: { count: number } } }; material?: { type?: string; name?: string } | Array<unknown>; count?: number };
-        const k = top.name || (m.isMesh ? `Mesh:${m.geometry?.type}:${Array.isArray(m.material) ? 'multi' : m.material?.name || m.material?.type}${m.count !== undefined ? ':inst' : ''}` : `${top.type}(${top.children.length})`);
-        if (n) out[k] = (out[k] ?? 0) + n;
-      }
-      return out;
-    },
-        perfReset: () => { perf.frames = 0; perf.cpuMs = 0; perf.updateMs = 0; perf.worstMs = 0; perf.start = performance.now(); },
-    frames: 0,
-  };
+    };
+
+    // test hook: model turnarounds for the concept comparison sheet
+    (window as unknown as { __chaosArt: unknown }).__chaosArt = { turnaround: (k: string, s?: number) => renderTurnaroundMain(view.renderer, k as never, s) };
+
+    window.__chaos = {
+      screen: () => (match && menus.current === null ? 'match' : menus.current),
+      match: () => match,
+      fastForward: (s) => match?.fastForward(s),
+      audioReady: () => audio.ready,
+      autopilot: (d: BotPreset) => { if (match) match.autopilot = new Bot(match.me, d, 4242); },
+      online: () => online,
+      scansReady: () => scanStore.scans?.size ?? 0,
+      scanPortraits: () => scanStore.portraits,
+      cardArtOf: (id: string) => cardArt(id as never) ?? null,
+      // TEST HOOK: where an arena point is on the page (to tap it like a player would)
+      screenOf: (x: number, y: number) => {
+        const v = toWorld(x, y, 0).project(view.camera);
+        const r = view.renderer.domElement.getBoundingClientRect();
+        return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+      },
+      backend: () => view.backend,
+      quality: () => worldQuality,
+      artReady: () => artReady && hasAllArt(CARD_IDS),
+      backendInfo: () => ({ backend: view.backend, note: backendNote, stored: benchInfo }),
+      // progress: read / change the live profile, then redraw (tests and screenshots)
+      profile: () => profile,
+      refresh: () => { saveProfile(profile); menus.refreshAll(); },
+      menus: () => menus,
+      perf: () => ({ fps: (perf.frames * 1000) / (performance.now() - perf.start), cpuMs: perf.cpuMs / Math.max(1, perf.frames), updateMs: perf.updateMs / Math.max(1, perf.frames), worstMs: perf.worstMs, frames: perf.frames, pixelRatio: view.renderer.getPixelRatio(), drawCalls: view.stats.drawCalls, triangles: view.stats.triangles, adaptive: { ...view.adaptive } }),
+      setAdaptive: (on: boolean) => { view.adaptiveOn = on; },
+      dropCardArt: () => clearCardArt(),
+      // draw-call budget per scene group (which part of the scene costs the most)
+      sceneBreakdown: () => {
+        const out: Record<string, number> = {};
+        for (const top of view.scene.children) {
+          let n = 0;
+          top.traverseVisible((o) => { if ((o as { isMesh?: boolean; isLine?: boolean; isPoints?: boolean; isSprite?: boolean }).isMesh || (o as { isSprite?: boolean }).isSprite || (o as { isPoints?: boolean }).isPoints || (o as { isLine?: boolean }).isLine) n++; });
+          const m = top as { isMesh?: boolean; geometry?: { type?: string; attributes?: { position?: { count: number } } }; material?: { type?: string; name?: string } | Array<unknown>; count?: number };
+          const k = top.name || (m.isMesh ? `Mesh:${m.geometry?.type}:${Array.isArray(m.material) ? 'multi' : m.material?.name || m.material?.type}${m.count !== undefined ? ':inst' : ''}` : `${top.type}(${top.children.length})`);
+          if (n) out[k] = (out[k] ?? 0) + n;
+        }
+        return out;
+      },
+          perfReset: () => { perf.frames = 0; perf.cpuMs = 0; perf.updateMs = 0; perf.worstMs = 0; perf.start = performance.now(); },
+      frames: 0,
+    };
+  }
 }
 
 function fail(err: unknown) {
@@ -486,7 +496,7 @@ function fail(err: unknown) {
   const msg = err instanceof UnsupportedError ? err.message : 'Something went wrong starting the game.';
   const detail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
   document.body.innerHTML = `<div style="position:fixed;inset:0;display:grid;place-items:center;background:#3f6fd8;color:#fff;font:16px system-ui;padding:24px;text-align:center" role="alert"><div><h1>Chaos Clash can't start</h1><p>${msg}</p><p style="opacity:.8;font-size:13px">${detail.replace(/[<>&]/g, '')}</p><button onclick="location.reload()" style="font-size:18px;padding:12px 24px;border-radius:14px;border:3px solid #17203a;background:#ffcf33;color:#17203a;font-weight:800">Try again</button></div></div>`;
-  window.__chaos = { ...(window.__chaos ?? { screen: () => null, match: () => null, fastForward: () => undefined, backend: () => '', quality: () => 'low' as Quality, artReady: () => false, frames: 0 }), error: detail };
+  if (TEST_HOOKS) window.__chaos = { ...(window.__chaos ?? { screen: () => null, match: () => null, fastForward: () => undefined, backend: () => '', quality: () => 'low' as Quality, artReady: () => false, frames: 0 }), error: detail };
 }
 
 main().catch(fail);

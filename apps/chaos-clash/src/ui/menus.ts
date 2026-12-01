@@ -11,18 +11,20 @@
 import {
   ARENAS, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
   buy, isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
-  exportCode, gemsToOpen, importCode, claimLogin, loginStatus, LOGIN_CALENDAR, redeemCode, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock, upgradeCard, upgradeCost, levelMult,
+  gemsToOpen, claimLogin, loginStatus, LOGIN_CALENDAR, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock, upgradeCard, upgradeCost, levelMult,
   type BattleRewards, type CardId, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
 import { Diorama } from '../render/diorama';
 import { type Settings } from '../settings';
 import { cardArt } from './art';
 import { buildQuests, buildRoad, chestSvg, flyCurrency, fmtTime, openChestSequence, setBadge, toast } from './economyUi';
-import { cardEl, el } from './hud';
+import { cardEl } from './hud';
+import { button, el } from './dom';
 import { CHEV, ICON } from './icons';
-import { DEFAULT_EMOTES, EMOTES } from './emotes';
 import { ONLINE_OFF_TEXT } from '../online/flow';
 import { EQUAL_LEVEL } from '@games/chaos-online';
+import { openSettings as openSettingsSheet } from './settingsSheet';
+import { showResults as showResultsScreen } from './resultsScreen';
 
 export interface MenuCallbacks {
   start(): void;
@@ -52,13 +54,6 @@ const BOLT = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M13 2 4 1
 const PLUS = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z" fill="#fff" stroke="#17203a" stroke-width="2" stroke-linejoin="round"/></svg>';
 const BOT_FRIENDS: Array<[string, number]> = [['Sprocket', 1240], ['Gizmo', 980], ['Rivet', 760], ['Widget', 510], ['Dynamo', 330]];
 
-function button(html: string, cls: string, onClick: () => void): HTMLButtonElement {
-  const b = el('button', `cc-btn ${cls}`, html);
-  b.type = 'button';
-  b.addEventListener('click', onClick);
-  b.addEventListener('pointerdown', () => { b.classList.remove('bounce'); void b.offsetWidth; b.classList.add('bounce'); });
-  return b;
-}
 
 const soon = (txt = 'Coming soon') => `<span class="cc-soon">${txt}</span>`;
 const ribbon = (txt: string, cls = '') => `<div class="cc-ribbon ${cls}"><span>${txt}</span></div>`;
@@ -77,11 +72,12 @@ export class Menus {
   private diorama = new Diorama();
   private road = el('div', 'cc-modes cc-roadscreen');
   private duel = el('div', 'cc-modes cc-duel');
-  private overlayParent: HTMLElement;
+  /** where full-screen overlays (chest opening, sheets) go */
+  readonly overlayParent: HTMLElement;
   private chestRow: HTMLElement | null = null;
   current: string | null = null;
 
-  constructor(parent: HTMLElement, private s: Settings, private p: Profile, private cb: MenuCallbacks) {
+  constructor(parent: HTMLElement, readonly s: Settings, public p: Profile, readonly cb: MenuCallbacks) {
     this.overlayParent = parent;
     this.road.hidden = true;
     this.duel.hidden = true;
@@ -203,8 +199,10 @@ export class Menus {
     setBadge(this.tabButtons.get('shop')!, gift && !isBought(this.p, gift, now, new Date(now).getTimezoneOffset()) ? 1 : 0);
   }
 
-  private save() { this.cb.saveProfile(); }
-  private snd(n: 'offer' | 'pick' | 'win' | 'click' | 'deny' | 'crown') { if (this.cb.sound) this.cb.sound(n); else this.cb.click(); }
+  /** @internal (settings / results modules) */
+  save() { this.cb.saveProfile(); }
+  /** @internal (settings / results modules) */
+  snd(n: 'offer' | 'pick' | 'win' | 'click' | 'deny' | 'crown') { if (this.cb.sound) this.cb.sound(n); else this.cb.click(); }
 
   /** the battle-tab diorama: shown when the main menu is on the Battle tab with nothing on top */
   get dioramaShown() { return this.current === 'main' && this.tab === 'battle' && this.sheet.hidden && this.modes.hidden && this.road.hidden && this.duel.hidden && !this.overlayParent.querySelector('.cc-chestopen'); }
@@ -837,7 +835,8 @@ export class Menus {
 
   // ------------------------------------------------------------ sheets
 
-  private openSheet(box: HTMLElement, label: string) {
+  /** @internal (settings / results modules) */
+  openSheet(box: HTMLElement, label: string) {
     this.sheet.innerHTML = '';
     this.sheet.setAttribute('role', 'dialog');
     this.sheet.setAttribute('aria-label', label);
@@ -847,168 +846,9 @@ export class Menus {
 
   closeSheet() { this.sheet.hidden = true; }
 
-  openSettings() {
-    const box = el('div', 'box');
-    box.appendChild(el('h2', '', 'Settings'));
-    const seg = (label: string, options: Array<[string, string]>, get: () => string, set: (v: string) => void) => {
-      const row = el('div', 'cc-setting', `<span>${label}</span>`);
-      const g = el('div', 'cc-seg');
-      g.setAttribute('role', 'group');
-      g.setAttribute('aria-label', label);
-      for (const [v, l] of options) {
-        const b = el('button', '', l);
-        b.type = 'button';
-        b.setAttribute('aria-pressed', String(get() === v));
-        b.addEventListener('click', () => {
-          this.cb.click();
-          set(v);
-          for (const x of g.children) x.setAttribute('aria-pressed', String(x === b));
-          this.cb.settingsChanged(this.s);
-        });
-        g.appendChild(b);
-      }
-      row.appendChild(g);
-      box.appendChild(row);
-    };
-    const slider = (label: string, get: () => number, set: (v: number) => void) => {
-      const row = el('label', 'cc-setting', `<span>${label}</span>`);
-      const r = el('input');
-      r.type = 'range'; r.min = '0'; r.max = '100'; r.value = String(Math.round(get() * 100));
-      r.setAttribute('aria-label', label);
-      r.addEventListener('input', () => { set(Number(r.value) / 100); this.cb.settingsChanged(this.s); });
-      r.addEventListener('change', () => this.cb.click());
-      row.appendChild(r);
-      box.appendChild(row);
-    };
-    seg('Sound', [['on', 'On'], ['off', 'Mute']], () => (this.s.sound ? 'on' : 'off'), (v) => { this.s.sound = v === 'on'; });
-    slider('Volume', () => this.s.volume, (v) => { this.s.volume = v; });
-    seg('Music', [['on', 'On'], ['off', 'Off']], () => (this.s.music ? 'on' : 'off'), (v) => { this.s.music = v === 'on'; });
-    slider('Music volume', () => this.s.musicVolume, (v) => { this.s.musicVolume = v; });
-    seg('Graphics', [['auto', 'Auto'], ['low', 'Low'], ['high', 'High']], () => this.s.quality, (v) => { this.s.quality = v as Settings['quality']; });
-    seg('Units', [['scans', 'Detailed'], ['classic', 'Classic']], () => this.s.models, (v) => { this.s.models = v as Settings['models']; });
-    // cosmetics from the trophy road
-    for (const kind of ['towerSkin', 'cardBack'] as const) {
-      const owned = COSMETICS.filter((c) => c.kind === kind && this.p.cosmetics.owned.includes(c.id));
-      if (owned.length < 2) continue;
-      seg(kind === 'towerSkin' ? 'Tower skin' : 'Card back', owned.map((c) => [c.id, c.name] as [string, string]),
-        () => (kind === 'towerSkin' ? this.p.cosmetics.towerSkin : this.p.cosmetics.cardBack),
-        (v) => { if (kind === 'towerSkin') this.p.cosmetics.towerSkin = v; else this.p.cosmetics.cardBack = v; this.save(); });
-    }
-    // battle emotes: pick 4 of 8
-    const emo = el('div', 'cc-savecode cc-emotepick');
-    emo.innerHTML = '<b>Battle emotes</b><small>Pick 4 for the chat bubble in battle.</small>';
-    const grid = el('div', 'grid');
-    const chosen = () => this.p.emotes ?? DEFAULT_EMOTES.slice();
-    const drawEmotes = () => {
-      grid.innerHTML = '';
-      for (const em of EMOTES) {
-        const on = chosen().includes(em.id);
-        const b = el('button', `em ${on ? 'on' : ''}`, `${em.svg}<span>${em.text}</span>`);
-        b.type = 'button';
-        b.setAttribute('aria-pressed', String(on));
-        b.setAttribute('aria-label', `Emote ${em.text}`);
-        b.addEventListener('click', () => {
-          const c = chosen().slice();
-          if (on) { if (c.length <= 1) return; c.splice(c.indexOf(em.id), 1); } else { if (c.length >= 4) c.shift(); c.push(em.id); }
-          this.p.emotes = c;
-          this.save();
-          this.cb.click();
-          drawEmotes();
-        });
-        grid.appendChild(b);
-      }
-    };
-    drawEmotes();
-    emo.appendChild(grid);
-    box.appendChild(emo);
-    // save code: move progress to another device
-    const sc = el('div', 'cc-savecode');
-    sc.innerHTML = '<b>Save code</b><small>Copy this code to carry your progress to another phone or computer.</small>';
-    const out = el('textarea');
-    out.readOnly = true;
-    out.rows = 2;
-    out.setAttribute('aria-label', 'Your save code');
-    const scRow = el('div', 'cc-row');
-    const show = button('Show my code', 'small blue', () => {
-      out.value = exportCode(this.p);
-      out.hidden = false;
-      out.select();
-      try { void navigator.clipboard?.writeText(out.value).then(() => toast(this.overlayParent, 'Code copied!', 'good'), () => undefined); } catch { /* select + copy by hand */ }
-    });
-    out.hidden = true;
-    const inp = el('textarea');
-    inp.rows = 2;
-    inp.placeholder = 'Paste a code from another device';
-    inp.setAttribute('aria-label', 'Paste a save code');
-    const load = button('Load code', 'small', () => {
-      const r = importCode(inp.value, this.p.seed);
-      if (!r.ok) { this.snd('deny'); toast(this.overlayParent, r.reason); return; }
-      if (!confirm(`Replace this device's progress with the code's (${r.profile.trophies} trophies, level ${r.profile.level})?`)) return;
-      this.cb.replaceProfile(r.profile);
-      this.closeSheet();
-      this.refreshAll();
-      toast(this.overlayParent, 'Progress loaded!', 'good');
-    });
-    scRow.append(show, load);
-    sc.append(out, inp, scRow);
-    box.appendChild(sc);
-    // secret codes (stored hashed in the game data)
-    const ec = el('div', 'cc-savecode cc-entercode');
-    ec.innerHTML = '<b>Enter code</b><small>Got a secret code? Type it here.</small>';
-    const ci = el('input');
-    ci.type = 'text';
-    ci.autocomplete = 'off';
-    ci.setAttribute('aria-label', 'Secret code');
-    ci.placeholder = 'Code';
-    const cb = button('Redeem', 'small green', () => {
-      const r = redeemCode(this.p, ci.value);
-      if (!r.ok) { this.snd('deny'); toast(this.overlayParent, r.reason); return; }
-      this.save();
-      this.snd('win');
-      ci.value = '';
-      toast(this.overlayParent, r.reward.type === 'card' ? `Unlocked: ${r.cardName}!` : r.reward.type === 'gems' ? `+${r.reward.amount} gems` : `+${r.reward.amount} coins`, 'good');
-      this.refreshAll();
-    });
-    const ecRow = el('div', 'cc-row');
-    ecRow.append(ci, cb);
-    ec.appendChild(ecRow);
-    box.appendChild(ec);
-    box.appendChild(el('p', '', '<small>Auto picks Low graphics on phones and older devices (simpler models, no glow, smoother).</small>'));
-    const row = el('div', 'cc-row');
-    row.appendChild(button('Done', 'green', () => this.closeSheet()));
-    box.appendChild(row);
-    this.openSheet(box, 'Settings');
-  }
-
-  // ------------------------------------------------------------ results
+  openSettings() { openSettingsSheet(this); }
 
   showResults(result: MatchResult, sim: Simulation, me: Team, names: [string, string], rw: BattleRewards, onAgain: () => void, onMenu: () => void) {
-    const d = this.results;
-    d.innerHTML = '';
-    const win = result.winner === me, draw = result.winner === null;
-    d.append(el('h2', `outline ${win ? 'win' : draw ? 'draw' : 'lose'}`, win ? 'Victory!' : draw ? 'Draw' : 'Defeat'));
-    const why = { 'main tower': 'Main tower destroyed!', 'more towers': 'More crowns when time ran out', 'overtime tower': 'First tower down in overtime', draw: 'Same crowns at the end' }[result.reason];
-    d.append(el('div', 'stat', why));
-    const crowns = (n: number, color: string) => `<div class="big">${[0, 1, 2].map((i) => ICON.crown(i < n ? color : '#9aa3bd').replace('<svg', `<svg class="${i < n ? 'on' : ''}" style="animation-delay:${0.3 + i * 0.25}s"`)).join('')}</div>`;
-    const vs = el('div', 'vs');
-    const them: Team = me === 0 ? 1 : 0;
-    vs.innerHTML = `<div class="side"><div class="name">${names[0]}</div>${crowns(result.stars[me], '#ffcf33')}</div><div class="t outline" style="font-size:22px">VS</div><div class="side"><div class="name">${names[1]}</div>${crowns(result.stars[them], '#ff8a95')}</div>`;
-    d.append(vs);
-    // rewards: trophies, XP, chest, quests
-    const rew = el('div', 'cc-rewards');
-    rew.innerHTML = `<div class="r tro">${ICON.trophy}<b class="outline">${rw.trophies >= 0 ? '+' : ''}${rw.trophies}</b></div>
-      <div class="r xp"><span class="lvnum">XP</span><b class="outline">+${rw.xp}</b>${rw.levelsGained ? '<i>Level up!</i>' : ''}</div>
-      ${rw.chest ? `<div class="r chest">${chestSvg(rw.chest)}<span>${CHESTS[rw.chest].name}</span></div>` : rw.slotsFull ? `<div class="r chest full">${chestSvg('wooden')}<span>Chest slots full!</span></div>` : ''}`;
-    d.append(rew);
-    if (rw.newArena !== null) d.append(el('div', 'cc-newarena outline', `New arena: ${ARENAS[rw.newArena].name}!`));
-    const qs = rw.quests.filter((q) => q.progress > 0);
-    if (qs.length) d.append(el('div', 'cc-resquests', qs.map((q) => `<div class="${q.done ? 'done' : ''}"><span>${q.text}</span><b>${q.progress}/${q.goal}${q.done ? ' ✓' : ''}</b></div>`).join('')));
-    const p = sim.players[me];
-    const mods = Object.values(p.mods).flat().length;
-    d.append(el('div', 'stat', `Cards played: ${p.cardsPlayed} · Elixir spent: ${p.energySpent} · Chaos upgrades: ${mods} · Time: ${Math.floor(result.tick / 20 / 60)}:${String(Math.floor(result.tick / 20) % 60).padStart(2, '0')}`));
-    const row = el('div', 'cc-row');
-    row.append(button('Play again', 'sun', onAgain), button('OK', 'green', onMenu));
-    d.append(row);
-    this.show('results');
+    showResultsScreen(this, result, sim, me, names, rw, onAgain, onMenu);
   }
 }

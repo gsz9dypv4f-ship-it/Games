@@ -553,7 +553,7 @@ describe('winning, time-up and overtime', () => {
 describe('determinism', () => {
   const play = (seed: number) => {
     const s = mk(seed);
-    const ctrl = botController([new Bot(0, 'hard', seed + 1), new Bot(1, 'normal', seed + 2)]);
+    const ctrl = botController([new Bot(0, 'strong', seed + 1), new Bot(1, 'average', seed + 2)]);
     const hashes: string[] = [];
     while (!s.result && s.tick < MATCH_TICKS + OVERTIME_TICKS + 5) { ctrl(s); s.step(); if (s.tick % 200 === 0) hashes.push(s.hash()); }
     return { s, hashes };
@@ -578,19 +578,19 @@ describe('determinism', () => {
 });
 
 describe('bot', () => {
-  it('Hard beats Easy most of the time (same rules, no cheating)', () => {
-    let hardWins = 0;
+  it('a strong bot beats a weak one most of the time (same rules, no cheating)', () => {
+    let strongWins = 0;
     for (let i = 0; i < 30; i++) {
       const s = new Simulation({ seed: 500 + i, decks: [DECK_A, DECK_A] });
-      const hardTeam = (i % 2) as Team;
-      const r = s.runToEnd(botController([new Bot(hardTeam, 'hard', i), new Bot((1 - hardTeam) as Team, 'easy', i + 77)]));
-      if (r.winner === hardTeam) hardWins++;
+      const strongTeam = (i % 2) as Team;
+      const r = s.runToEnd(botController([new Bot(strongTeam, 'strong', i), new Bot((1 - strongTeam) as Team, 'weak', i + 77)]));
+      if (r.winner === strongTeam) strongWins++;
     }
-    expect(hardWins).toBeGreaterThanOrEqual(20);
+    expect(strongWins).toBeGreaterThanOrEqual(20);
   });
   it('only sends legal commands for its own team', () => {
     const s = mk(9);
-    const bot = new Bot(1, 'hard', 3);
+    const bot = new Bot(1, 'strong', 3);
     for (let i = 0; i < 2000 && !s.result; i++) {
       for (const c of bot.think(s)) { expect(c.team).toBe(1); s.queue(c); }
       s.step();

@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
 import { CARDS, type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
-import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './world';
+import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 
 // ---------------------------------------------------------------- particles
 // Stylised flipbook sprites from ONE painted 4x4 atlas (512 px):

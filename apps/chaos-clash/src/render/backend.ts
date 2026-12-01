@@ -13,7 +13,7 @@ import { buildSunnyWorld } from './sunny';
 import { FxRenderer } from './fx';
 import { UnitRenderer } from './units';
 import { View, type Quality } from './view';
-import type { World } from './world';
+import type { World } from './coords';
 
 import type { BackendChoice } from './backendChoice';
 export type { BackendChoice };

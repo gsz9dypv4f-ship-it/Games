@@ -16,21 +16,16 @@ import { unitHeight } from '../render/unitSize';
 import { TOWER_HEIGHT, TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import type { PlacementView } from '../render/placement';
 import type { View } from '../render/view';
-import { toWorld } from '../render/world';
+import { toWorld } from '../render/coords';
 import { cardArt } from './art';
 import { cardGlyph, ICON, RARITY_GLYPH } from './icons';
 import { DEFAULT_EMOTES, emoteById } from './emotes';
+import { el } from './dom';
 
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
 /** fallback level shown where no player data is at hand */
 export const CARD_LEVEL = 1;
 
-export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (html) e.innerHTML = html;
-  return e;
-}
 
 export function bestRarity(mods: string[]): ModDef['rarity'] | null {
   let best: ModDef['rarity'] | null = null;

@@ -1,11 +1,10 @@
 // Card art: each card's 3D model rendered to a portrait image at startup
-// (a small separate WebGL renderer, then thrown away). Also renders the
-// front/side/back views used for the concept comparison sheet.
+// (a small separate WebGL renderer, then thrown away). Fallback for when the
+// WebGPU portraits (portraits.ts) can't be made.
 import * as THREE from 'three';
 import { CARDS, CARD_IDS, type CardId } from '@games/chaos-core';
-import { builtTower, builtUnit, CARD_MODEL, unitDef, type UnitModelKind } from '../models';
+import { builtUnit, CARD_MODEL, unitDef } from '../models';
 import type { BuiltPart } from '../models/kit';
-import { TOWER_HEIGHT } from '../models/towers';
 import { sharedRenderer, sizeShared, trimShared } from './offscreen';
 
 const BG: Record<string, [string, string]> = {
@@ -109,10 +108,6 @@ export function spellGroup(card: CardId): THREE.Group {
   return g;
 }
 
-export interface CardArtSet {
-  cards: Partial<Record<CardId, string>>;
-}
-
 /** Render every card portrait. Returns data URLs (PNG). */
 export function renderCardArt(size = { w: 320, h: 400 }): Partial<Record<CardId, string>> {
   const renderer = sharedRenderer();
@@ -164,37 +159,4 @@ export function renderCardArt(size = { w: 320, h: 400 }): Partial<Record<CardId,
   }
   trimShared();
   return out;
-}
-
-/** Front / side / back views of a model on white (for the concept comparison sheet). */
-export function renderTurnaround(what: UnitModelKind | 'mainTower' | 'sideTower', size = 320): string[] {
-  const renderer = sharedRenderer();
-  if (!renderer) return [];
-  const canvas = renderer.domElement;
-  sizeShared(renderer, size, size);
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#ffffff');
-  scene.add(new THREE.HemisphereLight('#ffffff', '#8a8fa8', 2.4));
-  const key = new THREE.DirectionalLight('#ffffff', 2.2);
-  key.position.set(3, 5, 6);
-  scene.add(key);
-  const parts = what === 'mainTower' ? builtTower('main', 'high') : what === 'sideTower' ? builtTower('side', 'high') : builtUnit(what, 'high');
-  const model = modelGroup(parts, 0);
-  scene.add(model);
-  const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 60);
-  const h = what === 'mainTower' ? TOWER_HEIGHT.main : what === 'sideTower' ? TOWER_HEIGHT.side : unitDef(what).height;
-  const box = new THREE.Box3().setFromObject(model);
-  const centre = box.getCenter(new THREE.Vector3());
-  const span = Math.max(h, box.max.x - box.min.x, box.max.z - box.min.z) * 1.15;
-  const dist = span / (2 * Math.tan(THREE.MathUtils.degToRad(14)));
-  const views: string[] = [];
-  for (const yaw of [0, Math.PI / 2, Math.PI]) {
-    // front, the model's left side, back (camera orbits)
-    camera.position.set(centre.x + Math.sin(yaw) * dist, centre.y + span * 0.12, centre.z + Math.cos(yaw) * dist);
-    camera.lookAt(centre);
-    renderer.render(scene, camera);
-    views.push(canvas.toDataURL('image/png'));
-  }
-  trimShared();
-  return views;
 }

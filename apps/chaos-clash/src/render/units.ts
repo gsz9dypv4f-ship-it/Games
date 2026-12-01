@@ -8,7 +8,7 @@ import { makeMaterials } from './materials';
 import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, type UnitModelKind } from '../models';
 import { scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
-import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './world';
+import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 import { commitPose, makeScanInstances, packPose, type Scan, type ScanInstances } from './scans';
 import { TOWER_HEIGHT } from '../models/towers';
 

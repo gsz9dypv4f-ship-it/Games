@@ -45,5 +45,3 @@ export function saveSettings(s: Settings) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ }
 }
 
-/** Player level shown on name plates (cosmetic, from trophies). */
-export const levelFor = (trophies: number) => 1 + Math.min(13, Math.floor(trophies / 100));

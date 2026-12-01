@@ -17,7 +17,6 @@ export type Rarity = 'common' | 'rare' | 'epic';
 /** card rarity (decides frame, drop rate, upgrade costs). Data-driven: add a card
  *  with any rarity and the economy / deck rules pick it up. */
 export type CardRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic' | 'god';
-export const CARD_RARITIES: CardRarity[] = ['common', 'rare', 'epic', 'legendary', 'mythic', 'god'];
 
 /** Mythic cards: a special ability the player triggers while the unit is on the field. */
 export interface AbilityDef {

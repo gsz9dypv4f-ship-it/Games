@@ -5,7 +5,8 @@ import {
   ACHIEVEMENTS, achievementProgress, ARENAS, CARDS, CHESTS, COSMETICS, msToReset, questDef, questProgress, RARITY, TROPHY_ROAD,
   type ChestKind, type ChestReward, type Profile, type RoadReward,
 } from '@games/chaos-core';
-import { cardEl, el } from './hud';
+import { cardEl } from './hud';
+import { el } from './dom';
 import { ICON } from './icons';
 
 // ------------------------------------------------------------------ chest art

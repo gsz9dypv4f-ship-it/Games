@@ -5,7 +5,7 @@
 import { ARENA, dist2, laneOf, type Team } from './arena';
 import { CARDS, MOD_BY_ID, type CardId } from './balance';
 import { Rng } from './rng';
-import { BOT_PRESETS, type BotSkill, type Difficulty } from './botTiers';
+import { BOT_PRESETS, type BotSkill, type BotPreset } from './botTiers';
 import { RULES } from './balance';
 import { ENERGY_UNIT, MOD_CHOICE_TICKS, type Command, type Entity, type Simulation } from './sim';
 
@@ -33,7 +33,7 @@ export class Bot {
   /** optional decision log (tests / tuning) */
   trace: string[] | null = null;
 
-  constructor(readonly team: Team, skill: Difficulty | BotSkill, seed: number) {
+  constructor(readonly team: Team, skill: BotPreset | BotSkill, seed: number) {
     this.profile = typeof skill === 'string' ? BOT_PRESETS[skill] : skill;
     this.rng = new Rng(seed ^ 0x5bd1e995);
   }
@@ -111,7 +111,7 @@ export class Bot {
       const r = m.rarity === 'epic' ? 3 : m.rarity === 'rare' ? 2 : 1;
       // prefer upgrading cards it plays a lot (cheap cards cycle more often)
       const cycle = 1 + (5 - Math.min(5, CARDS[m.card].cost)) * 0.1;
-      // hard bot knows some modifiers are only good with others in the deck
+      // a sharp bot knows some modifiers are only good with others in the deck
       const synergy = this.profile.mods >= 0.95 && m.card === 'portal' && sim.players[this.team].deck.includes('mechTitan') ? 0.5 : 0;
       return r * cycle + synergy;
     };
