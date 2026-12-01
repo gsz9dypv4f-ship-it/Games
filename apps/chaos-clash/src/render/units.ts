@@ -6,7 +6,7 @@ import { MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/c
 import { C, ease, type AnimState, type BuiltPart, type Detail, type PartPose } from '../models/kit';
 import { makeMaterials } from './materials';
 import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, type UnitModelKind } from '../models';
-import { scanHeight, unitScale } from './unitSize';
+import { primeFootprint, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 import { commitPose, makeScanInstances, packPose, type Scan, type ScanInstances } from './scans';
@@ -111,7 +111,9 @@ export class UnitRenderer {
         this.counts.set(kind, [0, 0]);
         continue;
       }
-      for (const part of builtUnit(kind, detail)) {
+      const parts = builtUnit(kind, detail);
+      primeFootprint(kind, parts);
+      for (const part of parts) {
         const pm: PartMeshes = { part, lit: [null, null], glow: [null, null], outline: [null, null] };
         for (const team of [0, 1] as const) {
           // low tier: units rely on their soft blob shadow (no shadow-map pass),

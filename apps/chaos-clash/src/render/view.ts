@@ -78,9 +78,9 @@ export class View {
     this.resize(this.width, this.height);
   }
 
-  /** Compile every shader the scene can use, so nothing stutters the first time it
-   *  appears. Empty instanced meshes are made drawable with ONE zero-size instance
-   *  (invisible even if a frame is drawn meanwhile), then restored. */
+  /** Compile every shader the scene can use (main pass and shadow pass), so nothing stutters
+   *  the first time it appears. Empty instanced meshes are made drawable with ONE zero-size
+   *  instance (invisible even if a frame is drawn meanwhile), then restored. */
   async warmUp() {
     const restore: Array<() => void> = [];
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -94,6 +94,10 @@ export class View {
       restore.push(() => { if (im.count === 1) { im.count = 0; im.visible = vis; } im.frustumCulled = fc; });
     });
     try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* older backends: compiled on first draw */ }
+    // compileAsync compiles for drawing straight to the screen, but battles are drawn through the
+    // post-processing pass (its own target) and the shadow pass: one real, invisible frame down
+    // that same path builds those versions now, at battle start, not when each unit first appears
+    try { if (this.pipeline) this.pipeline.render(); else this.renderer.render(this.scene, this.camera); } catch { /* next frame draws anyway */ }
     for (const r of restore) r();
   }
 
