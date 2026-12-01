@@ -28,7 +28,7 @@ test('new player: tutorial battle -> first chest -> first upgrade', { tag: '@smo
   // the tutorial bot is easy and its cards are all level 1
   expect(new Set(Object.values(await page.evaluate(() => window.__chaos!.match()!.sim.players[1].levels)))).toEqual(new Set([1]));
   // win quickly
-  await page.evaluate(() => { const sim = window.__chaos!.match()!.sim; const t = sim.entities.find((e) => e.kind === 'tower' && e.team === 1 && e.towerType === 'main')!; t.hp = 1; sim.debugSpawn(0, 'scrapBot', 12.5, 37.5); });
+  await page.evaluate(() => { const sim = window.__chaos!.match()!.sim; const t = sim.entities.find((e) => e.kind === 'tower' && e.team === 1 && e.towerType === 'main')!; t.hp = 1; sim.debugSpawn(0, 'scrapBot', 14.5, 44.4); });
   await page.waitForFunction(() => window.__chaos!.screen() === 'results', null, { timeout: 60_000 });
   await expect(page.locator('.cc-rewards .tro')).toContainText('+30');
   await expect(page.locator('.cc-rewards .chest')).toContainText('Wooden Chest');

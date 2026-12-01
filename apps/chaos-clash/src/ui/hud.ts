@@ -197,11 +197,12 @@ export class Hud {
       if (!card) return;
       // an aimed ability (Tempest Dive): first press arms it ("tap where to dive"); a second
       // press dives on the unit's current target instead
-      if (CARDS[card].ability?.effect.kind === 'dive' && this.aiming !== card) {
+      const aimKind = CARDS[card].ability?.effect.kind;
+      if ((aimKind === 'dive' || aimKind === 'blackhole') && this.aiming !== card) {
         this.aiming = card;
         this.select(null);
         this.abilityBtn.classList.add('aiming');
-        this.note('Tap where to dive', 3000);
+        this.note(aimKind === 'blackhole' ? 'Tap where to open the Black Hole' : 'Tap where to dive', 3000);
         return;
       }
       this.aiming = null;

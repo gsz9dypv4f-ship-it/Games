@@ -1,0 +1,114 @@
+{
+ "bridge": {
+  "file": "bridge.glb",
+  "tris": 7348,
+  "trisBefore": 28106,
+  "bytes": 338456,
+  "width": 1.288,
+  "depth": 3.344
+ },
+ "tree": {
+  "file": "tree.glb",
+  "tris": 3755,
+  "trisBefore": 27095,
+  "bytes": 155624,
+  "width": 1.054,
+  "depth": 0.693
+ },
+ "rock-cluster": {
+  "file": "rock-cluster.glb",
+  "tris": 1888,
+  "trisBefore": 28290,
+  "bytes": 87392,
+  "width": 1.503,
+  "depth": 1.421
+ },
+ "lamp-post": {
+  "file": "lamp-post.glb",
+  "tris": 1890,
+  "trisBefore": 29208,
+  "bytes": 134572,
+  "width": 0.568,
+  "depth": 0.288
+ },
+ "team-banner": {
+  "file": "team-banner.glb",
+  "tris": 2310,
+  "trisBefore": 29472,
+  "bytes": 114752,
+  "width": 0.764,
+  "depth": 0.193
+ },
+ "coin": {
+  "file": "coin.glb",
+  "tris": 3542,
+  "trisBefore": 29354,
+  "bytes": 127528,
+  "width": 0.986,
+  "depth": 0.201
+ },
+ "gem": {
+  "file": "gem.glb",
+  "tris": 2484,
+  "trisBefore": 29524,
+  "bytes": 119624,
+  "width": 0.955,
+  "depth": 0.745
+ },
+ "trophy": {
+  "file": "trophy.glb",
+  "tris": 3150,
+  "trisBefore": 28882,
+  "bytes": 114460,
+  "width": 1.056,
+  "depth": 0.59
+ },
+ "crown": {
+  "file": "crown.glb",
+  "tris": 3150,
+  "trisBefore": 28096,
+  "bytes": 128704,
+  "width": 1.469,
+  "depth": 1.481
+ },
+ "chest-wooden": {
+  "file": "chest-wooden.glb",
+  "tris": 6298,
+  "trisBefore": 28332,
+  "bytes": 304024,
+  "width": 1.099,
+  "depth": 1.029
+ },
+ "chest-silver": {
+  "file": "chest-silver.glb",
+  "tris": 6300,
+  "trisBefore": 29090,
+  "bytes": 320468,
+  "width": 1.143,
+  "depth": 0.945
+ },
+ "chest-gold": {
+  "file": "chest-gold.glb",
+  "tris": 6300,
+  "trisBefore": 28257,
+  "bytes": 351784,
+  "width": 1.082,
+  "depth": 0.908
+ },
+ "chest-legendary": {
+  "file": "chest-legendary.glb",
+  "tris": 6300,
+  "trisBefore": 29386,
+  "bytes": 311500,
+  "width": 1.051,
+  "depth": 0.834
+ },
+ "chest-chaos": {
+  "file": "chest-chaos.glb",
+  "tris": 6296,
+  "trisBefore": 29346,
+  "bytes": 328892,
+  "width": 1.067,
+  "depth": 0.799
+ }
+}

@@ -27,9 +27,9 @@ for (const quality of ['low', 'high'] as const) {
       while (n < 36) {
         const c = cards[i % cards.length];
         const team = (i % 2) as 0 | 1;
-        // both armies just either side of the river (25 x 46 arena, river at y 22-24)
-        const x = 3.5 + ((i * 5) % 15) * 1.19;
-        const y = team === 0 ? 18 + (i % 3) : 28 - (i % 3);
+        // both armies just either side of the river (29 x 52 arena, river at y 25-27)
+        const x = 4 + ((i * 5) % 15) * 1.38;
+        const y = team === 0 ? 20.5 + (i % 3) : 31.5 - (i % 3);
         n += sim.debugSpawn(team, c, x, y).length;
         i++;
       }

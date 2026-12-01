@@ -1,6 +1,8 @@
 // Arena looks. Every arena uses the same clean, readable layout as Sunny Park
 // (calm checkered field, clear lanes, a river with two bridges, props only
 // outside the play area); a theme only swaps colours and prop shapes.
+import type { Dressing } from './props';
+
 export type ArenaId = 'sunny' | 'neon' | 'junkyard' | 'alien' | 'lab';
 /** shapes used for the big props around the field (instead of trees) */
 export type TallProp = 'tree' | 'box' | 'tires' | 'crystal' | 'tank';
@@ -34,6 +36,8 @@ export interface ArenaTheme {
   crate: string; band: string; barrel: string;
   cloud: string | null;
   birds: boolean;
+  /** Tripo props around the field (render/props.ts) */
+  dress: Dressing;
 }
 
 export const THEMES: Record<ArenaId, ArenaTheme> = {
@@ -46,6 +50,7 @@ export const THEMES: Record<ArenaId, ArenaTheme> = {
     tall: 'tree', trunk: '#8a5a33', crowns: ['#3f9e3a', '#4fb247', '#5cbf4a', '#3a8f45'], small: 'bush', smallColor: '#4caa43',
     dots: ['#ff6a8a', '#ffd23d', '#ffffff', '#b98bff', '#ff9f3d'], fence: '#f6f1e6', rock: [0.08, 0.1, 0.7],
     mushStem: '#f3ead6', mushCap: '#ff5a5a', lamp: '#3a4256', crate: '#b8834c', band: '#5b5a60', barrel: '#9c6638', cloud: '#ffffff', birds: true,
+    dress: { trees: 34, rocks: 10, lamps: 8, banners: 8 },
   },
   neon: {
     id: 'neon', sky: '#3a2a78', fog: '#4a3a8a', hemi: ['#d8c8ff', '#3a3a6a', 1.75], sun: ['#ffd0f0', 2.2],
@@ -56,6 +61,7 @@ export const THEMES: Record<ArenaId, ArenaTheme> = {
     tall: 'box', trunk: '#3a4256', crowns: ['#c9cfe0', '#aab2c8', '#d8dcea'], small: 'box', smallColor: '#7a84a0',
     dots: ['#ff4fd8', '#2ff3ff', '#ffe14d'], fence: '#8c93a6', rock: [0.65, 0.12, 0.55],
     mushStem: '#ffffff', mushCap: '#ff9f2e', lamp: '#2a3046', crate: '#4a5a80', band: '#2a3046', barrel: '#2ff3ff', cloud: '#7a68b8', birds: false,
+    dress: { trees: 0, rocks: 4, lamps: 12, banners: 10, rockTint: '#9a8acc', night: true },
   },
   junkyard: {
     id: 'junkyard', sky: '#f2c98c', fog: '#e8bc80', hemi: ['#ffe9c8', '#7a5a3a', 1.6], sun: ['#ffd9a0', 2.5],
@@ -66,6 +72,7 @@ export const THEMES: Record<ArenaId, ArenaTheme> = {
     tall: 'tires', trunk: '#3a3530', crowns: ['#2a2a30', '#34343a', '#26262c'], small: 'box', smallColor: '#a8663e',
     dots: ['#c0c0c0', '#ffb13d', '#8a8a8a'], fence: '#8a6a4a', rock: [0.07, 0.35, 0.45],
     mushStem: '#3a6a9a', mushCap: '#3a6a9a', lamp: '#3a3a40', crate: '#8a6a4a', band: '#3a3a40', barrel: '#c0392b', cloud: '#f0dcc0', birds: true,
+    dress: { trees: 0, rocks: 14, lamps: 6, banners: 8, rockTint: '#d9b48a' },
   },
   alien: {
     id: 'alien', sky: '#1f6a7a', fog: '#2a8a88', hemi: ['#c8fff0', '#4a2a70', 1.7], sun: ['#e8ffd8', 2.3],
@@ -76,6 +83,7 @@ export const THEMES: Record<ArenaId, ArenaTheme> = {
     tall: 'crystal', trunk: '#3a2a60', crowns: ['#2ff3ff', '#ff6ae0', '#7dff9a', '#a07bff'], small: 'pod', smallColor: '#2fd0b0',
     dots: ['#9dff3d', '#2ff3ff', '#ff6ae0'], fence: '#9a7ae0', rock: [0.75, 0.3, 0.5],
     mushStem: '#e8dcc0', mushCap: '#2ff3ff', lamp: '#3a2a60', crate: '#5a3a90', band: '#2a1a50', barrel: '#3a8a6a', cloud: '#a8f0e4', birds: false,
+    dress: { trees: 0, rocks: 12, lamps: 8, banners: 8, rockTint: '#7fd9c8', night: true },
   },
   lab: {
     id: 'lab', sky: '#1c2440', fog: '#222c4a', hemi: ['#eef6ff', '#3a4460', 1.8], sun: ['#ffffff', 2.4],
@@ -86,5 +94,6 @@ export const THEMES: Record<ArenaId, ArenaTheme> = {
     tall: 'tank', trunk: '#4a5470', crowns: ['#7dff3a', '#3df0ff', '#ff6ae0'], small: 'box', smallColor: '#5a6478',
     dots: ['#3df0ff', '#ff4a5a', '#7dff3a'], fence: '#ffd84a', rock: [0.6, 0.1, 0.6],
     mushStem: '#cfe8ff', mushCap: '#7dff3a', lamp: '#2a3046', crate: '#9aa4b8', band: '#3a4256', barrel: '#ffd84a', cloud: null, birds: false,
+    dress: { trees: 0, rocks: 0, lamps: 12, banners: 10, night: true },
   },
 };

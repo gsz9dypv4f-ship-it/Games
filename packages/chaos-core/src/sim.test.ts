@@ -68,9 +68,9 @@ describe('playing cards', () => {
     const s = mk();
     toHand(s, 0, 'scrapBot');
     expect(s.canPlay(0, 'scrapBot', 9, 8).ok).toBe(true);
-    expect(s.canPlay(0, 'scrapBot', 9, 28).ok).toBe(false);   // enemy half
-    expect(s.canPlay(0, 'scrapBot', 9, 23).ok).toBe(false);   // the gap
-    expect(s.canPlay(0, 'scrapBot', 12.5, 4.2).ok).toBe(false); // on top of own main tower
+    expect(s.canPlay(0, 'scrapBot', 9, ARENA.riverMax + 3).ok).toBe(false);   // enemy half
+    expect(s.canPlay(0, 'scrapBot', 9, ARENA.riverCenter).ok).toBe(false);   // the gap
+    expect(s.canPlay(0, 'scrapBot', ARENA.mid, 4.75).ok).toBe(false); // on top of own main tower
     const r = mk(1, [DECK_B, DECK_A]);
     toHand(r, 0, 'plasmaBomb');
     r.setEnergy(0, 10);
@@ -84,11 +84,11 @@ describe('playing cards', () => {
     const s = mk();
     toHand(s, 0, 'scrapBot');
     s.setEnergy(0, 10);
-    expect(s.canPlay(0, 'scrapBot', 4.5, 26.5).ok).toBe(false);
+    expect(s.canPlay(0, 'scrapBot', 4.5, ARENA.riverMax + 2.5).ok).toBe(false);
     const left = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
     left.alive = false;
-    expect(s.canPlay(0, 'scrapBot', 4.5, 26.5).ok).toBe(true);
-    expect(s.canPlay(0, 'scrapBot', 20.5, 26.5).ok).toBe(false);
+    expect(s.canPlay(0, 'scrapBot', 4.5, ARENA.riverMax + 2.5).ok).toBe(true);
+    expect(s.canPlay(0, 'scrapBot', ARENA.width - 4.5, ARENA.riverMax + 2.5).ok).toBe(false);
   });
 });
 
@@ -531,6 +531,125 @@ describe('every chaos modifier does what it says', () => {
       expect(u.alive).toBe(false);
       expect(s.entities.filter((e) => e.alive && e.variant === 'smallWyrm' && e.team === 0)).toHaveLength(2);
     },
+    // ---- Update A cards ----
+    'voidColossus.core': statHp('voidColossus', 1.15),
+    'voidColossus.horizon': (s: Simulation) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'voidColossus', NEUTRAL.x, NEUTRAL.y);
+      s.setEnergy(0, 10);
+      s.queue({ tick: s.tick, team: 0, type: 'ability', card: 'voidColossus', x: NEUTRAL.x, y: NEUTRAL.y + 4 });
+      run(s, 2);
+      const z = s.zones.find((q) => q.kind === 'blackhole')!;
+      expect(z.radius).toBeCloseTo(3.0 * 1.25, 6);
+    },
+    'voidColossus.shell': (s: Simulation) => {
+      freezeTowers(s);
+      const [u] = s.debugSpawn(0, 'voidColossus', NEUTRAL.x, NEUTRAL.y); u.hp = 1;
+      s.debugSpawn(1, 'streetBrawler', NEUTRAL.x, NEUTRAL.y + 1.6);
+      run(s, 80);
+      expect(u.alive).toBe(false);
+      expect(s.entities.filter((e) => e.alive && e.variant === 'voidShard' && e.team === 0)).toHaveLength(3);
+    },
+    'ravenQueen.plumage': statHp('ravenQueen', 1.15),
+    'ravenQueen.murder': (s: Simulation) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'ravenQueen', NEUTRAL.x, NEUTRAL.y);
+      const [foe] = s.debugSpawn(1, 'mechTitan', NEUTRAL.x, NEUTRAL.y + 4); foe.deployTicks = 1e9;
+      let ravens = 0;
+      for (let i = 0; i < 60 && !ravens; i++) { s.step(); ravens = s.entities.filter((e) => e.variant === 'raven').length; }
+      expect(ravens).toBe(2);
+    },
+    'ravenQueen.thief': (s: Simulation) => {
+      const tower = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
+      freezeTowers(s);
+      s.debugSpawn(0, 'ravenQueen', tower.x, tower.y - 4);
+      s.setEnergy(1, 10);
+      let steal: { amount: number } | undefined;
+      for (let i = 0; i < 200 && !steal; i++) { s.step(); steal = s.events.find((e) => e.type === 'steal') as { amount: number } | undefined; }
+      expect(steal?.amount).toBeCloseTo(1, 6);
+    },
+    'mechaShark.hull': statHp('mechaShark', 1.15),
+    'mechaShark.deep': (s: Simulation) => {
+      const plain = modSim('mechaShark');
+      const [a] = plain.debugSpawn(0, 'mechaShark', 9, 30, false);
+      const [b] = s.debugSpawn(0, 'mechaShark', 9, 30, false);
+      expect(b.deployTicks).toBeLessThan(a.deployTicks * 0.7);
+    },
+    'mechaShark.frenzy': (s: Simulation) => {
+      freezeTowers(s);
+      const [u] = s.debugSpawn(0, 'mechaShark', NEUTRAL.x, NEUTRAL.y, false);
+      run(s, u.deployTicks + 1);
+      expect(u.tunnelling).toBe(false);
+      expect(u.frenzyTicks).toBeGreaterThan(0);
+    },
+    'graffitiKid.hoodie': statHp('graffitiKid', 1.15),
+    'graffitiKid.bigcan': (s: Simulation) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'graffitiKid', NEUTRAL.x, NEUTRAL.y);
+      const [foe] = s.debugSpawn(1, 'mechTitan', NEUTRAL.x, NEUTRAL.y + 3.5); foe.deployTicks = 1e9;
+      let z;
+      for (let i = 0; i < 80 && !z; i++) { s.step(); z = s.zones.find((q) => q.kind === 'paint'); }
+      expect(z!.radius).toBeCloseTo(2.6, 6);
+    },
+    'graffitiKid.toxic': (s: Simulation) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'graffitiKid', NEUTRAL.x, NEUTRAL.y);
+      const [foe] = s.debugSpawn(1, 'mechTitan', NEUTRAL.x, NEUTRAL.y + 3.5); foe.deployTicks = 1e9; foe.damage = 0;
+      let z;
+      for (let i = 0; i < 80 && !z; i++) { s.step(); z = s.zones.find((q) => q.kind === 'paint'); }
+      expect(z!.amount).toBe(Math.round(45 / 4));
+    },
+    'skateGoblins.pads': statHp('skateGoblins', 1.15),
+    'skateGoblins.third': (s: Simulation) => { expect(s.debugSpawn(0, 'skateGoblins', 9, 10)).toHaveLength(3); },
+    'skateGoblins.grind': (s: Simulation) => {
+      const tower = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
+      freezeTowers(s);
+      const [g] = s.debugSpawn(0, 'skateGoblins', tower.x, tower.y - tower.radius - 0.9);
+      let hit: { amount: number } | undefined;
+      for (let i = 0; i < 60 && !hit; i++) { s.step(); hit = s.events.find((e) => e.type === 'hit' && e.id === tower.id) as { amount: number } | undefined; }
+      expect(hit!.amount).toBe(g.damage * 3);
+    },
+    'bubbleCannon.tank': statHp('bubbleCannon', 1.15),
+    'bubbleCannon.long': (s: Simulation) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'bubbleCannon', NEUTRAL.x, NEUTRAL.y);
+      const [foe] = s.debugSpawn(1, 'streetBrawler', NEUTRAL.x, NEUTRAL.y + 3); foe.deployTicks = 1e9;
+      let b: { seconds: number } | undefined;
+      for (let i = 0; i < 80 && !b; i++) { s.step(); b = s.events.find((e) => e.type === 'bubble') as { seconds: number } | undefined; }
+      expect(b!.seconds).toBe(3.5);
+    },
+    'bubbleCannon.double': (s: Simulation) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'bubbleCannon', NEUTRAL.x, NEUTRAL.y);
+      for (const dx of [-1.5, 1.5]) { const [f] = s.debugSpawn(1, 'streetBrawler', NEUTRAL.x + dx, NEUTRAL.y + 3); f.deployTicks = 1e9; }
+      let maxShots = 0; for (let i = 0; i < 60; i++) { s.step(); maxShots = Math.max(maxShots, s.events.filter((e) => e.type === 'shot' && e.team === 0).length); }
+      expect(maxShots).toBe(2);
+    },
+    'fireflyDrones.glow': statHp('fireflyDrones', 1.15),
+    'fireflyDrones.fifth': (s: Simulation) => { expect(s.debugSpawn(0, 'fireflyDrones', 9, 10)).toHaveLength(5); },
+    'fireflyDrones.burst': (s: Simulation) => {
+      freezeTowers(s);
+      const [f] = s.debugSpawn(0, 'fireflyDrones', NEUTRAL.x, NEUTRAL.y);
+      const [foe] = s.debugSpawn(1, 'mechTitan', f.x, f.y + 0.6); foe.deployTicks = 1e9;
+      const hp0 = foe.hp;
+      f.hp = 1;
+      const [killer] = s.debugSpawn(1, 'laserDrone', f.x + 1, f.y + 1); void killer;
+      run(s, 60);
+      expect(f.alive).toBe(false);
+      expect(hp0 - foe.hp).toBeGreaterThanOrEqual(70);
+    },
+    'pogoBot.spring': statHp('pogoBot', 1.15),
+    'pogoBot.super': (s: Simulation) => { const [u] = s.debugSpawn(0, 'pogoBot', 9, 10); expect(u.hopsLeft).toBe(2); },
+    'pogoBot.stomp': (s: Simulation) => {
+      freezeTowers(s);
+      const [p] = s.debugSpawn(0, 'pogoBot', 5.8, 14);
+      const [blocker] = s.debugSpawn(1, 'mechTitan', 5.8, 15.6); blocker.deployTicks = 1e9;
+      let hop: { x: number; y: number } | undefined;
+      for (let i = 0; i < 60 && !hop; i++) { s.step(); hop = s.events.find((e) => e.type === 'hop') as { x: number; y: number } | undefined; }
+      expect(hop).toBeDefined();
+      expect(s.events.some((e) => e.type === 'hit' && e.id === blocker.id)).toBe(true); // landed right by it: stomped
+      void p;
+    },
   });
 
   it('Storm Wyrm: flies, its breath chains to 3 more enemies, and Tempest Dive takes it out of reach, then lands with a storm', () => {
@@ -578,8 +697,94 @@ describe('every chaos modifier does what it says', () => {
     expect(f2.stunned).toBeGreaterThan(0);
   });
 
-  it('has a test for all 63 modifiers', () => {
-    expect(ALL_MODS.length).toBe(63);
+  it('Update A cards: the Black Hole pulls enemies in then collapses with a blast; the Colossus only hits buildings', () => {
+    const s = modSim('voidColossus'); freezeTowers(s);
+    const [c] = s.debugSpawn(0, 'voidColossus', NEUTRAL.x, NEUTRAL.y);
+    expect(c.buildingsOnly).toBe(true);
+    const foes = [-2, 2].map((dx) => { const [f] = s.debugSpawn(1, 'streetBrawler', NEUTRAL.x + dx, NEUTRAL.y + 5); f.deployTicks = 1e9; f.damage = 0; return f; });
+    s.setEnergy(0, 10);
+    s.queue({ tick: s.tick, team: 0, type: 'ability', card: 'voidColossus', x: NEUTRAL.x, y: NEUTRAL.y + 5 });
+    const d0 = foes.map((f) => Math.abs(f.x - NEUTRAL.x));
+    run(s, 30);
+    foes.forEach((f, i) => expect(Math.abs(f.x - NEUTRAL.x)).toBeLessThan(d0[i] - 0.4));
+    run(s, 40);
+    expect(s.events.some((e) => e.type === 'collapse') || s.zones.every((z) => z.kind !== 'blackhole')).toBe(true);
+    expect(foes.every((f) => f.hp < f.maxHp - 300)).toBe(true);
+  });
+
+  it('Update A cards: the Raven Queen flies and sends ravens that dive in and are gone', () => {
+    const s = modSim('ravenQueen'); freezeTowers(s);
+    const [q] = s.debugSpawn(0, 'ravenQueen', NEUTRAL.x, NEUTRAL.y);
+    expect(q.flying).toBe(true);
+    const [foe] = s.debugSpawn(1, 'mechTitan', NEUTRAL.x, NEUTRAL.y + 4); foe.deployTicks = 1e9; foe.damage = 0;
+    let raven: Entity | undefined;
+    for (let i = 0; i < 60 && !raven; i++) { s.step(); raven = s.entities.find((e) => e.variant === 'raven'); }
+    expect(raven?.flying).toBe(true);
+    run(s, 60);
+    expect(raven!.alive).toBe(false); // dived in
+  });
+
+  it('Update A cards: the Mecha Shark can go anywhere but the river, tunnels out of reach, then bites', () => {
+    const s = modSim('mechaShark'); freezeTowers(s);
+    toHand(s, 0, 'mechaShark'); s.setEnergy(0, 10);
+    expect(s.canPlay(0, 'mechaShark', 9, ARENA.riverMax + 6).ok).toBe(true);   // enemy half: fine
+    expect(s.canPlay(0, 'mechaShark', 9, ARENA.riverCenter).ok).toBe(false);   // the river: no
+    expect(s.dropSpot(0, 'mechaShark', 9, ARENA.riverCenter)!.y).not.toBeCloseTo(ARENA.riverCenter, 1);
+    const [foe] = s.debugSpawn(1, 'streetBrawler', 9, 34); foe.deployTicks = 1e9; foe.damage = 0;
+    const [sh] = s.debugSpawn(0, 'mechaShark', 9, 33.2, false);
+    expect(sh.tunnelling).toBe(true);
+    const [hunter] = s.debugSpawn(1, 'scrapBot', 9.5, 33.5);
+    run(s, 3);
+    expect(hunter.targetId).not.toBe(sh.id);
+    run(s, sh.deployTicks + 1);
+    expect(s.events.some((e) => e.type === 'emerge') || !sh.tunnelling).toBe(true);
+    expect(foe.hp).toBeLessThan(foe.maxHp);
+  });
+
+  it('Update A cards: Graffiti paint speeds allies and slows enemies; Skate Goblins kickflip the river; bubbles trap; Pogo hops; 4 Firefly Drones fly', () => {
+    const g = modSim('graffitiKid'); freezeTowers(g);
+    g.debugSpawn(0, 'graffitiKid', NEUTRAL.x, NEUTRAL.y);
+    const [foe] = g.debugSpawn(1, 'mechTitan', NEUTRAL.x, NEUTRAL.y + 3.5); foe.deployTicks = 1e9; foe.damage = 0;
+    let z;
+    for (let i = 0; i < 80 && !z; i++) { g.step(); z = g.zones.find((q) => q.kind === 'paint'); }
+    expect(z).toBeDefined();
+    const [ally] = g.debugSpawn(0, 'scrapBot', z!.x, z!.y);
+    run(g, 2);
+    expect(ally.boost).toBeGreaterThan(0);
+    expect(foe.slowed).toBeGreaterThan(0);
+
+    const k = modSim('skateGoblins'); freezeTowers(k);
+    const gobs = k.debugSpawn(0, 'skateGoblins', 14.5, ARENA.riverMin - 1.5);
+    expect(gobs).toHaveLength(2);
+    let leapt = false;
+    for (let i = 0; i < 40; i++) { k.step(); leapt ||= k.events.some((e) => e.type === 'leap'); }
+    expect(leapt).toBe(true);
+    expect(gobs.some((u) => u.y > ARENA.riverMax)).toBe(true);
+
+    const b = modSim('bubbleCannon'); freezeTowers(b);
+    b.debugSpawn(0, 'bubbleCannon', NEUTRAL.x, NEUTRAL.y);
+    const [walker] = b.debugSpawn(1, 'streetBrawler', NEUTRAL.x, NEUTRAL.y + 3); walker.deployTicks = 1e9;
+    let trapped = false;
+    for (let i = 0; i < 80 && !trapped; i++) { b.step(); trapped = walker.stunned > 0; }
+    expect(trapped).toBe(true);
+
+    const p = modSim('pogoBot'); freezeTowers(p);
+    const [pogo] = p.debugSpawn(0, 'pogoBot', 5.8, 14);
+    const [wall] = p.debugSpawn(1, 'mechTitan', 5.8, 15.6); wall.deployTicks = 1e9;
+    let hopped = false;
+    for (let i = 0; i < 60 && !hopped; i++) { p.step(); hopped = p.events.some((e) => e.type === 'hop'); }
+    expect(hopped).toBe(true);
+    expect(pogo.y).toBeGreaterThan(wall.y);
+    expect(pogo.hopsLeft).toBe(0);
+
+    const f = modSim('fireflyDrones');
+    const flies = f.debugSpawn(0, 'fireflyDrones', 9, 10);
+    expect(flies).toHaveLength(4);
+    expect(flies.every((u) => u.flying && u.hitsAir)).toBe(true);
+  });
+
+  it('has a test for all 87 modifiers', () => {
+    expect(ALL_MODS.length).toBe(87);
     expect(Object.keys(cases).sort()).toEqual(ALL_MODS.map((m) => m.id).sort());
   });
   for (const mod of ALL_MODS) {

@@ -37,6 +37,8 @@ const MODELS = {
   'main-tower': { kind: 'mainTower', rig: 'tower', budget: [18000, 7000] },
   // faces sideways in the file: an extra quarter turn so the head points +Z
   'storm-wyrm': { kind: 'stormWyrm', rig: 'wyrm', budget: [18000, 7000], yaw: 90 },
+  'void-colossus': { kind: 'voidColossus', rig: 'humanoid', budget: [16000, 6000] },
+  'raven-queen': { kind: 'ravenQueen', rig: 'humanoid', budget: [12000, 5000] },
 };
 
 await MeshoptEncoder.ready;
@@ -101,6 +103,10 @@ const SKELETONS = {
   'street-brawler': { hip: [0.11, 0.4], shoulderL: [0.22, 0.74], handL: [0.32, 0.38], shoulderR: [-0.22, 0.74], handR: [-0.32, 0.38], neck: 0.81, top: 1.0 },
   'hacker': { hip: [0.125, 0.33], shoulderL: [0.25, 0.54], handL: [0.29, 0.4], shoulderR: [-0.25, 0.54], handR: [-0.29, 0.4], neck: 0.64, top: 1.0 },
   'mech-titan': { hip: [0.16, 0.38], shoulderL: [0.3, 0.72], handL: [0.35, 0.38], shoulderR: [-0.3, 0.72], handR: [-0.35, 0.38], neck: 0.76, top: 0.92, headReach: 0.55 },
+  // giant: shoulders wide and high, the head sunk between them
+  'void-colossus': { hip: [0.13, 0.42], shoulderL: [0.38, 0.82], handL: [0.5, 0.35], shoulderR: [-0.38, 0.82], handR: [-0.5, 0.35], neck: 0.9, top: 1.0, headReach: 0.5 },
+  // the "arms" run out along the wings (they flap), the legs barely move (a long gown)
+  'raven-queen': { hip: [0.05, 0.1], shoulderL: [0.1, 0.72], handL: [0.5, 0.66], shoulderR: [-0.1, 0.72], handR: [-0.5, 0.66], neck: 0.8, top: 1.0 },
 };
 
 /** z of the body around a joint (median of nearby vertices) */

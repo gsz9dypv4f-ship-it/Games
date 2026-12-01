@@ -13,7 +13,9 @@ export type CardId =
   // M3 (beta)
   | 'ratPack' | 'rocketKid' | 'teslaCoil' | 'meteorStrike' | 'gravityWell' | 'cyberYeti' | 'octoOverlord' | 'junkGolem'
   // Mythic: Storm Wyrm
-  | 'stormWyrm';
+  | 'stormWyrm'
+  // Update A: eight more
+  | 'voidColossus' | 'ravenQueen' | 'mechaShark' | 'graffitiKid' | 'skateGoblins' | 'bubbleCannon' | 'fireflyDrones' | 'pogoBot';
 
 export type Rarity = 'common' | 'rare' | 'epic';
 /** card rarity (decides frame, drop rate, upgrade costs). Data-driven: add a card
@@ -36,7 +38,10 @@ export interface AbilityDef {
     | { kind: 'shockwave'; radius: number; damage: number; push: number }
     /** soar up out of reach for `airSeconds`, then crash down on a spot (tap to aim; within `range`
      *  tiles): damage + knock-back in `radius`, then a lightning storm there for `stormSeconds` */
-    | { kind: 'dive'; range: number; airSeconds: number; radius: number; damage: number; push: number; stormSeconds: number; stormDps: number };
+    | { kind: 'dive'; range: number; airSeconds: number; radius: number; damage: number; push: number; stormSeconds: number; stormDps: number }
+    /** open a black hole on a spot (tap to aim; within `range` tiles of the unit): enemy units are dragged
+     *  in for `seconds` taking `dps`, then it collapses with a `blast` in `blastRadius` */
+    | { kind: 'blackhole'; range: number; radius: number; seconds: number; strength: number; dps: number; blast: number; blastRadius: number };
 }
 export type TargetKind = 'ground' | 'air' | 'both';
 
@@ -161,6 +166,37 @@ export interface ModEffect {
   deepStrike?: boolean;
   /** hits slow the target for this many seconds (Cyber Yeti) */
   slowHit?: number;
+  // ---- Update A cards ----
+  /** Raven Queen: sends a raven every N seconds (`summonCount` of them) */
+  summonEvery?: number;
+  summonCount?: number;
+  /** ravens that hit a tower steal this much elixir for their side */
+  stealElixir?: number;
+  /** Graffiti Kid: sprays a paint zone every N seconds (allies on it speed up, enemies slow down) */
+  paintEvery?: number;
+  paintRadius?: number;
+  paintSeconds?: number;
+  /** paint hurts enemies standing in it (damage per second) */
+  paintDps?: number;
+  /** Mecha Shark: can be dropped anywhere on the field (not the river); tunnels there, then bites */
+  deployAnywhere?: boolean;
+  /** damage of the bite when it pops up (radius `biteRadius`) */
+  emergeBite?: number;
+  biteRadius?: number;
+  /** extra tunnelling time multiplier (< 1 = faster) */
+  tunnelMult?: number;
+  /** after popping up, attack speed multiplied by this for 4 s */
+  frenzy?: number;
+  /** Bubble Cannon: hits trap the target in a bubble for this many seconds */
+  bubbleSeconds?: number;
+  /** Pogo Bot: bounces over the first N enemies that block it */
+  hops?: number;
+  /** landing after a hop damages enemies around it */
+  hopStomp?: number;
+  /** Void Colossus: breaks into N void shards when destroyed */
+  shards?: number;
+  /** first hit does this much extra damage (multiplier) */
+  firstHitMult?: number;
 }
 
 export interface ModDef {
@@ -430,6 +466,96 @@ export const CARDS: Record<CardId, CardDef> = {
       { key: 'brood', rarity: 'epic', name: 'Twin Brood', description: 'Splits into 2 smaller wyrms when destroyed', effect: { splitWyrms: 2 } },
     ]),
   },
+  voidColossus: {
+    id: 'voidColossus', name: 'Void Colossus', cost: 8, kind: 'unit', rarity: 'mythic', icon: '',
+    description: 'A huge, slow cosmic stone giant that only attacks buildings. Ability: Black Hole.',
+    unit: { hp: 6700, damage: 460, hitSpeed: 1.9, speed: 0.9, range: 1.0, sight: 7, radius: 1.25, targets: 'ground', buildingsOnly: true },
+    ability: {
+      name: 'Black Hole', description: 'Opens a black hole on a spot: pulls enemies in for 2.5 s (100 dmg/s), then collapses with a 480 damage blast', cost: 2, cooldown: 15,
+      effect: { kind: 'blackhole', range: 10, radius: 3.0, seconds: 2.5, strength: 1.8, dps: 100, blast: 480, blastRadius: 2.6 },
+    },
+    modifiers: mods('voidColossus', [
+      { key: 'core', rarity: 'common', name: 'Dense Core', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'horizon', rarity: 'rare', name: 'Event Horizon', description: 'Black Hole 25% bigger', effect: { radiusMult: 1.25 } },
+      { key: 'shell', rarity: 'epic', name: 'Shattered Shell', description: 'Breaks into 3 void shards when destroyed', effect: { shards: 3 } },
+    ]),
+  },
+  ravenQueen: {
+    id: 'ravenQueen', name: 'Raven Queen', cost: 6, kind: 'unit', rarity: 'legendary', icon: '',
+    description: 'A flying sorceress. Every 5 s a raven dives at an enemy; ravens that hit a tower steal elixir.',
+    unit: { hp: 1150, damage: 100, hitSpeed: 1.4, speed: 0.95, range: 4.5, sight: 6.5, radius: 0.7, flying: true, targets: 'both', projectile: 'laser' },
+    traits: { summonEvery: 5, summonCount: 1, stealElixir: 0.5 },
+    modifiers: mods('ravenQueen', [
+      { key: 'plumage', rarity: 'common', name: 'Thick Plumage', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'murder', rarity: 'rare', name: 'Murder of Crows', description: 'Sends 2 ravens at a time', effect: { summonCount: 1 } },
+      { key: 'thief', rarity: 'epic', name: 'Elixir Thief', description: 'Ravens steal twice as much elixir', effect: { stealElixir: 0.5 } },
+    ]),
+  },
+  mechaShark: {
+    id: 'mechaShark', name: 'Mecha Shark', cost: 5, kind: 'unit', rarity: 'epic', icon: '',
+    description: 'Burrows underground and pops up anywhere you drop it with a big bite, then fights.',
+    unit: { hp: 1200, damage: 165, hitSpeed: 1.4, speed: 1.1, range: 0.8, sight: 6, radius: 0.75, targets: 'ground' },
+    traits: { deployAnywhere: true, emergeBite: 150, biteRadius: 1.6 },
+    modifiers: mods('mechaShark', [
+      { key: 'hull', rarity: 'common', name: 'Armored Hull', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'deep', rarity: 'rare', name: 'Deep Dive', description: 'Tunnels 40% faster', effect: { tunnelMult: 0.6 } },
+      { key: 'frenzy', rarity: 'epic', name: 'Feeding Frenzy', description: 'Attacks 40% faster for 4 s after it pops up', effect: { frenzy: 0.6 } },
+    ]),
+  },
+  graffitiKid: {
+    id: 'graffitiKid', name: 'Graffiti Kid', cost: 4, kind: 'unit', rarity: 'epic', icon: '',
+    description: 'Sprays paint every 4 s: your troops on it speed up, enemies slow down.',
+    unit: { hp: 720, damage: 85, hitSpeed: 1.1, speed: 1.2, range: 4, sight: 6, radius: 0.45, targets: 'both', projectile: 'bolt' },
+    traits: { paintEvery: 4, paintRadius: 2.0, paintSeconds: 5 },
+    modifiers: mods('graffitiKid', [
+      { key: 'hoodie', rarity: 'common', name: 'Padded Hoodie', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'bigcan', rarity: 'rare', name: 'Big Can', description: 'Paint 30% bigger', effect: { paintRadius: 0.6 } },
+      { key: 'toxic', rarity: 'epic', name: 'Toxic Paint', description: 'Paint hurts enemies (45 dmg/s)', effect: { paintDps: 45 } },
+    ]),
+  },
+  skateGoblins: {
+    id: 'skateGoblins', name: 'Skate Goblins', cost: 3, kind: 'unit', rarity: 'rare', icon: '',
+    description: 'Two speedy skaters that kickflip over the river and rush the towers.',
+    unit: { hp: 400, damage: 92, hitSpeed: 1.0, speed: 2.0, range: 0.6, sight: 5.5, radius: 0.4, targets: 'ground', buildingsOnly: true, count: 2 },
+    traits: { leap: true },
+    modifiers: mods('skateGoblins', [
+      { key: 'pads', rarity: 'common', name: 'Knee Pads', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'third', rarity: 'rare', name: 'Third Skater', description: '+1 skater', effect: { countAdd: 1 } },
+      { key: 'grind', rarity: 'epic', name: 'Grind Rail', description: 'First hit does triple damage', effect: { firstHitMult: 3 } },
+    ]),
+  },
+  bubbleCannon: {
+    id: 'bubbleCannon', name: 'Bubble Cannon', cost: 4, kind: 'building', rarity: 'rare', icon: '',
+    description: 'A building that traps ground enemies in floating bubbles for 2.5 s.',
+    unit: { hp: 1700, damage: 175, hitSpeed: 1.4, speed: 0, range: 6, sight: 6, radius: 0.8, targets: 'ground', lifetime: 40, projectile: 'bolt' },
+    traits: { bubbleSeconds: 2.5 },
+    modifiers: mods('bubbleCannon', [
+      { key: 'tank', rarity: 'common', name: 'Bigger Tank', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'long', rarity: 'rare', name: 'Long Bubbles', description: 'Bubbles last 1 s longer', effect: { bubbleSeconds: 1 } },
+      { key: 'double', rarity: 'epic', name: 'Double Barrel', description: 'Bubbles 2 enemies per shot', effect: { multiShot: 2 } },
+    ]),
+  },
+  fireflyDrones: {
+    id: 'fireflyDrones', name: 'Firefly Drones', cost: 2, kind: 'unit', rarity: 'common', icon: '',
+    description: 'Four tiny glowing flyers. Cheap and great against air.',
+    unit: { hp: 64, damage: 22, hitSpeed: 1.0, speed: 1.5, range: 2.2, sight: 5.5, radius: 0.3, flying: true, targets: 'both', count: 4, projectile: 'laser' },
+    modifiers: mods('fireflyDrones', [
+      { key: 'glow', rarity: 'common', name: 'Brighter Glow', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'fifth', rarity: 'rare', name: 'Fifth Firefly', description: '+1 firefly', effect: { countAdd: 1 } },
+      { key: 'burst', rarity: 'epic', name: 'Glow Burst', description: 'Each pops for 70 damage when destroyed', effect: { acidSplash: 70 } },
+    ]),
+  },
+  pogoBot: {
+    id: 'pogoBot', name: 'Pogo Bot', cost: 3, kind: 'unit', rarity: 'common', icon: '',
+    description: 'Bounces over the first enemy that gets in its way and heads for the towers.',
+    unit: { hp: 1160, damage: 195, hitSpeed: 1.2, speed: 1.45, range: 0.7, sight: 5.5, radius: 0.45, targets: 'ground', buildingsOnly: true },
+    traits: { hops: 1 },
+    modifiers: mods('pogoBot', [
+      { key: 'spring', rarity: 'common', name: 'Steel Spring', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'super', rarity: 'rare', name: 'Super Spring', description: 'Bounces over 2 enemies', effect: { hops: 1 } },
+      { key: 'stomp', rarity: 'epic', name: 'Pogo Stomp', description: 'Landings hit nearby enemies for 120', effect: { hopStomp: 120 } },
+    ]),
+  },
 };
 
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
@@ -469,6 +595,10 @@ export const TOKENS = {
   miniBot: { hp: 110, damage: 35, hitSpeed: 1.0, speed: 1.5, range: 0.5, sight: 5, radius: 0.28, targets: 'ground' } as UnitStats,
   smallGoo: { hp: 470, damage: 60, hitSpeed: 1.2, speed: 1.3, range: 0.6, sight: 5.5, radius: 0.45, targets: 'ground' } as UnitStats,
   smallWyrm: { hp: 640, damage: 62, hitSpeed: 1.5, speed: 0.9, range: 2.6, sight: 6, radius: 0.6, flying: true, targets: 'both', projectile: 'laser' } as UnitStats,
+  /** Raven Queen's raven: fast, fragile, dives into its target and is gone */
+  raven: { hp: 90, damage: 75, hitSpeed: 0.5, speed: 2.6, range: 0.4, sight: 7, radius: 0.28, flying: true, targets: 'both' } as UnitStats,
+  /** Void Colossus' shards */
+  voidShard: { hp: 520, damage: 80, hitSpeed: 1.2, speed: 0.9, range: 0.6, sight: 5.5, radius: 0.5, targets: 'ground', buildingsOnly: true } as UnitStats,
 };
 
 /** Towers. Side towers guard each lane; destroying the main tower wins instantly. */

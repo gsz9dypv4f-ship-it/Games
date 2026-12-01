@@ -6,7 +6,11 @@ import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
 import { benchmark, decide, saveBackend, storedBackend, urlBackend, webgpuAvailable, type StoredBackend } from './render/backend';
-import { renderPortraits, renderTurnaroundMain } from './render/portraits';
+import { renderPortraits, renderSpin, renderTurnaroundMain } from './render/portraits';
+import { ARENA_PROPS, loadProps, propStore } from './render/props';
+import { renderUiIcons } from './render/icons3d';
+import { useIcons3d } from './ui/icons';
+import { useChests3d } from './ui/economyUi';
 import type { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
 import { View, type Quality } from './render/view';
@@ -19,7 +23,8 @@ import { toast } from './ui/economyUi';
 import type { MatchStart, LockstepClient } from '@games/chaos-online';
 import type { Connection } from './online/connection';
 import { loadSettings, saveSettings, type Settings } from './settings';
-import { cardArt, clearCardArt, hasAllArt, setCardArt } from './ui/art';
+import { cardArt, clearCardArt, hasAllArt, setCardArt, setPaintedArt } from './ui/art';
+import { loadPaintedArt, PAINTED } from './render/paintedArt';
 import { renderCardArt } from './render/cardArt';
 import { initInstall, maybeShowInstallHint } from './ui/install';
 import { Menus } from './ui/menus';
@@ -164,9 +169,9 @@ async function main() {
   // the arena you're in (by trophies) decides the battle world
   const ensureWorld = () => {
     const arena = ARENAS[arenaIndex(profile.trophies)].id;
-    const key = `${arena}|${viewer.team}`; // online as the second player: the arena is drawn from the other end, in your colours
+    const key = `${arena}|${viewer.team}|${propStore.arena ? 'props' : ''}`; // online as the second player: the arena is drawn from the other end, in your colours
     if (world && worldArena !== key) { world.group.removeFromParent(); world = null; }
-    if (!world) { world = buildSunnyWorld(view.scene, worldQuality, view.renderer, arena); worldArena = key; }
+    if (!world) { world = buildSunnyWorld(view.scene, worldQuality, view.renderer, arena, propStore.arena); worldArena = key; view.fitFog(); }
     return world;
   };
   view.setShadows = (on) => world?.setShadows?.(on);
@@ -200,6 +205,8 @@ async function main() {
 
   const menus = new Menus(ui, settings, profile, {
     saveProfile: () => saveProfile(profile),
+    // card info pages: the card's model turning (rendered between menu frames, no battle running)
+    spin: (id) => (match ? Promise.resolve([]) : renderSpin(view.renderer, id)),
     click: () => audio.play('click'),
     tab: () => audio.play('tab'),
     settingsChanged: (s: Settings) => {
@@ -370,6 +377,15 @@ async function main() {
   // the rest loads in the background, one piece per idle moment
   const idle = (f: () => void, ms = 60) => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 800 }) : f()), ms);
   idle(() => { void loadArt().then(() => idle(() => { if (!match) { ensureWorld(); } primeFootprintsWhenIdle(idle); })); });
+  // 3D-lit coin / gem / trophy / crown / chest pictures from the Tripo props (rendered once,
+  // between menu frames; the drawn icons are used until then)
+  const icons3d = () => { if (match) { idle(icons3d, 3000); return; } void renderUiIcons(view.renderer).then((i) => { useIcons3d(i); useChests3d(i.chest); if (!match) menus.refreshIcons(); }).catch((err) => console.warn('3D icons failed', err)); };
+  idle(icons3d, 2500);
+  // painted card pictures (assets-src/cards), if any were added
+  if (Object.keys(PAINTED).length) void loadPaintedArt().then((p) => { setPaintedArt(p); menus.refreshArt(); });
+  // the Tripo bridges and scenery (~0.8 MB): when they arrive, the arena is rebuilt with them
+  // while the menu is up (a battle already running keeps its arena)
+  idle(() => { void loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; idle(() => { if (!match) ensureWorld(); }); }); }, 1500);
   // the scanned 3D models (optimised GLBs): loaded in the background; battles use them once ready,
   // the code-built models until then (and with ?models=classic)
   scanStore.enabled = settings.models !== 'classic';

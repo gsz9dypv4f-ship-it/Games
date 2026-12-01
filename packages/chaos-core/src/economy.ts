@@ -68,11 +68,11 @@ export interface ArenaDef {
 }
 
 export const ARENAS: ArenaDef[] = [
-  { id: 'sunny', name: 'Sunny Park', trophies: 0, cards: ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider'] },
-  { id: 'neon', name: 'Neon Rooftop', trophies: 400, cards: ['hacker', 'rocketKid', 'ratPack'] },
-  { id: 'junkyard', name: 'Junkyard', trophies: 1000, cards: ['gooMonster', 'teslaCoil', 'junkGolem'] },
-  { id: 'alien', name: 'Alien World', trophies: 2000, cards: ['portal', 'gravityWell', 'octoOverlord', 'stormWyrm'] },
-  { id: 'lab', name: 'Lab', trophies: 3500, cards: ['mechTitan', 'meteorStrike', 'cyberYeti'] },
+  { id: 'sunny', name: 'Sunny Park', trophies: 0, cards: ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider', 'fireflyDrones', 'pogoBot'] },
+  { id: 'neon', name: 'Neon Rooftop', trophies: 400, cards: ['hacker', 'rocketKid', 'ratPack', 'skateGoblins', 'graffitiKid'] },
+  { id: 'junkyard', name: 'Junkyard', trophies: 1000, cards: ['gooMonster', 'teslaCoil', 'junkGolem', 'bubbleCannon', 'mechaShark'] },
+  { id: 'alien', name: 'Alien World', trophies: 2000, cards: ['portal', 'gravityWell', 'octoOverlord', 'stormWyrm', 'ravenQueen'] },
+  { id: 'lab', name: 'Lab', trophies: 3500, cards: ['mechTitan', 'meteorStrike', 'cyberYeti', 'voidColossus'] },
 ];
 /** the cards a new player owns (Commons + 2 Rares) */
 export const STARTER_CARDS: CardId[] = ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb'];
