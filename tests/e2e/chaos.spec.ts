@@ -60,8 +60,8 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
   expect(await page.evaluate(() => window.__chaos!.error)).toBeUndefined();
   await expect(page.getByRole('button', { name: 'Battle vs Bot' })).toBeVisible();
   // top bar: level, coins, gems
-  await expect(page.getByLabel('Coins')).toBeVisible();
-  await expect(page.getByLabel('Gems')).toBeVisible();
+  await expect(page.getByLabel('Coins', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Gems', { exact: true })).toBeVisible();
   await page.waitForFunction(() => window.__chaos!.artReady(), null, { timeout: 30_000 });
   await shot(page, info.project.name, '1-menu');
 

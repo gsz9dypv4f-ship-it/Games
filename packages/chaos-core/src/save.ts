@@ -85,6 +85,7 @@ export function sanitize(o: Partial<Profile>, seed: number): Profile {
   if (o.stats && typeof o.stats === 'object') for (const [k, v] of Object.entries(o.stats)) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) p.stats[k] = Math.floor(v);
   if (Array.isArray(o.codes)) p.codes = o.codes.filter((x) => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x));
   if (o.login && typeof o.login.day === 'number' && typeof o.login.streak === 'number') p.login = { day: Math.floor(o.login.day), streak: Math.max(1, Math.min(7, Math.floor(o.login.streak))) };
+  if (o.shop && typeof o.shop.day === 'number' && Array.isArray(o.shop.bought)) p.shop = { day: Math.floor(o.shop.day), bought: o.shop.bought.filter((x) => typeof x === 'string').slice(0, 50) };
   if (o.tutorial === 'battle' || o.tutorial === 'chest' || o.tutorial === 'upgrade' || o.tutorial === 'done') p.tutorial = o.tutorial;
   return p;
 }

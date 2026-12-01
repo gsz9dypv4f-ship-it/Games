@@ -71,16 +71,16 @@ const rewardHtml = (r: RoadReward): { icon: string; text: string } => {
  * pops, flash), then coins, gems and each card stack fly out one by one with a
  * rarity reveal; ends on a summary of everything.
  */
-export function openChestSequence(parent: HTMLElement, kind: ChestKind, reward: ChestReward, sound: (n: 'offer' | 'pick' | 'click' | 'win') => void, done: () => void) {
-  const root = el('div', `cc-chestopen ${kind}`);
+export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, reward: ChestReward, sound: (n: 'offer' | 'pick' | 'click' | 'win') => void, done: () => void, title?: string) {
+  const root = el('div', `cc-chestopen ${kind ?? 'cards'}`);
   root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-label', `${CHESTS[kind].name} opening`);
+  root.setAttribute('aria-label', kind ? `${CHESTS[kind].name} opening` : `${title ?? 'Rewards'}`);
   const stage = el('div', 'stage');
-  const chest = el('div', 'chest drop', chestSvg(kind));
-  const hint = el('div', 'hint', 'Tap to open!');
-  const title = el('div', 'title outline', CHESTS[kind].name);
+  const chest = el('div', 'chest drop', kind ? chestSvg(kind) : '');
+  const hint = el('div', 'hint', kind ? 'Tap to open!' : '');
+  const titleEl = el('div', 'title outline', kind ? CHESTS[kind].name : title ?? '');
   const counter = el('div', 'left');
-  stage.append(title, chest, hint, counter);
+  stage.append(titleEl, chest, hint, counter);
   root.appendChild(stage);
   parent.appendChild(root);
   type Item = { html: string; cls: string; label: string; sub?: string; rarity?: string };
@@ -124,7 +124,7 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind, reward: 
     if (!opened) {
       opened = true;
       root.classList.add('opened');
-      chest.innerHTML = chestSvg(kind, true);
+      if (kind) chest.innerHTML = chestSvg(kind, true);
       chest.classList.remove('drop');
       chest.classList.add('pop');
       hint.remove();
@@ -136,6 +136,26 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind, reward: 
     if (i < items.length) next();
   });
   setTimeout(() => sound('click'), 260);
+  // no chest (shop card deals): go straight to the reveals
+  if (!kind) { opened = true; root.classList.add('opened'); chest.remove(); hint.remove(); setTimeout(next, 250); }
+}
+
+/** coins (or gems) fly from a point to the top bar counter */
+export function flyCurrency(parent: HTMLElement, from: HTMLElement, kind: 'coin' | 'gem', n = 8) {
+  const target = parent.querySelector(kind === 'coin' ? '.cc-mpill.coin .ic' : '.cc-mpill.gem .ic') as HTMLElement | null;
+  if (!target) return;
+  const pr = parent.getBoundingClientRect(), a = from.getBoundingClientRect(), b = target.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const c = el('div', 'cc-fly', kind === 'coin' ? ICON.coin : ICON.gem);
+    const sx = a.left + a.width / 2 - pr.left + (Math.random() - 0.5) * 40, sy = a.top + a.height / 2 - pr.top + (Math.random() - 0.5) * 30;
+    c.style.left = `${sx}px`; c.style.top = `${sy}px`;
+    c.style.setProperty('--dx', `${b.left + b.width / 2 - pr.left - sx}px`);
+    c.style.setProperty('--dy', `${b.top + b.height / 2 - pr.top - sy}px`);
+    c.style.animationDelay = `${i * 0.05}s`;
+    parent.appendChild(c);
+    setTimeout(() => c.remove(), 1100 + i * 50);
+  }
+  setTimeout(() => { target.parentElement?.classList.remove('bump'); void target.parentElement?.offsetWidth; target.parentElement?.classList.add('bump'); }, 650);
 }
 
 // ------------------------------------------------------------------ trophy road

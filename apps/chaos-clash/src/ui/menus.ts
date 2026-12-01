@@ -10,13 +10,14 @@
 //  Step 2: everything reads the player's Profile (economy rules in @games/chaos-core).
 import {
   ARENAS, arenaIndex, botDifficultyFor, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
+  buy, isBought, msToWeekEnd, shopItems,
   exportCode, gemsToOpen, importCode, claimLogin, loginStatus, LOGIN_CALENDAR, redeemCode, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock, upgradeCard, upgradeCost, levelMult,
   type BattleRewards, type CardId, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
 import { Diorama } from '../render/diorama';
 import { type Settings } from '../settings';
 import { cardArt } from './art';
-import { buildQuests, buildRoad, chestSvg, fmtTime, openChestSequence, setBadge, toast } from './economyUi';
+import { buildQuests, buildRoad, chestSvg, flyCurrency, fmtTime, openChestSequence, setBadge, toast } from './economyUi';
 import { cardEl, el } from './hud';
 import { CHEV, ICON } from './icons';
 
@@ -128,7 +129,7 @@ export class Menus {
   /** redraw everything that shows profile data */
   refreshAll() {
     refreshQuests(this.p, Date.now(), new Date().getTimezoneOffset());
-    this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.badges();
+    this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.buildShop(); this.badges();
     this.maybeLogin();
   }
 
@@ -169,6 +170,8 @@ export class Menus {
     if (this.current !== 'main') return;
     if (refreshQuests(this.p, now, new Date(now).getTimezoneOffset())) { this.cb.saveProfile(); this.buildEvents(); }
     if (this.chestRow) this.drawChests(now);
+    const sr = this.pages.get('shop')!.querySelector('.cc-shopreset') as HTMLElement | null;
+    if (sr) this.buildEventsTimer(sr, now);
     const reset = this.pages.get('events')!.querySelector('.cc-reset');
     if (reset) this.buildEventsTimer(reset as HTMLElement, now);
     this.badges(now);
@@ -186,6 +189,8 @@ export class Menus {
     setBadge(this.tabButtons.get('cards')!, c.upgrades);
     setBadge(this.tabButtons.get('battle')!, c.chests + c.road);
     setBadge(this.tabButtons.get('events')!, c.quests + c.achievements);
+    const gift = shopItems(this.p, now, new Date(now).getTimezoneOffset()).find((i) => i.kind === 'gift');
+    setBadge(this.tabButtons.get('shop')!, gift && !isBought(this.p, gift, now, new Date(now).getTimezoneOffset()) ? 1 : 0);
   }
 
   private save() { this.cb.saveProfile(); }
@@ -557,23 +562,95 @@ export class Menus {
   // ------------------------------------------------------------ Shop
 
   private buildShop() {
-    const p = this.pages.get('shop')!;
-    p.innerHTML = '';
-    const art = (id: CardId) => cardArt(id) ?? '';
-    p.insertAdjacentHTML('beforeend', `${ribbon('Daily Deals')}<div class="cc-subline">New deals every day · ${soon()}</div>`);
+    const p = this.p;
+    const page = this.pages.get('shop')!;
+    const scroll = page.scrollTop;
+    page.innerHTML = '';
+    const now = Date.now(), tz = new Date().getTimezoneOffset();
+    const items = shopItems(p, now, tz);
+    const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
+    page.insertAdjacentHTML('beforeend', `${ribbon('Daily Deals')}<div class="cc-subline">New deals in <b class="cc-shopreset">${fmtTime(midnight.getTime() - now)}</b></div>`);
     const deals = el('div', 'cc-deals');
-    deals.innerHTML = `
-      <div class="cc-deal free"><div class="t">Pouch of Coins</div><div class="pic">${ICON.bag}<b>500</b></div><div class="price">FREE!</div></div>
-      <div class="cc-deal"><div class="t">Scrap Bot<small class="common">Common</small></div><div class="pic card"><img src="${art('scrapBot')}" alt=""><b>x10</b></div><div class="cc-prog"><span class="ar">${ICON.up}</span><div class="bar"><i style="width:0%"></i><b>0/2</b></div></div><div class="price">100 ${ICON.coin}</div></div>
-      <div class="cc-deal"><div class="t">Mech Titan<small class="rare">Rare</small></div><div class="pic card"><img src="${art('mechTitan')}" alt=""><b>x2</b></div><div class="cc-prog"><span class="ar">${ICON.up}</span><div class="bar"><i style="width:0%"></i><b>0/2</b></div></div><div class="price">250 ${ICON.coin}</div></div>`;
-    p.appendChild(deals);
-    p.insertAdjacentHTML('beforeend', `${ribbon('Special Offer!')}<div class="cc-subline">Ends in: 6d 15h · ${soon()}</div>`);
-    const offer = el('div', 'cc-offerpanel');
-    offer.innerHTML = `<div class="items">
-      <div class="it gold">${ICON.coin}<b>2000</b></div><div class="it gold">${ICON.gem}<b>50</b></div>
-      ${(['raptorRider', 'gooMonster', 'hacker', 'laserDrone'] as CardId[]).map((c) => `<div class="it"><img src="${art(c)}" alt=""><b>x20</b></div>`).join('')}
-      </div><div class="buy">${soon('Shop opens in Phase 3')}</div>`;
-    p.appendChild(offer);
+    for (const it of items.filter((i) => i.kind === 'gift' || i.kind === 'card')) {
+      const bought = isBought(p, it, now, tz);
+      if (it.kind === 'gift') {
+        const reward = 'coins' in it.reward ? `<div class="pic">${ICON.bag}<b>${it.reward.coins}</b></div>` : `<div class="pic">${chestSvg(it.reward.chest)}<b>Chest</b></div>`;
+        const d = el('button', `cc-deal free${bought ? ' sold' : ''}`, `<div class="t">Free Gift</div>${reward}<div class="price">${bought ? 'Claimed' : 'FREE!'}</div>`);
+        d.setAttribute('aria-label', bought ? 'Free gift (claimed)' : 'Claim free gift');
+        d.addEventListener('click', () => { if (!bought) this.purchase(it.id, d); });
+        deals.appendChild(d);
+      } else if (it.kind === 'card') {
+        const def = CARDS[it.card];
+        const pr = cardProgress(p, it.card);
+        const art = cardArt(it.card);
+        const fill = pr.max ? 100 : Math.min(100, ((pr.count + it.count) / Math.max(1, pr.need)) * 100);
+        const d = el('button', `cc-deal r-${def.rarity}${bought ? ' sold' : ''}`, `<div class="t">${def.name}<small class="${def.rarity}">${RARITY[def.rarity].name}</small></div>
+          <div class="pic card">${art ? `<img src="${art}" alt="">` : ''}<b>x${it.count}</b></div>
+          <div class="cc-prog${pr.count + it.count >= pr.need ? ' full' : ''}"><span class="ar">${ICON.up}</span><div class="bar"><i style="width:${fill}%"></i><b>${pr.count}/${pr.need}</b></div></div>
+          <div class="price">${bought ? 'Sold' : `${it.price.coins} ${ICON.coin}`}</div>`);
+        d.setAttribute('aria-label', bought ? `${def.name} (sold)` : `Buy ${it.count} ${def.name} for ${it.price.coins} coins`);
+        d.addEventListener('click', () => { if (!bought) this.confirmBuy(it.id, `${it.count} × ${def.name}`, `${it.price.coins} ${ICON.coin}`, d); });
+        deals.appendChild(d);
+      }
+    }
+    page.appendChild(deals);
+    // weekly special offer
+    const off = items.find((i) => i.kind === 'offer');
+    if (off && off.kind === 'offer') {
+      const bought = isBought(p, off, now, tz);
+      page.insertAdjacentHTML('beforeend', `${ribbon('Special Offer!')}<div class="cc-subline">Ends in <b>${fmtTime(msToWeekEnd(now, tz))}</b></div>`);
+      const o = el('div', 'cc-offerpanel');
+      o.innerHTML = `<div class="oname outline">${off.name}</div><div class="items"><div class="it gold">${ICON.coin}<b>${off.coins.toLocaleString('en-GB')}</b></div><div class="it">${chestSvg(off.chest)}<b>${CHESTS[off.chest].name}</b></div></div>`;
+      const bb = button(bought ? 'Bought!' : `Buy · ${off.price.gems} ${ICON.gem}`, 'green', () => this.confirmBuy(off.id, off.name, `${off.price.gems} ${ICON.gem}`, bb));
+      bb.disabled = bought;
+      bb.setAttribute('aria-label', bought ? `${off.name} (bought)` : `Buy ${off.name} for ${off.price.gems} gems`);
+      o.appendChild(bb);
+      page.appendChild(o);
+    }
+    // chests and coins for gems
+    page.insertAdjacentHTML('beforeend', ribbon('Chests', 'blue'));
+    const ch = el('div', 'cc-shoprow');
+    for (const it of items) if (it.kind === 'chest') {
+      const b = el('button', 'cc-shopitem', `${chestSvg(it.chest)}<div class="n">${CHESTS[it.chest].name}</div><div class="price">${it.price.gems} ${ICON.gem}</div>`);
+      b.setAttribute('aria-label', `Buy ${CHESTS[it.chest].name} for ${it.price.gems} gems`);
+      b.addEventListener('click', () => this.confirmBuy(it.id, CHESTS[it.chest].name, `${it.price.gems} ${ICON.gem}`, b));
+      ch.appendChild(b);
+    }
+    page.appendChild(ch);
+    page.insertAdjacentHTML('beforeend', ribbon('Coins', 'blue'));
+    const co = el('div', 'cc-shoprow');
+    items.filter((i) => i.kind === 'coins').forEach((it, k) => {
+      if (it.kind !== 'coins') return;
+      const b = el('button', 'cc-shopitem coins', `<div class="pile p${k}">${ICON.coin}${k > 0 ? ICON.coin : ''}${k > 1 ? ICON.coin : ''}</div><div class="n">${it.coins.toLocaleString('en-GB')} coins</div><div class="price">${it.price.gems} ${ICON.gem}</div>`);
+      b.setAttribute('aria-label', `Buy ${it.coins} coins for ${it.price.gems} gems`);
+      b.addEventListener('click', () => this.confirmBuy(it.id, `${it.coins.toLocaleString('en-GB')} coins`, `${it.price.gems} ${ICON.gem}`, b));
+      co.appendChild(b);
+    });
+    page.appendChild(co);
+    page.appendChild(el('div', 'cc-foot', 'Coins and gems are earned by playing. There is no real money in Chaos Clash.'));
+    page.scrollTop = scroll;
+  }
+
+  private confirmBuy(id: string, what: string, price: string, from: HTMLElement) {
+    const box = el('div', 'box cc-buy');
+    box.innerHTML = `<h2>Buy ${what}?</h2><div class="cc-subline">Price: <b>${price}</b></div>`;
+    const row = el('div', 'cc-row');
+    row.append(button('Buy!', 'green', () => { this.closeSheet(); this.purchase(id, from); }), button('Cancel', 'small', () => this.closeSheet()));
+    box.appendChild(row);
+    this.openSheet(box, `Buy ${what.replace(/<[^>]+>/g, '')}`);
+  }
+
+  private purchase(id: string, from: HTMLElement) {
+    const r = buy(this.p, id, Date.now(), new Date().getTimezoneOffset());
+    if (!r.ok) { this.snd('deny'); toast(this.overlayParent, r.reason); return; }
+    this.save();
+    this.snd('pick');
+    from.classList.add('bought-pop');
+    const after = () => { this.refreshAll(); this.buildShop(); };
+    if (r.coins) flyCurrency(this.overlayParent, from, 'coin', Math.min(12, 4 + Math.round(r.coins / 800)));
+    if (r.chest) setTimeout(() => openChestSequence(this.overlayParent, r.chest!.kind, r.chest!.reward, (n) => this.snd(n), after), r.coins ? 700 : 150);
+    else if (r.cards) setTimeout(() => openChestSequence(this.overlayParent, null, { coins: 0, gems: 0, cards: [{ card: r.cards!.card, count: r.cards!.count, rarity: CARDS[r.cards!.card].rarity, isNew: false }] }, (n) => this.snd(n), after, 'Daily Deal'), 150);
+    else setTimeout(after, 900);
   }
 
   // ------------------------------------------------------------ Friends (social)
