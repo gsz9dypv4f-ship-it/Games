@@ -172,7 +172,7 @@ test('online 1v1: a dropped connection comes back and catches up; Rematch starts
   // ---- Rematch: both press it, a new match (new seed) starts in the same room ----
   await a.getByRole('button', { name: 'Rematch' }).click();
   await expect(b.locator('.cc-online')).toContainText('Ana wants a rematch!', { timeout: 15_000 });
-  await b.getByRole('button', { name: 'Rematch' }).click();
+  await b.getByRole('button', { name: 'Rematch' }).click({ force: true }); // it pulses (never "stable")
   for (const p of [a, b]) await p.waitForFunction(() => window.__chaos!.online!().screen === 'battle' && window.__chaos!.online!().lock!.match === 2, null, { timeout: 30_000 });
   mark('rematch started');
   const second = await state(a);
