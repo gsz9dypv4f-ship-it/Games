@@ -345,15 +345,16 @@ export class Hud {
 
   private pingEl: HTMLDivElement | null = null;
   /** online: the connection quality pill (null hides it) */
-  setPing(ms: number | null) {
+  /** ping chip (online); weak: the connection keeps dropping moves, so cards land a little later */
+  setPing(ms: number | null, weak = false) {
     if (ms === null) { this.pingEl?.remove(); this.pingEl = null; return; }
     if (!this.pingEl) {
       this.pingEl = el('div', 'cc-ping');
       this.pingEl.setAttribute('role', 'status');
       this.root.appendChild(this.pingEl);
     }
-    const q = ms < 120 ? 'good' : ms < 250 ? 'ok' : 'bad';
-    const t = `${Math.round(ms)} ms`;
+    const q = weak ? 'bad' : ms < 120 ? 'good' : ms < 250 ? 'ok' : 'bad';
+    const t = `${Math.round(ms)} ms${weak ? ' · weak signal' : ''}`;
     if (this.pingEl.textContent !== t) { this.pingEl.innerHTML = `<i class="${q}"></i>${t}`; this.pingEl.setAttribute('aria-label', `Ping ${t}`); this.pingEl.className = `cc-ping ${q}`; }
   }
 
