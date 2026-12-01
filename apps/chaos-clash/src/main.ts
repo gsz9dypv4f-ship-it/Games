@@ -83,7 +83,8 @@ function lockForGame(inBattle: () => boolean) {
     if (e.touches.length > 1) { stop(e); return; } // pinch
     const t = e.target as HTMLElement | null;
     if (inBattle() || t?.closest('.cc-battle, .cc-canvas')) { stop(e); return; }
-    if (t?.closest('input[type=range]') || insideScroller(t)) return;
+    // the menus' scroll areas (always, as before) and anything else that can scroll right now
+    if (t?.closest('input[type=range], .cc-page, .cc-modes-list, .cc-sheet .box, .cc-results, .cc-roadbody, .cc-duelbody, .cc-online, .cc-coderewards .box, .cc-install .box') || insideScroller(t)) return;
     stop(e);
   }, { passive: false });
 }

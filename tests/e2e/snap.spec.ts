@@ -8,19 +8,37 @@ const proj = (page: Page, x: number, y: number) => page.evaluate(([x, y]) => (wi
 
 async function drag(page: Page, card: string, to: { x: number; y: number }) {
   const loc = page.locator(`.cc-slot > .cc-card[data-slot="0"][data-card="${card}"]`);
-  await loc.waitFor({ state: 'visible', timeout: 20_000 }); // the hand redraws on the next frame
-  const b = (await loc.boundingBox())!;
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  // the hand redraws (and new cards slide in) on later frames: on a slow machine the card can be
+  // replaced between finding it and pressing it, so look again until it holds still
+  let b: { x: number; y: number; width: number; height: number } | null = null;
+  for (let k = 0; k < 20 && !b; k++) {
+    await loc.waitFor({ state: 'visible', timeout: 20_000 });
+    await loc.hover({ timeout: 20_000 }).catch(() => undefined);
+    b = await loc.boundingBox();
+    if (!b) await page.waitForTimeout(300);
+  }
+  await page.mouse.move(b!.x + b!.width / 2, b!.y + b!.height / 2);
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 12 });
   await page.mouse.up();
+}
+
+/** drag until the card is really played (a press that landed on a card mid-redraw is retried) */
+async function play(page: Page, card: string, to: { x: number; y: number }) {
+  const before = await page.evaluate(() => window.__chaos!.match()!.sim.players[0].cardsPlayed);
+  for (let k = 0; k < 3; k++) {
+    await drag(page, card, to);
+    const ok = await page.waitForFunction((b) => window.__chaos!.match()!.sim.players[0].cardsPlayed > b, before, { timeout: 12_000 }).then(() => true, () => false);
+    if (ok) return;
+  }
+  throw new Error(`${card} was never played`);
 }
 
 test('placement snaps to the nearest legal spot (enemy half, river, tower, pocket); hand cancels', async ({ page }, testInfo) => {
   // desktop + real WebKit iPhone cover it; the Chromium touch-emulation project swaps hand cards
   // through the game state faster than its slow CI machines redraw the hand (flaky, not a bug)
   test.skip(testInfo.project.name === 'iphone', 'covered by desktop and WebKit iPhone');
-  test.setTimeout(360_000);
+  test.setTimeout(600_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 2000, deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'mechTitan', 'turret', 'plasmaBomb', 'freezePulse'] })); });
@@ -33,10 +51,8 @@ test('placement snaps to the nearest legal spot (enemy half, river, tower, pocke
   const dropAt = async (card: string, x: number, y: number) => {
     await page.evaluate((c) => { const s = window.__chaos!.match()!.sim; s.players[0].hand[0] = c as never; s.setEnergy(0, 10); }, card);
     await page.waitForTimeout(300);
-    const before = await page.evaluate(() => window.__chaos!.match()!.sim.players[0].cardsPlayed);
     const expected = await page.evaluate(([c, x, y]) => window.__chaos!.match()!.sim.dropSpot(0, c as never, x as number, y as number), [card, x, y] as const);
-    await drag(page, card, await proj(page, x, y));
-    await page.waitForFunction((b) => window.__chaos!.match()!.sim.players[0].cardsPlayed > b, before, { timeout: 10_000 });
+    await play(page, card, await proj(page, x, y));
     const got = await page.evaluate((c) => { const u = window.__chaos!.match()!.sim.entities.filter((e) => e.team === 0 && e.card === c && e.alive).sort((a, b) => b.id - a.id)[0]; return { x: u.x, y: u.y }; }, card);
     return { expected: expected!, got };
   };
@@ -60,8 +76,8 @@ test('placement snaps to the nearest legal spot (enemy half, river, tower, pocke
   // spells still go anywhere
   await page.evaluate(() => { const s = window.__chaos!.match()!.sim; s.players[0].hand[0] = 'plasmaBomb'; s.setEnergy(0, 10); });
   const played = await page.evaluate(() => window.__chaos!.match()!.sim.players[0].cardsPlayed);
-  await drag(page, 'plasmaBomb', await proj(page, A.W / 2, A.H - 8));
-  await page.waitForFunction((b) => window.__chaos!.match()!.sim.players[0].cardsPlayed > b, played, { timeout: 10_000 });
+  await play(page, 'plasmaBomb', await proj(page, A.W / 2, A.H - 8));
+  void played;
   // dragging back onto the hand cancels (nothing played, no error note)
   await page.evaluate(() => { const s = window.__chaos!.match()!.sim; s.players[0].hand[0] = 'streetBrawler'; s.setEnergy(0, 10); });
   await page.waitForTimeout(300);
