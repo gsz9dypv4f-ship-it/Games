@@ -29,6 +29,8 @@ export interface MatchOptions {
   /** cosmetics: tower skin + card back colours (null = classic) */
   towerSkin?: [string, string] | null;
   cardBack?: [string, string] | null;
+  /** the player's 4 emotes */
+  emotes?: string[];
 }
 
 export const ME: Team = 0;
@@ -72,6 +74,7 @@ export class Match {
     }, opts.names, opts.levels, opts.muted, opts.trophies);
     if (opts.cardBack) { this.hud.root.style.setProperty('--cb1', opts.cardBack[0]); this.hud.root.style.setProperty('--cb2', opts.cardBack[1]); }
     this.hud.modelHeight = (c) => this.modelUnits.heightOf(c);
+    if (opts.emotes?.length) this.hud.setEmotes(opts.emotes);
     // compile every unit / effect shader now, in the background, so nothing
     // stutters the first time it appears mid-fight
     const done = this.fx.prewarm();
@@ -92,8 +95,10 @@ export class Match {
         if (this.sim.result) break;
       }
     }
+    if (!this.ended && Math.random() < dt / 45) this.botEmote(['think', 'chaos', 'wow', 'laugh'][Math.floor(Math.random() * 4)]);
     if (this.sim.result && !this.ended) {
       this.ended = true;
+      if (this.sim.result.winner === 1) this.botEmote(Math.random() < 0.5 ? 'gg' : 'laugh'); else if (this.sim.result.winner === 0) this.botEmote('cry');
       this.endTimer = 1.8;
       const r = this.sim.result;
       audio.play(r.winner === ME ? 'win' : r.winner === null ? 'draw' : 'lose');
@@ -108,6 +113,13 @@ export class Match {
     this.modelUnits.update(this.sim, alpha, time, dt);
     this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
     this.hud.update(dt, alpha);
+  }
+
+  private lastBotEmote = -99;
+  private botEmote(id: string) {
+    if (this.time - this.lastBotEmote < 6) return;
+    this.lastBotEmote = this.time;
+    setTimeout(() => this.hud.showEmote(1, id), 400 + Math.random() * 600);
   }
 
   /** One fixed simulation step (bot thinks first, like a player reacting). */
@@ -166,12 +178,15 @@ export class Match {
           if (t?.kind === 'tower') audio.play('towerHit');
           break;
         }
-        case 'spell': if (ev.card === 'plasmaBomb') audio.unit('plasmaBomb', ev.phase === 'impact' ? 'attack' : 'deploy'); break;
+        case 'spell': if (ev.card === 'plasmaBomb' || ev.card === 'meteorStrike' || ev.card === 'gravityWell') audio.unit(ev.card, ev.phase === 'impact' ? 'attack' : 'deploy'); break;
+        case 'ability': audio.play(CARDS[ev.card].ability?.effect.kind === 'shockwave' ? 'boom' : 'pick'); this.fx.ability(ev, this.sim); break;
         case 'freeze': audio.play('freeze'); break;
         case 'teleport': audio.play('portal'); break;
         case 'stomp': audio.play('stomp'); break;
         case 'hack': audio.play('hack'); break;
         case 'towerDestroyed':
+          // the bot gloats or grumbles now and then
+          if (Math.random() < 0.55) this.botEmote(ev.team === ME ? (Math.random() < 0.5 ? 'laugh' : 'cool') : (Math.random() < 0.5 ? 'angry' : 'cry'));
           audio.play('towerFall');
           setTimeout(() => audio.play('crown'), 450);
           this.hud.towerDestroyed(ev.team, ev.towerType);

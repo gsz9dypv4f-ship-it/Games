@@ -18,6 +18,7 @@ import type { View } from '../render/view';
 import { toWorld } from '../render/world';
 import { cardArt } from './art';
 import { cardGlyph, ICON, RARITY_GLYPH } from './icons';
+import { DEFAULT_EMOTES, emoteById } from './emotes';
 
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
 /** fallback level shown where no player data is at hand */
@@ -163,11 +164,19 @@ export class Hud {
     // ---- bottom panel ----
     this.panel = el('div', 'cc-panel');
     const left = el('div', 'cc-pleft');
-    const opts = el('button', 'cc-optbtn', '<span></span><span></span><span></span>');
+    // the chat bubble opens the emote tray; match options moved to a small gear under the timer
+    const emoteBtn = el('button', 'cc-optbtn cc-emotebtn', '<span></span><span></span><span></span>');
+    emoteBtn.type = 'button';
+    emoteBtn.setAttribute('aria-label', 'Emotes');
+    this.emoteTray = el('div', 'cc-emotetray');
+    this.emoteTray.hidden = true;
+    this.setEmotes(DEFAULT_EMOTES);
+    emoteBtn.addEventListener('click', () => { this.cb.sound('click'); this.emoteTray.hidden = !this.emoteTray.hidden; this.menu.hidden = true; });
+    const opts = el('button', 'cc-gearbtn', ICON.gear);
     opts.type = 'button';
     opts.setAttribute('aria-label', 'Match options');
     this.nextSlot = el('div', 'cc-next');
-    left.append(opts, el('div', 'lb', 'Next:'), this.nextSlot);
+    left.append(emoteBtn, el('div', 'lb', 'Next:'), this.nextSlot);
     const right = el('div', 'cc-pright');
     this.hand = el('div', 'cc-hand');
     for (let i = 0; i < 4; i++) { const s = el('div', 'cc-slot'); s.dataset.slot = String(i); this.slots.push(s); this.hand.appendChild(s); }
@@ -204,7 +213,9 @@ export class Hud {
     quit.setAttribute('aria-label', 'Leave match');
     quit.addEventListener('click', () => { if (confirm('Leave this match? It counts as a loss.')) this.cb.quit(); });
     this.menu.append(this.muteBtn, quit);
-    opts.addEventListener('click', () => { this.cb.sound('click'); this.menu.hidden = !this.menu.hidden; });
+    opts.addEventListener('click', () => { this.cb.sound('click'); this.menu.hidden = !this.menu.hidden; this.emoteTray.hidden = true; });
+    this.timerBox.appendChild(opts);
+    this.root.appendChild(this.emoteTray);
     this.bannerBox = el('div', 'cc-banner');
     this.noteEl = el('div', 'cc-note hidden');
     this.ghost = el('div', 'cc-dragghost');
@@ -243,6 +254,32 @@ export class Hud {
   }
 
   /** Big sliding banner ("Double elixir!", "Overtime!", "Victory!"). */
+  private emoteTray!: HTMLDivElement;
+  private lastEmote = -9;
+
+  /** the 4 equipped emotes (from the profile) */
+  setEmotes(ids: string[]) {
+    this.emoteTray.innerHTML = '';
+    for (const id of ids.slice(0, 4)) {
+      const em = emoteById(id);
+      const b = el('button', `em ${em.anim}`, `${em.svg}<span>${em.text}</span>`);
+      b.type = 'button';
+      b.setAttribute('aria-label', `Emote: ${em.text}`);
+      b.addEventListener('click', () => { this.emoteTray.hidden = true; if (this.clock - this.lastEmote < 2) return; this.lastEmote = this.clock; this.showEmote(this.team, id); this.cb.sound('click'); });
+      this.emoteTray.appendChild(b);
+    }
+  }
+
+  /** an emote pops up: mine above my side, the opponent's under their name */
+  showEmote(team: Team, id: string) {
+    const em = emoteById(id);
+    const mine = team === this.team;
+    this.root.querySelectorAll(`.cc-emote.${mine ? 'me' : 'them'}`).forEach((e) => e.remove());
+    const d = el('div', `cc-emote ${mine ? 'me' : 'them'} ${em.anim}`, `${em.svg}<b>${em.text}</b>`);
+    this.root.appendChild(d);
+    setTimeout(() => d.remove(), 2400);
+  }
+
   /** GOD card played: the screen dims, a golden title slams in */
   godMoment(name: string, mine: boolean) {
     const d = el('div', `cc-godmoment ${mine ? 'blue' : 'red'}`, `<div class="t outline"><small>${mine ? 'GOD card' : 'Enemy GOD card'}</small>${name}</div>`);

@@ -617,10 +617,235 @@ const turret: ModelDef = {
   },
 };
 
+// ================================================================== M3 cards
+// ------------------------------------------------------------------ Sewer Rats
+function ratParts(k: Kit): PartSpec[] {
+  const FUR = '#8a8f9c', FUR_D = '#5f6470', PINK = '#ff9fb0';
+  const leg = (sx: number, z: number) => { k.limb([sx * 0.2, 0.32, z], [sx * 0.26, 0.06, z + 0.04], 0.05, FUR_D, 0.035); k.sphere(0.05, PINK, [sx * 0.26, 0.04, z + 0.08], [1, 0.5, 1.4]); };
+  return [
+    part(k, 'body', [0, 0.35, 0], () => {
+      k.blob(0.34, FUR, [0, 0.42, -0.05], [1, 0.82, 1.45]);
+      k.blob(0.24, FUR_D, [0, 0.5, -0.18], [1.05, 0.6, 1.1]); // darker back
+      k.blob(0.2, FUR, [0, 0.5, 0.42], [0.9, 0.85, 1.2]); // head
+      k.cone(0.12, 0.26, FUR, [0, 0.46, 0.66], [PI / 2, 0, 0], 8); // snout
+      k.sphere(0.04, PINK, [0, 0.46, 0.8]);
+      for (const sx of [1, -1]) {
+        k.sphere(0.11, PINK, [sx * 0.15, 0.68, 0.36], [1, 1, 0.4]); // ears
+        k.sphere(0.035, C.red, [sx * 0.09, 0.56, 0.58], undefined, true); // beady red eyes
+        k.box(0.08, 0.02, 0.02, '#f4f4f4', [sx * 0.04, 0.4, 0.74], undefined, false, 0.005); // teeth
+      }
+      k.torus(0.16, 0.035, P, [0, 0.48, 0.28], [PI / 2 - 0.3, 0, 0]); // team bandana
+      k.tube([[0, 0.42, -0.5], [0.05, 0.36, -0.8], [-0.08, 0.42, -1.05], [0, 0.55, -1.2]], 0.035, PINK); // tail
+    }),
+    part(k, 'legsA', [0, 0.32, 0], () => { leg(1, 0.22); leg(-1, -0.2); }),
+    part(k, 'legsB', [0, 0.32, 0], () => { leg(-1, 0.22); leg(1, -0.2); }),
+  ];
+}
+const ratPack: ModelDef = {
+  gait: { legLen: 0.3, swing: 0.5 }, build: ratParts, height: 0.8, scale: 1.55, debris: ['#8a8f9c', '#ff9fb0'], death: 'pop',
+  anim(s, o) {
+    const f = s.phase + (1 - s.move) * s.time * 3, m = Math.max(0.15, s.move);
+    o.legsA = { rx: sin(f) * 0.5 * m }; o.legsB = { rx: -sin(f) * 0.5 * m };
+    const a = ease.strike(s.attack, 0.3);
+    o.body = { py: Math.abs(sin(f)) * 0.05 * m, rx: a * 0.3, pz: a * 0.2, rz: sin(f * 0.5) * 0.06 * m };
+  },
+};
+
+// ------------------------------------------------------------------ Rocket Kid
+function rocketKidParts(k: Kit): PartSpec[] {
+  const HOOD = '#2bb3a0', HOOD_D = '#1b7d70';
+  return [
+    part(k, 'board', [0, 0.1, 0], () => {
+      k.box(0.6, 0.08, 1.15, C.dark, [0, 0.1, 0], undefined, false, 0.04);
+      k.light(0.5, 0.04, 1.0, G, [0, 0.05, 0]); // hover glow
+      for (const z of [-0.42, 0.42]) k.cyl(0.08, 0.1, 0.1, C.orange, [0, 0.02, z], undefined, 10);
+    }),
+    part(k, 'body', [0, 0.7, 0], () => {
+      k.blob(0.26, HOOD, [0, 0.72, 0], [1, 1.15, 0.8]); // hoodie
+      k.box(0.36, 0.06, 0.04, '#ffd23d', [0, 0.72, 0.21], undefined, false, 0.02); // stripe
+      for (const sx of [1, -1]) { k.capsule(0.08, 0.32, C.cloth, [sx * 0.12, 0.38, 0]); k.box(0.16, 0.1, 0.26, P, [sx * 0.12, 0.18, 0.04], undefined, false, 0.04); }
+      k.blob(0.21, C.skin, [0, 1.14, 0.02]); // head
+      k.shell(0.24, P, [0, 1.18, 0], 0, PI * 2, PI * 0.45, [1, 1, 1.05]); // team helmet
+      k.light(0.3, 0.07, 0.05, G, [0, 1.17, 0.2]); // visor
+      for (const sx of [1, -1]) k.sphere(0.03, C.black, [sx * 0.07, 1.08, 0.2]);
+      // backpack of bottle rockets
+      k.box(0.36, 0.38, 0.18, HOOD_D, [0, 0.8, -0.24], undefined, false, 0.06);
+      for (const x of [-0.12, 0, 0.12]) { k.cyl(0.04, 0.04, 0.42, C.red, [x, 1.08, -0.26]); k.cone(0.05, 0.1, '#ffd23d', [x, 1.34, -0.26]); }
+    }),
+    ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.24, 0.9, 0], () => {
+      k.limb([sx * 0.24, 0.9, 0], [sx * 0.3, 0.66, 0.16], 0.06, HOOD);
+      k.sphere(0.06, C.skin, [sx * 0.31, 0.62, 0.2]);
+    })),
+  ];
+}
+const rocketKid: ModelDef = {
+  build: rocketKidParts, height: 1.5, scale: 1.5, hover: 0.35, debris: ['#2bb3a0', C.dark, C.red], death: 'poof',
+  anim(s, o) {
+    const bob = sin(s.time * 3 + s.seed * 7) * 0.06;
+    const a = ease.strike(s.attack, 0.4);
+    o.board = { py: bob, rx: s.move * 0.12 };
+    o.body = { py: bob, rx: s.move * 0.15 - a * 0.2 };
+    o.armL = { rx: -a * 1.4, py: bob }; o.armR = { rx: -a * 0.6, py: bob };
+  },
+};
+
+// ------------------------------------------------------------------ Tesla Coil
+function teslaParts(k: Kit): PartSpec[] {
+  const COPPER = '#d07a3a';
+  return [
+    part(k, 'base', [0, 0, 0], () => {
+      k.cyl(0.95, 1.05, 0.3, C.dark, [0, 0.15, 0], [0, PI / 6, 0], 6);
+      k.cyl(0.7, 0.82, 0.3, P, [0, 0.42, 0], [0, PI / 6, 0], 6);
+      for (let i = 0; i < 3; i++) { const a = (i / 3) * PI * 2; k.light(0.08, 0.3, 0.08, G, [sin(a) * 0.72, 0.42, cos(a) * 0.72]); }
+      k.cyl(0.24, 0.32, 1.4, C.metalDark, [0, 1.2, 0], undefined, 12);
+    }),
+    part(k, 'coil', [0, 1.3, 0], () => {
+      for (let i = 0; i < 5; i++) k.torus(0.36 - i * 0.03, 0.07, COPPER, [0, 0.75 + i * 0.22, 0], [PI / 2, 0, 0]);
+    }),
+    part(k, 'orb', [0, 2.2, 0], () => {
+      k.torus(0.42, 0.06, C.metal, [0, 2.1, 0], [PI / 2, 0, 0]);
+      k.sphere(0.32, G, [0, 2.3, 0], undefined, true);
+      for (let i = 0; i < 4; i++) { const a = (i / 4) * PI * 2; k.cone(0.04, 0.3, C.metal, [sin(a) * 0.42, 2.32, cos(a) * 0.42], [cos(a) * 1.2, 0, -sin(a) * 1.2], 5); }
+    }),
+  ];
+}
+const teslaCoil: ModelDef = {
+  build: teslaParts, height: 2.6, scale: 0.95, debris: [C.panel, '#d07a3a', C.dark], death: 'shatter',
+  anim(s, o) {
+    const a = Math.max(0, ease.strike(s.attack, 0.25));
+    o.coil = { ry: s.time * 2 };
+    o.orb = { s: 1 + a * 0.25 + sin(s.time * 9) * 0.03 };
+  },
+};
+
+// ------------------------------------------------------------------ Cyber Yeti
+function yetiParts(k: Kit): PartSpec[] {
+  const FUR = '#eef3fa', FUR_D = '#c8d4e6', ICE = '#9feaff';
+  return [
+    part(k, 'body', [0, 1.1, 0], () => {
+      k.blob(0.72, FUR, [0, 1.45, 0], [1.15, 1.0, 0.9]); // huge furry torso
+      k.blob(0.5, FUR_D, [0, 1.25, 0.28], [1.0, 0.9, 0.6]); // belly
+      for (let i = 0; i < 7; i++) { const a = (i / 7) * PI * 2; k.cone(0.12, 0.3, FUR, [sin(a) * 0.72, 1.85, cos(a) * 0.5], [cos(a) * 0.6, 0, -sin(a) * 0.6], 5); } // shaggy fur tufts
+      k.blob(0.38, FUR, [0, 2.15, 0.22], [1.05, 0.9, 0.95]); // head
+      k.box(0.5, 0.14, 0.12, C.dark, [0, 2.2, 0.52], undefined, false, 0.05); // visor frame
+      k.light(0.42, 0.08, 0.06, G, [0, 2.2, 0.57]); // glowing visor
+      k.blob(0.16, FUR_D, [0, 2.0, 0.52], [1.3, 0.6, 0.8]); // muzzle
+      for (const sx of [1, -1]) {
+        k.box(0.06, 0.08, 0.04, '#ffffff', [sx * 0.08, 1.92, 0.62], undefined, false, 0.01); // fangs
+        k.cone(0.1, 0.38, '#5a6474', [sx * 0.3, 2.45, 0.05], [0, 0, -sx * 0.7], 6); // horns
+      }
+      k.box(0.6, 0.3, 0.4, C.metalDark, [0, 1.55, -0.55], undefined, false, 0.08); // cyber backpack
+      k.light(0.3, 0.06, 0.04, G, [0, 1.6, -0.76]);
+    }),
+    part(k, 'armL', [0.8, 1.75, 0], () => { // cyber arm with ice knuckles
+      k.sphere(0.3, C.metal, [0.85, 1.72, 0]);
+      k.capsule(0.2, 0.36, C.metalDark, [0.95, 1.3, 0.05]);
+      k.box(0.5, 0.42, 0.5, P, [1.0, 0.85, 0.1], undefined, false, 0.14);
+      for (const x of [0.86, 1.0, 1.14]) k.cone(0.06, 0.2, ICE, [x, 0.9, 0.4], [PI / 2, 0, 0], 5);
+    }),
+    part(k, 'armR', [-0.8, 1.75, 0], () => { // furry arm
+      k.blob(0.32, FUR, [-0.88, 1.65, 0]);
+      k.capsule(0.24, 0.4, FUR, [-0.98, 1.2, 0.05]);
+      k.blob(0.3, FUR_D, [-1.02, 0.82, 0.1]);
+    }),
+    ...[1, -1].map((sx) => part(k, sx > 0 ? 'legL' : 'legR', [sx * 0.32, 0.85, 0], () => {
+      k.capsule(0.26, 0.4, FUR, [sx * 0.34, 0.55, 0]);
+      k.blob(0.28, FUR_D, [sx * 0.36, 0.14, 0.12], [1, 0.55, 1.35]); // big feet
+    })),
+  ];
+}
+const cyberYeti: ModelDef = {
+  gait: { legLen: 0.85, swing: 0.4 }, build: yetiParts, height: 2.7, scale: 1.2, debris: ['#eef3fa', '#9feaff', C.metal], death: 'shatter',
+  anim(s, o) {
+    bipedWalk(s, o, 0.4, 0.12, 0.12);
+    const a = ease.strike(s.attack, 0.55);
+    o.armL = { rx: (o.armL?.rx ?? 0) - a * 1.5, rz: 0.1 };
+    o.armR = { rx: (o.armR?.rx ?? 0) * 0.8, rz: -0.1 };
+    o.body = { ...o.body, rx: (o.body?.rx ?? 0) + a * 0.15, ry: -a * 0.25 };
+  },
+};
+
+// ------------------------------------------------------------------ Octo Overlord
+function octoParts(k: Kit): PartSpec[] {
+  const SKIN = '#9b4fd6', SKIN_D = '#6a2fa0', SPOT = '#ff6ae0';
+  return [
+    part(k, 'body', [0, 1.4, 0], () => {
+      k.blob(0.62, SKIN, [0, 1.5, 0], [1, 0.95, 1]); // head/mantle
+      k.blob(0.4, SKIN_D, [0, 1.2, 0], [1.25, 0.6, 1.25]);
+      k.shell(0.5, '#cfefff', [0, 1.88, -0.05], 0, PI * 2, PI * 0.5, [1, 1.05, 1]); // glass brain dome
+      k.blob(0.38, '#ff9fd8', [0, 1.9, -0.05], [1.05, 0.8, 1]); // the brain
+      k.light(0.16, 0.16, 0.16, G, [0, 2.36, -0.05]); // team gem on top
+      for (const sx of [1, -1]) { k.sphere(0.13, '#ffffff', [sx * 0.24, 1.5, 0.52]); k.sphere(0.07, C.black, [sx * 0.24, 1.5, 0.62]); }
+      for (const [x, y, z] of [[0.42, 1.6, 0.25], [-0.45, 1.45, 0.2], [0.3, 1.3, -0.4], [-0.25, 1.7, -0.45]]) k.sphere(0.07, SPOT, [x, y, z], [1, 0.6, 1]);
+    }),
+    ...[0, 1].map((set) => part(k, set ? 'tentB' : 'tentA', [0, 1.0, 0], () => {
+      for (let i = set; i < 8; i += 2) {
+        const a = (i / 8) * PI * 2;
+        const x = sin(a), z = cos(a);
+        k.tube([[x * 0.35, 1.05, z * 0.35], [x * 0.7, 0.6, z * 0.7], [x * 0.85, 0.25, z * 0.85], [x * 1.05, 0.15, z * 1.05]], 0.09, i % 4 === 0 ? SKIN_D : SKIN);
+        k.sphere(0.06, SPOT, [x * 0.7, 0.6, z * 0.7]);
+      }
+    })),
+  ];
+}
+const octoOverlord: ModelDef = {
+  build: octoParts, height: 2.4, scale: 1.1, hover: 0.25, debris: ['#9b4fd6', '#ff6ae0', '#cfefff'], death: 'splat',
+  anim(s, o) {
+    const w = s.time * 3 + s.seed * 5;
+    const a = ease.strike(s.attack, 0.45);
+    o.body = { py: sin(w) * 0.08, rx: s.move * 0.15 - a * 0.25, sy: 1 + a * 0.08 };
+    o.tentA = { ry: sin(w) * 0.25, sy: 1 + sin(w) * 0.06, py: sin(w) * 0.05 };
+    o.tentB = { ry: -sin(w + 1) * 0.25, sy: 1 - sin(w) * 0.06, py: sin(w) * 0.05 };
+  },
+};
+
+// ------------------------------------------------------------------ Junk Golem
+function golemParts(k: Kit): PartSpec[] {
+  const RUST = C.rust, TIRE = '#2a2a30', WOOD = '#a8663e';
+  return [
+    part(k, 'body', [0, 1.2, 0], () => {
+      k.box(1.2, 0.9, 0.8, WOOD, [0, 1.55, 0], [0, 0.05, 0.04], false, 0.08); // crate chest
+      k.box(1.24, 0.1, 0.84, C.metalDark, [0, 1.75, 0], undefined, false, 0.03);
+      k.box(1.24, 0.1, 0.84, C.metalDark, [0, 1.25, 0], undefined, false, 0.03);
+      k.torus(0.48, 0.2, TIRE, [0, 1.0, 0], [PI / 2, 0, 0]); // tyre belt
+      k.cyl(0.4, 0.4, 0.6, RUST, [0, 2.25, 0.05], undefined, 14); // barrel head
+      for (const y of [2.05, 2.45]) k.torus(0.41, 0.04, C.metalDark, [0, y, 0.05], [PI / 2, 0, 0]);
+      k.light(0.22, 0.14, 0.06, G, [0, 2.3, 0.44]); // glowing eye slot
+      k.cone(0.05, 0.4, C.metal, [0.25, 2.68, 0], [0, 0, -0.5], 5); // bent antenna
+      k.gear(0.3, 0.1, 8, C.metal, [-0.62, 1.6, 0.12], [0, PI / 2, 0]); // shoulder gear
+      k.bolts([-0.5, 1.45, 0.41], [0.5, 1.45, 0.41], 4, C.metal);
+    }),
+    part(k, 'armL', [0.75, 1.85, 0], () => { // scrap-pipe arm with a girder fist
+      k.sphere(0.24, C.metalDark, [0.78, 1.82, 0]);
+      k.cyl(0.14, 0.16, 0.7, C.metal, [0.86, 1.35, 0.05]);
+      k.box(0.46, 0.5, 0.46, RUST, [0.9, 0.85, 0.08], undefined, false, 0.06);
+    }),
+    part(k, 'armR', [-0.75, 1.85, 0], () => { // tyre-stack arm
+      k.sphere(0.24, C.metalDark, [-0.78, 1.82, 0]);
+      for (let i = 0; i < 3; i++) k.torus(0.2, 0.1, TIRE, [-0.88, 1.5 - i * 0.24, 0.05], [PI / 2, 0, 0]);
+      k.box(0.4, 0.4, 0.4, C.metalDark, [-0.9, 0.85, 0.08], undefined, false, 0.06);
+    }),
+    ...[1, -1].map((sx) => part(k, sx > 0 ? 'legL' : 'legR', [sx * 0.34, 0.95, 0], () => {
+      k.cyl(0.2, 0.24, 0.6, C.metal, [sx * 0.36, 0.62, 0]);
+      k.box(0.46, 0.3, 0.6, RUST, [sx * 0.36, 0.17, 0.08], undefined, false, 0.06);
+    })),
+  ];
+}
+const junkGolem: ModelDef = {
+  gait: { legLen: 0.95, swing: 0.32 }, build: golemParts, height: 2.8, scale: 1.15, debris: [C.rust, '#2a2a30', '#a8663e', C.metal], death: 'shatter',
+  anim(s, o) {
+    bipedWalk(s, o, 0.32, 0.14, 0.1);
+    const a = ease.strike(s.attack, 0.6);
+    o.armL = { rx: (o.armL?.rx ?? 0) - a * 1.6 };
+    o.body = { ...o.body, rx: (o.body?.rx ?? 0) + a * 0.12, rz: sin(s.phase) * 0.06 * s.move };
+  },
+};
+
 export const UNIT_MODELS = {
   scrapBot, miniBot: { ...scrapBot, scale: scrapBot.scale * 1.15 } as ModelDef,
   laserDrone, streetBrawler, alienSwarm, hacker, mechTitan, raptorRider,
   gooMonster, smallGoo: { ...gooMonster, scale: gooMonster.scale * 1.15 } as ModelDef,
   turret,
+  ratPack, rocketKid, teslaCoil, cyberYeti, octoOverlord, junkGolem,
 };
 export type UnitModelKind = keyof typeof UNIT_MODELS;

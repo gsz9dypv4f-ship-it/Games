@@ -91,7 +91,9 @@ export interface Projectile {
 export interface Zone {
   id: number;
   team: Team;
-  kind: 'burn' | 'slime' | 'bomb';
+  kind: 'burn' | 'slime' | 'bomb' | 'pull';
+  /** the spell that made it (bombs from new damage spells, pull zones) */
+  card?: CardId;
   x: number; y: number; radius: number;
   ticksLeft: number;
   /** damage per application (burn) / bomb damage */
@@ -263,7 +265,10 @@ export class Simulation {
 
   /** Modifier effects a team has on a card (merged). */
   cardEffects(team: Team, card: CardId): ModEffect {
-    return mergeEffects((this.players[team].mods[card] ?? []).map((id) => MOD_BY_ID[id].effect));
+    // a card's built-in traits (M3 cards) + its chaos modifiers
+    const t = CARDS[card].traits;
+    const mods = (this.players[team].mods[card] ?? []).map((id) => MOD_BY_ID[id].effect);
+    return mergeEffects(t ? [t, ...mods] : mods);
   }
 
   /** Where a team may drop a unit/building card. */
@@ -487,6 +492,13 @@ export class Simulation {
           if (e.kind === 'unit' || fx.freezeTowers || e.kind === 'building') e.frozen = Math.max(e.frozen, ticks(secs));
         }
       }
+    } else if (sp.pull) {
+      // gravity well: drags enemies to the centre for a few seconds
+      const secs = sp.pull.seconds + (fx.durationAdd ?? 0);
+      this.zones.push({ id: this.nextId++, team, kind: 'pull', card, x, y, radius, ticksLeft: ticks(secs), amount: Math.round((fx.burnDps ?? sp.pull.dps) / 4), fx });
+    } else if (card !== 'portal') {
+      // any other damage spell (Meteor Strike): lands after a delay, may stun
+      this.zones.push({ id: this.nextId++, team, kind: 'bomb', card, x, y, radius, ticksLeft: ticks(sp.delay), amount: sp.damage, fx });
     } else if (card === 'portal') {
       const units = this.portalCandidates(team, x, y).slice(0, fx.portalUnits ?? 1);
       const jump = (sp.jump ?? 5) + (fx.jumpAdd ?? 0);
@@ -560,6 +572,8 @@ export class Simulation {
     if (e.card === 'scrapBot' && e.variant === 'normal' && fx.deathBurst) {
       for (const [ox, oy] of formation(fx.deathBurst, 0.3)) this.spawnUnit(e.team, 'scrapBot', 'miniBot', TOKENS.miniBot, e.x + ox, e.y + oy, {}, e.mods, e.group, ticks(0.3));
     }
+    // death splash (Acid Blood, Plague, Ink Bomb)
+    if (fx.acidSplash && e.card && e.card !== 'alienSwarm') this.splash(e.team, e.x, e.y, e.card === 'octoOverlord' ? 2.2 : 1.0, fx.acidSplash, e.card, true);
     if (e.card === 'alienSwarm') {
       if (fx.acidSplash) this.splash(e.team, e.x, e.y, 1.0, fx.acidSplash, 'alienSwarm', true);
       if (fx.hiveMindCap) {
@@ -673,13 +687,15 @@ export class Simulation {
     for (const z of this.zones) {
       z.ticksLeft--;
       if (z.kind === 'bomb' && z.ticksLeft <= 0) {
-        this.events.push({ type: 'spell', card: 'plasmaBomb', team: z.team, x: z.x, y: z.y, radius: z.radius, phase: 'impact' });
-        const sp = CARDS.plasmaBomb.spell!;
+        const card = z.card ?? 'plasmaBomb';
+        this.events.push({ type: 'spell', card, team: z.team, x: z.x, y: z.y, radius: z.radius, phase: 'impact' });
+        const sp = CARDS[card].spell!;
         for (const t of this.entities) {
           if (!t.alive || t.team === z.team) continue;
           const r = z.radius + t.radius;
           if (dist2(t.x, t.y, z.x, z.y) > r * r) continue;
-          this.damage(t, t.kind === 'tower' ? Math.round(z.amount * sp.towerFactor) : z.amount, z.team, 'plasmaBomb', z.fx);
+          this.damage(t, t.kind === 'tower' ? Math.round(z.amount * sp.towerFactor) : z.amount, z.team, card, z.fx);
+          if (sp.stun && t.alive && t.kind === 'unit') t.stunned = Math.max(t.stunned, ticks(sp.stun));
           if (z.fx.shockwave && t.alive && t.kind === 'unit') this.push(t, t.x - z.x, t.y - z.y, z.fx.shockwave);
         }
         if (z.fx.burnSeconds) {
@@ -688,6 +704,19 @@ export class Simulation {
       } else if (z.kind === 'burn' && z.ticksLeft % 5 === 0) {
         // 4 times a second
         this.splash(z.team, z.x, z.y, z.radius, z.amount, 'plasmaBomb', false, CARDS.plasmaBomb.spell!.towerFactor);
+      } else if (z.kind === 'pull') {
+        const st = CARDS[z.card!].spell!.pull!;
+        const step = st.strength / TICK_RATE;
+        for (const t of this.entities) {
+          if (!t.alive || t.team === z.team || t.kind !== 'unit') continue;
+          const r = z.radius + t.radius;
+          const d2 = dist2(t.x, t.y, z.x, z.y);
+          if (d2 > r * r) continue;
+          const d = Math.sqrt(d2);
+          if (d > 0.3) { t.x += ((z.x - t.x) / d) * Math.min(step, d - 0.3); t.y += ((z.y - t.y) / d) * Math.min(step, d - 0.3); if (!t.flying) this.keepOutOfRiver(t); }
+          t.slowed = Math.max(t.slowed, 3);
+          if (z.ticksLeft % 5 === 0 && z.amount > 0) this.damage(t, z.amount, z.team, z.card!, {});
+        }
       } else if (z.kind === 'slime') {
         for (const t of this.entities) {
           if (!t.alive || t.team === z.team || t.kind !== 'unit' || t.flying) continue;
@@ -830,7 +859,7 @@ export class Simulation {
       for (const tt of targets) {
         const d = dist(e.x, e.y, tt.x, tt.y);
         const travel = Math.max(1, Math.round((d / RULES.projectileSpeed) * TICK_RATE));
-        const kind: Projectile['kind'] = e.kind === 'tower' ? 'tower' : e.card === 'laserDrone' ? 'laser' : e.card === 'mechTitan' ? 'rocket' : 'bolt';
+        const kind: Projectile['kind'] = e.kind === 'tower' ? 'tower' : e.card === 'laserDrone' ? 'laser' : e.card === 'mechTitan' ? 'rocket' : (e.card && CARDS[e.card].unit?.projectile) || 'bolt';
         this.projectiles.push({
           id: this.nextId++, team: e.team, sourceId: e.id, targetId: tt.id, damage: dmg, x: e.x, y: e.y, px: e.x, py: e.y,
           ticksLeft: travel, kind, fx: e.fx, sourceCard: e.card,
@@ -845,15 +874,17 @@ export class Simulation {
     if (!t.alive) return;
     const sx = src?.x ?? t.x, sy = src?.y ?? t.y;
     this.damage(t, dmg, team, card, fx);
+    // Cyber Yeti: freezing hits slow
+    if (fx.slowHit && t.alive && t.kind === 'unit') t.slowed = Math.max(t.slowed, ticks(fx.slowHit));
     // Hacker: disable buildings/towers
     if (card === 'hacker' && t.kind !== 'unit' && t.alive) t.disabled = Math.max(t.disabled, ticks(RULES.hackerDisable * (fx.disableMult ?? 1)));
     // Brawler Haymaker
-    if (card === 'streetBrawler' && fx.knockback && t.alive && t.kind === 'unit') {
+    if (fx.knockback && t.alive && t.kind === 'unit') {
       this.push(t, t.x - sx, t.y - sy, fx.knockback);
       t.stunned = Math.max(t.stunned, ticks(fx.knockStun ?? 0.5));
     }
     // Titan Seismic Stomp
-    if (card === 'mechTitan' && fx.stompRadius) {
+    if (fx.stompRadius) {
       this.events.push({ type: 'stomp', x: src?.x ?? t.x, y: src?.y ?? t.y, team });
       for (const o of this.entities) {
         if (!o.alive || o.team === team || o.kind !== 'unit' || o.flying) continue;
@@ -862,7 +893,7 @@ export class Simulation {
       }
     }
     // Laser Drone Chain Laser
-    if (card === 'laserDrone' && fx.chainBounces) {
+    if (fx.chainBounces) {
       let from = t;
       const hit = new Set([t.id]);
       for (let i = 0; i < fx.chainBounces; i++) {

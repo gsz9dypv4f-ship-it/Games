@@ -375,8 +375,93 @@ describe('every chaos modifier does what it says', () => {
     },
   };
 
-  it('has a test for all 36 modifiers', () => {
-    expect(ALL_MODS.length).toBe(36);
+  // ---- M3 cards ----
+  const statHp = (card: CardId, k: number) => (s: Simulation) => { const [u] = s.debugSpawn(0, card, 9, 10); expect(u.maxHp).toBe(Math.round(base(card).hp * k)); };
+  const stunsNearby = (card: CardId) => (s: Simulation) => {
+    freezeTowers(s);
+    s.debugSpawn(0, card, NEUTRAL.x, NEUTRAL.y);
+    const [a] = s.debugSpawn(1, 'streetBrawler', NEUTRAL.x, NEUTRAL.y + 1.8); const [b] = s.debugSpawn(1, 'scrapBot', NEUTRAL.x + 1.2, NEUTRAL.y + 1.6);
+    a.deployTicks = 1e9; b.deployTicks = 1e9;
+    let stunned = false;
+    for (let i = 0; i < 120 && !stunned; i++) { s.step(); stunned = b.stunned > 0 || a.stunned > 0; }
+    expect(stunned).toBe(true);
+  };
+  const knocks = (card: CardId) => (s: Simulation) => {
+    freezeTowers(s);
+    s.debugSpawn(0, card, NEUTRAL.x, NEUTRAL.y);
+    const [foe] = s.debugSpawn(1, 'streetBrawler', NEUTRAL.x, NEUTRAL.y + 1.9); foe.deployTicks = 1e9;
+    let knocked = false;
+    for (let i = 0; i < 120 && !knocked; i++) { s.step(); knocked = s.events.some((e) => e.type === 'knock' && e.id === foe.id); }
+    expect(knocked).toBe(true);
+  };
+  const chains = (card: CardId, min: number) => (s: Simulation) => {
+    freezeTowers(s);
+    s.debugSpawn(0, card, NEUTRAL.x, NEUTRAL.y, false);
+    const foes = [...s.debugSpawn(1, 'scrapBot', 9, 15), ...s.debugSpawn(1, 'scrapBot', 10.2, 15), ...s.debugSpawn(1, 'scrapBot', 7.8, 15)];
+    for (const f of foes) f.deployTicks = 1e9;
+    run(s, 60);
+    expect(foes.filter((f) => f.hp < f.maxHp).length).toBeGreaterThanOrEqual(min);
+  };
+  const deathSplash = (card: CardId) => (s: Simulation) => {
+    freezeTowers(s);
+    const [u] = s.debugSpawn(0, card, NEUTRAL.x, NEUTRAL.y); u.hp = 1; u.damage = 0;
+    s.debugSpawn(1, 'scrapBot', NEUTRAL.x, NEUTRAL.y + 1.0); // the killer
+    const [bystander] = s.debugSpawn(1, 'streetBrawler', NEUTRAL.x + 0.6, NEUTRAL.y + 0.6); bystander.deployTicks = 1e9; bystander.damage = 0;
+    run(s, 60);
+    expect(u.alive).toBe(false);
+    expect(bystander.hp).toBeLessThan(bystander.maxHp);
+  };
+  Object.assign(cases, {
+    'ratPack.big': statHp('ratPack', 1.25),
+    'ratPack.king': (s: Simulation) => { expect(s.debugSpawn(0, 'ratPack', 9, 10).length).toBe(4); },
+    'ratPack.plague': deathSplash('ratPack'),
+    'rocketKid.fuel': (s: Simulation) => { const [u] = s.debugSpawn(0, 'rocketKid', 9, 10); expect(u.damage).toBe(Math.round(base('rocketKid').damage * 1.2)); },
+    'rocketKid.scope': (s: Simulation) => { const [u] = s.debugSpawn(0, 'rocketKid', 9, 10); expect(u.range).toBeCloseTo(base('rocketKid').range + 1.5, 6); },
+    'rocketKid.cluster': chains('rocketKid', 2),
+    'teslaCoil.battery': (s: Simulation) => { const [u] = s.debugSpawn(0, 'teslaCoil', 9, 10, false); expect(u.lifetime).toBe(ticks(40)); },
+    'teslaCoil.over': (s: Simulation) => { const [u] = s.debugSpawn(0, 'teslaCoil', 9, 10, false); expect(u.damage).toBe(Math.round(base('teslaCoil').damage * 1.3)); },
+    'teslaCoil.storm': chains('teslaCoil', 3),
+    'meteorStrike.wide': (s: Simulation) => { s.debugSpawn(0, 'meteorStrike', 9, 20); const r = s.events.find((e) => e.type === 'spell') as { radius: number }; expect(r.radius).toBeCloseTo(CARDS.meteorStrike.spell!.radius * 1.2, 8); },
+    'meteorStrike.quake': (s: Simulation) => { const [foe] = s.debugSpawn(1, 'mechTitan', 9, 20); foe.deployTicks = 1e9; s.debugSpawn(0, 'meteorStrike', 9, 19); const y0 = foe.y; run(s, 40); expect(foe.y).toBeGreaterThan(y0 + 0.3); },
+    'meteorStrike.lava': (s: Simulation) => { s.debugSpawn(0, 'meteorStrike', 9, 20); run(s, 40); expect(s.zones.some((z) => z.kind === 'burn')).toBe(true); },
+    'gravityWell.long': (s: Simulation) => { s.debugSpawn(0, 'gravityWell', 9, 20); const z = s.zones.find((q) => q.kind === 'pull')!; expect(z.ticksLeft).toBe(ticks(4)); },
+    'gravityWell.wide': (s: Simulation) => { s.debugSpawn(0, 'gravityWell', 9, 20); const z = s.zones.find((q) => q.kind === 'pull')!; expect(z.radius).toBeCloseTo(3 * 1.25, 6); },
+    'gravityWell.crush': (s: Simulation) => { const [foe] = s.debugSpawn(1, 'mechTitan', 9, 21); foe.deployTicks = 1e9; s.debugSpawn(0, 'gravityWell', 9, 20); run(s, 21); expect(foe.maxHp - foe.hp).toBeGreaterThanOrEqual(30 * 4); },
+    'cyberYeti.fur': statHp('cyberYeti', 1.15),
+    'cyberYeti.stomp': stunsNearby('cyberYeti'),
+    'cyberYeti.fists': knocks('cyberYeti'),
+    'octoOverlord.brain': statHp('octoOverlord', 1.15),
+    'octoOverlord.arcs': chains('octoOverlord', 2),
+    'octoOverlord.ink': deathSplash('octoOverlord'),
+    'junkGolem.plate': statHp('junkGolem', 1.15),
+    'junkGolem.swing': knocks('junkGolem'),
+    'junkGolem.quake': stunsNearby('junkGolem'),
+  });
+
+  it('M3 traits: the Tesla Coil chains and the Cyber Yeti slows without any modifier', () => {
+    const t = modSim('teslaCoil'); chains('teslaCoil', 2)(t);
+    const s = modSim('cyberYeti'); freezeTowers(s);
+    s.debugSpawn(0, 'cyberYeti', NEUTRAL.x, NEUTRAL.y);
+    const [foe] = s.debugSpawn(1, 'streetBrawler', NEUTRAL.x, NEUTRAL.y + 1.9); foe.deployTicks = 1e9;
+    let slowed = false;
+    for (let i = 0; i < 120 && !slowed; i++) { s.step(); slowed = foe.slowed > 0; }
+    expect(slowed).toBe(true);
+  });
+
+  it('Gravity Well pulls enemies to the middle; Meteor Strike stuns', () => {
+    const s = modSim('gravityWell');
+    const [foe] = s.debugSpawn(1, 'mechTitan', 10.8, 21.5); foe.deployTicks = 1e9;
+    s.debugSpawn(0, 'gravityWell', 9, 20);
+    const d0 = Math.hypot(foe.x - 9, foe.y - 20); run(s, 20);
+    expect(Math.hypot(foe.x - 9, foe.y - 20)).toBeLessThan(d0 - 0.5);
+    const m = modSim('meteorStrike');
+    const [f2] = m.debugSpawn(1, 'streetBrawler', 9, 20); f2.deployTicks = 1e9;
+    m.debugSpawn(0, 'meteorStrike', 9, 20); run(m, 30);
+    expect(f2.stunned).toBeGreaterThan(0);
+  });
+
+  it('has a test for all 60 modifiers', () => {
+    expect(ALL_MODS.length).toBe(60);
     expect(Object.keys(cases).sort()).toEqual(ALL_MODS.map((m) => m.id).sort());
   });
   for (const mod of ALL_MODS) {

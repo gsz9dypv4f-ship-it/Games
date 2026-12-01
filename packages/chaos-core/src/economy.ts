@@ -69,10 +69,10 @@ export interface ArenaDef {
 
 export const ARENAS: ArenaDef[] = [
   { id: 'sunny', name: 'Sunny Park', trophies: 0, cards: ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider'] },
-  { id: 'neon', name: 'Neon Rooftop', trophies: 400, cards: ['hacker'] },
-  { id: 'junkyard', name: 'Junkyard', trophies: 1000, cards: ['gooMonster'] },
-  { id: 'alien', name: 'Alien World', trophies: 2000, cards: ['portal'] },
-  { id: 'lab', name: 'Lab', trophies: 3500, cards: ['mechTitan'] },
+  { id: 'neon', name: 'Neon Rooftop', trophies: 400, cards: ['hacker', 'rocketKid', 'ratPack'] },
+  { id: 'junkyard', name: 'Junkyard', trophies: 1000, cards: ['gooMonster', 'teslaCoil', 'junkGolem'] },
+  { id: 'alien', name: 'Alien World', trophies: 2000, cards: ['portal', 'gravityWell', 'octoOverlord'] },
+  { id: 'lab', name: 'Lab', trophies: 3500, cards: ['mechTitan', 'meteorStrike', 'cyberYeti'] },
 ];
 /** the cards a new player owns (Commons + 2 Rares) */
 export const STARTER_CARDS: CardId[] = ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb'];
@@ -292,7 +292,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'chests50', text: 'Open 50 chests', stat: 'chestsOpened', goal: 50, gems: 50 },
   { id: 'lvl5', text: 'Upgrade a card to level 5', stat: 'maxCardLevel', goal: 5, gems: 25 },
   { id: 'lvl8', text: 'Upgrade a card to level 8', stat: 'maxCardLevel', goal: 8, gems: 60 },
-  { id: 'found12', text: 'Find all 12 cards', stat: 'cardsFound', goal: 12, gems: 50 },
+  { id: 'found12', text: 'Find all 20 cards', stat: 'cardsFound', goal: 20, gems: 80 },
   { id: 'neon', text: 'Reach Neon Rooftop', stat: 'bestTrophies', goal: 400, gems: 20 },
   { id: 'junk', text: 'Reach the Junkyard', stat: 'bestTrophies', goal: 1000, gems: 40 },
   { id: 'alien', text: 'Reach Alien World', stat: 'bestTrophies', goal: 2000, gems: 80 },
@@ -334,6 +334,8 @@ export interface Profile {
   login?: { day: number; streak: number };
   /** shop purchases today (daily deals / gift / weekly offer are once only) */
   shop?: { day: number; bought: string[] };
+  /** the 4 battle emotes the player has equipped */
+  emotes?: string[];
 }
 
 export const PROFILE_VERSION = 2;
