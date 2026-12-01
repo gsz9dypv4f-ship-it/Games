@@ -38,3 +38,8 @@ These sources are never changed. `npm run models` (scripts/build-models.mjs) tur
 5. **Compression:** meshopt.
 
 Re-run it after changing a source file or a budget/skeleton in the script.
+
+| raven-queen.glb | Raven Queen (Legendary, upcoming card) — ~38k tris, not rigged |
+| void-colossus.glb | Void Colossus (Mythic, upcoming card) — ~38k tris, not rigged |
+
+Preview of the two upcoming cards: _raven-queen-void-colossus-preview.jpg
