@@ -1,7 +1,7 @@
 // One battle: owns the simulation, the bot, and the per-match renderers/HUD.
 // The simulation advances at a fixed 20 ticks/s; rendering interpolates
 // between ticks, so it looks smooth at any frame rate.
-import { Bot, CARDS, DT, MOD_BY_ID, Simulation, type CardId, type Difficulty, type MatchResult, type SimEvent, type Team } from '@games/chaos-core';
+import { Bot, BOT_PRESETS, CARDS, DT, MOD_BY_ID, Simulation, type BotSkill, type CardId, type MatchResult, type SimEvent, type Team } from '@games/chaos-core';
 import { audio, type VoiceId } from '../audio';
 import { FxRenderer } from '../render/fx';
 import { PlacementView } from '../render/placement';
@@ -15,7 +15,8 @@ import { Hud } from '../ui/hud';
 export interface MatchOptions {
   deck: CardId[];
   botDeck: CardId[];
-  difficulty: Difficulty;
+  /** how good the computer opponent is (from the player's trophies; see botTiers.ts) */
+  botSkill?: BotSkill;
   seed: number;
   quality: 'low' | 'high';
   names: [string, string];
@@ -73,7 +74,7 @@ export class Match {
     this.sim = online ? online.lock.sim : new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels });
     this.me = online ? online.lock.you : ME;
     const me = this.me;
-    this.bot = new Bot(1, opts.difficulty, opts.seed ^ 0xabcdef);
+    this.bot = new Bot(1, opts.botSkill ?? BOT_PRESETS.normal, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
     this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null, scansWanted() ? scanStore.scans : null);
     this.modelUnits = new ModelUnitRenderer(view.scene, this.sim);

@@ -3,6 +3,8 @@ export * from './balance';
 export * from './rng';
 export * from './sim';
 export * from './bot';
+export * from './botTiers';
+export * from './botSetup';
 export * from './economy';
 export * from './save';
 export * from './codes';

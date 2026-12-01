@@ -101,10 +101,6 @@ export function trophyChange(trophies: number, result: 'win' | 'loss' | 'draw'):
   const drop = Math.min(TROPHIES.loss, Math.max(0, trophies - floor));
   return drop ? -drop : 0;
 }
-/** bot difficulty rises with trophies */
-export function botDifficultyFor(trophies: number): 'easy' | 'normal' | 'hard' {
-  return trophies < 150 ? 'easy' : trophies < 1000 ? 'normal' : 'hard';
-}
 
 // ------------------------------------------------------------------ chests
 
@@ -629,12 +625,4 @@ export function claimables(p: Profile, now: number) {
     quests: p.quests.list.filter((q) => !q.claimed && questProgress(p, q) >= QUEST_BY_ID[q.id].goal).length,
     achievements: ACHIEVEMENTS.filter((a) => !p.achievements[a.id]?.claimed && achievementProgress(p, a) >= a.goal).length,
   };
-}
-
-// ---- bots ----
-
-/** bot card level: around the player's deck average (seeded) */
-export function botLevels(p: Profile, deck: CardId[], rand: () => number): Partial<Record<CardId, number>> {
-  const avg = p.deck.reduce((s, c) => s + cardLevel(p, c), 0) / p.deck.length;
-  return Object.fromEntries(deck.map((c) => [c, Math.max(1, Math.min(LEVELS.max, Math.round(avg + (rand() - 0.5) * 1.2)))]));
 }

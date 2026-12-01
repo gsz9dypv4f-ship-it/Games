@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS, deckProblem, levelMult, registerCard, type CardDef, type CardId } from './balance';
 import {
-  ACHIEVEMENTS, addXp, applyBattle, ARENAS, arenaIndex, botDifficultyFor, CHEST_CYCLE, CHESTS, chestState, claimAchievement, claimQuest, claimRoad,
+  ACHIEVEMENTS, addXp, applyBattle, ARENAS, arenaIndex, CHEST_CYCLE, CHESTS, chestState, claimAchievement, claimQuest, claimRoad,
   gemsToOpen, grantChest, newProfile, openChest, PLAYER_XP, questProgress, refreshQuests, rollChest, setDeckCard, startUnlock, STARTER_CARDS,
   STARTER_DECK, trophyChange, TROPHY_ROAD, upgradeCard, upgradeCost, type BattleSummary,
 } from './economy';
@@ -209,8 +209,6 @@ describe('trophies & road', () => {
     expect(trophyChange(5, 'loss')).toBe(-5);
     expect(arenaIndex(999)).toBe(1);
     expect(arenaIndex(3500)).toBe(4);
-    expect(botDifficultyFor(0)).toBe('easy');
-    expect(botDifficultyFor(2000)).toBe('hard');
   });
 
   it('road rewards are claimed once, after reaching them', () => {

@@ -3,7 +3,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CARDS, CARD_IDS, type CardId } from './balance';
-import { Bot, botController, type Difficulty } from './bot';
+import { Bot, botController } from './bot';
+import type { Difficulty } from './botTiers';
 import { Rng } from './rng';
 import { MATCH_TICKS, OVERTIME_TICKS, Simulation } from './sim';
 import type { Team } from './arena';
