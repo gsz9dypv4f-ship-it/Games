@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import { MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { C, ease, type AnimState, type BuiltPart, type Detail, type PartPose } from '../models/kit';
-import { makeMaterials } from './materials';
+import { makeMaterials, makeScanLookMaterial } from './materials';
 import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, type UnitModelKind } from '../models';
 import { primeFootprint, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
@@ -98,6 +98,10 @@ export class UnitRenderer {
    *  scans: the scanned models (from render/scans.ts); kinds missing there use the code-built model */
   constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null) {
     const mats = makeMaterials();
+    // with the scanned models in use, the code-built units take on their look (same shading,
+    // no outline) so the two kinds sit together on the field
+    const scanLook = !!scans && scans.size > 0;
+    const litMat = scanLook ? makeScanLookMaterial() : mats.lit;
     for (const kind of Object.keys(UNIT_MODELS) as UnitModelKind[]) {
       const max = kind === 'alienSwarm' || kind === 'miniBot' ? 90 : kind === 'smallGoo' ? 30 : 40;
       const list: PartMeshes[] = [];
@@ -118,9 +122,9 @@ export class UnitRenderer {
         for (const team of [0, 1] as const) {
           // low tier: units rely on their soft blob shadow (no shadow-map pass),
           // and small units skip the outline shell
-          if (part.lit[team]) pm.lit[team] = this.instanced(part.lit[team]!, mats.lit, max, detail === 'high');
+          if (part.lit[team]) pm.lit[team] = this.instanced(part.lit[team]!, litMat, max, detail === 'high');
           if (part.glow[team]) pm.glow[team] = this.instanced(part.glow[team]!, mats.glow, max, false);
-          if (part.outline && !(detail === 'low' && SMALL_UNITS.has(kind))) pm.outline[team] = this.instanced(part.outline, mats.outline, max, false);
+          if (part.outline && !scanLook && !(detail === 'low' && SMALL_UNITS.has(kind))) pm.outline[team] = this.instanced(part.outline, mats.outline, max, false);
         }
         list.push(pm);
       }

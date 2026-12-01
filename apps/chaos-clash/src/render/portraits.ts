@@ -9,7 +9,7 @@ import { builtTower, builtUnit, CARD_MODEL, unitDef, type UnitModelKind } from '
 import type { BuiltPart } from '../models/kit';
 import { TOWER_HEIGHT } from '../models/towers';
 import { spellGroup } from './cardArt';
-import { makeMaterials } from './materials';
+import { makeMaterials, makeScanLookMaterial } from './materials';
 import { loadModel } from './modelUnits';
 import { makeScanInstances, scanStore, scansWanted } from './scans';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -20,12 +20,13 @@ const BG: Record<string, [string, string]> = {
   spell: ['#bb77ff', '#5a1fb0'],
 };
 
-function nodeModel(parts: BuiltPart[], team: 0 | 1, mats: ReturnType<typeof makeMaterials>): THREE.Group {
+/** a code-built model; scanLook: shaded like the scanned models (no outline), see units.ts */
+function nodeModel(parts: BuiltPart[], team: 0 | 1, mats: ReturnType<typeof makeMaterials>, scanLook: THREE.Material | null = null): THREE.Group {
   const g = new THREE.Group();
   for (const p of parts) {
-    if (p.lit[team]) g.add(new THREE.Mesh(p.lit[team]!, mats.lit));
+    if (p.lit[team]) g.add(new THREE.Mesh(p.lit[team]!, scanLook ?? mats.lit));
     if (p.glow[team]) g.add(new THREE.Mesh(p.glow[team]!, mats.glow));
-    if (p.outline) g.add(new THREE.Mesh(p.outline, mats.outline));
+    if (p.outline && !scanLook) g.add(new THREE.Mesh(p.outline, mats.outline));
   }
   return g;
 }
@@ -83,6 +84,8 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
   }
   const out: Partial<Record<CardId, string>> = {};
   const mats = makeMaterials(0.03, 0.3, false);
+  // with the scanned models in use, code-built cards get the same look in their pictures too
+  const scanLook = scansWanted() && scanStore.scans?.size ? makeScanLookMaterial() : null;
   const scene = new THREE.Scene();
   lights(scene);
   const camera = new THREE.PerspectiveCamera(30, size.w / size.h, 0.1, 50);
@@ -113,7 +116,7 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
       scan.geometry.computeBoundingBox();
       si.mesh.computeBoundingBox?.();
       model = holder;
-    } else model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats) : (spellGroup(id) as unknown as THREE.Group));
+    } else model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats, scanLook) : (spellGroup(id) as unknown as THREE.Group));
     model.rotation.y = kind === 'laserDrone' ? 0.5 : 0.45;
     if (kind === 'alienSwarm') model.scale.setScalar(1.5);
     return { id, model, bgTex };
