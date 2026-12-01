@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { inRiver, onBridge, type Team } from './arena';
 import { ALL_MODS, CARDS, MOD_BY_ID, RULES, TOWERS, type CardId } from './balance';
 import { Bot, botController } from './bot';
-import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, OVERTIME_TICKS, Simulation, ticks, type Entity } from './sim';
+import { DOUBLE_START, ENERGY_UNIT, FIELD_PACE, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, OVERTIME_TICKS, Simulation, ticks, type Entity } from './sim';
 
 const DECK_A: CardId[] = ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'hacker', 'mechTitan', 'raptorRider', 'gooMonster'];
 const DECK_B: CardId[] = ['turret', 'plasmaBomb', 'freezePulse', 'portal', 'scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm'];
@@ -68,13 +68,13 @@ describe('playing cards', () => {
     const s = mk();
     toHand(s, 0, 'scrapBot');
     expect(s.canPlay(0, 'scrapBot', 9, 8).ok).toBe(true);
-    expect(s.canPlay(0, 'scrapBot', 9, 23).ok).toBe(false);   // enemy half
-    expect(s.canPlay(0, 'scrapBot', 9, 19).ok).toBe(false);   // the gap
-    expect(s.canPlay(0, 'scrapBot', 10.5, 3.5).ok).toBe(false); // on top of own main tower
+    expect(s.canPlay(0, 'scrapBot', 9, 28).ok).toBe(false);   // enemy half
+    expect(s.canPlay(0, 'scrapBot', 9, 23).ok).toBe(false);   // the gap
+    expect(s.canPlay(0, 'scrapBot', 12.5, 4.2).ok).toBe(false); // on top of own main tower
     const r = mk(1, [DECK_B, DECK_A]);
     toHand(r, 0, 'plasmaBomb');
     r.setEnergy(0, 10);
-    expect(r.canPlay(0, 'plasmaBomb', 9, 33).ok).toBe(true);
+    expect(r.canPlay(0, 'plasmaBomb', 9, 40).ok).toBe(true);
     toHand(r, 0, 'portal');
     expect(r.canPlay(0, 'portal', 9, 12).ok).toBe(false);
     r.debugSpawn(0, 'scrapBot', 9, 12);
@@ -84,11 +84,11 @@ describe('playing cards', () => {
     const s = mk();
     toHand(s, 0, 'scrapBot');
     s.setEnergy(0, 10);
-    expect(s.canPlay(0, 'scrapBot', 3.5, 22).ok).toBe(false);
+    expect(s.canPlay(0, 'scrapBot', 4.5, 26.5).ok).toBe(false);
     const left = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
     left.alive = false;
-    expect(s.canPlay(0, 'scrapBot', 3.5, 22).ok).toBe(true);
-    expect(s.canPlay(0, 'scrapBot', 17.5, 22).ok).toBe(false);
+    expect(s.canPlay(0, 'scrapBot', 4.5, 26.5).ok).toBe(true);
+    expect(s.canPlay(0, 'scrapBot', 20.5, 26.5).ok).toBe(false);
   });
 });
 
@@ -219,7 +219,7 @@ describe('every chaos modifier does what it says', () => {
       for (let i = 0; i < 60; i++) { s.step(); if (s.events.some((e) => e.type === 'knock' && e.id === foe.id)) knocked = true; if (foe.stunned > 0) stunned = true; }
       expect(knocked && stunned).toBe(true);
     },
-    'alienSwarm.hyper': (s) => { const [u] = s.debugSpawn(0, 'alienSwarm', 9, 10); expect(u.speed).toBeCloseTo((base('alienSwarm').speed * 1.2) / 20, 8); },
+    'alienSwarm.hyper': (s) => { const [u] = s.debugSpawn(0, 'alienSwarm', 9, 10); expect(u.speed).toBeCloseTo((base('alienSwarm').speed * 1.2 * FIELD_PACE) / 20, 8); },
     'alienSwarm.acid': (s) => {
       freezeTowers(s);
       const aliens = s.debugSpawn(0, 'alienSwarm', NEUTRAL.x, NEUTRAL.y);
@@ -279,7 +279,7 @@ describe('every chaos modifier does what it says', () => {
       const [u] = s.debugSpawn(0, 'raptorRider', 3.5, 9);
       let fastest = 0;
       for (let i = 0; i < 60; i++) { const y0 = u.y; s.step(); fastest = Math.max(fastest, Math.abs(u.y - y0)); }
-      expect(fastest).toBeCloseTo((base('raptorRider').speed / 20) * 2.1, 2);
+      expect(fastest).toBeCloseTo((base('raptorRider').speed * FIELD_PACE / 20) * 2.1, 2);
     },
     'raptorRider.leap': (s) => {
       const [u] = s.debugSpawn(0, 'raptorRider', 9, 13);

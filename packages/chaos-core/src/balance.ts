@@ -230,7 +230,7 @@ export const CARDS: Record<CardId, CardDef> = {
   alienSwarm: {
     id: 'alienSwarm', name: 'Alien Swarm', cost: 3, kind: 'unit', rarity: 'common', icon: '👾',
     description: '6 tiny, fast aliens. Shreds single targets, weak to splash.',
-    unit: { hp: 72, damage: 40, hitSpeed: 1.0, speed: 2.0, range: 0.5, sight: 5.5, radius: 0.25, targets: 'ground', count: 6 },
+    unit: { hp: 68, damage: 40, hitSpeed: 1.0, speed: 2.0, range: 0.5, sight: 5.5, radius: 0.25, targets: 'ground', count: 6 }, // bigger field: hp 72 -> 68
     modifiers: mods('alienSwarm', [
       { key: 'hyper', rarity: 'common', name: 'Hyperspeed', description: '+20% speed', effect: { speedMult: 1.2 } },
       { key: 'acid', rarity: 'rare', name: 'Acid Blood', description: 'Each alien splashes 40 damage when it dies', effect: { acidSplash: 40 } },
@@ -270,7 +270,7 @@ export const CARDS: Record<CardId, CardDef> = {
   gooMonster: {
     id: 'gooMonster', name: 'Goo Monster', cost: 5, kind: 'unit', rarity: 'epic', icon: '🟢',
     description: 'Sturdy blob. Splits into 2 smaller goos when killed.',
-    unit: { hp: 1450, damage: 125, hitSpeed: 1.4, speed: 1.0, range: 0.8, sight: 5.5, radius: 0.75, targets: 'ground' },
+    unit: { hp: 1300, damage: 118, hitSpeed: 1.4, speed: 1.0, range: 0.8, sight: 5.5, radius: 0.75, targets: 'ground' }, // bigger field: hp 1450 -> 1300, dmg 125 -> 118
     modifiers: mods('gooMonster', [
       { key: 'extra', rarity: 'common', name: 'Extra Goo', description: '+20% HP', effect: { hpMult: 1.2 } },
       { key: 'triple', rarity: 'rare', name: 'Triple Split', description: 'Splits into 3 goos', effect: { splitCount: 3 } },
@@ -280,7 +280,7 @@ export const CARDS: Record<CardId, CardDef> = {
   turret: {
     id: 'turret', name: 'Turret', cost: 4, kind: 'building', rarity: 'rare', icon: '🗼',
     description: 'Defensive building. Shoots ground units. Lasts 30 s.',
-    unit: { hp: 950, damage: 80, hitSpeed: 0.8, speed: 0, range: 5.5, sight: 5.5, radius: 0.8, targets: 'ground', lifetime: 30 },
+    unit: { hp: 1060, damage: 94, hitSpeed: 0.8, speed: 0, range: 5.5, sight: 5.5, radius: 0.8, targets: 'ground', lifetime: 30 }, // bigger field: hp 950 -> 1060, dmg 80 -> 94
     modifiers: mods('turret', [
       { key: 'battery', rarity: 'common', name: 'Extended Battery', description: 'Lasts 10 s longer', effect: { durationAdd: 10 } },
       { key: 'aa', rarity: 'rare', name: 'Anti-Air Rounds', description: 'Can also shoot flying units', effect: { targetsAir: true } },
@@ -342,7 +342,7 @@ export const CARDS: Record<CardId, CardDef> = {
   teslaCoil: {
     id: 'teslaCoil', name: 'Tesla Coil', cost: 4, kind: 'building', rarity: 'rare', icon: '', beta: true,
     description: 'Defensive coil. Its zaps jump to a second enemy.',
-    unit: { hp: 950, damage: 80, hitSpeed: 0.9, speed: 0, range: 5.5, sight: 5.5, radius: 0.7, targets: 'both', lifetime: 30, projectile: 'laser' },
+    unit: { hp: 1040, damage: 88, hitSpeed: 0.9, speed: 0, range: 5.5, sight: 5.5, radius: 0.7, targets: 'both', lifetime: 30, projectile: 'laser' }, // bigger field: hp 950 -> 1040, dmg 80 -> 88
     traits: { chainBounces: 1, chainFactor: 0.6 },
     modifiers: mods('teslaCoil', [
       { key: 'battery', rarity: 'common', name: 'Big Battery', description: 'Lasts 10 s longer', effect: { durationAdd: 10 } },
@@ -384,7 +384,7 @@ export const CARDS: Record<CardId, CardDef> = {
   octoOverlord: {
     id: 'octoOverlord', name: 'Octo Overlord', cost: 5, kind: 'unit', rarity: 'mythic', icon: '', beta: true,
     description: 'A brainy alien octopus. Ranged. Ability: Ink Storm blasts nearby enemies away.',
-    unit: { hp: 1450, damage: 135, hitSpeed: 1.2, speed: 0.9, range: 5, sight: 6.5, radius: 0.7, targets: 'both' },
+    unit: { hp: 1520, damage: 140, hitSpeed: 1.2, speed: 0.9, range: 5, sight: 6.5, radius: 0.7, targets: 'both' }, // bigger field: hp 1450 -> 1520, dmg 135 -> 140
     ability: { name: 'Ink Storm', description: '260 damage around it and knocks enemies back', cost: 2, cooldown: 10, effect: { kind: 'shockwave', radius: 3, damage: 260, push: 2.2 } },
     modifiers: mods('octoOverlord', [
       { key: 'brain', rarity: 'common', name: 'Big Brain', description: '+15% HP', effect: { hpMult: 1.15 } },
@@ -394,9 +394,9 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   junkGolem: {
     id: 'junkGolem', name: 'Junk Golem', cost: 6, kind: 'unit', rarity: 'mythic', icon: '', beta: true,
-    description: 'A walking scrap heap. Ability: Scrap Armor gives it a 1500 shield.',
-    unit: { hp: 2700, damage: 170, hitSpeed: 1.6, speed: 0.7, range: 0.9, sight: 6, radius: 0.9, targets: 'ground' },
-    ability: { name: 'Scrap Armor', description: 'Absorbs the next 1500 damage', cost: 2, cooldown: 12, effect: { kind: 'shield', amount: 1500 } },
+    description: 'A walking scrap heap. Ability: Scrap Armor gives it a 1250 shield.',
+    unit: { hp: 2450, damage: 158, hitSpeed: 1.6, speed: 0.7, range: 0.9, sight: 6, radius: 0.9, targets: 'ground' }, // bigger field: hp 2700 -> 2450, dmg 170 -> 158
+    ability: { name: 'Scrap Armor', description: 'Absorbs the next 1250 damage', cost: 2, cooldown: 12, effect: { kind: 'shield', amount: 1250 } }, // bigger field: 1500 -> 1250
     modifiers: mods('junkGolem', [
       { key: 'plate', rarity: 'common', name: 'Extra Plating', description: '+15% HP', effect: { hpMult: 1.15 } },
       { key: 'swing', rarity: 'rare', name: 'Wrecking Swing', description: 'Hits knock enemies back', effect: { knockback: 1.6, knockStun: 0.5 } },

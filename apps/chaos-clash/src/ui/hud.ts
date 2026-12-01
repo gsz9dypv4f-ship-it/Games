@@ -11,7 +11,8 @@
 // Input: drag a card onto the arena, or tap a card then tap the arena.
 import { CARDS, ENERGY_UNIT, MOD_BY_ID, RULES, TICK_RATE, type CardId, type Command, type ModDef, type SimEvent, type Simulation, type Team } from '@games/chaos-core';
 import * as THREE from 'three/webgpu';
-import { modelKind, unitDef, visualScale } from '../models';
+import { modelKind, unitDef } from '../models';
+import { unitHeight } from '../render/unitSize';
 import { TOWER_HEIGHT, TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import type { PlacementView } from '../render/placement';
 import type { View } from '../render/view';
@@ -532,7 +533,7 @@ export class Hud {
       if (!kind && !modelH) continue;
       const x = e.px + (e.x - e.px) * alpha, y = e.py + (e.y - e.py) * alpha;
       let top = modelH + 0.3;
-      if (kind) { const def = unitDef(kind); top = (def.hover ?? 0) + e.radius * def.scale * visualScale(kind) * def.height + 0.15; }
+      if (kind) top = (unitDef(kind).hover ?? 0) + unitHeight(kind, e.radius) + 0.15;
       let ub = this.unitBars[n];
       if (!ub) {
         const root = el('div', 'cc-ubar');

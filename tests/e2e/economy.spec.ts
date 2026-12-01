@@ -28,7 +28,7 @@ test('new player: tutorial battle -> first chest -> first upgrade', async ({ pag
   // the tutorial bot is easy and decks are level 1
   expect(await page.evaluate(() => window.__chaos!.match()!.sim.players[1].levels)).toEqual({});
   // win quickly
-  await page.evaluate(() => { const sim = window.__chaos!.match()!.sim; const t = sim.entities.find((e) => e.kind === 'tower' && e.team === 1 && e.towerType === 'main')!; t.hp = 1; sim.debugSpawn(0, 'scrapBot', 10.5, 31); });
+  await page.evaluate(() => { const sim = window.__chaos!.match()!.sim; const t = sim.entities.find((e) => e.kind === 'tower' && e.team === 1 && e.towerType === 'main')!; t.hp = 1; sim.debugSpawn(0, 'scrapBot', 12.5, 37.5); });
   await page.waitForFunction(() => window.__chaos!.screen() === 'results', null, { timeout: 60_000 });
   await expect(page.locator('.cc-rewards .tro')).toContainText('+30');
   await expect(page.locator('.cc-rewards .chest')).toContainText('Wooden Chest');
@@ -151,7 +151,7 @@ test('daily login reward, secret code box, GOD card pipeline (?devgod stand-in)'
   await page.getByRole('tab', { name: 'Battle tab' }).click();
   await page.getByRole('button', { name: 'Battle vs Bot' }).click();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');
-  await page.evaluate(() => { const sim = window.__chaos!.match()!.sim; sim.setEnergy(0, 10); const pl = sim.players[0]; if (!pl.hand.includes('devGod' as never)) pl.hand[0] = 'devGod' as never; sim.queue({ tick: sim.tick, team: 0, type: 'play', card: 'devGod' as never, x: 10.5, y: 12 }); });
+  await page.evaluate(() => { const sim = window.__chaos!.match()!.sim; sim.setEnergy(0, 10); const pl = sim.players[0]; if (!pl.hand.includes('devGod' as never)) pl.hand[0] = 'devGod' as never; sim.queue({ tick: sim.tick, team: 0, type: 'play', card: 'devGod' as never, x: 12.5, y: 14 }); });
   await page.waitForSelector('.cc-godmoment', { state: 'attached', timeout: 10_000 });
   await expect.poll(() => page.evaluate(() => window.__chaos!.match()!.sim.entities.filter((e) => e.card === ('devGod' as never) && e.alive).length)).toBe(1);
   expect(errors).toEqual([]);

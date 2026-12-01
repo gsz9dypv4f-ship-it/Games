@@ -157,7 +157,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     const size = quality === 'high' ? 4096 : 1024;
     sun.shadow.mapSize.set(size, size);
     const sc = sun.shadow.camera as THREE.OrthographicCamera;
-    sc.left = -12; sc.right = 12; sc.top = 19.5; sc.bottom = -19.5; sc.near = 5; sc.far = 60;
+    sc.left = -(ARENA.width / 2 + 1.5); sc.right = ARENA.width / 2 + 1.5; sc.top = ARENA.height / 2 + 0.5; sc.bottom = -(ARENA.height / 2 + 0.5); sc.near = 5; sc.far = 70;
     sun.shadow.bias = -0.0008;
     sun.shadow.normalBias = 0.03;
     sun.shadow.radius = 2;
