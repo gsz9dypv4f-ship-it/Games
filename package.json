@@ -14,16 +14,22 @@
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
     "splat": "node scripts/process-splat.mjs",
-    "dev:chaos": "npm run dev -w apps/chaos-clash"
+    "dev:chaos": "npm run dev -w apps/chaos-clash",
+    "models": "node scripts/build-models.mjs apps/chaos-clash/assets-src/models apps/chaos-clash/public/models"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "devDependencies": {
+    "@gltf-transform/core": "4.4.2",
+    "@gltf-transform/extensions": "4.4.2",
+    "@gltf-transform/functions": "4.4.2",
     "@playcanvas/splat-transform": "3.12.0",
     "@playwright/test": "1.63.0",
     "@types/node": "22.19.1",
     "@types/three": "0.187.0",
+    "meshoptimizer": "0.25.0",
+    "sharp": "0.34.5",
     "typescript": "7.0.2",
     "vite": "8.4.0",
     "vitest": "5.1.2"

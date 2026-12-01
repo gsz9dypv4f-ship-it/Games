@@ -8,6 +8,8 @@ import { makeMaterials } from './materials';
 import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, visualScale, type UnitModelKind } from '../models';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './world';
+import { commitPose, makeScanInstances, packPose, type Scan, type ScanInstances } from './scans';
+import { TOWER_HEIGHT } from '../models/towers';
 
 const RARITY_COLOR = { common: new THREE.Color('#3dff8a'), rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('#ffcc3d') };
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
@@ -25,10 +27,12 @@ interface Visual {
 export interface TowerView {
   group: THREE.Group; parts: Map<string, THREE.Object3D>; rubble: THREE.Object3D; destroyed: boolean; entityId: number;
   type: 'main' | 'side'; aim: number; recoil: number; lastShot: number;
+  /** the scanned tower model (null = code-built parts) */
+  scan: ScanInstances | null; team: 0 | 1;
 }
 
 const tmpM = new THREE.Matrix4(), tmpM2 = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
-const rootM = new THREE.Matrix4();
+const rootM = new THREE.Matrix4(), rootScanM = new THREE.Matrix4(), scaleM = new THREE.Matrix4();
 const tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 // per-frame scratch (the update loop allocates nothing)
 const WHITE = new THREE.Color(1, 1, 1), tint = new THREE.Color(), baseV = new THREE.Vector3(), groundV = new THREE.Vector3();
@@ -86,12 +90,26 @@ export class UnitRenderer {
   /** titan footsteps etc. report here; the FX layer turns them into shake */
   onStomp: ((x: number, y: number) => void) | null = null;
 
-  /** skin: the player's tower skin colours (trophy road cosmetic); null = classic */
-  constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null) {
+  /** scanned models in use (one InstancedMesh per unit type; code-built parts are skipped for these) */
+  private scanned = new Map<UnitModelKind, { si: ScanInstances; scan: Scan; n: number }>();
+
+  /** skin: the player's tower skin colours (trophy road cosmetic); null = classic
+   *  scans: the scanned models (from render/scans.ts); kinds missing there use the code-built model */
+  constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null) {
     const mats = makeMaterials();
     for (const kind of Object.keys(UNIT_MODELS) as UnitModelKind[]) {
       const max = kind === 'alienSwarm' || kind === 'miniBot' ? 90 : kind === 'smallGoo' ? 30 : 40;
       const list: PartMeshes[] = [];
+      // the split-off small goo blobs use the Goo Monster scan too
+      const scan = scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind);
+      if (scan) {
+        const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn });
+        scene.add(si.mesh);
+        this.scanned.set(kind, { si, scan, n: 0 });
+        this.kinds.set(kind, list);
+        this.counts.set(kind, [0, 0]);
+        continue;
+      }
       for (const part of builtUnit(kind, detail)) {
         const pm: PartMeshes = { part, lit: [null, null], glow: [null, null], outline: [null, null] };
         for (const team of [0, 1] as const) {
@@ -123,7 +141,17 @@ export class UnitRenderer {
       const towerScale = TOWER_SCALE[type] * TOWER_VISUAL * (t.radius / (type === 'main' ? 1.6 : 1.2));
       const group = new THREE.Group();
       const parts = new Map<string, THREE.Object3D>();
-      for (const bp of builtTower(type, detail)) {
+      const towerScan = scans?.get(type === 'main' ? 'mainTower' : 'sideTower');
+      let scanSi: ScanInstances | null = null;
+      if (towerScan) {
+        // the scanned tower, at the same height as the built one (bars / effects line up)
+        scanSi = makeScanInstances(towerScan, 1, { shadows: shadowsOn });
+        scanSi.mesh.count = 1;
+        scanSi.mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(TOWER_HEIGHT[type], TOWER_HEIGHT[type], TOWER_HEIGHT[type]));
+        scanSi.mesh.receiveShadow = shadowsOn;
+        group.add(scanSi.mesh);
+      }
+      for (const bp of towerScan ? [] : builtTower(type, detail)) {
         const holder = new THREE.Group();
         holder.position.copy(bp.pivot);
         const inner = new THREE.Group();
@@ -167,7 +195,7 @@ export class UnitRenderer {
       // blue faces the enemy (away from camera), red faces the camera
       group.rotation.y = t.team === 0 ? Math.PI : 0;
       scene.add(group);
-      this.towers.set(t.id, { group, parts, rubble, destroyed: false, entityId: t.id, type, aim: group.rotation.y, recoil: 0, lastShot: -9 });
+      this.towers.set(t.id, { group, parts, rubble, destroyed: false, entityId: t.id, type, aim: group.rotation.y, recoil: 0, lastShot: -9, scan: scanSi, team: colorOf(t.team) });
     }
   }
 
@@ -269,8 +297,10 @@ export class UnitRenderer {
       const list = this.kinds.get(kind)!;
       const cnt = counts.get(kind)!;
       const ct = colorOf(e.team);
-      const i = cnt[ct]++;
-      for (const pm of list) {
+      const sc = this.scanned.get(kind);
+      if (sc) this.writeScan(sc, kind, root, def.height, st.move, v, time, ct);
+      const i = sc ? 0 : cnt[ct]++;
+      for (const pm of sc ? [] : list) {
         const local = poseMatrix(pm.part.pivot, this.poses[pm.part.name], tmpM);
         const world = tmpM2.multiplyMatrices(root, local);
         setInst(pm.lit[ct], i, world); setInst(pm.glow[ct], i, world); setInst(pm.outline[ct], i, world);
@@ -294,6 +324,14 @@ export class UnitRenderer {
       // health bars are drawn by the HUD (crisp DOM, only once damaged)
     }
     // write counts
+    for (const sc of this.scanned.values()) {
+      const im = sc.si.mesh;
+      const was = im.count;
+      im.count = sc.n;
+      im.visible = sc.n > 0;
+      if (sc.n > 0 || was > 0) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; commitPose(sc.si); }
+      sc.n = 0;
+    }
     for (const [kind, list] of this.kinds) {
       const cnt = counts.get(kind)!;
       for (let team = 0; team < 2; team++) {
@@ -306,6 +344,31 @@ export class UnitRenderer {
     for (const id of this.visuals.keys()) if (!seen.has(id)) this.visuals.delete(id);
   }
 
+  /** one scanned unit: instance transform (root + body bounce/lean/squash) and its bone pose */
+  private writeScan(sc: { si: ScanInstances; scan: Scan; n: number }, kind: UnitModelKind, root: THREE.Matrix4, height: number, move: number, v: Visual, time: number, team: 0 | 1) {
+    const i = sc.n;
+    if (i >= sc.si.max) return;
+    sc.n++;
+    // the code models are `height` units tall; scans are 1 tall
+    const body = this.poses.body;
+    const hip = sc.scan.bones.legL?.[1] ?? 0.4;
+    tmpE.set(body?.rx ?? 0, body?.ry ?? 0, body?.rz ?? 0, 'YXZ');
+    tmpQ.setFromEuler(tmpE);
+    const s = body?.s ?? 1;
+    tmpS.set((body?.sx ?? 1) * s, (body?.sy ?? 1) * s, (body?.sz ?? 1) * s);
+    // T(pivot + offset) * R * S * T(-pivot), offsets converted to the scan's units
+    const local = tmpM.compose(tmpV.set((body?.px ?? 0) / height, hip + (body?.py ?? 0) / height, (body?.pz ?? 0) / height), tmpQ, tmpS).multiply(tmpM2.makeTranslation(0, -hip, 0));
+    const world = rootScanM.multiplyMatrices(root, scaleM.makeScale(height, height, height)).multiply(local);
+    sc.si.mesh.setMatrixAt(i, world);
+    sc.si.mesh.setColorAt(i, tint);
+    const rig = sc.scan.rig;
+    const rotor = rig === 'drone' ? time * 26 : 0;
+    const wiggle = rig === 'alien' ? v.phase * 2.2 + time * 9 : rig === 'goo' ? time * 4.5 + v.seed * 10 : 0;
+    const amt = rig === 'alien' ? 0.35 + move : rig === 'goo' ? 0.55 + 0.45 * move : 0;
+    packPose(sc.si.pose, i, this.poses, team, rotor, wiggle, amt);
+    void kind;
+  }
+
   private updateTower(e: Entity, sim: Simulation, time: number, dt: number) {
     const tv = this.towers.get(e.id);
     if (!tv) return;
@@ -313,6 +376,7 @@ export class UnitRenderer {
       if (!tv.destroyed) {
         tv.destroyed = true;
         for (const p of tv.parts.values()) p.visible = false;
+        if (tv.scan) tv.scan.mesh.visible = false;
         tv.rubble.visible = true;
       }
       return;
@@ -342,6 +406,25 @@ export class UnitRenderer {
       const recoil = since < 0.25 ? Math.sin((since / 0.25) * Math.PI) * 0.22 : 0;
       head.position.set(-Math.sin(tv.aim) * recoil, 2.4, -Math.cos(tv.aim) * recoil);
     }
+    if (tv.scan) {
+      // scanned tower: the head (split off in the pipeline) aims at the target and recoils
+      let want = tv.aim;
+      if (target) want = Math.atan2(target.x - e.x, -(target.y - e.y)) - tv.group.rotation.y;
+      let d = want - tv.aim;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      tv.aim += d * Math.min(1, dt * 8);
+      const since = time - tv.lastShot;
+      const recoil = since < 0.25 ? Math.sin((since / 0.25) * Math.PI) * 0.05 : 0;
+      for (const k in this.poses) delete this.poses[k];
+      this.poses.head = { ry: tv.aim, pz: -recoil };
+      packPose(tv.scan.pose, 0, this.poses, tv.team, 0, 0, 0);
+      commitPose(tv.scan);
+      tint.copy(WHITE);
+      if (e.frozen > 0) tint.setRGB(0.6, 0.9, 1.5);
+      if (disabled && Math.floor(time * 12) % 2 === 0) tint.setRGB(0.55, 0.55, 0.6);
+      tv.scan.mesh.setColorAt(0, tint);
+      if (tv.scan.mesh.instanceColor) tv.scan.mesh.instanceColor.needsUpdate = true;
+    }
     // frozen look
     const frozen = e.frozen > 0;
     tv.group.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.userData.frozen !== frozen) o.userData.frozen = frozen; });
@@ -359,5 +442,6 @@ export class UnitRenderer {
     for (const list of this.kinds.values()) for (const pm of list) for (const im of [...pm.lit, ...pm.glow, ...pm.outline]) if (im) this.scene.remove(im);
     for (const im of [this.shadows, this.rings, this.auras, this.barBg, this.barFill]) this.scene.remove(im);
     for (const t of this.towers.values()) this.scene.remove(t.group);
+    for (const sc of this.scanned.values()) this.scene.remove(sc.si.mesh);
   }
 }

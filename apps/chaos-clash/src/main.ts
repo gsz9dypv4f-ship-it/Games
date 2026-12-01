@@ -11,13 +11,14 @@ import { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
 import { View, type Quality } from './render/view';
 import { toWorld, viewer, type World } from './render/world';
+import { loadScans, scanStore } from './render/scans';
 import { OnlineFlow } from './online/flow';
 import { relayUrl } from './online/connection';
 import { toast } from './ui/economyUi';
 import type { MatchStart, LockstepClient } from '@games/chaos-online';
 import type { Connection } from './online/connection';
 import { botDeck, loadSettings, saveSettings, type Settings } from './settings';
-import { clearCardArt, hasAllArt, setCardArt } from './ui/art';
+import { cardArt, clearCardArt, hasAllArt, setCardArt } from './ui/art';
 import { Menus } from './ui/menus';
 
 declare global {
@@ -41,6 +42,9 @@ declare global {
       perfReset?: () => void;
       sceneBreakdown?: () => Record<string, number>;
       online?: () => OnlineFlow;
+      scansReady?: () => number;
+      cardArtOf?: (id: string) => string | null;
+      scanPortraits?: () => boolean;
       screenOf?: (x: number, y: number) => { x: number; y: number };
       error?: string;
       frames: number;
@@ -187,6 +191,11 @@ async function main() {
       audio.setMusic(s.music);
       audio.setVolume(s.volume);
       audio.setMusicVolume(s.musicVolume);
+      if ((s.models !== 'classic') !== scanStore.enabled) {
+        // detailed <-> classic units: next battle uses them; redraw the card pictures now
+        scanStore.enabled = s.models !== 'classic';
+        void renderPortraits(view.renderer).then((a) => { setCardArt(a); menus.refreshArt(); }).catch(() => undefined);
+      }
       if (s.music && s.sound) audio.startMusic();
       const q = quality();
       view.setQuality(q);
@@ -341,6 +350,21 @@ async function main() {
   // the rest loads in the background, one piece per idle moment
   const idle = (f: () => void, ms = 60) => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 800 }) : f()), ms);
   idle(() => { void loadArt().then(() => idle(() => { if (!match) { ensureWorld(); } })); });
+  // the scanned 3D models (optimised GLBs): loaded in the background; battles use them once ready,
+  // the code-built models until then (and with ?models=classic)
+  scanStore.enabled = settings.models !== 'classic';
+  if (new URLSearchParams(location.search).get('models') !== 'classic') {
+    const level = worldQuality === 'high' ? 'high' : 'low';
+    idle(() => {
+      void loadScans(level).then(async (m) => {
+        scanStore.scans = m;
+        scanStore.level = level;
+        // card pictures from the new models (when the menu is up: it borrows the main canvas)
+        const redo = async () => { if (match || !artReady) { setTimeout(() => void redo(), match ? 2000 : 300); return; } try { setCardArt(await renderPortraits(view.renderer)); scanStore.portraits = true; menus.refreshArt(); } catch (err) { console.warn('scan portraits failed', err); } };
+        await redo();
+      }).catch((err) => console.warn('scanned models unavailable', err));
+    });
+  }
 
   // first visit with WebGPU available: measure both backends on a busy battle
   // (while the player is in the menu), keep the faster, remember it
@@ -423,6 +447,9 @@ async function main() {
     audioReady: () => audio.ready,
     autopilot: (d: Difficulty) => { if (match) match.autopilot = new Bot(match.me, d, 4242); },
     online: () => online,
+    scansReady: () => scanStore.scans?.size ?? 0,
+    scanPortraits: () => scanStore.portraits,
+    cardArtOf: (id: string) => cardArt(id as never) ?? null,
     // TEST HOOK: where an arena point is on the page (to tap it like a player would)
     screenOf: (x: number, y: number) => {
       const v = toWorld(x, y, 0).project(view.camera);

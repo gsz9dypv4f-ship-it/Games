@@ -14,6 +14,8 @@ for (const quality of ['low', 'high'] as const) {
     await page.addInitScript((q) => localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ quality: q })), quality);
     await page.goto(URL);
     await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 60_000 });
+    // the scanned models load in the background: measure with them in place
+    await page.waitForFunction(() => (window.__chaos!.scansReady?.() ?? 11) >= 11, null, { timeout: 90_000 }).catch(() => undefined);
     await page.getByRole('button', { name: 'Battle vs Bot' }).click();
     await page.waitForFunction(() => window.__chaos!.screen() === 'match');
     // fill the board: both teams, both lanes, every unit type

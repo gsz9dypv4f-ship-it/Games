@@ -7,6 +7,7 @@ import { FxRenderer } from '../render/fx';
 import { PlacementView } from '../render/placement';
 import { UnitRenderer } from '../render/units';
 import { ModelUnitRenderer } from '../render/modelUnits';
+import { scansWanted, scanStore } from '../render/scans';
 import type { View } from '../render/view';
 import type { LockstepClient } from '@games/chaos-online';
 import { Hud } from '../ui/hud';
@@ -74,7 +75,7 @@ export class Match {
     const me = this.me;
     this.bot = new Bot(1, opts.difficulty, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
-    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null);
+    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null, scansWanted() ? scanStore.scans : null);
     this.modelUnits = new ModelUnitRenderer(view.scene, this.sim);
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality);
