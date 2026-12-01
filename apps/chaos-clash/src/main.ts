@@ -6,7 +6,7 @@ import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
 import { benchmark, decide, saveBackend, storedBackend, urlBackend, webgpuAvailable, type StoredBackend } from './render/backend';
-import { renderPortraits, renderTurnaroundMain } from './render/portraits';
+import { renderPortraits, renderSpin, renderTurnaroundMain } from './render/portraits';
 import type { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
 import { View, type Quality } from './render/view';
@@ -200,6 +200,8 @@ async function main() {
 
   const menus = new Menus(ui, settings, profile, {
     saveProfile: () => saveProfile(profile),
+    // card info pages: the card's model turning (rendered between menu frames, no battle running)
+    spin: (id) => (match ? Promise.resolve([]) : renderSpin(view.renderer, id)),
     click: () => audio.play('click'),
     tab: () => audio.play('tab'),
     settingsChanged: (s: Settings) => {

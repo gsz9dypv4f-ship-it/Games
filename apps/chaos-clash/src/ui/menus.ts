@@ -11,7 +11,7 @@
 import {
   ARENAS, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
   buy, isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
-  gemsToOpen, claimLogin, loginStatus, LOGIN_CALENDAR, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock, upgradeCard, upgradeCost, levelMult,
+  gemsToOpen, claimLogin, loginStatus, LOGIN_CALENDAR, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock,
   type BattleRewards, type CardId, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
 import { Diorama } from '../render/diorama';
@@ -20,6 +20,7 @@ import { cardArt } from './art';
 import { buildQuests, buildRoad, chestSvg, flyCurrency, fmtTime, openChestSequence, setBadge, toast } from './economyUi';
 import { cardEl } from './hud';
 import { button, el } from './dom';
+import { infoOnTap, openCardInfo, setCardInfoHandler, type CardInfoHost } from './cardInfo';
 import { CHEV, ICON } from './icons';
 import { ONLINE_OFF_TEXT } from '../online/flow';
 import { EQUAL_LEVEL } from '@games/chaos-online';
@@ -36,6 +37,8 @@ export interface MenuCallbacks {
   tab(): void;
   /** named UI sounds */
   sound?(n: 'offer' | 'pick' | 'win' | 'click' | 'deny' | 'crown'): void;
+  /** frames of a card's 3D model turning (card info pages) */
+  spin?(id: CardId): Promise<string[]>;
   /** online 1v1 with a friend */
   online?: { available(): boolean; create(equal: boolean): void; join(code: string): void };
 }
@@ -78,6 +81,7 @@ export class Menus {
   current: string | null = null;
 
   constructor(parent: HTMLElement, readonly s: Settings, public p: Profile, readonly cb: MenuCallbacks) {
+    setCardInfoHandler((id) => this.showCardInfo(id));
     this.overlayParent = parent;
     this.road.hidden = true;
     this.duel.hidden = true;
@@ -525,59 +529,24 @@ export class Menus {
     page.scrollTop = scroll;
   }
 
-  private cardInfo(id: CardId, inDeck: boolean) {
-    const p = this.p;
-    const def = CARDS[id];
-    const owned = !!p.cards[id];
-    const pr = cardProgress(p, id);
-    const lv = owned ? pr.level : 1;
-    const m = levelMult(lv), mNext = levelMult(lv + 1);
-    const u = def.unit, sp = def.spell;
-    const up = (v: number) => (owned && !pr.max ? ` <i class="up">+${Math.round(v * mNext) - Math.round(v * m)}</i>` : '');
-    const stats: Array<[string, string]> = u
-      ? [['Hitpoints', `${Math.round(u.hp * m)}${up(u.hp)}`], ['Damage', `${Math.round(u.damage * m)}${up(u.damage)}${u.count ? ` ×${u.count}` : ''}`], ['Hit speed', `${u.hitSpeed}s`], [u.speed ? 'Speed' : 'Lifetime', u.speed ? String(u.speed) : `${u.lifetime}s`], ['Range', String(u.range)], ['Targets', u.buildingsOnly ? 'Buildings' : u.targets === 'both' ? 'Air & ground' : u.targets === 'air' ? 'Air' : 'Ground']]
-      : [['Radius', String(sp!.radius)], ...(sp!.damage ? [['Damage', `${Math.round(sp!.damage * m)}${up(sp!.damage)}`] as [string, string]] : [])];
-    const box = el('div', 'box');
-    const top = el('div', 'cc-info');
-    const ce = cardEl(id);
-    ce.classList.add(`r-${def.rarity}`);
-    top.appendChild(ce);
-    const txt = el('div');
-    txt.innerHTML = `<h2>${def.name}</h2><div class="cc-rarity r-${def.rarity}">${RARITY[def.rarity].name}${owned ? ` · Level ${lv}` : ' · not found yet'}</div><p>${def.description}</p><div class="cc-stats">${stats.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div>`;
-    top.appendChild(txt);
-    box.appendChild(top);
-    if (def.ability) box.appendChild(el('div', 'cc-mods', `<b>Ability: ${def.ability.name}</b> (${def.ability.cost ?? 2} elixir, ${def.ability.cooldown}s cooldown): ${def.ability.description}`));
-    const mods = el('div', 'cc-mods');
-    mods.innerHTML = '<b>Chaos upgrades this card can roll:</b>' + def.modifiers.map((md) => `<div class="${md.rarity}"><b>${md.name}</b> (${md.rarity}): ${md.description}</div>`).join('');
-    box.appendChild(mods);
-    const row = el('div', 'cc-row');
-    row.style.marginTop = '12px';
-    if (owned && !pr.max) {
-      const cost = upgradeCost(id, lv)!;
-      const ub = button(`Upgrade<div class="sub">${pr.count}/${cost.copies} cards · ${cost.coins} ${ICON.coin}</div>`, pr.canUpgrade ? 'green cc-upbtn' : 'cc-upbtn', () => {
-        const r = upgradeCard(p, id);
-        if (!r.ok) { this.snd('deny'); toast(this.overlayParent, r.reason === 'not enough cards' ? `Need ${cost.copies - pr.count} more ${def.name} cards` : r.reason === 'not enough coins' ? `Need ${cost.coins - p.coins} more coins` : r.reason); return; }
-        this.save();
-        this.snd('win');
-        this.upgradeFx(ce, r.level, r.levelsGained);
-        setTimeout(() => { this.closeSheet(); this.refreshAll(); if (r.levelsGained) toast(this.overlayParent, `Player level ${p.level}!`, 'good'); }, 1300);
-      });
-      ub.setAttribute('aria-label', `Upgrade ${def.name} to level ${lv + 1}`);
-      if (!pr.canUpgrade) ub.classList.add('dim');
-      row.appendChild(ub);
-    }
-    if (owned && !inDeck) row.appendChild(button('Use', 'blue', () => { this.swapCard = id; this.closeSheet(); this.buildCards(); }));
-    row.appendChild(button('Close', 'small', () => this.closeSheet()));
-    box.appendChild(row);
-    this.openSheet(box, `${def.name} info`);
-  }
+  private cardInfo(id: CardId, inDeck: boolean) { openCardInfo(this.infoHost(), id, { inDeck }); }
 
-  /** upgrade celebration: the card glows, a burst, the new level pops */
-  private upgradeFx(card: HTMLElement, level: number, playerLevels: number) {
-    card.classList.add('upgrading');
-    const burst = el('div', 'cc-upburst', `<b class="outline">Level ${level}!</b>`);
-    card.appendChild(burst);
-    if (playerLevels) card.appendChild(el('div', 'cc-upxp outline', 'Level up!'));
+  /** Tap a card anywhere (shop, chest rewards...) to see its info page. */
+  showCardInfo(id: CardId) { openCardInfo({ ...this.infoHost(), use: undefined }, id); this.sheet.classList.add('ontop'); }
+
+  private infoHost(): CardInfoHost {
+    return {
+      p: this.p,
+      overlayParent: this.overlayParent,
+      snd: (n) => this.snd(n),
+      save: () => this.save(),
+      openSheet: (box, label) => this.openSheet(box, label),
+      closeSheet: () => this.closeSheet(),
+      refreshAll: () => this.refreshAll(),
+      toast: (msg, kind) => toast(this.overlayParent, msg, kind),
+      spin: this.cb.spin,
+      use: (id) => { this.swapCard = id; this.closeSheet(); this.buildCards(); },
+    };
   }
 
   // ------------------------------------------------------------ Shop
@@ -611,6 +580,10 @@ export class Menus {
           <div class="price">${bought ? 'Sold' : `${it.price.coins} ${ICON.coin}`}</div>`);
         d.setAttribute('aria-label', bought ? `${def.name} (sold)` : `Buy ${it.count} ${def.name} for ${it.price.coins} coins`);
         d.addEventListener('click', () => { if (!bought) this.confirmBuy(it.id, `${it.count} × ${def.name}`, `${it.price.coins} ${ICON.coin}`, d); });
+        // the little "i": the card's info page (doesn't buy)
+        const info = el('span', 'ci-i', 'i');
+        infoOnTap(info, it.card);
+        d.appendChild(info);
         deals.appendChild(d);
       }
     }
@@ -844,7 +817,7 @@ export class Menus {
     this.sheet.hidden = false;
   }
 
-  closeSheet() { this.sheet.hidden = true; }
+  closeSheet() { this.sheet.hidden = true; this.sheet.classList.remove('ontop'); }
 
   openSettings() { openSettingsSheet(this); }
 

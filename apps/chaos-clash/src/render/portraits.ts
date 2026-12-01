@@ -75,6 +75,31 @@ function blank(c: HTMLCanvasElement): boolean {
   return mx < 10;
 }
 
+/** The 3D model shown for a card: its scan (when scans are on), a model file (GOD cards),
+ *  its code-built model, or a spell icon. */
+function cardModel(id: CardId, mats: ReturnType<typeof makeMaterials>, scanLook: THREE.Material | null, files: Map<CardId, THREE.Object3D>): THREE.Object3D {
+  const kind = CARD_MODEL[id];
+  const scan = kind && scansWanted() ? scanStore.scans?.get(kind) : undefined;
+  let model: THREE.Object3D;
+  if (scan && kind) {
+    // the scanned model (blue team), at the code model's size so framing stays the same
+    const si = makeScanInstances(scan, 1, { shadows: false, rim: 0.25, bloom: false });
+    si.mesh.count = 1;
+    si.mesh.setMatrixAt(0, new THREE.Matrix4());
+    const h = unitDef(kind).height;
+    const holder = new THREE.Group();
+    si.mesh.scale.setScalar(h);
+    holder.add(si.mesh);
+    // InstancedMesh bounds: give it the geometry's own box
+    scan.geometry.computeBoundingBox();
+    si.mesh.computeBoundingBox?.();
+    model = holder;
+  } else model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats, scanLook) : (spellGroup(id) as unknown as THREE.Group));
+  model.rotation.y = kind === 'laserDrone' ? 0.5 : 0.45;
+  if (kind === 'alienSwarm') model.scale.setScalar(1.5);
+  return model;
+}
+
 export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w: 320, h: 400 }): Promise<Partial<Record<CardId, string>>> {
   // model-file cards (GOD scans): load their files first
   const files = new Map<CardId, THREE.Object3D>();
@@ -100,25 +125,7 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
     g2.fillStyle = grad; g2.fillRect(0, 0, 4, 64);
     const bgTex = new THREE.CanvasTexture(bg);
     bgTex.colorSpace = THREE.SRGBColorSpace;
-    const kind = CARD_MODEL[id];
-    const scan = kind && scansWanted() ? scanStore.scans?.get(kind) : undefined;
-    let model: THREE.Object3D;
-    if (scan && kind) {
-      // the scanned model (blue team), at the code model's size so framing stays the same
-      const si = makeScanInstances(scan, 1, { shadows: false, rim: 0.25, bloom: false });
-      si.mesh.count = 1;
-      si.mesh.setMatrixAt(0, new THREE.Matrix4());
-      const h = unitDef(kind).height;
-      const holder = new THREE.Group();
-      si.mesh.scale.setScalar(h);
-      holder.add(si.mesh);
-      // InstancedMesh bounds: give it the geometry's own box
-      scan.geometry.computeBoundingBox();
-      si.mesh.computeBoundingBox?.();
-      model = holder;
-    } else model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats, scanLook) : (spellGroup(id) as unknown as THREE.Group));
-    model.rotation.y = kind === 'laserDrone' ? 0.5 : 0.45;
-    if (kind === 'alienSwarm') model.scale.setScalar(1.5);
+    const model = cardModel(id, mats, scanLook, files);
     return { id, model, bgTex };
   });
   // compile every shader up front: browsers compile in the background and
@@ -174,4 +181,46 @@ export function renderTurnaroundMain(renderer: THREE.WebGPURenderer, what: UnitM
     }
   });
   return views;
+}
+
+/** Frames of a card's model turning a full circle (the card info page plays them as a
+ *  flipbook, and dragging turns it): rendered with the main renderer like the portraits.
+ *  Transparent background, lit like the cards. */
+export async function renderSpin(renderer: THREE.WebGPURenderer, id: CardId, frames = 36, size = 300): Promise<string[]> {
+  const files = new Map<CardId, THREE.Object3D>();
+  const m = CARDS[id].model;
+  if (m) { try { const g = await loadModel(m.file); const o = cloneSkinned(g.scene); o.scale.setScalar(m.scale ?? 1); files.set(id, o); } catch { /* glyph */ } }
+  const mats = makeMaterials(0.03, 0.3, false);
+  const scanLook = scansWanted() && scanStore.scans?.size ? makeScanLookMaterial() : null;
+  const scene = new THREE.Scene();
+  lights(scene);
+  const model = cardModel(id, mats, scanLook, files);
+  const turn = new THREE.Group();
+  turn.add(model);
+  scene.add(turn);
+  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
+  try { await renderer.compileAsync(scene, camera); } catch { /* render anyway */ }
+  // frame the model from its widest turn so it never leaves the picture
+  const box = new THREE.Box3();
+  let r = 0;
+  for (let i = 0; i < 8; i++) { turn.rotation.y = (i / 8) * Math.PI * 2; turn.updateMatrixWorld(true); box.setFromObject(turn); r = Math.max(r, box.max.y - box.min.y, (box.max.x - box.min.x) * 1.05); }
+  box.setFromObject(turn);
+  const centre = box.getCenter(new THREE.Vector3());
+  const dist = (r * 1.12) / (2 * Math.tan(THREE.MathUtils.degToRad(13)));
+  camera.position.set(centre.x, centre.y + r * 0.28, centre.z + dist);
+  camera.lookAt(centre.x, centre.y, centre.z);
+  camera.updateMatrixWorld();
+  const out: string[] = [];
+  const clear = renderer.getClearAlpha();
+  renderer.setClearAlpha(0);
+  try {
+    withCentre(renderer, size, size, camera, (render) => {
+      for (let f = 0; f < frames; f++) {
+        turn.rotation.y = (f / frames) * Math.PI * 2;
+        const c = render(scene);
+        out.push(c.toDataURL('image/webp', 0.85));
+      }
+    });
+  } finally { renderer.setClearAlpha(clear); }
+  return out;
 }

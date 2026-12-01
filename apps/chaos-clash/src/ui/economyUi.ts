@@ -6,6 +6,7 @@ import {
   type ChestKind, type ChestReward, type Profile, type RoadReward,
 } from '@games/chaos-core';
 import { cardEl } from './hud';
+import { infoOnTap } from './cardInfo';
 import { el } from './dom';
 import { ICON } from './icons';
 
@@ -100,6 +101,7 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
     for (const s of reward.cards) {
       const c = el('div', `it card r-${s.rarity}`);
       c.innerHTML = cardEl(s.card).outerHTML + `<b>x${s.count}</b>${s.isNew ? '<i>NEW</i>' : ''}`;
+      infoOnTap(c, s.card);
       grid.appendChild(c);
     }
     stage.appendChild(grid);

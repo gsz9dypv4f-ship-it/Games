@@ -6,6 +6,7 @@ import { CARDS, CHESTS, pendingName, type Granted } from '@games/chaos-core';
 import { button, el } from './dom';
 import { chestSvg, flyCurrency, openChestSequence } from './economyUi';
 import { cardEl } from './hud';
+import { infoOnTap } from './cardInfo';
 import { ICON } from './icons';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -31,6 +32,7 @@ export function showCodeRewards(parent: HTMLElement, g: Granted, sound: (n: 'off
     for (const c of g.cards) {
       const w = el('div', 'cardw');
       w.appendChild(cardEl(c.card));
+      infoOnTap(w, c.card);
       w.appendChild(el('span', 'cnt', c.isNew ? (c.count ? `NEW + ×${fmt(c.count)}` : 'NEW') : `×${fmt(c.count)}`));
       if (!many) w.appendChild(el('span', 'nm', CARDS[c.card].name));
       grid.appendChild(w);
