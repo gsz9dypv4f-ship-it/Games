@@ -340,9 +340,23 @@ export class Menus {
   private drawChests(now: number) {
     const row = this.chestRow!;
     const p = this.p;
-    // redraw only when something visible changes (a tap must never hit a node that's being replaced)
-    const key = JSON.stringify(p.chests.map((c) => c && [c.kind, chestState(c, now), c.unlockEnd ? fmtTime(c.unlockEnd - now) : '', p.tutorial]));
-    if (row.dataset.key === key) return;
+    // Rebuild the buttons only when a chest itself changes (new chest, locked -> unlocking -> ready,
+    // tutorial). A ticking countdown is updated in place: a tap must never land on a button that is
+    // being replaced (it used to be, the second an unlock started: "3h 00m" -> "2h 59m").
+    const key = JSON.stringify(p.chests.map((c) => c && [c.kind, c.arena, chestState(c, now), p.tutorial]));
+    if (row.dataset.key === key) {
+      p.chests.forEach((c, i) => {
+        if (!c || chestState(c, now) !== 'unlocking') return;
+        const slot = row.children[i] as HTMLElement | undefined;
+        const left = fmtTime(c.unlockEnd! - now);
+        const b = slot?.querySelector('b');
+        if (b && b.textContent !== left) {
+          b.textContent = left;
+          slot!.setAttribute('aria-label', `${CHESTS[c.kind].name}: unlocking, ${left} left`);
+        }
+      });
+      return;
+    }
     row.dataset.key = key;
     row.innerHTML = '';
     p.chests.forEach((c, i) => {
