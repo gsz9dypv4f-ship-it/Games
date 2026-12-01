@@ -941,15 +941,15 @@ button.cc-deal { appearance: none; font: inherit; color: inherit; cursor: pointe
 .cc-cardinfo .ci-cost b { position: relative; font-family: var(--title); font-size: 22px; text-shadow: 0 2px 0 #4a0f5e; margin-top: 6px; }
 .cc-cardinfo .ci-level { flex: none; display: grid; place-items: center; min-width: 58px; padding: 4px 8px; border-radius: 14px; background: rgba(13, 18, 48, 0.45); box-shadow: inset 0 2px 0 rgba(255,255,255,0.15); }
 .cc-cardinfo .ci-level small { font-weight: 800; font-size: 11px; opacity: 0.8; } .cc-cardinfo .ci-level b { font-family: var(--title); font-size: 24px; line-height: 1; } .cc-cardinfo .ci-level b.nf { font-size: 15px; }
-.cc-cardinfo .ci-stage { position: relative; height: min(42vh, 240px); display: grid; place-items: center; touch-action: pan-y; cursor: grab; user-select: none; overflow: hidden; margin-bottom: 6px; }
+.cc-cardinfo .ci-stage { position: relative; height: min(42vh, 240px); display: grid; place-items: center; touch-action: pan-y; cursor: grab; user-select: none; }
 .cc-cardinfo .ci-glow { position: absolute; inset: 8% 18%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--rc) 70%, transparent), transparent 68%); filter: blur(6px); animation: ci-pulse 3s ease-in-out infinite; }
 .cc-cardinfo .ci-floor { position: absolute; left: 25%; right: 25%; bottom: 8%; height: 18px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,0.45), transparent 70%); }
-.cc-cardinfo .ci-stage img { position: relative; z-index: 1; height: 100%; max-height: 100%; max-width: 78%; object-fit: contain; border-radius: 14px; transition: opacity 0.25s; pointer-events: none; }
+.cc-cardinfo .ci-stage img { position: relative; z-index: 1; max-height: 100%; max-width: 78%; object-fit: contain; border-radius: 14px; transition: opacity 0.25s; pointer-events: none; }
 .cc-cardinfo .ci-stage img:not(.spun) { max-height: 82%; box-shadow: 0 6px 0 #0d1230; }
 .cc-cardinfo .ci-stage.loading img { opacity: 0.75; }
 .cc-cardinfo .ci-stage img.spun { border-radius: 0; filter: drop-shadow(0 10px 8px rgba(0,0,0,0.35)); }
 @keyframes ci-pulse { 0%, 100% { opacity: 0.7; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
-.cc-cardinfo .ci-desc { position: relative; z-index: 2; margin: 0 16px 10px; font-weight: 800; font-size: 15px; line-height: 1.3; text-align: center; }
+.cc-cardinfo .ci-desc { margin: 0 16px 10px; font-weight: 800; font-size: 15px; line-height: 1.3; text-align: center; }
 .cc-cardinfo .ci-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 12px; }
 .cc-cardinfo .st { display: flex; flex-direction: column; padding: 6px 10px; border-radius: 12px; background: rgba(255,255,255,0.1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), inset 0 -2px 0 rgba(0,0,0,0.2); }
 .cc-cardinfo .st span { font-size: 11px; font-weight: 800; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.03em; }

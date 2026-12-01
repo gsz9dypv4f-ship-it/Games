@@ -288,7 +288,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'chests50', text: 'Open 50 chests', stat: 'chestsOpened', goal: 50, gems: 50 },
   { id: 'lvl5', text: 'Upgrade a card to level 5', stat: 'maxCardLevel', goal: 5, gems: 25 },
   { id: 'lvl8', text: 'Upgrade a card to level 8', stat: 'maxCardLevel', goal: 8, gems: 60 },
-  { id: 'found12', text: 'Find 20 different cards', stat: 'cardsFound', goal: 20, gems: 80 },
+  { id: 'found12', text: 'Find all 20 cards', stat: 'cardsFound', goal: 20, gems: 80 },
   { id: 'neon', text: 'Reach Neon Rooftop', stat: 'bestTrophies', goal: 400, gems: 20 },
   { id: 'junk', text: 'Reach the Junkyard', stat: 'bestTrophies', goal: 1000, gems: 40 },
   { id: 'alien', text: 'Reach Alien World', stat: 'bestTrophies', goal: 2000, gems: 80 },
