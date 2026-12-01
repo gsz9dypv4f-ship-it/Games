@@ -1,6 +1,7 @@
 // Online 1v1 with a friend: the screens around a match (waiting for a friend,
 // joining, "Ana vs Ben 3-2-1", results with Rematch) and the glue between the
 // connection, the lockstep client and the battle.
+import { friendlyNames } from './names';
 import { LockstepClient, type MatchStart, type NetResult, type ReplayVerdict, type ServerMsg } from '@games/chaos-online';
 import { formatRoomCode, inviteLink, type Team } from '@games/chaos-core';
 import type { Match } from '../game/match';
@@ -129,6 +130,8 @@ export class OnlineFlow {
   // ------------------------------------------------------------------ messages
 
   private onMessage(m: ServerMsg) {
+    // a player who never set a name is "You" on their own screen: show them as "Friend" here
+    if (m.type === 'start' || m.type === 'resume') m.names = friendlyNames(m.names, m.you);
     switch (m.type) {
       case 'room':
         this.code = m.code;

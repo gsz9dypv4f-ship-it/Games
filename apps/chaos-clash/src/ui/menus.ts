@@ -9,7 +9,7 @@
 //  - Quests: 3 daily quests + achievements; Shop / Friends / Game Modes: previews
 //  Step 2: everything reads the player's Profile (economy rules in @games/chaos-core).
 import {
-  ARENAS, arenaIndex, botDifficultyFor, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
+  ARENAS, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
   buy, isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
   exportCode, gemsToOpen, importCode, claimLogin, loginStatus, LOGIN_CALENDAR, redeemCode, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock, upgradeCard, upgradeCost, levelMult,
   type BattleRewards, type CardId, type MatchResult, type Profile, type Simulation, type Team,
@@ -322,8 +322,7 @@ export class Menus {
     const art = cardArt(first);
     deckBtn.innerHTML = `${art ? `<img src="${art}" alt="">` : ''}<span class="lv">${p.cards[first]?.level ?? 1}</span>`;
     deckBtn.addEventListener('click', () => { this.cb.tab(); this.go('cards'); });
-    const diff = p.tutorial === 'battle' ? 'easy' : botDifficultyFor(p.trophies);
-    const battle = button(`Battle<div class="sub">${ICON.swords}vs Bot · ${diff[0].toUpperCase() + diff.slice(1)}</div>`, 'sun cc-battlebtn', () => { this.cb.click(); this.cb.start(); });
+    const battle = button(`Battle<div class="sub">${ICON.swords}vs Bot · ${ARENAS[arenaIndex(p.trophies)].name}</div>`, 'sun cc-battlebtn', () => { this.cb.click(); this.cb.start(); });
     battle.setAttribute('aria-label', 'Battle vs Bot');
     if (p.tutorial === 'battle') { battle.classList.add('cc-tut'); battle.appendChild(el('div', 'cc-tutbubble', 'Tap <b>Battle</b> for your first match!')); }
     const modesBtn = el('button', 'cc-modesbtn', `${ICON.trophy}<span>Modes</span>`);
@@ -341,9 +340,23 @@ export class Menus {
   private drawChests(now: number) {
     const row = this.chestRow!;
     const p = this.p;
-    // redraw only when something visible changes (a tap must never hit a node that's being replaced)
-    const key = JSON.stringify(p.chests.map((c) => c && [c.kind, chestState(c, now), c.unlockEnd ? fmtTime(c.unlockEnd - now) : '', p.tutorial]));
-    if (row.dataset.key === key) return;
+    // Rebuild the buttons only when a chest itself changes (new chest, locked -> unlocking -> ready,
+    // tutorial). A ticking countdown is updated in place: a tap must never land on a button that is
+    // being replaced (it used to be, the second an unlock started: "3h 00m" -> "2h 59m").
+    const key = JSON.stringify(p.chests.map((c) => c && [c.kind, c.arena, chestState(c, now), p.tutorial]));
+    if (row.dataset.key === key) {
+      p.chests.forEach((c, i) => {
+        if (!c || chestState(c, now) !== 'unlocking') return;
+        const slot = row.children[i] as HTMLElement | undefined;
+        const left = fmtTime(c.unlockEnd! - now);
+        const b = slot?.querySelector('b');
+        if (b && b.textContent !== left) {
+          b.textContent = left;
+          slot!.setAttribute('aria-label', `${CHESTS[c.kind].name}: unlocking, ${left} left`);
+        }
+      });
+      return;
+    }
     row.dataset.key = key;
     row.innerHTML = '';
     p.chests.forEach((c, i) => {
@@ -724,10 +737,9 @@ export class Menus {
     close.addEventListener('click', () => { this.cb.click(); this.closeModes(); });
     m.append(close, el('div', 'cc-modes-title', 'Game Modes'));
     const list = el('div', 'cc-modes-list');
-    // Trophy road vs bot with difficulty
+    // Trophy road vs bot: the bot is matched to your arena (no difficulty to pick)
     const tr = el('div', 'cc-ticket blue');
-    const diff = botDifficultyFor(this.p.trophies);
-    tr.innerHTML = `<div class="main"><div class="t">Battle vs Bot</div><div class="d">${ICON.trophy}<b>${this.p.trophies}</b> · win +30, lose -20</div><div class="d">Bot: ${diff[0].toUpperCase() + diff.slice(1)} (gets harder as you climb)</div></div><div class="stub">${ICON.trophy}</div>`;
+    tr.innerHTML = `<div class="main"><div class="t">Battle vs Bot</div><div class="d">${ICON.trophy}<b>${this.p.trophies}</b> · win +30, lose -20</div><div class="d">Bots match your arena and get sharper as you climb</div></div><div class="stub">${ICON.trophy}</div>`;
     tr.addEventListener('click', () => { this.cb.click(); this.closeModes(); this.cb.start(); });
     tr.setAttribute('role', 'button');
     tr.setAttribute('aria-label', 'Play Battle vs Bot');

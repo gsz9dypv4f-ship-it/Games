@@ -80,7 +80,7 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
   expect(deck).not.toContain('freezePulse');
   expect(deck).toHaveLength(8);
 
-  // ---- back to Battle (swipe on desktop, tab tap on phone), pick Normal and start ----
+  // ---- back to Battle (swipe on desktop, tab tap on phone) and start ----
   if (touch) await page.getByRole('tab', { name: 'Battle tab' }).tap();
   else {
     const box = (await page.locator('.cc-pages').boundingBox())!;
@@ -92,17 +92,21 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', async ({ 
   await expect(page.getByRole('tab', { name: 'Battle tab' })).toHaveAttribute('aria-selected', 'true');
   // finishing a swipe must not press whatever button is under the finger
   await expect(page.getByRole('dialog', { name: 'Trophy road' })).toBeHidden();
-  // the bot's difficulty now rises with trophies (shown in Game Modes)
+  // no difficulty to pick: the bot is matched to your arena (Game Modes says so)
   // (wait for the page slide to finish so the tap can't land on something sliding past)
   await page.waitForTimeout(900);
   await page.getByRole('button', { name: 'Game modes' }).click();
   await expect(page.getByRole('dialog', { name: 'Game modes' })).toBeVisible();
   await expect(page.getByLabel('1v1 Friends (online not switched on yet)')).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Game modes' })).toContainText('Hard');
+  await expect(page.getByRole('dialog', { name: 'Game modes' })).toContainText('Bots match your arena');
+  await expect(page.getByRole('dialog', { name: 'Game modes' })).not.toContainText(/\b(Easy|Normal|Hard)\b/);
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Battle vs Bot' }).click();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');
   await expect(page.locator('.cc-slot > .cc-card')).toHaveCount(4);
+  // the bot's name plate: a fun name, its level (= its tower level) and trophies
+  await expect(page.locator('.cc-opp .cl')).toHaveText(/^Level \d+ · Bot$/);
+  await expect(page.locator('.cc-opp .nm')).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
   await page.waitForTimeout(800);
 
   // ---- deploy by dragging a card onto our side ----
