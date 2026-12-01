@@ -2,7 +2,7 @@
 // matches its collision circle (neighbours touch but don't overlap). Big units
 // (Titan, Goo, Golem) are still clearly bigger: their circles are bigger.
 import * as THREE from 'three/webgpu';
-import { builtUnit, unitDef, type UnitModelKind } from '../models';
+import { builtUnit, UNIT_MODELS, unitDef, type UnitModelKind } from '../models';
 import { scanStore, scansWanted, type Scan } from './scans';
 
 /** footprint diameter / collision diameter (a touch over 1: bases meet, bodies don't pile up) */
@@ -13,20 +13,33 @@ const MIN_FOOT = 0.62;
 const geoMean = (x: number, z: number) => Math.sqrt(Math.max(1e-6, x) * Math.max(1e-6, z));
 
 const codeFoot = new Map<UnitModelKind, number>();
+type Parts = ReturnType<typeof builtUnit>;
+const measure = (parts: Parts) => {
+  const box = new THREE.Box3(), b = new THREE.Box3();
+  for (const p of parts) for (const g of [p.lit[0], p.glow[0]]) {
+    if (!g) continue;
+    g.computeBoundingBox();
+    b.copy(g.boundingBox!);
+    box.union(b);
+  }
+  return box.isEmpty() ? 1 : geoMean(box.max.x - box.min.x, box.max.z - box.min.z);
+};
+/** Record a built-in model's footprint from parts that were built anyway (the unit renderer
+ *  builds every model when a battle starts), so nothing is built mid-fight just to measure it. */
+export function primeFootprint(kind: UnitModelKind, parts: Parts) {
+  if (!codeFoot.has(kind) && parts.length) codeFoot.set(kind, measure(parts));
+}
+/** Measure every built-in model's footprint in the background, one per idle moment
+ *  (scanned units and the drag ghost ask for it too, so nothing is built mid-fight). */
+export function primeFootprintsWhenIdle(idle: (f: () => void) => void) {
+  const todo = (Object.keys(UNIT_MODELS) as UnitModelKind[]).filter((k) => !codeFoot.has(k));
+  const next = () => { const k = todo.shift(); if (!k) return; if (!codeFoot.has(k)) codeFootprint(k); idle(next); };
+  idle(next);
+}
 /** a built-in model's footprint in its own units (geometric mean of its width and depth) */
 function codeFootprint(kind: UnitModelKind): number {
   let f = codeFoot.get(kind);
-  if (f === undefined) {
-    const box = new THREE.Box3(), b = new THREE.Box3();
-    for (const p of builtUnit(kind, 'low')) for (const g of [p.lit[0], p.glow[0]]) {
-      if (!g) continue;
-      g.computeBoundingBox();
-      b.copy(g.boundingBox!);
-      box.union(b);
-    }
-    f = box.isEmpty() ? 1 : geoMean(box.max.x - box.min.x, box.max.z - box.min.z);
-    codeFoot.set(kind, f);
-  }
+  if (f === undefined) { f = measure(builtUnit(kind, 'low')); codeFoot.set(kind, f); }
   return f;
 }
 

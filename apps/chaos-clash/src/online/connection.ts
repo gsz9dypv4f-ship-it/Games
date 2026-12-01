@@ -1,6 +1,7 @@
 // The game's connection to the online relay: create / join a room, rejoin after
 // a dropped connection (automatically, for 30 s), measure the ping.
-// Dev/test only: ?netsim=delay,jitter,reorder fakes a bad network.
+// Dev/test only: ?netsim=delay,jitter,reorder,loss fakes a bad network (loss: like TCP,
+// a lost message is resent 300-500 ms later and everything behind it waits).
 import { PROTOCOL_VERSION, type ClientMsg, type ErrorCode, type Hello, type ServerMsg } from '@games/chaos-online';
 import type { CardId } from '@games/chaos-core';
 
@@ -38,12 +39,12 @@ function saveSession(s: SavedSession | null) {
 
 export interface Me { name: string; deck: CardId[]; levels: Partial<Record<CardId, number>>; towerLevel: number }
 
-interface NetSim { delay: number; jitter: number; reorder: number }
+interface NetSim { delay: number; jitter: number; reorder: number; loss: number }
 function netsim(): NetSim | null {
   const q = new URLSearchParams(location.search).get('netsim');
   if (!q) return null;
-  const [delay = 0, jitter = 0, reorder = 0] = q.split(',').map(Number);
-  return { delay, jitter, reorder };
+  const [delay = 0, jitter = 0, reorder = 0, loss = 0] = q.split(',').map(Number);
+  return { delay, jitter, reorder, loss };
 }
 
 export type ConnState = 'connecting' | 'open' | 'reconnecting' | 'closed';
@@ -121,15 +122,22 @@ export class Connection {
   }
 
   /** fake network trouble (tests only): delay, wobble, and some messages overtaking others */
-  private later(fn: () => void) {
+  private holdUntil = [0, 0];
+  private later(fn: () => void, lane: 0 | 1 = 0) {
     const s = this.sim;
     if (!s) { fn(); return; }
     let d = s.delay / 2 + Math.random() * s.jitter / 2;
     if (Math.random() < s.reorder) d += Math.random() * 80;
+    if (s.loss > 0) {
+      if (Math.random() < s.loss) d += 300 + Math.random() * 200;
+      const at = Math.max(performance.now() + d, this.holdUntil[lane]);
+      this.holdUntil[lane] = at;
+      d = at - performance.now();
+    }
     setTimeout(fn, d);
   }
 
-  send(m: ClientMsg) { this.later(() => this.rawSend(m)); }
+  send(m: ClientMsg) { this.later(() => this.rawSend(m), 1); }
   private rawSend(m: ClientMsg | Hello) { if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m)); }
 
   private startPing() {

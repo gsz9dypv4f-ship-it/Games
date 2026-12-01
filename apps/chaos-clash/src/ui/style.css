@@ -132,12 +132,6 @@ button { font-family: var(--body); }
 .cc-results .stat { font-size: 13px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.6); text-align: center; }
 
 /* loading */
-.cc-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(160deg, #3f9cff, #6a5cff 60%, #b46cff); pointer-events: auto; z-index: 50; transition: opacity 0.4s; }
-.cc-loading.hidden { opacity: 0; pointer-events: none; }
-.cc-logo { font-family: var(--title); font-size: clamp(46px, 14vw, 70px); line-height: 0.9; text-align: center; color: #fff; text-shadow: 0 4px 0 var(--ink), 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 -3px 0 var(--ink), 0 8px 12px rgba(0,0,0,0.35); transform: rotate(-4deg); }
-.cc-logo span { color: var(--sun); }
-.cc-loading .bar { width: 220px; height: 16px; border-radius: 8px; background: rgba(10,16,40,0.4); border: 3px solid var(--ink); overflow: hidden; }
-.cc-loading .bar div { height: 100%; width: 0; background: var(--sun); transition: width 0.2s; }
 .cc-opt .ph { width: 38px; height: 48px; display: grid; place-items: center; font-size: 26px; border-radius: 8px; background: #2a4fb0; }
 .cc-results h2.win { color: var(--sun); } .cc-results h2.lose { color: #ff9aa4; } .cc-results h2.draw { color: #e7c6ff; }
 .cc-results .big { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }

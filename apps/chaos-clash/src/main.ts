@@ -11,6 +11,7 @@ import type { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
 import { View, type Quality } from './render/view';
 import { toWorld, viewer, type World } from './render/coords';
+import { primeFootprintsWhenIdle } from './render/unitSize';
 import { loadScans, scanStore } from './render/scans';
 import { OnlineFlow } from './online/flow';
 import { relayUrl } from './online/connection';
@@ -87,12 +88,18 @@ async function main() {
   const phone = document.createElement('div');
   phone.className = 'cc-phone';
   root.appendChild(phone);
-  const loading = document.createElement('div');
-  loading.className = 'cc-loading';
-  loading.innerHTML = '<div class="cc-logo">CHAOS<br><span>CLASH</span></div><div class="bar"><div></div></div>';
-  phone.appendChild(loading);
-  const progress = (f: number) => { (loading.querySelector('.bar div') as HTMLDivElement).style.width = `${Math.round(f * 100)}%`; };
-  progress(0.1);
+  // the loading screen is already on screen (index.html paints it before any script arrives);
+  // the bar follows the real start-up steps
+  const loading = document.getElementById('cc-boot') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'cc-boot' }));
+  const progress = (f: number, msg?: string) => {
+    const pct = Math.round(f * 100);
+    const bar = loading.querySelector<HTMLElement>('.bar i');
+    if (bar) bar.style.width = `${pct}%`;
+    loading.setAttribute('aria-valuenow', String(pct));
+    const m = loading.querySelector('.msg');
+    if (m && msg) m.textContent = msg;
+  };
+  progress(0.25, 'Getting your progress...');
   const ui = document.createElement('div');
   ui.className = 'cc-ui';
 
@@ -115,6 +122,7 @@ async function main() {
   const forced = urlBackend();
   const remembered = forced ? null : storedBackend();
   let backendNote = forced ? `forced by ?backend=${forced}` : remembered ? `remembered: ${remembered.reason}` : 'not benchmarked yet';
+  progress(0.3, 'Starting the 3D engine...');
   const view = new View(quality());
   await view.init(phone, (forced ?? remembered?.choice) === 'webgl');
   if (!forced && !remembered && view.backend !== 'webgpu') { backendNote = 'no WebGPU in this browser'; saveBackend({ choice: 'webgl', reason: 'no WebGPU in this browser' }); }
@@ -141,7 +149,7 @@ async function main() {
     };
   };
   watchDevice();
-  progress(0.35);
+  progress(0.5, 'Building the arena...');
   phone.appendChild(ui);
   let worldQuality = quality();
   // the battle arena is only needed once a battle starts: built right after the menu shows
@@ -156,7 +164,7 @@ async function main() {
     return world;
   };
   view.setShadows = (on) => world?.setShadows?.(on);
-  progress(0.6);
+  progress(0.7, 'Setting up the menu...');
   view.resize(phone.clientWidth || 390, phone.clientHeight || 700); // real canvas size before drawing portraits
   let artReady = false;
   // card portraits are rendered from the 3D models with the main renderer, after the menu is up
@@ -345,12 +353,15 @@ async function main() {
   online.resumeSaved();
   // chest timers / quest reset / badges tick while the menu is up
   setInterval(() => menus.tick(), 1000);
-  progress(1);
-  setTimeout(() => { loading.classList.add('hidden'); setTimeout(() => loading.remove(), 450); }, 150);
+  progress(1, 'Ready!');
+  // fade out once the fonts are in (at most 1.5 s more), so the menu never shows a font swap
+  await Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 1500))]);
+  loading.classList.add('hidden');
+  setTimeout(() => loading.remove(), 450);
   performance.mark('cc-menu-visible');
   // the rest loads in the background, one piece per idle moment
   const idle = (f: () => void, ms = 60) => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 800 }) : f()), ms);
-  idle(() => { void loadArt().then(() => idle(() => { if (!match) { ensureWorld(); } })); });
+  idle(() => { void loadArt().then(() => idle(() => { if (!match) { ensureWorld(); } primeFootprintsWhenIdle(idle); })); });
   // the scanned 3D models (optimised GLBs): loaded in the background; battles use them once ready,
   // the code-built models until then (and with ?models=classic)
   scanStore.enabled = settings.models !== 'classic';

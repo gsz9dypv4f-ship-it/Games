@@ -9,7 +9,7 @@ import { UnitRenderer } from '../render/units';
 import { ModelUnitRenderer } from '../render/modelUnits';
 import { scansWanted, scanStore } from '../render/scans';
 import type { View } from '../render/view';
-import type { LockstepClient } from '@games/chaos-online';
+import { framePace, type LockstepClient } from '@games/chaos-online';
 import { Hud } from '../ui/hud';
 
 export interface MatchOptions {
@@ -114,6 +114,9 @@ export class Match {
   warm: Promise<void>;
 
   /** Called every animation frame. */
+  /** online: never draw past the last simulated tick */
+  private alphaCap = Infinity;
+
   frame(dt: number, time: number) {
     this.time = time;
     const online = this.opts.online;
@@ -126,22 +129,24 @@ export class Match {
           online.lock.issue(move as never);
         }
       }
-      // lockstep: step only through ticks the server has confirmed for both phones
-      this.acc += Math.min(dt, 0.25) * (online.speed ?? 1);
+      // lockstep: step only through ticks the server has confirmed for both phones, paced
+      // smoothly (see framePace: slow down a touch instead of freezing, catch up gently,
+      // never draw past the last tick); repeated freezes raise the input delay
+      const lock = online.lock;
+      const pace = framePace(this.acc, dt, Math.max(0, lock.confirmed - this.sim.tick + 1), lock.delay, online.speed ?? 1);
       let n = 0;
-      const maxSteps = Math.ceil(12 * (online.speed ?? 1));
-      while (this.acc >= DT && online.lock.canStep() && n < maxSteps) {
-        online.lock.step();
+      for (; n < pace.steps && lock.canStep(); n++) {
+        lock.step();
         this.onEvents(this.sim.events);
-        this.acc -= DT;
-        n++;
-        if (this.sim.result) break;
+        if (this.sim.result) { n++; break; }
       }
+      this.acc = pace.acc;
+      this.alphaCap = 1;
+      lock.noteFrame(pace.starved);
       // "waiting" only counts while no tick at all can be played
       if (n > 0 || this.sim.result) this.stalled = 0;
-      else if (this.acc >= DT) this.stalled += dt;
-      if (!online.lock.canStep()) this.acc = Math.min(this.acc, DT * 2);
-      online.lock.flush();
+      else if (pace.starved) this.stalled += dt;
+      lock.flush();
     } else if (!this.ended) {
       this.acc += Math.min(dt, 0.25);
       while (this.acc >= DT) {
@@ -163,7 +168,7 @@ export class Match {
       this.endTimer -= dt;
       if (this.endTimer <= 0) this.opts.onEnd(this.sim.result!, this.sim);
     }
-    const alpha = this.ended ? 1 : this.acc / DT;
+    const alpha = this.ended ? 1 : Math.min(this.alphaCap, this.acc / DT);
     this.units.update(this.sim, alpha, time, dt, this.view.camera);
     this.modelUnits.update(this.sim, alpha, time, dt);
     this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
