@@ -12,6 +12,12 @@ import { ICON } from './icons';
 const fmt = (n: number) => n.toLocaleString('en-US');
 
 export function showCodeRewards(parent: HTMLElement, g: Granted, sound: (n: 'offer' | 'pick' | 'click' | 'win') => void, done: () => void) {
+  // a code that's just one chest to open now (the instant Chaos Chest): straight to the chest opening
+  if (g.chestsOpened.length === 1 && !g.coins && !g.gems && !g.cards.length && !g.chestsToSlots.length && !g.pending.length) {
+    sound('win');
+    openChestSequence(parent, g.chestsOpened[0].kind, g.chestsOpened[0].reward, sound, done);
+    return;
+  }
   const root = el('div', 'cc-coderewards');
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', 'Code redeemed');
@@ -24,7 +30,7 @@ export function showCodeRewards(parent: HTMLElement, g: Granted, sound: (n: 'off
   const slotted = new Map<string, number>();
   for (const k of g.chestsToSlots) slotted.set(k, (slotted.get(k) ?? 0) + 1);
   for (const [k, n] of slotted) line(`<span class="ic chest">${chestSvg(k as never)}</span><b>${n} × ${CHESTS[k as keyof typeof CHESTS].name}</b><small>added to your chest slots</small>`);
-  if (g.chestsOpened.length) line(`<span class="ic chest">${chestSvg(g.chestsOpened[0].kind)}</span><b>${g.chestsOpened.length} × ${CHESTS[g.chestsOpened[0].kind].name}</b><small>no free slot: opening now!</small>`);
+  if (g.chestsOpened.length) line(`<span class="ic chest">${chestSvg(g.chestsOpened[0].kind)}</span><b>${g.chestsOpened.length} × ${CHESTS[g.chestsOpened[0].kind].name}</b><small>${g.chestsToSlots.length ? 'no free slot: opening now!' : 'opening now!'}</small>`);
   if (g.cards.length) {
     const many = g.cards.length > 3;
     const row = line(many ? `<b>${g.cards.length} new cards unlocked</b>` : '', 'cards');

@@ -5,12 +5,18 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      quick:
+        description: 'Quick deploy: type check, unit tests and build only, no browser test shards (run the full suite afterwards)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# a quick deploy has its own queue, so it never cancels (or is cancelled by) the full run on main
 concurrency:
-  group: pages-${{ github.ref }}
+  group: pages-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && inputs.quick && '-quick' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -38,6 +44,8 @@ jobs:
   #  - main: the full suite in 8 shards, before anything is deployed
   e2e:
     name: browser tests (${{ matrix.name }})
+    # skipped on a quick deploy (workflow_dispatch with quick = true)
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.quick) }}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     strategy:
@@ -86,7 +94,8 @@ jobs:
   # otherwise it skips cleanly and the game shows "Online not switched on yet".
   # See docs/online-switch-on.md.
   relay:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # after the browser tests pass (or, on a quick deploy, are skipped)
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.checks.result == 'success' && (needs.e2e.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.quick && needs.e2e.result == 'skipped'))
     needs: [checks, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -141,7 +150,7 @@ jobs:
 
   deploy:
     # runs even when the relay was skipped or failed: the game then ships with online switched off
-    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.checks.result == 'success' && needs.e2e.result == 'success'
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.checks.result == 'success' && (needs.e2e.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.quick && needs.e2e.result == 'skipped'))
     needs: [checks, e2e, relay]
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -18,7 +18,8 @@ export type CodeReward =
   | { type: 'gems'; amount: number }
   /** unlock a card (if needed) plus `count` extra copies */
   | { type: 'card'; card: string; count?: number }
-  | { type: 'chests'; kind: ChestKind; count: number }
+  /** chests go into free slots (the rest open right away); `open`: they all open right away, no unlock timer */
+  | { type: 'chests'; kind: ChestKind; count: number; open?: boolean }
   /** unlock every card in the game (Mythics included; GOD cards that exist) */
   | { type: 'allCards' }
   | { type: 'bundle'; rewards: CodeReward[] };
@@ -35,6 +36,11 @@ export const SECRET_CODES: SecretCode[] = [
   { note: 'Junk Golem + 500 copies', salt: '95ab7d10818f9a05', hash: 'd2e380f539c88e127a08d372a2fb50bc9f3dc5b9af6167aace0a78f49d07f7bc', reward: { type: 'card', card: 'junkGolem', count: 500 } },
   { note: 'Storm Wyrm + 500 copies', salt: '6a0fb27ac98614d8', hash: '5200de749ca9669acc51ea710dd788cb42c85b7cd2a00f4f60eeee567ad24b8b', reward: { type: 'card', card: 'stormWyrm', count: 500 } },
   { note: 'GOD card Dexter (saved until the card arrives)', salt: '88f52287a59beb0a', hash: 'ce8b38d03eecf7d1355549ca79d8372a6c080afa79b1ca4daec5e6daf88fc316', reward: { type: 'card', card: 'dexter' } },
+  { note: '1 Chaos Chest, opens at once', salt: 'e5b86f89866f4d30', hash: '187380d780cc8d4a83f521b6b65aef6f4e75e06f680571a9fb1befdabb4a2341', reward: { type: 'chests', kind: 'chaos', count: 1, open: true } },
+  { note: '5 Chaos Chests', salt: '1238368d1a6f06a8', hash: '479fc3587934bc8978fe73d7088820704ff3640bc0cd80ca30656658a62e43e5', reward: { type: 'chests', kind: 'chaos', count: 5 } },
+  { note: '20 Chaos Chests', salt: '5800ecb8b23608ac', hash: '786fa0f72ef30bd66423ffbba1f739449b1f9ef6515a15d057f8625f07527bc4', reward: { type: 'chests', kind: 'chaos', count: 20 } },
+  { note: '50 Chaos Chests', salt: 'da9f2a4bac6ff373', hash: 'a26b3d4eaf6754d34c6c35eb11830b2a0a502b9ea3b7e06156f64d1441740d39', reward: { type: 'chests', kind: 'chaos', count: 50 } },
+  { note: '100,000 gems', salt: '38d6f801c8f74652', hash: '6a6e3ba8b594ffb023dedbea38f12fc68aff43181b2c1211ee23ec017ee92f3f', reward: { type: 'gems', amount: 100_000 } },
   { note: 'mega pack: every card + 100,000 coins + 10,000 gems', salt: 'f1c52140a5965606', hash: 'd58f0a9df2d50c8b75c59c8af1f4acecc788fee695203fa0bb28f710ee6f651e', reward: { type: 'bundle', rewards: [{ type: 'allCards' }, { type: 'coins', amount: 100_000 }, { type: 'gems', amount: 10_000 }] } },
 ];
 
@@ -111,7 +117,7 @@ function give(p: Profile, r: CodeReward, g: Granted) {
       break;
     case 'chests':
       for (let i = 0; i < r.count; i++) {
-        const slot = freeSlot(p);
+        const slot = r.open ? -1 : freeSlot(p);
         if (slot >= 0) { p.chests[slot] = { kind: r.kind, arena: arenaIndex(p.trophies), unlockStart: null, unlockEnd: null }; g.chestsToSlots.push(r.kind); }
         else g.chestsOpened.push({ kind: r.kind, reward: grantChest(p, r.kind, arenaIndex(p.trophies)) });
       }
