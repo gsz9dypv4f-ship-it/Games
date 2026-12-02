@@ -9,12 +9,24 @@
 import * as THREE from 'three/webgpu';
 import { ARENA, towerSpots } from '@games/chaos-core';
 import { createRenderer } from '@games/engine';
-import { float, mrt, output, pass } from 'three/tsl';
+import { float, length, mrt, output, pass, saturation, screenUV, smoothstep, vec3, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { bloomState } from './materials';
 import { fromWorld } from './coords';
 
 export type Quality = 'low' | 'high';
+
+/** Update D colour grading (High only; it rides on the bloom pass, so Low pays nothing):
+ *  a little more saturation and contrast, warm highlights and a soft dark vignette. */
+export const GRADE = { saturation: 1.12, contrast: 1.06, vignette: 0.22 };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function grade(c: any) {
+  const sat = saturation(c.rgb, GRADE.saturation);
+  const con = sat.sub(0.5).mul(GRADE.contrast).add(0.5).max(0);
+  const warm = con.mul(vec3(1.02, 1.0, 0.97));
+  const v = float(1).sub(smoothstep(0.45, 0.95, length(screenUV.sub(0.5)).mul(1.25)).mul(GRADE.vignette));
+  return vec4(warm.mul(v), 1);
+}
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class View {
@@ -166,7 +178,7 @@ export class View {
       const mask = scenePass.getTextureNode('bloomIntensity');
       const glow = bloom(col.mul(mask.r), 0.85, 0.35, 0.0);
       const pipe = new THREE.RenderPipeline(this.renderer);
-      pipe.outputNode = col.add(glow);
+      pipe.outputNode = grade(col.add(glow));
       this.pipeline = pipe;
       bloomState.active = true;
     } catch (err) {

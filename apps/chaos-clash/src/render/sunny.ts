@@ -132,6 +132,22 @@ function seeded(seed: number) {
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
 }
 
+function skyGradient(sky: string, haze: string): THREE.Texture | THREE.Color {
+  if (typeof document === 'undefined') return new THREE.Color(sky);
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256;
+  const g = c.getContext('2d');
+  if (!g) return new THREE.Color(sky);
+  const top = new THREE.Color(sky).offsetHSL(0, 0.12, -0.12);
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, `#${top.getHexString()}`);
+  grad.addColorStop(0.55, sky);
+  grad.addColorStop(1, haze);
+  g.fillStyle = grad; g.fillRect(0, 0, 2, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 /** sim (x, y) -> world, same mapping as toWorld */
 const wx = (x: number) => x - W / 2;
 const wz = (y: number) => ARENA.riverCenter - y;
@@ -143,7 +159,9 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   const T = THEMES[arena];
   const group = new THREE.Group();
   scene.add(group);
-  scene.background = new THREE.Color(T.sky);
+  // Update D: a painted sky gradient (deeper colour overhead, the haze colour at the horizon)
+  // instead of one flat colour; a 2x256 texture, so free on every tier
+  scene.background = skyGradient(T.sky, T.fog);
   scene.fog = new THREE.Fog(T.fog, 110, 220);
   // real sun shadows on both tiers (sharper map on high)
   const shadows = true;

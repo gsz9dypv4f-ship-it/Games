@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import { MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { C, ease, type AnimState, type BuiltPart, type Detail, type PartPose } from '../models/kit';
-import { makeMaterials, makeScanLookMaterial } from './materials';
+import { makeMaterials, makeScanLookMaterial, OUTLINE_WIDTH } from './materials';
 import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, type UnitModelKind } from '../models';
 import { hoverOf, primeFootprint, RING_SCALE, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
@@ -79,7 +79,7 @@ const towerOutlines = new Map<string, THREE.Material>();
 function towerOutline(type: string, scale: number) {
   const k = `${type}:${scale.toFixed(3)}`;
   let m = towerOutlines.get(k);
-  if (!m) { m = makeMaterials(0.045 / scale).outline; towerOutlines.set(k, m); }
+  if (!m) { m = makeMaterials(OUTLINE_WIDTH / scale).outline; towerOutlines.set(k, m); }
   return m;
 }
 
@@ -116,7 +116,7 @@ export class UnitRenderer {
       // the split-off small goo blobs use the Goo Monster scan too
       const scan = scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind);
       if (scan) {
-        const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn });
+        const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn, outline: detail === 'high' });
         if (si.mesh.castShadow) this.casters.push(si.mesh);
         scene.add(si.mesh);
         this.scanned.set(kind, { si, scan, n: 0 });
@@ -161,8 +161,9 @@ export class UnitRenderer {
       let scanSi: ScanInstances | null = null;
       if (towerScan) {
         // the scanned tower, at the same height as the built one (bars / effects line up)
-        scanSi = makeScanInstances(towerScan, 1, { shadows: shadowsOn });
+        scanSi = makeScanInstances(towerScan, 1, { shadows: shadowsOn, outline: true });
         scanSi.mesh.count = 1;
+        if (scanSi.outline) { scanSi.outline.count = 1; scanSi.outlineWidth!.value = OUTLINE_WIDTH * 1.4 / (TOWER_HEIGHT[type] * towerScale); }
         scanSi.mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(TOWER_HEIGHT[type], TOWER_HEIGHT[type], TOWER_HEIGHT[type]));
         scanSi.mesh.receiveShadow = shadowsOn;
         group.add(scanSi.mesh);
@@ -378,6 +379,7 @@ export class UnitRenderer {
       const was = im.count;
       im.count = sc.n;
       im.visible = sc.n > 0;
+      if (sc.si.outline) sc.si.outline.count = sc.n;
       if (sc.n > 0 || was > 0) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; commitPose(sc.si); }
       sc.n = 0;
     }
@@ -414,6 +416,7 @@ export class UnitRenderer {
     const local = tmpM.compose(tmpV.set((body?.px ?? 0) / height, hip + (body?.py ?? 0) / height, (body?.pz ?? 0) / height), tmpQ, tmpS).multiply(tmpM2.makeTranslation(0, -hip, 0));
     const world = rootScanM.multiplyMatrices(root, scaleM.makeScale(height, height, height)).multiply(local);
     sc.si.mesh.setMatrixAt(i, world);
+    if (i === 0 && sc.si.outlineWidth) sc.si.outlineWidth.value = OUTLINE_WIDTH / height;
     sc.si.mesh.setColorAt(i, tint);
     const rig = sc.scan.rig;
     const rotor = rig === 'drone' ? time * 26 : 0;

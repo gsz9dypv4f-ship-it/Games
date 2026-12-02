@@ -16,8 +16,8 @@ import type { PartPose } from '../models/kit';
 
 // the shader graph below uses TSL loosely typed (its typings don't model swizzles on mixed nodes)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const { abs, add, atan, attribute, cos, dot, float, max, min, mix, mrt, normalMap, normalView, positionLocal, normalLocal, positionViewDirection, sin, smoothstep, step, texture, uv, vec3, vec4 } = TSL as any;
-import { bloomState } from './materials';
+const { abs, add, atan, attribute, cos, dot, float, max, min, mix, mrt, normalMap, normalView, positionLocal, normalLocal, positionViewDirection, saturation, sin, smoothstep, step, texture, uniform, uv, vec3, vec4 } = TSL as any;
+import { bloomState, MODEL_SATURATION, OUTLINE_COLOR, RIM } from './materials';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -35,6 +35,8 @@ export interface Scan {
   kind: string;
   rig: ScanRig;
   geometry: THREE.BufferGeometry;
+  /** a lighter version of the same model for the outline shell (High), if loaded */
+  outlineGeometry?: THREE.BufferGeometry;
   map: THREE.Texture;
   /** surface detail kept from the source model (the Storm Wyrm's scales): tangent-space normals,
    *  and roughness (G) / metalness (B) */
@@ -80,7 +82,17 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 4;
       const std = mm.material as THREE.MeshStandardMaterial;
-      out.set(kind, { kind, rig: m.rig, geometry: mm.geometry, map, normalMap: std.normalMap ?? undefined, rmMap: std.roughnessMap ?? std.metalnessMap ?? undefined, bones: e.rig, tris: e.tris, bytes: e.bytes });
+      // the cartoon outline shell is drawn from the light version of the model (High only:
+      // ~40% of the triangles; it only shows past the silhouette, so the detail isn't missed)
+      let outlineGeometry: THREE.BufferGeometry | undefined;
+      if (level === 'high') {
+        try {
+          const lo = await loader.loadAsync(`${base()}models/${m.low.file}`);
+          lo.scene.traverse((o) => { if (!outlineGeometry && (o as THREE.Mesh).isMesh) outlineGeometry = (o as THREE.Mesh).geometry; });
+          if (outlineGeometry && !outlineGeometry.getAttribute('_skin')) outlineGeometry = undefined;
+        } catch { /* the full model is used for the outline */ }
+      }
+      out.set(kind, { kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, normalMap: std.normalMap ?? undefined, rmMap: std.roughnessMap ?? std.metalnessMap ?? undefined, bones: e.rig, tris: e.tris, bytes: e.bytes });
     } catch (err) {
       console.warn(`scanned model ${kind} failed to load; using the built-in model`, err);
     }
@@ -130,6 +142,44 @@ class ScanMaterial extends THREE.MeshStandardNodeMaterial {
   }
 }
 
+/** The dark cartoon outline around a scanned model: the same bend, pushed out along the normals,
+ *  back faces only (an "inverted hull"), flat colour. */
+class ScanOutlineMaterial extends THREE.MeshBasicNodeMaterial {
+  deform: { position: N; normal: N } | null = null;
+  setupPosition(builder: THREE.NodeBuilder) {
+    if (this.deform) positionLocal.assign(this.deform.position);
+    return super.setupPosition(builder);
+  }
+}
+
+/** Per-vertex normals averaged over every vertex at the same spot (the scans have hard edges /
+ *  split vertices): pushing the outline along these keeps the shell closed, without dark
+ *  speckles where split normals point different ways. Computed once per model. */
+export function smoothNormals(geo: THREE.BufferGeometry): THREE.BufferAttribute {
+  const cached = geo.getAttribute('outlineNormal') as THREE.BufferAttribute | undefined;
+  if (cached) return cached;
+  const pos = geo.getAttribute('position'), nor = geo.getAttribute('normal');
+  const n = pos.count;
+  const key = new Array<string>(n);
+  const sum = new Map<string, [number, number, number]>();
+  for (let i = 0; i < n; i++) {
+    const k = `${Math.round(pos.getX(i) * 2000)},${Math.round(pos.getY(i) * 2000)},${Math.round(pos.getZ(i) * 2000)}`;
+    key[i] = k;
+    const a = sum.get(k) ?? [0, 0, 0];
+    if (nor) { a[0] += nor.getX(i); a[1] += nor.getY(i); a[2] += nor.getZ(i); }
+    sum.set(k, a);
+  }
+  const out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = sum.get(key[i])!;
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    out[i * 3] = a[0] / l; out[i * 3 + 1] = a[1] / l; out[i * 3 + 2] = a[2] / l;
+  }
+  const attr = new THREE.BufferAttribute(out, 3);
+  geo.setAttribute('outlineNormal', attr);
+  return attr;
+}
+
 /** rotate v by (rz, then rx, then ry) - the same order as the code models' 'YXZ' Euler */
 function rotate(v: N, rx: N, ry: N, rz: N) {
   const x0 = v.x, y0 = v.y, z0 = v.z;
@@ -148,6 +198,10 @@ export interface ScanInstances {
   pose: Float32Array;
   buffer: THREE.InstancedInterleavedBuffer;
   max: number;
+  /** the outline shell (a child of `mesh`, sharing its instances; keep its count in step) */
+  outline: THREE.InstancedMesh | null;
+  /** outline width in the model's own units (a scan is 1 tall: world width / drawn height) */
+  outlineWidth: { value: number } | null;
 }
 
 /**
@@ -157,7 +211,7 @@ export interface ScanInstances {
  *  p2 = armL.pz, armR.pz (or head.pz recoil), tail.rx, tail.ry
  *  p3 = team (0 blue / 1 red), rotor angle, wiggle phase, wiggle amount
  */
-export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number; /** glow feeds the battle bloom pass (off for card pictures: no bloom target there) */ bloom?: boolean }): ScanInstances {
+export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number; /** glow feeds the battle bloom pass (off for card pictures: no bloom target there) */ bloom?: boolean; /** add the cartoon outline shell */ outline?: boolean }): ScanInstances {
   const poseArr = new Float32Array(capacity * POSE_FLOATS);
   // four vec4 views of ONE per-instance buffer (built directly: the TSL helper drops the instancing flag for vec4)
   const buffer = new THREE.InstancedInterleavedBuffer(poseArr, POSE_FLOATS, 1);
@@ -177,6 +231,7 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   const pv = (k: number, name: string) => vec3(...P(name)).mul(is(k));
   const pos = positionLocal, nor = normalLocal;
   let position: N = pos, normal: N = nor;
+  let bendNormal: ((v: N) => N) | null = null;
   const rig = scan.rig;
   const g = (v: N, c: 'x' | 'y' | 'z' | 'w') => v[c];
   if (rig === 'humanoid' || rig === 'raptor' || rig === 'turret' || rig === 'tower' || rig === 'drone' || rig === 'wyrm') {
@@ -190,6 +245,7 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     const pz = add(is(3).mul(g(p2, 'x')), is(4).mul(g(p2, 'y')), rig === 'turret' || rig === 'tower' ? is(5).mul(g(p2, 'y')) : float(0)).mul(w);
     position = rotate(pos.sub(pivot), rx, ry, rz).add(pivot).add(vec3(0, 0, pz));
     normal = rotate(nor, rx, ry, rz);
+    bendNormal = (v: N) => rotate(v, rx, ry, rz);
   } else if (rig === 'alien') {
     // scuttling legs: the lower rim flickers up and down, a wave around the body
     const px = pos.x, py = pos.y, pzz = pos.z;
@@ -225,10 +281,14 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   const glowMask = wyrm ? veins : max(cyan, redGlow);
   let col = mix(c, teamCol.mul(lum.mul(1.1).add(0.08)), grey.mul(wyrm ? 0.25 : 0.62));
   col = mix(col, teamCol.mul(1.15), glowMask.mul(0.85));
-  mat.colorNode = vec4(col, 1);
-  // soft rim light so the models read against the arena; glowing parts glow in team colour
+  // Update D look: brighter, more saturated colours (the glowing parts are already pure)
+  mat.colorNode = vec4(saturation(col, MODEL_SATURATION), 1);
+  // rim light so the models pop off the arena: a soft glow plus a crisp cartoon edge;
+  // glowing parts glow in team colour
   const facing = normalView.dot(positionViewDirection).clamp(0, 1);
-  const rim = float(1).sub(facing).pow(2.5).mul(opts.rim ?? 0.35);
+  const edge = float(1).sub(facing);
+  const rimAmt = opts.rim ?? RIM * 0.8;
+  const rim = edge.pow(2.5).mul(rimAmt).add(smoothstep(0.7, 0.85, edge).mul(rimAmt * 0.2));
   mat.emissiveNode = teamCol.mul(glowMask.mul(wyrm ? 1.6 : 0.85)).add(vec3(1, 0.96, 0.88).mul(rim).mul(lum.add(0.4)));
   // kept surface detail (the Storm Wyrm's scales): normal map, roughness / metalness map
   if (scan.normalMap) mat.normalNode = normalMap(texture(scan.normalMap, uv()));
@@ -242,7 +302,28 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   mesh.castShadow = opts.shadows;
   mesh.receiveShadow = false;
   mesh.setColorAt(0, new THREE.Color(1, 1, 1));
-  return { mesh, pose: poseArr, buffer, max: capacity };
+  let outline: THREE.InstancedMesh | null = null;
+  let outlineWidth: { value: number } | null = null;
+  if (opts.outline) {
+    const width = uniform(0.02);
+    outlineWidth = width;
+    const om = new ScanOutlineMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide });
+    // drawn a little behind in depth, so the light shell never shows through the detailed surface
+    om.polygonOffset = true; om.polygonOffsetFactor = 6; om.polygonOffsetUnits = 6;
+    const og = scan.outlineGeometry ?? scan.geometry;
+    smoothNormals(og);
+    // the smoothed normal goes through the same bend as the real one
+    const sn = attribute('outlineNormal', 'vec3');
+    const bent = bendNormal ? bendNormal(sn) : sn;
+    om.deform = { position: position.add(bent.normalize().mul(width)), normal };
+    outline = new THREE.InstancedMesh(og, om, capacity);
+    outline.instanceMatrix = mesh.instanceMatrix; // the same instances (and transforms) as the model
+    outline.count = 0;
+    outline.frustumCulled = false;
+    outline.castShadow = outline.receiveShadow = false;
+    mesh.add(outline);
+  }
+  return { mesh, pose: poseArr, buffer, max: capacity, outline, outlineWidth };
 }
 
 /** flag the instance data for upload after writing `count` instances */
