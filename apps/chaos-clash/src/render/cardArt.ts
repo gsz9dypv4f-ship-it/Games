@@ -94,6 +94,30 @@ export function spellGroup(card: CardId): THREE.Group {
     const hole = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 16), new THREE.MeshBasicMaterial({ color: '#0a0418' }));
     hole.position.y = 1;
     g.add(hole);
+  } else if (card === 'timeWarp') {
+    // a golden pocket watch inside a violet time bubble, hands spinning
+    const brass = new THREE.MeshStandardMaterial({ color: '#e8c25a', metalness: 0.6, roughness: 0.35 });
+    const watch = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.16, 32), brass);
+    watch.rotation.x = Math.PI / 2; watch.position.y = 1;
+    g.add(watch);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.47, 32), new THREE.MeshStandardMaterial({ color: '#f6efe0' }));
+    face.position.set(0, 1, 0.085);
+    g.add(face);
+    for (const [len, rot] of [[0.36, 0.5], [0.26, 2.2]] as const) {
+      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.04, len, 0.02), new THREE.MeshStandardMaterial({ color: '#2c2d36' }));
+      hand.geometry.translate(0, len / 2, 0);
+      hand.position.set(0, 1, 0.1); hand.rotation.z = rot;
+      g.add(hand);
+    }
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), brass);
+    crown.position.y = 1.62;
+    g.add(crown);
+    for (let i = 0; i < 3; i++) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.75 + i * 0.16, 0.035, 8, 48, Math.PI * 1.4), glow(i % 2 ? '#c8a0ff' : '#7a5cff'));
+      r.rotation.set(0.9 + i * 0.3, 0.2 * i, i * 1.7);
+      r.position.y = 1;
+      g.add(r);
+    }
   } else {
     for (let i = 0; i < 3; i++) {
       const r = new THREE.Mesh(new THREE.TorusGeometry(0.4 + i * 0.25, 0.07, 8, 40, Math.PI * 1.6), glow(i % 2 ? '#2ff3ff' : '#ff3df2'));

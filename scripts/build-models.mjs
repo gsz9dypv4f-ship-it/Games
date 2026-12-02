@@ -12,7 +12,7 @@ import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extension
 import { dedup, prune, quantize, reorder, simplify, textureCompress, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SRC = process.argv[2];
@@ -39,6 +39,15 @@ const MODELS = {
   'storm-wyrm': { kind: 'stormWyrm', rig: 'wyrm', budget: [18000, 7000], yaw: 90 },
   'void-colossus': { kind: 'voidColossus', rig: 'humanoid', budget: [16000, 6000] },
   'raven-queen': { kind: 'ravenQueen', rig: 'humanoid', budget: [12000, 5000] },
+  // Update C: used as soon as the source file is dropped in assets-src/models (until then the
+  // code-built model is drawn). Four-legged animals use the raptor rig (legs, head, tail).
+  'sabre-tooth': { kind: 'sabreTooth', rig: 'raptor', budget: [12000, 5000], optional: true },
+  'ninja-frog': { kind: 'ninjaFrog', rig: 'humanoid', budget: [10000, 4000], optional: true },
+  'boom-box': { kind: 'boomBox', rig: 'none', budget: [10000, 4000], optional: true },
+  'jetpack-chimp': { kind: 'jetpackChimp', rig: 'humanoid', budget: [10000, 4000], optional: true },
+  'woolly-mammoth': { kind: 'woollyMammoth', rig: 'raptor', budget: [16000, 6000], optional: true },
+  'thunder-rhino': { kind: 'thunderRhino', rig: 'raptor', budget: [14000, 5000], optional: true },
+  'phoenix': { kind: 'phoenix', rig: 'wyrm', budget: [14000, 5000], optional: true },
 };
 
 await MeshoptEncoder.ready;
@@ -280,6 +289,7 @@ let manifest = {};
 try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')); } catch { /* new */ }
 for (const [name, cfg] of Object.entries(MODELS)) {
   if (ONLY && name !== ONLY) continue;
+  if (cfg.optional && !existsSync(join(SRC, `${name}.glb`))) continue;
   const high = await build(name, cfg, 'high');
   const low = await build(name, cfg, 'low');
   const src = statSync(join(SRC, `${name}.glb`)).size;

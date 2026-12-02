@@ -233,8 +233,8 @@ function mammothParts(k: Kit): PartSpec[] {
       k.blob(0.72, WOOL, [0, 1.45, -0.1], [1.0, 0.95, 1.35]); // huge body
       k.blob(0.6, WOOL_D, [0, 1.75, 0.25], [1.0, 0.9, 0.9]); // shoulder hump
       // shaggy fur hanging off the sides and belly
-      for (let i = 0; i < 7; i++) for (const sx of [1, -1]) k.blob(0.2, i % 2 ? WOOL_D : WOOL_L, [sx * 0.62, 1.05 - (i % 3) * 0.05, -0.75 + i * 0.25], [0.5, 1.4, 0.7]);
-      for (let i = 0; i < 4; i++) k.blob(0.22, WOOL_D, [0, 0.85, -0.6 + i * 0.35], [1.6, 0.7, 0.8]);
+      for (let i = 0; i < 4; i++) for (const sx of [1, -1]) k.blob(0.24, i % 2 ? WOOL_D : WOOL_L, [sx * 0.62, 1.05 - (i % 2) * 0.05, -0.7 + i * 0.42], [0.5, 1.4, 0.8]);
+      k.blob(0.3, WOOL_D, [0, 0.85, -0.1], [1.4, 0.6, 2.6]); // belly fur
       // a team-coloured saddle blanket with a little drum
       k.box(0.9, 0.08, 0.7, P, [0, 2.15, -0.05], [0.05, 0, 0], false, 0.04);
       k.cyl(0.18, 0.18, 0.2, C.leather, [0, 2.3, -0.1], undefined, 12);
@@ -361,6 +361,7 @@ function eggParts(k: Kit): PartSpec[] {
       k.blob(0.3, '#f2e2c4', [0, 0.42, 0], [0.85, 1.15, 0.85]);
       for (let i = 0; i < 4; i++) k.light(0.03, 0.18, 0.02, FLAME, [cos(i * 1.6) * 0.24, 0.45 + (i % 2) * 0.1, sin(i * 1.6) * 0.24], [0, i * 1.6, 0.4 * (i % 2 ? 1 : -1)]);
       k.cyl(0.32, 0.36, 0.08, FLAME_D, [0, 0.04, 0], undefined, 14); // a nest of embers
+      k.torus(0.36, 0.03, P, [0, 0.09, 0], [PI / 2, 0, 0]); // team ring
       for (let i = 0; i < 6; i++) k.sphere(0.06, i % 2 ? FLAME : FLAME_L, [cos(i) * 0.32, 0.08, sin(i) * 0.32], undefined, true);
     }),
   ];

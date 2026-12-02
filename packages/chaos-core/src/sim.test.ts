@@ -652,6 +652,101 @@ describe('every chaos modifier does what it says', () => {
     },
   });
 
+  // ---- Update C cards ----
+  /** a foe walking towards `card` placed at NEUTRAL; returns it (towers frozen) */
+  const foeNear = (s: Simulation, dy = 3, card: CardId = 'streetBrawler') => { freezeTowers(s); const [f] = s.debugSpawn(1, card, NEUTRAL.x, NEUTRAL.y + dy); f.deployTicks = 1e9; return f; };
+  const findEv = (s: Simulation, type: string, n = 120) => { for (let i = 0; i < n; i++) { s.step(); const e = s.events.find((x) => x.type === type); if (e) return e; } return undefined; };
+  Object.assign(cases, {
+    'sabreTooth.fur': statHp('sabreTooth', 1.15),
+    'sabreTooth.leap': (s: Simulation) => {
+      const f = foeNear(s, 6.2); f.damage = 0;
+      s.debugSpawn(0, 'sabreTooth', NEUTRAL.x, NEUTRAL.y);
+      expect(findEv(s, 'pounce', 10)).toBeDefined(); // 6.2 tiles: only the long leap reaches
+    },
+    'sabreTooth.maul': (s: Simulation) => {
+      const f = foeNear(s, 4); f.damage = 0;
+      const [g] = s.debugSpawn(1, 'scrapBot', NEUTRAL.x + 0.9, NEUTRAL.y + 4.3); g.deployTicks = 1e9;
+      s.debugSpawn(0, 'sabreTooth', NEUTRAL.x, NEUTRAL.y);
+      expect(findEv(s, 'pounce', 10)).toBeDefined();
+      expect(f.stunned > 0 || g.stunned > 0).toBe(true);
+    },
+    'ninjaFrog.gi': statHp('ninjaFrog', 1.15),
+    'ninjaFrog.smoke': (s: Simulation) => { const [u] = s.debugSpawn(0, 'ninjaFrog', 9, 4, false); expect(u.hidden).toBe(u.deployTicks + 100); },
+    'ninjaFrog.sticky': (s: Simulation) => {
+      const f = foeNear(s, 2.5, 'mechTitan'); f.damage = 0;
+      s.debugSpawn(0, 'ninjaFrog', NEUTRAL.x, NEUTRAL.y);
+      let yanks = 0;
+      for (let i = 0; i < 120; i++) { s.step(); yanks += s.events.filter((e) => e.type === 'tongue').length; }
+      expect(yanks).toBeGreaterThanOrEqual(2);
+      expect(f.slowed).toBeGreaterThan(0);
+    },
+    'boomBox.case': statHp('boomBox', 1.15),
+    'boomBox.bass': (s: Simulation) => { const [u] = s.debugSpawn(0, 'boomBox', 9, 10); expect(u.range).toBeCloseTo(base('boomBox').range + 1, 5); },
+    'boomBox.drop': (s: Simulation) => {
+      const f = foeNear(s, 3);
+      s.debugSpawn(0, 'boomBox', NEUTRAL.x, NEUTRAL.y);
+      let stunned = false;
+      for (let i = 0; i < 120 && !stunned; i++) { s.step(); stunned = f.stunned > 0; }
+      expect(stunned).toBe(true);
+    },
+    'jetpackChimp.tank': statHp('jetpackChimp', 1.15),
+    'jetpackChimp.bunch': (s: Simulation) => { const [u] = s.debugSpawn(0, 'jetpackChimp', 9, 10); expect(u.fx.hitSplash).toBeCloseTo(1.8, 5); },
+    'jetpackChimp.peels': (s: Simulation) => {
+      foeNear(s, 3);
+      s.debugSpawn(0, 'jetpackChimp', NEUTRAL.x, NEUTRAL.y);
+      let slime = false;
+      for (let i = 0; i < 160 && !slime; i++) { s.step(); slime = s.zones.some((z) => z.kind === 'slime' && z.team === 0); }
+      expect(slime).toBe(true);
+    },
+    'woollyMammoth.coat': statHp('woollyMammoth', 1.15),
+    'woollyMammoth.tusks': (s: Simulation) => { const [u] = s.debugSpawn(0, 'woollyMammoth', 9, 10); expect(u.damage).toBe(Math.round(base('woollyMammoth').damage * 1.25)); },
+    'woollyMammoth.stampede': (s: Simulation) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'woollyMammoth', 5.8, 14);
+      const [f] = s.debugSpawn(1, 'scrapBot', 5.8, 17); f.deployTicks = 1e9; f.damage = 0;
+      let stunned = false;
+      for (let i = 0; i < 160 && !stunned; i++) { s.step(); stunned = f.stunned > 0; }
+      expect(stunned).toBe(true);
+    },
+    'timeWarp.long': (s: Simulation) => { s.debugSpawn(0, 'timeWarp', 9, 20); expect(s.zones.find((z) => z.kind === 'warp')!.ticksLeft).toBe(Math.round(6.5 * 20)); },
+    'timeWarp.wide': (s: Simulation) => { s.debugSpawn(0, 'timeWarp', 9, 20); expect(s.zones.find((z) => z.kind === 'warp')!.radius).toBeCloseTo(CARDS.timeWarp.spell!.radius * 1.2, 5); },
+    'timeWarp.stop': (s: Simulation) => { const [f] = s.debugSpawn(1, 'streetBrawler', 9, 20); f.deployTicks = 1e9; s.debugSpawn(0, 'timeWarp', 9, 20); expect(f.frozen).toBe(20); },
+    'thunderRhino.plates': statHp('thunderRhino', 1.15),
+    'thunderRhino.quick': (s: Simulation) => {
+      freezeTowers(s);
+      const [r] = s.debugSpawn(0, 'thunderRhino', 5.8, 12);
+      const y0 = r.y;
+      expect(findEv(s, 'charge', 200)).toBeDefined();
+      expect(r.y - y0).toBeLessThan(2.2); // half of the 3-tile run (+ a step)
+    },
+    'thunderRhino.clap': (s: Simulation) => {
+      freezeTowers(s);
+      s.debugSpawn(0, 'thunderRhino', 5.8, 12);
+      const [f] = s.debugSpawn(1, 'mechTitan', 5.8, 19); f.deployTicks = 1e9; f.damage = 0;
+      const [g] = s.debugSpawn(1, 'scrapBot', 6.9, 19.4); g.deployTicks = 1e9; g.damage = 0;
+      for (let i = 0; i < 300 && g.hp === g.maxHp && g.alive; i++) s.step();
+      expect(g.hp).toBeLessThan(g.maxHp);
+    },
+    'phoenix.plume': statHp('phoenix', 1.15),
+    'phoenix.warm': (s: Simulation) => {
+      freezeTowers(s);
+      const [p] = s.debugSpawn(0, 'phoenix', NEUTRAL.x, NEUTRAL.y);
+      p.hp = 1; s.debugSpawn(1, 'laserDrone', NEUTRAL.x, NEUTRAL.y + 2);
+      const egg = findEv(s, 'egg', 120) as { id: number } | undefined;
+      expect(egg).toBeDefined();
+      expect(s.entity(egg!.id)!.lifetime).toBeLessThanOrEqual(Math.round(3 * 0.66 * 20));
+    },
+    'phoenix.ashes': (s: Simulation) => {
+      freezeTowers(s);
+      const [p] = s.debugSpawn(0, 'phoenix', NEUTRAL.x, NEUTRAL.y);
+      p.hp = 1;
+      const [k] = s.debugSpawn(1, 'laserDrone', NEUTRAL.x, NEUTRAL.y + 2); k.hp = 1e6; k.maxHp = 1e6;
+      const [near] = s.debugSpawn(1, 'mechTitan', NEUTRAL.x + 1.2, NEUTRAL.y); near.deployTicks = 1e9; near.damage = 0;
+      expect(findEv(s, 'hatch', 200)).toBeDefined();
+      expect(near.hp).toBeLessThan(near.maxHp);
+    },
+  });
+
   it('Storm Wyrm: flies, its breath chains to 3 more enemies, and Tempest Dive takes it out of reach, then lands with a storm', () => {
     const s = modSim('stormWyrm'); freezeTowers(s);
     const [w] = s.debugSpawn(0, 'stormWyrm', NEUTRAL.x, NEUTRAL.y);
@@ -783,8 +878,90 @@ describe('every chaos modifier does what it says', () => {
     expect(flies.every((u) => u.flying && u.hitsAir)).toBe(true);
   });
 
-  it('has a test for all 87 modifiers', () => {
-    expect(ALL_MODS.length).toBe(87);
+  it('Update C cards: pounce, hidden frog + tongue, sound waves, banana bursts, trample, time warp, rhino charge, phoenix egg + Rebirth Flare', () => {
+    // Sabre-tooth leaps onto the first enemy it sees
+    const a = modSim('sabreTooth'); freezeTowers(a);
+    const [cat] = a.debugSpawn(0, 'sabreTooth', NEUTRAL.x, NEUTRAL.y);
+    const [prey] = a.debugSpawn(1, 'streetBrawler', NEUTRAL.x, NEUTRAL.y + 4); prey.deployTicks = 1e9;
+    let pounce = false;
+    for (let i = 0; i < 40 && !pounce; i++) { a.step(); pounce = a.events.some((e) => e.type === 'pounce'); }
+    expect(pounce).toBe(true);
+    expect(Math.hypot(cat.x - prey.x, cat.y - prey.y)).toBeLessThan(cat.radius + prey.radius + 0.3);
+    // Ninja Frog: can't be targeted while hidden; the first hit reveals it and yanks the target
+    const b = modSim('ninjaFrog'); freezeTowers(b);
+    const [frog] = b.debugSpawn(0, 'ninjaFrog', NEUTRAL.x, NEUTRAL.y, false);
+    expect(frog.hidden).toBeGreaterThan(0);
+    const [drone] = b.debugSpawn(1, 'laserDrone', NEUTRAL.x + 1, NEUTRAL.y + 2); drone.deployTicks = 0;
+    run(b, 10);
+    expect(drone.targetId).not.toBe(frog.id);
+    // Boom Box: waves knock back every ground enemy nearby
+    const c = modSim('boomBox'); freezeTowers(c);
+    c.debugSpawn(0, 'boomBox', NEUTRAL.x, NEUTRAL.y);
+    const foes = [c.debugSpawn(1, 'scrapBot', NEUTRAL.x - 1, NEUTRAL.y + 2.5)[0], c.debugSpawn(1, 'scrapBot', NEUTRAL.x + 1, NEUTRAL.y + 2.5)[0]];
+    for (const f of foes) f.deployTicks = 1e9;
+    run(c, 80);
+    expect(foes.every((f) => f.hp < f.maxHp)).toBe(true);
+    // Jetpack Chimp: a banana burst hurts the target and those next to it
+    const d = modSim('jetpackChimp'); freezeTowers(d);
+    d.debugSpawn(0, 'jetpackChimp', NEUTRAL.x, NEUTRAL.y);
+    const pair = [d.debugSpawn(1, 'streetBrawler', NEUTRAL.x, NEUTRAL.y + 3)[0], d.debugSpawn(1, 'streetBrawler', NEUTRAL.x + 0.9, NEUTRAL.y + 3.2)[0]];
+    for (const f of pair) { f.deployTicks = 1e9; f.damage = 0; }
+    run(d, 80);
+    expect(pair.every((f) => f.hp < f.maxHp)).toBe(true);
+    // Woolly Mammoth: tramples troops in its way on the way to the towers
+    const e = modSim('woollyMammoth'); freezeTowers(e);
+    const [mam] = e.debugSpawn(0, 'woollyMammoth', 5.8, 14);
+    const [rat] = e.debugSpawn(1, 'streetBrawler', 5.8, 17); rat.deployTicks = 1e9; rat.damage = 0;
+    run(e, 120);
+    expect(rat.hp).toBeLessThan(rat.maxHp);
+    expect(mam.targetId === rat.id).toBe(false);
+    // Time Warp: enemies inside are slowed, allies sped up
+    const w = modSim('timeWarp'); freezeTowers(w);
+    const [slow] = w.debugSpawn(1, 'streetBrawler', 9, 20); slow.deployTicks = 0;
+    const [fast] = w.debugSpawn(0, 'scrapBot', 9.5, 20.5); fast.deployTicks = 0;
+    w.debugSpawn(0, 'timeWarp', 9, 20);
+    run(w, 3);
+    expect(slow.warped).toBeGreaterThan(0);
+    expect(fast.boost).toBeGreaterThan(0);
+    // Thunder Rhino: charges after a short run and stuns what it slams into
+    const r = modSim('thunderRhino'); freezeTowers(r);
+    r.debugSpawn(0, 'thunderRhino', 5.8, 12);
+    const [wall] = r.debugSpawn(1, 'mechTitan', 5.8, 19); wall.deployTicks = 1e9; wall.damage = 0;
+    let slam = false;
+    for (let i = 0; i < 300 && !slam; i++) { r.step(); slam = r.events.some((x) => x.type === 'charge' && x.phase === 'slam'); }
+    expect(slam).toBe(true);
+    expect(wall.stunned).toBeGreaterThan(0);
+    // Phoenix: falls as an egg that hatches it back once (half health); Rebirth Flare hurts enemies and heals friends
+    const p = modSim('phoenix'); freezeTowers(p);
+    const [bird] = p.debugSpawn(0, 'phoenix', NEUTRAL.x, NEUTRAL.y);
+    bird.hp = 1;
+    p.debugSpawn(1, 'laserDrone', NEUTRAL.x, NEUTRAL.y + 2);
+    let egg: Entity | undefined;
+    for (let i = 0; i < 60 && !egg; i++) { p.step(); egg = p.entities.find((x) => x.alive && x.variant === 'phoenixEgg'); }
+    expect(egg).toBeDefined();
+    let reborn: Entity | undefined;
+    for (let i = 0; i < 80 && !reborn; i++) { p.step(); reborn = p.entities.find((x) => x.alive && x.card === 'phoenix' && x.reborn); }
+    expect(reborn).toBeDefined();
+    reborn!.hp = 1;
+    let eggs = 0;
+    for (let i = 0; i < 80 && reborn!.alive; i++) { p.step(); eggs += p.events.filter((x) => x.type === 'egg').length; }
+    expect(reborn!.alive).toBe(false);
+    expect(eggs).toBe(0); // no second egg
+    const n = modSim('phoenix'); freezeTowers(n);
+    const [ph] = n.debugSpawn(0, 'phoenix', NEUTRAL.x, NEUTRAL.y);
+    const [friend] = n.debugSpawn(0, 'streetBrawler', NEUTRAL.x + 1, NEUTRAL.y); friend.hp = 100;
+    const [enemy] = n.debugSpawn(1, 'streetBrawler', NEUTRAL.x - 1, NEUTRAL.y + 1); enemy.deployTicks = 1e9; enemy.damage = 0;
+    n.setEnergy(0, 10);
+    const hp0 = enemy.hp;
+    n.queue({ tick: n.tick, team: 0, type: 'ability', card: 'phoenix' });
+    run(n, 2);
+    expect(friend.hp).toBeGreaterThan(100);
+    expect(enemy.hp).toBeLessThan(hp0);
+    void ph;
+  });
+
+  it('has a test for all 111 modifiers', () => {
+    expect(ALL_MODS.length).toBe(111);
     expect(Object.keys(cases).sort()).toEqual(ALL_MODS.map((m) => m.id).sort());
   });
   for (const mod of ALL_MODS) {

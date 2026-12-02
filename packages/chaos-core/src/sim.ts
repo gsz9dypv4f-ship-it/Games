@@ -371,6 +371,17 @@ export class Simulation {
           strength: ef.strength, blast: Math.round(ef.blast * lv), blastRadius: ef.blastRadius * (cfx.radiusMult ?? 1),
         });
       }
+      else if (ef.kind === 'nova') {
+        const lv = levelMult(p.levels[card] ?? 1);
+        this.events.push({ type: 'nova', x: u.x, y: u.y, radius: ef.radius, team });
+        for (const e of this.entities) {
+          if (!e.alive) continue;
+          const d2 = dist2(e.x, e.y, u.x, u.y);
+          if (d2 > (ef.radius + e.radius) * (ef.radius + e.radius)) continue;
+          if (e.team !== team) this.damage(e, Math.round(ef.damage * lv * (e.kind === 'tower' ? 0.35 : 1)), team, card, {});
+          else if (e.kind === 'unit' && e.variant !== 'phoenixEgg') e.hp = Math.min(e.maxHp, e.hp + Math.round(ef.heal * lv));
+        }
+      }
       else if (ef.kind === 'shockwave') {
         for (const e of this.entities) {
           if (!e.alive || e.team === team || e.kind === 'tower') continue;
@@ -432,6 +443,7 @@ export class Simulation {
     if (fx.hops) e.hopsLeft = fx.hops;
     if (fx.firstHitMult) e.firstHit = true;
     if (fx.summonEvery || fx.paintEvery) e.summonTimer = ticks(1.5);
+    if (fx.stealth) e.hidden = deploy + ticks(fx.stealth);
     this.events.push({ type: 'spawn', id: e.id, card, team, x: e.x, y: e.y });
     return e;
   }
@@ -476,6 +488,16 @@ export class Simulation {
         } else {
           this.damage(e, sp.damage, team, card, fx);
           if (e.kind === 'unit' || fx.freezeTowers || e.kind === 'building') e.frozen = Math.max(e.frozen, ticks(secs));
+        }
+      }
+    } else if (sp.warp) {
+      // Time Warp: a bubble that slows enemies and speeds up your troops
+      const secs = sp.warp.seconds + (fx.durationAdd ?? 0);
+      this.zones.push({ id: this.nextId++, team, kind: 'warp', card, x, y, radius, ticksLeft: ticks(secs), amount: 0, fx, slow: sp.warp.slow, haste: sp.warp.haste });
+      if (fx.warpFreeze) {
+        for (const e of this.entities) {
+          if (!e.alive || e.team === team || e.kind !== 'unit') continue;
+          if (dist2(e.x, e.y, x, y) <= (radius + e.radius) * (radius + e.radius)) e.frozen = Math.max(e.frozen, ticks(fx.warpFreeze));
         }
       }
     } else if (sp.pull) {
@@ -560,6 +582,13 @@ export class Simulation {
     }
     if (e.card === 'voidColossus' && e.variant === 'normal' && fx.shards) {
       for (const [ox, oy] of formation(fx.shards, 0.6)) this.spawnUnit(e.team, 'voidColossus', 'voidShard', TOKENS.voidShard, e.x + ox, e.y + oy, {}, e.mods, e.group, ticks(0.4));
+    }
+    if (e.card === 'phoenix' && e.variant === 'normal' && fx.rebirth && !e.reborn) {
+      // falls as an egg on the ground below; hatches back unless the egg is broken first
+      const egg = this.spawnUnit(e.team, 'phoenix', 'phoenixEgg', TOKENS.phoenixEgg, e.x, inRiver(e.y) && !onBridge(e.x) ? (e.y < ARENA.riverCenter ? ARENA.riverMin - 0.3 : ARENA.riverMax + 0.3) : e.y, fx, e.mods, e.group, 0);
+      egg.owner = e.owner;
+      egg.lifetime = ticks(fx.rebirth * (fx.rebirthMult ?? 1));
+      this.events.push({ type: 'egg', id: egg.id, x: egg.x, y: egg.y, team: e.team });
     }
     if (e.card === 'scrapBot' && e.variant === 'normal' && fx.deathBurst) {
       for (const [ox, oy] of formation(fx.deathBurst, 0.3)) this.spawnUnit(e.team, 'scrapBot', 'miniBot', TOKENS.miniBot, e.x + ox, e.y + oy, {}, e.mods, e.group, ticks(0.3));
@@ -742,6 +771,14 @@ export class Simulation {
           this.events.push({ type: 'collapse', x: z.x, y: z.y, radius: z.blastRadius ?? 2.5, team: z.team });
           this.splash(z.team, z.x, z.y, z.blastRadius ?? 2.5, z.blast ?? 300, z.card ?? 'voidColossus', false, 0.35);
         }
+      } else if (z.kind === 'warp') {
+        for (const t of this.entities) {
+          if (!t.alive || t.kind !== 'unit') continue;
+          const r = z.radius + t.radius;
+          if (dist2(t.x, t.y, z.x, z.y) > r * r) continue;
+          if (t.team === z.team) { if (t.boost <= 3) { t.boost = 3; t.boostSpeed = z.haste ?? 1.35; t.boostHit = 1 / (z.haste ?? 1.35); } }
+          else t.warped = Math.max(t.warped ?? 0, 3);
+        }
       } else if (z.kind === 'slime') {
         for (const t of this.entities) {
           if (!t.alive || t.team === z.team || t.kind !== 'unit' || t.flying) continue;
@@ -755,7 +792,7 @@ export class Simulation {
 
   private push(e: Entity, dx: number, dy: number, amount: number) {
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
-    const heavy = e.card === 'mechTitan' || e.card === 'voidColossus' ? 0.3 : 1;
+    const heavy = e.card === 'mechTitan' || e.card === 'voidColossus' || e.card === 'woollyMammoth' ? 0.3 : e.card === 'thunderRhino' ? 0.6 : 1;
     e.x = clamp(e.x + (dx / d) * amount * heavy, 0.4, ARENA.width - 0.4);
     e.y = clamp(e.y + (dy / d) * amount * heavy, 0.4, ARENA.height - 0.4);
     this.keepOutOfRiver(e);
@@ -770,7 +807,8 @@ export class Simulation {
 
   private canTarget(a: Entity, t: Entity): boolean {
     if (!t.alive || t.team === a.team) return false;
-    if (t.diving || t.tunnelling) return false; // soaring out of reach (Tempest Dive) / underground (Mecha Shark)
+    if (t.diving || t.tunnelling) return false;
+    if (t.hidden && t.hidden > 0) return false; // Ninja Frog in hiding // soaring out of reach (Tempest Dive) / underground (Mecha Shark)
     if (a.buildingsOnly) return t.kind !== 'unit';
     if (t.flying) return a.hitsAir;
     return a.hitsGround;
@@ -813,9 +851,12 @@ export class Simulation {
       if (e.disabled > 0) e.disabled--;
       if (e.mindHackCd > 0) e.mindHackCd--;
       if (e.boost > 0) e.boost--;
+      if (e.hidden && e.hidden > 0 && --e.hidden === 0) this.events.push({ type: 'reveal', id: e.id });
+      if (e.warped && e.warped > 0) e.warped--;
       if (e.deployTicks > 0) { e.deployTicks--; if (e.deployTicks === 0 && e.tunnelling) this.emerge(e); continue; }
       if (e.frenzyTicks && e.frenzyTicks > 0) e.frenzyTicks--;
-      if (e.lifetime > 0 && --e.lifetime === 0) { this.kill(e, null); continue; }
+      if (e.lifetime > 0 && --e.lifetime === 0) { if (e.variant === 'phoenixEgg') this.hatch(e); else this.kill(e, null); continue; }
+      if (e.variant === 'phoenixEgg') continue; // an egg just sits there
       if (e.diving) { this.updateDive(e); continue; }
       if (e.frozen > 0 || e.stunned > 0 || e.disabled > 0) continue;
       if (e.kind === 'unit' && e.fx.slimeTrail && ++e.slimeTimer >= TICK_RATE) {
@@ -838,6 +879,11 @@ export class Simulation {
       if (!target) { e.targetId = -1; continue; }
       if (target.id !== e.targetId) { e.targetId = target.id; e.cooldown = Math.max(e.cooldown, Math.floor(e.hitTicks / 2)); }
 
+      // Sabre-tooth: leaps onto the first enemy it sees
+      if (e.fx.pounce && !e.pounced && target.kind === 'unit' && !this.inRange(e, target)) {
+        const d = dist(e.x, e.y, target.x, target.y);
+        if (d <= e.fx.pounce + target.radius && (e.flying || !this.crossesGap(e, target))) { this.pounce(e, target); continue; }
+      }
       if (this.inRange(e, target)) {
         if (e.cooldown <= 0) this.attack(e, target);
       } else if (e.kind === 'unit') {
@@ -912,12 +958,15 @@ export class Simulation {
     let hitTicks = e.boost > 0 ? Math.max(1, Math.round(e.hitTicks * e.boostHit)) : e.hitTicks;
     if (e.frenzyTicks && e.frenzyTicks > 0 && e.fx.frenzy) hitTicks = Math.max(1, Math.round(hitTicks * e.fx.frenzy));
     if (e.fx.rageBelowHalf && e.hp < e.maxHp / 2) hitTicks = Math.max(1, Math.round(hitTicks / e.fx.rageBelowHalf));
+    if (e.warped && e.warped > 0) hitTicks = Math.round(hitTicks * 2);
     e.cooldown = hitTicks;
+    if (e.hidden && e.hidden > 0) { e.hidden = 0; this.events.push({ type: 'reveal', id: e.id }); }
     this.events.push({ type: 'attack', id: e.id, target: t.id });
     let dmg = e.damage;
     const targetIsBuilding = t.kind !== 'unit';
     if (e.card === 'hacker' && targetIsBuilding && e.fx.buildingDamageMult) dmg = Math.round(dmg * e.fx.buildingDamageMult);
     if (e.card === 'raptorRider' && e.charging) { dmg *= 2; e.charging = false; e.chargeDist = 0; }
+    else if (e.fx.rhinoCharge && e.charging) { dmg *= 2; this.slam(e, t); }
     else if (e.card === 'raptorRider') e.chargeDist = 0;
     if (e.firstHit) { dmg = Math.round(dmg * (e.fx.firstHitMult ?? 1)); e.firstHit = false; }
     // a raven dives into its target and is gone (ravens that hit a tower steal elixir)
@@ -946,7 +995,30 @@ export class Simulation {
       return;
     }
 
-    const melee = e.range <= 1.0;
+    // Boom Box: a sound wave hits every ground enemy in range
+    if (e.fx.wave) {
+      const reach = e.range + e.radius;
+      this.events.push({ type: 'wave', id: e.id, x: e.x, y: e.y, radius: reach, team: e.team });
+      for (const o of this.entities) {
+        if (!o.alive || o.team === e.team || o.kind !== 'unit' || o.flying) continue;
+        const r = reach + o.radius;
+        if (dist2(o.x, o.y, e.x, e.y) > r * r) continue;
+        this.damage(o, dmg, e.team, e.card, e.fx);
+        if (!o.alive) continue;
+        this.push(o, o.x - e.x, o.y - e.y, e.fx.wave);
+        if (e.fx.waveStun) o.stunned = Math.max(o.stunned, ticks(e.fx.waveStun));
+      }
+      return;
+    }
+    // Ninja Frog: the tongue lashes out (melee-style, but from a distance)
+    const melee = e.range <= 1.0 || !!e.fx.tongue;
+    if (e.fx.tongue && t.kind === 'unit' && (!e.tongueUsed || e.fx.tongueAll)) {
+      e.tongueUsed = true;
+      const d = dist(e.x, e.y, t.x, t.y);
+      const pull = Math.min(e.fx.tongue, Math.max(0, d - e.radius - t.radius - 0.1));
+      if (pull > 0 && t.card !== 'woollyMammoth') this.push(t, e.x - t.x, e.y - t.y, pull);
+      this.events.push({ type: 'tongue', id: e.id, target: t.id });
+    }
     if (melee) {
       this.applyHit(e, t, dmg);
     } else {
@@ -981,6 +1053,16 @@ export class Simulation {
     if (fx.bubbleSeconds && t.alive && t.kind === 'unit' && !t.flying) {
       t.stunned = Math.max(t.stunned, ticks(fx.bubbleSeconds));
       this.events.push({ type: 'bubble', id: t.id, seconds: fx.bubbleSeconds });
+    }
+    // Jetpack Chimp: the banana bomb bursts around the target
+    if (fx.hitSplash) {
+      this.events.push({ type: 'banana', x: t.x, y: t.y, radius: fx.hitSplash, team });
+      for (const o of this.entities) {
+        if (o === t || !o.alive || o.team === team || o.flying) continue;
+        const r = fx.hitSplash + o.radius;
+        if (dist2(o.x, o.y, t.x, t.y) <= r * r) this.damage(o, o.kind === 'tower' ? Math.round(dmg * 0.5) : dmg, team, card, {});
+      }
+      if (fx.peels) this.zones.push({ id: this.nextId++, team, kind: 'slime', x: t.x, y: t.y, radius: fx.hitSplash, ticksLeft: ticks(3), amount: 0, fx: {} });
     }
     // Cyber Yeti: freezing hits slow
     if (fx.slowHit && t.alive && t.kind === 'unit') t.slowed = Math.max(t.slowed, ticks(fx.slowHit));
@@ -1044,6 +1126,11 @@ export class Simulation {
   private moveTowards(e: Entity, t: Entity) {
     let speed = e.boost > 0 ? e.speed * e.boostSpeed : e.speed;
     if (e.slowed > 0) speed *= 0.6;
+    if (e.warped && e.warped > 0) speed *= 0.5;
+    // Thunder Rhino: once charging it runs in a straight line at double speed
+    if (e.fx.rhinoCharge) {
+      if (e.charging) { this.chargeStep(e, t, speed * 2); return; }
+    }
     if (e.card === 'raptorRider') {
       if (e.charging) speed *= e.fx.chargeSpeedMult ?? RULES.raptorChargeSpeedMult;
     }
@@ -1075,6 +1162,16 @@ export class Simulation {
       e.chargeDist += stepLen;
       if (e.chargeDist >= RULES.raptorChargeDistance) e.charging = true;
     }
+    if (e.fx.rhinoCharge && !e.charging) {
+      e.chargeDist += stepLen;
+      if (e.chargeDist >= e.fx.rhinoCharge * (e.fx.rhinoChargeMult ?? 1)) {
+        e.charging = true;
+        e.chargeX = dx; e.chargeY = dy;
+        e.chargeDist = 0;
+        this.events.push({ type: 'charge', id: e.id, phase: 'start', x: e.x, y: e.y, team: e.team });
+      }
+    }
+    if (e.fx.trample) this.trample(e);
   }
 
   /** Pogo Bot: bounce ~3 tiles on if a ground enemy is blocking the way just ahead. */
@@ -1100,6 +1197,105 @@ export class Simulation {
     this.events.push({ type: 'hop', id: e.id, fromX, fromY, x: e.x, y: e.y });
     if (e.fx.hopStomp) this.splash(e.team, e.x, e.y, 1.5, Math.round(e.fx.hopStomp * (e.fx.damageMult ?? 1)), e.card ?? 'pogoBot', true);
     return true;
+  }
+
+  /** would a straight line from e to t cross the river away from a bridge? */
+  private crossesGap(e: Entity, t: Entity): boolean {
+    return sideOf(e.y) !== sideOf(t.y);
+  }
+
+  /** Sabre-tooth: a leap that lands right next to its prey (the first bite does double damage) */
+  private pounce(e: Entity, t: Entity) {
+    e.pounced = true;
+    const fromX = e.x, fromY = e.y;
+    const d = dist(e.x, e.y, t.x, t.y) || 1;
+    const stop = e.radius + t.radius + 0.05;
+    e.x = clamp(t.x + ((e.x - t.x) / d) * stop, 0.4, ARENA.width - 0.4);
+    e.y = clamp(t.y + ((e.y - t.y) / d) * stop, 0.4, ARENA.height - 0.4);
+    this.keepOutOfRiver(e);
+    e.px = e.x; e.py = e.y;
+    e.dirX = (t.x - e.x) / d; e.dirY = (t.y - e.y) / d;
+    e.targetId = t.id;
+    e.cooldown = 0;
+    this.events.push({ type: 'pounce', id: e.id, fromX, fromY, x: e.x, y: e.y });
+    if (e.fx.pounceStun) {
+      for (const o of this.entities) {
+        if (!o.alive || o.team === e.team || o.kind !== 'unit' || o.flying) continue;
+        const r = 1.4 + o.radius;
+        if (dist2(o.x, o.y, e.x, e.y) <= r * r) o.stunned = Math.max(o.stunned, ticks(e.fx.pounceStun));
+      }
+    }
+  }
+
+  /** Woolly Mammoth: enemy ground troops in its way take damage and are shoved aside */
+  private trample(e: Entity) {
+    for (const o of this.entities) {
+      if (!o.alive || o.team === e.team || o.kind !== 'unit' || o.flying || o.tunnelling) continue;
+      const r = e.radius + o.radius + 0.15;
+      if (dist2(o.x, o.y, e.x, e.y) > r * r) continue;
+      if (o.trampledAt !== undefined && this.tick - o.trampledAt < 10) continue;
+      o.trampledAt = this.tick;
+      this.damage(o, Math.round(e.fx.trample! * (e.damage / Math.max(1, CARDS.woollyMammoth.unit!.damage))), e.team, e.card, {});
+      this.events.push({ type: 'trample', id: e.id, target: o.id });
+      if (!o.alive) continue;
+      // shove sideways (out of the lane it's walking)
+      const side = (o.x - e.x) * e.dirY - (o.y - e.y) * e.dirX >= 0 ? 1 : -1;
+      this.push(o, e.dirY * side, -e.dirX * side, 0.9);
+      if (e.fx.trampleStun) o.stunned = Math.max(o.stunned, ticks(e.fx.trampleStun));
+    }
+  }
+
+  /** Thunder Rhino charging: straight ahead; rams through troops on the way (stunning them) */
+  private chargeStep(e: Entity, t: Entity, speed: number) {
+    const dx = e.chargeX ?? 0, dy = e.chargeY ?? forward(e.team);
+    const fromRiver = inRiver(e.y);
+    e.x = clamp(e.x + dx * speed, 0.4, ARENA.width - 0.4);
+    e.y = clamp(e.y + dy * speed, 0.4, ARENA.height - 0.4);
+    e.dirX = dx; e.dirY = dy;
+    e.chargeDist += speed;
+    // the gap stops a charge (unless it's on a bridge)
+    if (!fromRiver && inRiver(e.y) && !onBridge(e.x)) { this.keepOutOfRiver(e); this.endCharge(e); return; }
+    for (const o of this.entities) {
+      if (!o.alive || o.team === e.team || o.kind !== 'unit' || o.flying || o === t) continue;
+      const r = e.radius + o.radius;
+      if (dist2(o.x, o.y, e.x, e.y) > r * r) continue;
+      const side = (o.x - e.x) * dy - (o.y - e.y) * dx >= 0 ? 1 : -1;
+      this.push(o, dy * side, -dx * side, 1.0);
+      o.stunned = Math.max(o.stunned, ticks(e.fx.chargeStun ?? 1));
+    }
+    // a long charge that hits nothing fizzles out
+    if (e.chargeDist > 9 || e.x <= 0.41 || e.x >= ARENA.width - 0.41) this.endCharge(e);
+  }
+
+  private endCharge(e: Entity) {
+    e.charging = false;
+    e.chargeDist = 0;
+  }
+
+  /** the end of a charge: the target is stunned; Thunderclap hits everything around */
+  private slam(e: Entity, t: Entity) {
+    this.endCharge(e);
+    this.events.push({ type: 'charge', id: e.id, phase: 'slam', x: t.x, y: t.y, team: e.team });
+    if (t.kind === 'unit') t.stunned = Math.max(t.stunned, ticks(e.fx.chargeStun ?? 1));
+    if (e.fx.chargeBlast) this.splash(e.team, t.x, t.y, 1.8, Math.round(e.fx.chargeBlast * (e.damage / Math.max(1, CARDS.thunderRhino.unit!.damage))), e.card ?? 'thunderRhino', false, 0.35);
+  }
+
+  /** Phoenix egg hatches: the Phoenix is back (once), maybe with a burst of fire */
+  private hatch(egg: Entity) {
+    egg.alive = false; egg.hp = 0;
+    this.events.push({ type: 'hatch', id: egg.id, x: egg.x, y: egg.y, team: egg.team });
+    const prev = this.actor;
+    this.actor = egg.owner;
+    // (the egg carries the card's effects, card level included)
+    const lv = levelMult(this.players[egg.owner]?.levels.phoenix ?? 1);
+    const p = this.spawnUnit(egg.team, 'phoenix', 'normal', CARDS.phoenix.unit!, egg.x, egg.y, egg.fx, egg.mods, egg.group, ticks(0.4));
+    p.reborn = true;
+    p.hp = Math.round(p.maxHp * 0.5); // comes back weakened
+    this.actor = prev;
+    if (egg.fx.hatchBlast) {
+      this.events.push({ type: 'nova', x: egg.x, y: egg.y, radius: 2.4, team: egg.team });
+      this.splash(egg.team, egg.x, egg.y, 2.4, Math.round(egg.fx.hatchBlast * lv), 'phoenix', false, 0.35);
+    }
   }
 
   /** Push overlapping bodies apart (ground with ground, air with air); keep out of towers. */

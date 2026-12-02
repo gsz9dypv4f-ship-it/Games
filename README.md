@@ -36,6 +36,18 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
 
 **New cards (Update A):** Void Colossus (Mythic, Black Hole ability), Raven Queen (Legendary; ravens steal elixir), Mecha Shark (Epic; tunnels anywhere and bites), Graffiti Kid (Epic; paint speeds allies and slows enemies), Skate Goblins (Rare; kickflip over the river), Bubble Cannon (Rare building; traps enemies in bubbles), Firefly Drones (Common; four tiny flyers), Pogo Bot (Common; bounces over the first enemy). Each has 3 chaos upgrades, its own sounds and effects, and an unlock arena.
 
+**New cards (Update C):**
+- **Sabre-tooth** (Rare, 4): pounces on the first enemy it sees; that bite does double damage. Unlocks in the Junkyard.
+- **Ninja Frog** (Rare, 3): can't be targeted for 3 s after it lands, or until it attacks. Its tongue yanks the first enemy it hits towards it. Neon Rooftop.
+- **Boom Box** (Rare building, 4): sound waves damage and knock back every ground enemy nearby. Neon Rooftop.
+- **Jetpack Chimp** (Rare flyer, 4): banana bombs burst on the ground. Sunny Park.
+- **Woolly Mammoth** (Epic, 6): goes for buildings and tramples troops in its way. Junkyard.
+- **Time Warp** (Epic spell, 2): a 5 s bubble where enemies move and attack at half speed and your troops are 45% faster. Alien World.
+- **Thunder Rhino** (Legendary, 5): after a short run it charges in a straight line, and what it rams is stunned. Alien World.
+- **Phoenix** (Mythic flyer, 6): when it falls it becomes an egg that hatches it back once, at half health. Ability *Rebirth Flare* (2 elixir): a fire nova that hurts enemies and heals your troops. Lab.
+
+Each has 3 chaos upgrades, its own sounds and effects, rendered card art, a card info page, bot support, and a model built in code. A Tripo model can replace any of them: see `apps/chaos-clash/assets-src/models/README.md` for the file names.
+
 **Painted card art:** put `apps/chaos-clash/assets-src/cards/<cardId>.png` (or `.webp`) in the repo and that picture is used for the card instead of the rendered one (cropped and resized automatically; see the README in that folder). Rendered card pictures use a 3/4 hero shot on a rarity-coloured backdrop.
 
 **Art:** the 11 original cards, the Storm Wyrm, Void Colossus, Raven Queen and the towers use real 3D models (`apps/chaos-clash/public/models`, made from `assets-src/models`, see that README), rigged and animated in code. The other cards, and every unit when *Units: Classic* is picked, are stylised 3D models built in code from the concept art in `apps/chaos-clash/concept` (`apps/chaos-clash/src/models`): rounded shapes, 3-tone cel shading, a dark outline of the same thickness everywhere, a rim light and glowing parts (with bloom on High graphics). Surfaces are "painted" in the shader: metal gets scratches and a shiny highlight, rust gets darker patches, fabric gets a fine weave, slime looks wet; creases are darkened (baked ambient occlusion) and edges are lightened. The card pictures are rendered from those same models when the game loads. Effects use one hand-painted sprite sheet (smoke puffs, fire, sparks, ice, portal swirls). There are no floating damage numbers: health bars drain smoothly with a lighter "chip" that catches up.
