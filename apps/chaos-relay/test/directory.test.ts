@@ -226,3 +226,17 @@ describe('verified trophies + leaderboard', () => {
     expect(top.me.rank).toBeGreaterThanOrEqual(1);
   }, 120_000);
 });
+
+describe('Update B decisions', () => {
+  it("a phone's own trophies never reach the leaderboard: everyone starts at 0, only server-checked battles count", async () => {
+    const a = await named('Hugo');
+    // the phone says 5000 trophies (an old save, or an edited one)
+    await api('me', { ...a, stats: { trophies: 5000, best: 6000, level: 12, fav: null, wins: 900 } });
+    const top = (await api('top', a)).body as { top: Array<{ id: string; trophies: number }>; me: { trophies: number } };
+    expect(top.me.trophies).toBe(0);
+    for (const e of top.top) if (e.id === a.id) expect(e.trophies).toBe(0);
+    // ... and the profile shows the phone's number as its own trophies, not as leaderboard trophies
+    const prof = (await api('profile', { ...a, who: a.full })).body as { trophies: number };
+    expect(prof.trophies).toBe(5000);
+  });
+});

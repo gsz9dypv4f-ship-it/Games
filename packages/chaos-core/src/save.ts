@@ -2,7 +2,7 @@
 // a "save code" to move progress to another device. (No server: the checksum is
 // a basic tamper check that stops casual edits, not a security feature.)
 import { CARDS, deckProblem, type CardId } from './balance';
-import { ARENAS, arenaIndex, CHEST_SLOTS, COSMETICS, newProfile, PROFILE_VERSION, STARTER_CARDS, STARTER_DECK, type ChestKind, type Profile } from './economy';
+import { ARENAS, arenaIndex, chestMs, CHEST_SLOTS, COSMETICS, newProfile, PROFILE_VERSION, STARTER_CARDS, STARTER_DECK, type ChestKind, type Profile } from './economy';
 
 const SALT = 'chaos-clash/v2/no-real-money';
 
@@ -69,7 +69,12 @@ export function sanitize(o: Partial<Profile>, seed: number): Profile {
       const c = (o.chests as unknown[])[i] as { kind?: unknown; arena?: unknown; unlockStart?: unknown; unlockEnd?: unknown } | null;
       if (!c || typeof c.kind !== 'string' || !['wooden', 'silver', 'gold', 'legendary', 'chaos'].includes(c.kind)) return null;
       const t = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
-      return { kind: c.kind as ChestKind, arena: num(c.arena, 0, ARENAS.length - 1, 0), unlockStart: t(c.unlockStart), unlockEnd: t(c.unlockEnd) };
+      const kind = c.kind as ChestKind;
+      const unlockStart = t(c.unlockStart);
+      let unlockEnd = t(c.unlockEnd);
+      // chest times got shorter (Update C): a chest already unlocking finishes by its new length
+      if (unlockStart !== null && unlockEnd !== null) unlockEnd = Math.min(unlockEnd, unlockStart + chestMs(kind));
+      return { kind, arena: num(c.arena, 0, ARENAS.length - 1, 0), unlockStart, unlockEnd };
     });
   }
   p.cycle = num(o.cycle, 0, 1e7, 0);

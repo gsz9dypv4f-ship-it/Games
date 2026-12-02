@@ -57,9 +57,8 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
 - **Card levels 1-10:** each level is about +10% HP and damage. Upgrades cost copies and coins: rarer cards need fewer copies but more coins.
 - **Player level:** comes from upgrades and wins. Your towers fight at your player level.
 - **Chests:** 4 slots, and a win gives the next chest from a fixed cycle.
-  - Wooden 3h, Silver 8h, Gold 12h, Legendary 24h, Chaos 24h (very rare).
   - Only one chest unlocks at a time, and timers keep running while the game is closed.
-  - Gems open a chest early (1 gem per 10 minutes left).
+  - Gems open a chest early (1 gem per 3 minutes left). Unlock times: Wooden 5 min, Silver 30 min, Gold 1 h, Legendary 3 h, Chaos 4 h.
 - **Trophies:** a win is +30 and a loss -20, but you never drop below your current arena's start.
 - **Arenas:** Sunny Park (0), Neon Rooftop (400), Junkyard (1000), Alien World (2000), Lab (3500). Each arena unlocks new card drops.
 - **Bots:** there's no difficulty setting. The bot's skill, deck, card levels and tower level come from your trophies: beginner in Sunny Park up to expert in the Lab, sliding smoothly inside each arena. Its deck is random but sensible (only cards unlocked at your arena), each card's level is rolled in the arena's range, and it has a fun name. Every number is in **`packages/chaos-core/src/botTiers.ts`**; `arenaBots.test.ts` checks an average player wins about 45-60% in every arena (`test-results/chaos-arena-bots.md`).
