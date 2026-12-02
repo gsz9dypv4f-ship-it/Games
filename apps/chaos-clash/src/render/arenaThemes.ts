@@ -86,9 +86,9 @@ export const THEMES: Record<ArenaId, ArenaTheme> = {
     dress: { trees: 0, rocks: 12, lamps: 8, banners: 8, rockTint: '#7fd9c8', night: true },
   },
   lab: {
-    id: 'lab', sky: '#1c2440', fog: '#222c4a', hemi: ['#eef6ff', '#3a4460', 1.8], sun: ['#ffffff', 2.4],
+    id: 'lab', sky: '#1c2440', fog: '#222c4a', hemi: ['#eef6ff', '#3a4460', 1.55], sun: ['#fff4e8', 2.25],
     meadow: '#2e3850', meadowSpots: ['30,38,56', '80,92,120'], meadowBlades: ['40,48,66', '90,104,130'],
-    checker: ['#d8dfea', '#cbd3e0'], lane: '255,226,110', worn: [160, 170, 190], tuftDark: '150,160,180', tuftLight: '240,246,255',
+    checker: ['#9aa6bc', '#8c99b0'], lane: '255,226,110', worn: [120, 132, 156], tuftDark: '110,122,146', tuftLight: '200,214,236',
     water: ['#5af0ff', '#1a8ad8'], waterEmissive: '#1a7ac0', waterGlow: 0.8, bank: '#6a7488',
     plank: ['#8a94a8', '#7a8498'], woodDark: '#3a4256', stone: '#9aa4b8', neon: '#3df0ff', curb: '#ffd84a',
     tall: 'tank', trunk: '#4a5470', crowns: ['#7dff3a', '#3df0ff', '#ff6ae0'], small: 'box', smallColor: '#5a6478',

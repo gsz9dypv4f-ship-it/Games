@@ -29,7 +29,8 @@ import { toast } from './ui/economyUi';
 import type { MatchStart, LockstepClient } from '@games/chaos-online';
 import type { Connection } from './online/connection';
 import { loadSettings, saveSettings, type Settings } from './settings';
-import { cardArt, clearCardArt, hasAllArt, setCardArt, setPaintedArt } from './ui/art';
+import { allArt, cardArt, clearCardArt, hasAllArt, setCardArt, setPaintedArt } from './ui/art';
+import { artKey, loadCachedArt, saveCachedArt } from './ui/artCache';
 import { loadPaintedArt, PAINTED } from './render/paintedArt';
 import { renderCardArt } from './render/cardArt';
 import { initInstall, maybeShowInstallHint } from './ui/install';
@@ -217,10 +218,20 @@ async function main() {
   view.resize(phone.clientWidth || 390, phone.clientHeight || 700); // real canvas size before drawing portraits
   let artReady = false;
   // card portraits are rendered from the 3D models with the main renderer, after the menu is up
+  // (pictures from an earlier start of this same version are reused: no rendering at all)
+  let cachedScanArt = false;
+  const artLevel = () => (worldQuality === 'high' ? 'high' : 'low');
   const loadArt = async () => {
-    try { setCardArt(await renderPortraits(view.renderer)); } catch (err) { console.warn('main-renderer portraits failed', err); }
-    // fallback (separate small WebGL renderer, loaded only if needed)
-    if (!hasAllArt(CARD_IDS)) { try { setCardArt(renderCardArt()); } catch (err) { console.warn('card art failed', err); } }
+    const cached = await loadCachedArt(artKey(artLevel()));
+    if (cached && CARD_IDS.every((id) => cached.art[id])) {
+      setCardArt(cached.art);
+      cachedScanArt = cached.scans;
+    } else {
+      try { setCardArt(await renderPortraits(view.renderer)); } catch (err) { console.warn('main-renderer portraits failed', err); }
+      // fallback (separate small WebGL renderer, loaded only if needed)
+      if (!hasAllArt(CARD_IDS)) { try { setCardArt(renderCardArt()); } catch (err) { console.warn('card art failed', err); } }
+      if (hasAllArt(CARD_IDS)) void saveCachedArt({ key: artKey(artLevel()), scans: false, art: allArt() });
+    }
     artReady = true;
     menus.refreshArt();
   };
@@ -477,7 +488,14 @@ async function main() {
         scanStore.scans = m;
         scanStore.level = level;
         // card pictures from the new models (when the menu is up: it borrows the main canvas)
-        const redo = async () => { if (match || !artReady) { setTimeout(() => void redo(), match ? 2000 : 300); return; } try { setCardArt(await renderPortraits(view.renderer)); scanStore.portraits = true; menus.refreshArt(); } catch (err) { console.warn('scan portraits failed', err); } };
+        const redo = async () => {
+          if (match || !artReady) { setTimeout(() => void redo(), match ? 2000 : 300); return; }
+          if (cachedScanArt) { scanStore.portraits = true; return; } // already drawn from these models last time
+          try {
+            setCardArt(await renderPortraits(view.renderer)); scanStore.portraits = true; menus.refreshArt();
+            void saveCachedArt({ key: artKey(level), scans: true, art: allArt() });
+          } catch (err) { console.warn('scan portraits failed', err); }
+        };
         await redo();
       }).catch((err) => console.warn('scanned models unavailable', err));
     });

@@ -117,6 +117,7 @@ export class UnitRenderer {
       const scan = scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind);
       if (scan) {
         const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn });
+        if (si.mesh.castShadow) this.casters.push(si.mesh);
         scene.add(si.mesh);
         this.scanned.set(kind, { si, scan, n: 0 });
         this.kinds.set(kind, list);
@@ -214,11 +215,17 @@ export class UnitRenderer {
     }
   }
 
+  /** meshes that cast real shadows; in a crowded fight only the cheap blob shadows are drawn */
+  private casters: THREE.Object3D[] = [];
+  private crowded = false;
+  static readonly SHADOW_UNITS = 16;
+
   private instanced(geo: THREE.BufferGeometry, mat: THREE.Material, max: number, shadow: boolean): THREE.InstancedMesh {
     const im = new THREE.InstancedMesh(geo, mat, max);
     im.count = 0;
     im.frustumCulled = false;
     im.castShadow = shadow && this.shadowsOn;
+    if (im.castShadow) this.casters.push(im);
     im.setColorAt(0, new THREE.Color(1, 1, 1));
     this.scene.add(im);
     return im;
@@ -364,7 +371,9 @@ export class UnitRenderer {
       // health bars are drawn by the HUD (crisp DOM, only once damaged)
     }
     // write counts
+    let scanned = 0;
     for (const sc of this.scanned.values()) {
+      scanned += sc.n;
       const im = sc.si.mesh;
       const was = im.count;
       im.count = sc.n;
@@ -372,6 +381,11 @@ export class UnitRenderer {
       if (sc.n > 0 || was > 0) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; commitPose(sc.si); }
       sc.n = 0;
     }
+    // shadow budget: past SHADOW_UNITS troops the shadow pass would draw every one again
+    let total = scanned;
+    for (const c of counts.values()) total += c[0] + c[1];
+    const crowded = total > UnitRenderer.SHADOW_UNITS;
+    if (crowded !== this.crowded) { this.crowded = crowded; for (const m of this.casters) m.castShadow = !crowded; }
     for (const [kind, list] of this.kinds) {
       const cnt = counts.get(kind)!;
       for (let team = 0; team < 2; team++) {
