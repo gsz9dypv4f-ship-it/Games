@@ -180,8 +180,13 @@ export class Room extends DurableObject<Env> {
     try { msg = JSON.parse(data); } catch { return; }
     const att = ws.deserializeAttachment() as Attachment | null;
     if (att?.team === null || att === null) {
+      // before the seat is known only a hello counts (a ping sent while the hello is still being
+      // looked at below must not be taken for a broken hello)
+      if (!msg || typeof msg !== 'object' || (msg as { type?: unknown }).type !== 'hello') return;
       // card levels come from the server-stored progress, never from the phone
-      if (msg && typeof msg === 'object' && (msg as { type?: unknown }).type === 'hello') msg = await this.realLevels(msg as Record<string, unknown>);
+      msg = await this.realLevels(msg as Record<string, unknown>);
+      // (the socket may have closed while waiting)
+      if (ws.readyState !== WebSocket.OPEN) return;
       this.helloBuffer = [];
       const r = this.room.hello(msg, now);
       if (!r.ok) {
