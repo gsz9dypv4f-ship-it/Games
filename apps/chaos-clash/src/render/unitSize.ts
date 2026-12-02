@@ -56,7 +56,16 @@ function scanFootprint(scan: Scan): number {
   return f;
 }
 
-const footWorld = (radius: number) => Math.max(MIN_FOOT, 2 * radius * FIT);
+/** Update D: every troop, Mythic and building is drawn 1.5x bigger than its footprint fit, so
+ *  characters read on a phone on the big arena. The collision circles (gameplay) are unchanged. */
+export const DRAW_SCALE = 1.5;
+/** flyers float higher in proportion, so their bigger bodies stay clear of the troops below */
+export const HOVER_SCALE = 1.3;
+/** team rings and ground shadows grow less than the bodies (crowds would turn into a carpet of rings) */
+export const RING_SCALE = 1.25;
+const footWorld = (radius: number) => Math.max(MIN_FOOT, 2 * radius * FIT) * DRAW_SCALE;
+/** how high a flyer floats (tiles) */
+export const hoverOf = (kind: UnitModelKind) => (unitDef(kind).hover ?? 0) * HOVER_SCALE;
 /** a few units are drawn bigger than their footprint on purpose: the Storm Wyrm's footprint is
  *  measured across its spread wings, which would leave its body smaller than a Mech Titan's */
 const SIZE_BONUS: Partial<Record<UnitModelKind, number>> = { stormWyrm: 1.55, smallWyrm: 1.4 };

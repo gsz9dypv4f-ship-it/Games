@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { ARENA, CARDS, type CardId, type Simulation, type Team , type Seat, seatTeam } from '@games/chaos-core';
 import { builtUnit, CARD_MODEL, unitDef } from '../models';
-import { unitScale } from './unitSize';
+import { hoverOf, unitScale } from './unitSize';
 import { toWorld, colorOf } from './coords';
 
 const GOOD = new THREE.Color('#3dff8a');
@@ -125,7 +125,8 @@ export class PlacementView {
         if (glow) g.add(new THREE.Mesh(glow, this.previewMat));
       }
       g.scale.setScalar(scale);
-      g.position.set(Math.cos(a) * r, def.hover ?? 0, Math.sin(a) * r);
+      g.position.set(Math.cos(a) * r, hoverOf(kind), Math.sin(a) * r);
+      void def;
       // face the enemy
       g.rotation.y = team === 0 ? Math.PI : 0;
       this.preview.add(g);
