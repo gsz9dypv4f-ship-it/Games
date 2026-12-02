@@ -17,11 +17,18 @@
 //   /api/result  {id, key, match, record | forfeit} -> after it: the server re-runs the match (bot included)
 //                                          and, if it ends the same way, updates your verified trophies
 //   /api/top     {id, key}              -> the top 100 (verified trophies) + your own rank
+//   /api/sync    {id, key, ops, migrate?} -> server-stored progress (cards, levels, coins, gems, chests...):
+//                                          the server applies the game's changes ("ops") in order with
+//                                          its own checks and returns its copy, which the game adopts.
+//                                          The first sync of a player keeps their phone's progress once.
 // WebSocket /social?id=ID, then {type:'auth', key}: presence (online / in battle / offline)
 // and live nudges ({type:'changed'} = re-fetch friends, {type:'invite', ...}). It uses the
 // hibernation API, so an idle connection costs nothing.
 import { DurableObject } from 'cloudflare:workers';
-import { CARDS, cleanName, nameKey, nameProblem, parseFullName, RENAME_EVERY_MS, trophyChange, verifyBotMatch, type BotMatchRecord } from '@games/chaos-core';
+import {
+  applyOp, CARDS, cleanName, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
+  TICK_RATE, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
+} from '@games/chaos-core';
 
 export interface PublicStats { trophies: number; best: number; level: number; fav: string | null; wins: number }
 export interface PublicProfile extends PublicStats { id: string; name: string; tag: string }
@@ -40,6 +47,11 @@ export const MAX_PENDING = 50;
 export const MATCH_TTL = 24 * 3600_000;
 /** a bot battle that hasn't reported back after this long was abandoned (counts as a loss) */
 export const ABANDON_MS = 30 * 60_000;
+/** most ops one sync takes (the rest wait for the next call) and most battles it re-runs */
+export const SYNC_MAX_OPS = 200;
+export const SYNC_MAX_BATTLES = 10;
+/** how many recent battle seeds are remembered (the same battle can't count twice) */
+const SEEDS_KEPT = 200;
 interface SocialAtt { id: string; authed: boolean; status: 'online' | 'battle' }
 
 const ID = /^[0-9a-f]{32}$/;
@@ -65,11 +77,17 @@ function cleanStats(s: unknown): PublicStats | null {
 
 interface PlayerRow { id: string; keyhash: string; name: string | null; name_lc: string | null; tag: string | null; renamed_at: number | null; trophies: number; best: number; level: number; fav: string | null; wins: number; [k: string]: SqlStorageValue }
 
+interface ProgressRow { id: string; data: string; ver: number; at: number; last_battle: number; seeds: string; migrated: number; [k: string]: SqlStorageValue }
+
 export class Directory extends DurableObject {
   private sql: SqlStorage;
+  /** a battle can't end sooner after the previous one than this share of its own length (0 = off, for fast test games) */
+  private pace: number;
 
   constructor(ctx: DurableObjectState, env: unknown) {
     super(ctx, env as never);
+    const p = Number((env as Record<string, unknown> | undefined)?.BATTLE_PACE);
+    this.pace = Number.isFinite(p) && p >= 0 ? p : 0.9;
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS players (
       id TEXT PRIMARY KEY, keyhash TEXT NOT NULL, name TEXT, name_lc TEXT, tag TEXT, renamed_at INTEGER,
@@ -86,10 +104,19 @@ export class Directory extends DurableObject {
     this.sql.exec('CREATE INDEX IF NOT EXISTS players_v ON players (vtrophies DESC, vtime ASC)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS matches (id TEXT PRIMARY KEY, player TEXT NOT NULL, seed INTEGER NOT NULL, bot_trophies INTEGER NOT NULL, created INTEGER NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS matches_player ON matches (player)');
+    // server-stored progress: the whole economy part of the profile as JSON, a version counter, the
+    // time of the last change the server accepted, the end of the last battle and recent battle seeds
+    this.sql.exec('CREATE TABLE IF NOT EXISTS progress (id TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL, at INTEGER NOT NULL, last_battle INTEGER NOT NULL, seeds TEXT NOT NULL, migrated INTEGER NOT NULL)');
   }
 
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
+    if (url.pathname === '/internal/levels') {
+      // the online rooms ask which levels a player really has (never reachable from outside: the worker
+      // only forwards /api/* and /social here)
+      const b = (await req.json().catch(() => ({}))) as Body;
+      return new Response(JSON.stringify(await this.levels(b)), { headers: { 'content-type': 'application/json' } });
+    }
     if (url.pathname === '/social') {
       const id = url.searchParams.get('id') ?? '';
       if (!ID.test(id)) return new Response('bad id', { status: 400 });
@@ -127,7 +154,9 @@ export class Directory extends DurableObject {
     switch (action) {
       case 'me': {
         const s = cleanStats(b.stats);
-        if (s) this.sql.exec('UPDATE players SET trophies = ?, best = ?, level = ?, fav = ?, wins = ? WHERE id = ?', s.trophies, s.best, s.level, s.fav, s.wins, meRow.id);
+        // once the server keeps the progress, the public numbers come from it (only the favourite card from the phone)
+        if (s && this.loadProgress(meRow.id)) this.sql.exec('UPDATE players SET fav = ? WHERE id = ?', s.fav, meRow.id);
+        else if (s) this.sql.exec('UPDATE players SET trophies = ?, best = ?, level = ?, fav = ?, wins = ? WHERE id = ?', s.trophies, s.best, s.level, s.fav, s.wins, meRow.id);
         return ok(this.account(meRow.id));
       }
       case 'name': { const r = this.rename(meRow, b.name, now); return 'error' in r ? { status: 409, body: r } : ok(r); }
@@ -142,6 +171,7 @@ export class Directory extends DurableObject {
       case 'match': return ok(this.newMatch(meRow, b, now));
       case 'result': return this.result(meRow, b, now);
       case 'top': return ok(this.top(meRow.id));
+      case 'sync': return this.sync(meRow, b, now);
       default: return fail(404, 'not_found', 'Unknown action.');
     }
   }
@@ -355,7 +385,8 @@ export class Directory extends DurableObject {
       }
     }
     // the bot is built from your trophies, but never weaker than your verified count allows
-    const botTrophies = Math.max(int(b.trophies, 0, 100_000), v);
+    const prog = this.loadProgress(me.id);
+    const botTrophies = Math.max(prog ? prog.p.trophies : int(b.trophies, 0, 100_000), v);
     const seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 0;
     const id = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, '0')).join('');
     this.sql.exec('INSERT INTO matches (id, player, seed, bot_trophies, created) VALUES (?, ?, ?, ?, ?)', id, me.id, seed, botTrophies, now);
@@ -375,6 +406,9 @@ export class Directory extends DurableObject {
       return ok({ verified: true, outcome: 'loss', vtrophies: after, change: after - before, rank: this.rankOf(me.id) });
     }
     if (!rec || rec.seed !== m.seed || rec.botTrophies !== m.bot_trophies) return ok({ verified: false, reason: 'wrong battle', vtrophies: before, change: 0 });
+    // card levels come from the server's copy of your progress, not from what the phone says
+    const prog = this.loadProgress(me.id);
+    if (prog && Array.isArray(rec.deck) && (rec.deck.some((c) => (rec.levels?.[c] ?? 1) !== (prog.p.cards[c]?.level ?? 0)) || rec.towerLevel !== towerLevel(prog.p))) return ok({ verified: false, reason: 'levels', vtrophies: before, change: 0 });
     const v = verifyBotMatch(rec);
     if (!v.ok) return ok({ verified: false, reason: v.reason, vtrophies: before, change: 0 });
     const outcome = v.winner === 0 ? 'win' : v.winner === 1 ? 'loss' : 'draw';
@@ -393,6 +427,110 @@ export class Directory extends DurableObject {
     if (!r || !r.name) return null;
     const ahead = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM players WHERE name IS NOT NULL AND (vtrophies > ? OR (vtrophies = ? AND vtime < ?))', r.vtrophies, r.vtrophies, r.vtime).one().n;
     return ahead + 1;
+  }
+
+  // ------------------------------------------------------------------ server-stored progress
+
+  private loadProgress(id: string): { p: Profile; row: ProgressRow } | null {
+    const row = this.sql.exec<ProgressRow>('SELECT * FROM progress WHERE id = ?', id).toArray()[0];
+    if (!row) return null;
+    try { return { p: profileFromProgress(JSON.parse(row.data) as ServerProgress), row }; } catch { return null; }
+  }
+
+  private sync(me: PlayerRow, b: Body, now: number): ApiResult {
+    const cur = this.loadProgress(me.id);
+    let migrated = false, cut: string[] = [];
+    let p: Profile, at: number, lastBattle: number, seeds: number[], ver: number;
+    const ops = Array.isArray(b.ops) ? (b.ops as TimedOp[]).slice(0, SYNC_MAX_OPS) : [];
+    if (!cur) {
+      // first time: keep the progress the phone already has (cut down where it can't be real). The ops
+      // sent along are already part of it.
+      const raw = b.migrate && typeof b.migrate === 'object' ? (b.migrate as Partial<Profile> & { cosmeticsOwned?: string[] }) : {};
+      const seed = typeof raw.seed === 'number' ? raw.seed : crypto.getRandomValues(new Uint32Array(1))[0];
+      const m = migrateProgress({ ...raw, cosmetics: { owned: Array.isArray(raw.cosmeticsOwned) ? raw.cosmeticsOwned : [], towerSkin: 'skin.classic', cardBack: 'back.classic' } } as Partial<Profile>, seed);
+      p = m.profile; cut = m.cut; migrated = true;
+      at = now; lastBattle = 0; seeds = []; ver = 0;
+      const prog = progressOf(p);
+      this.sql.exec('INSERT INTO progress (id, data, ver, at, last_battle, seeds, migrated) VALUES (?, ?, ?, ?, ?, ?, ?)', me.id, JSON.stringify(prog), 1, now, 0, '[]', now);
+      return ok({ progress: prog, ver: 1, applied: ops.length, rejected: [], now, migrated, cut, ...this.verified(me.id) });
+    }
+    p = cur.p; at = cur.row.at; lastBattle = cur.row.last_battle; ver = cur.row.ver;
+    try { seeds = JSON.parse(cur.row.seeds) as number[]; } catch { seeds = []; }
+    const rejected: Array<{ i: number; reason: string }> = [];
+    let applied = 0, battles = 0;
+    for (const [i, raw] of ops.entries()) {
+      if (!raw || typeof raw !== 'object' || typeof raw.t !== 'string') { rejected.push({ i, reason: 'bad op' }); applied++; continue; }
+      if (raw.t === 'battle' && ++battles > SYNC_MAX_BATTLES) break;
+      // the server's clock decides: never in the future, never before the last change it accepted
+      const op = { ...raw, at: Math.max(at, Math.min(now, int(raw.at, 0, now))), tz: int(raw.tz, -14 * 60, 14 * 60) } as TimedOp;
+      const why = this.opProblem(me, p, op, lastBattle, seeds);
+      const r = why ? { ok: false as const, reason: why } : applyOp(p, op, { verify: true, minBotTrophies: op.t === 'battle' && !op.match ? p.trophies : undefined });
+      if (op.t === 'battle' || op.t === 'quit') this.leaderboardResult(me, op, r.ok, now);
+      if (!r.ok) rejected.push({ i, reason: r.reason });
+      else {
+        at = op.at;
+        if (op.t === 'battle') { lastBattle = op.at; seeds = [...seeds, op.record.seed].slice(-SEEDS_KEPT); }
+      }
+      applied++;
+    }
+    // changes made while offline can't be dated before this sync from now on
+    at = Math.max(at, now);
+    ver++;
+    const prog = progressOf(p);
+    this.sql.exec('UPDATE progress SET data = ?, ver = ?, at = ?, last_battle = ?, seeds = ? WHERE id = ?', JSON.stringify(prog), ver, at, lastBattle, JSON.stringify(seeds), me.id);
+    // the public profile shows the server's numbers
+    this.sql.exec('UPDATE players SET trophies = ?, best = ?, level = ?, wins = ? WHERE id = ?', p.trophies, p.bestTrophies, p.level, p.stats.wins ?? 0, me.id);
+    return ok({ progress: prog, ver, applied, rejected, now, migrated, cut, ...this.verified(me.id) });
+  }
+
+  /** checks only the server can make (time, replays of old battles, the bot the server picked) */
+  private opProblem(me: PlayerRow, p: Profile, op: TimedOp, lastBattle: number, seeds: number[]): string | null {
+    if (op.t !== 'battle') return null;
+    const r = op.record;
+    if (!r || typeof r !== 'object' || !r.result || !Number.isInteger(r.result.tick)) return 'missing record';
+    if (seeds.includes(r.seed)) return 'already counted';
+    const own = Array.isArray(r.deck) && r.levels ? recordMatchesProfile(p, r) : 'missing record';
+    if (own) return own;
+    // a battle takes as long as it takes: two can't end closer together than the second one lasted
+    const ms = (r.result.tick / TICK_RATE) * 1000 * this.pace;
+    if (lastBattle && op.at - lastBattle < ms) return 'too fast';
+    if (op.match) {
+      const m = this.sql.exec<{ player: string; seed: number; bot_trophies: number }>('SELECT * FROM matches WHERE id = ?', String(op.match)).toArray()[0];
+      if (m && (m.player !== me.id || m.seed !== r.seed || m.bot_trophies !== r.botTrophies)) return 'wrong battle';
+      // (an unknown match id: e.g. it already timed out as abandoned. Still checked against your trophies.)
+      if (!m && r.botTrophies < p.trophies) return 'bot too weak';
+    }
+    return null;
+  }
+
+  /** a synced battle that the server seeded also counts on the leaderboard */
+  private leaderboardResult(me: PlayerRow, op: TimedOp, valid: boolean, now: number) {
+    if ((op.t !== 'battle' && op.t !== 'quit') || !op.match) return;
+    const m = this.sql.exec<{ id: string; player: string; seed: number }>('SELECT * FROM matches WHERE id = ?', String(op.match)).toArray()[0];
+    if (!m || m.player !== me.id) return;
+    if (op.t === 'battle' && (!valid || op.record.seed !== m.seed)) { this.sql.exec('DELETE FROM matches WHERE id = ?', m.id); return; }
+    this.sql.exec('DELETE FROM matches WHERE id = ?', m.id);
+    const before = this.sql.exec<{ v: number }>('SELECT vtrophies AS v FROM players WHERE id = ?', me.id).one().v;
+    const outcome = op.t === 'quit' ? 'loss' : op.record.result.winner === 0 ? 'win' : op.record.result.winner === 1 ? 'loss' : 'draw';
+    this.applyOutcome(me.id, before, outcome, now);
+  }
+
+  private verified(id: string) {
+    const r = this.sql.exec<{ v: number }>('SELECT vtrophies AS v FROM players WHERE id = ?', id).one();
+    return { vtrophies: r.v, rank: this.rankOf(id) };
+  }
+
+  /** the levels an online room uses for this player (their real ones; level 1 for anyone unknown) */
+  private async levels(b: Body): Promise<{ levels: Partial<Record<CardId, number>>; towerLevel: number; known: boolean }> {
+    const deck = Array.isArray(b.deck) ? (b.deck as unknown[]).filter((c): c is CardId => typeof c === 'string' && c in CARDS).slice(0, 8) : [];
+    const id = typeof b.id === 'string' ? b.id : '', key = typeof b.key === 'string' ? b.key : '';
+    const ones = { levels: Object.fromEntries(deck.map((c) => [c, 1])), towerLevel: 1, known: false };
+    if (!ID.test(id) || !KEY.test(key)) return ones;
+    const row = this.sql.exec<PlayerRow>('SELECT * FROM players WHERE id = ?', id).toArray()[0];
+    if (!row || row.keyhash !== (await sha256(key))) return ones;
+    const prog = this.loadProgress(id);
+    if (!prog) return ones;
+    return { levels: Object.fromEntries(deck.map((c) => [c, prog.p.cards[c]?.level ?? 1])), towerLevel: towerLevel(prog.p), known: true };
   }
 
   top(id: string) {

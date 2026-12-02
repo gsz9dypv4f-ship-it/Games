@@ -14,11 +14,12 @@ import { buildLeaderboardPanel } from './leaderboard';
 import type { TopList } from '../online/ranked';
 import type { Friend, Social } from '../online/social';
 import {
-  ARENAS, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
-  buy, isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
-  gemsToOpen, chestTimeText, claimLogin, loginStatus, LOGIN_CALENDAR, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock,
+  ARENAS, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, COSMETICS,
+  isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
+  gemsToOpen, chestTimeText, loginStatus, LOGIN_CALENDAR, PLAYER_XP, RARITY, setDeckCard,
   type BattleRewards, type CardId, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
+import { buy, claimAchievement, claimLogin, claimQuest, claimRoad, nowServer, openChest, refreshQuests, startUnlock } from '../progressOps';
 import { Diorama } from '../render/diorama';
 import { type Settings } from '../settings';
 import { cardArt } from './art';
@@ -157,7 +158,7 @@ export class Menus {
 
   /** redraw everything that shows profile data */
   refreshAll() {
-    refreshQuests(this.p, Date.now(), new Date().getTimezoneOffset());
+    refreshQuests(this.p, nowServer(), new Date().getTimezoneOffset());
     this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.buildShop(); this.buildFriends(); this.badges();
     this.social?.start();
     this.maybeLogin();
@@ -166,7 +167,7 @@ export class Menus {
   /** daily login reward: a 7-day calendar popup, once a day (not during the tutorial) */
   private loginShown = -1;
   private maybeLogin() {
-    const now = Date.now(), tz = new Date().getTimezoneOffset();
+    const now = nowServer(), tz = new Date().getTimezoneOffset();
     const st = loginStatus(this.p, now, tz);
     if (!st.claimable || this.p.tutorial !== 'done' || this.loginShown === st.day || this.current !== 'main') return;
     // automated tests opt in with ?login (the popup would sit over every other test)
@@ -183,7 +184,7 @@ export class Menus {
     box.appendChild(cal);
     const row = el('div', 'cc-row');
     row.appendChild(button('Claim!', 'green', () => {
-      const r = claimLogin(this.p, Date.now(), new Date().getTimezoneOffset());
+      const r = claimLogin(this.p, nowServer(), new Date().getTimezoneOffset());
       this.closeSheet();
       if (!r) return;
       this.save();
@@ -196,7 +197,7 @@ export class Menus {
   }
 
   /** once a second while the menu is up: chest timers, quest reset, badges */
-  tick(now = Date.now()) {
+  tick(now = nowServer()) {
     if (this.current !== 'main') return;
     if (refreshQuests(this.p, now, new Date(now).getTimezoneOffset())) { this.cb.saveProfile(); this.buildEvents(); }
     if (this.chestRow) this.drawChests(now);
@@ -223,7 +224,7 @@ export class Menus {
     this.badges();
   }
 
-  private badges(now = Date.now()) {
+  private badges(now = nowServer()) {
     const c = claimables(this.p, now);
     setBadge(this.tabButtons.get('friends')!, this.social?.incomingCount() ?? 0);
     setBadge(this.tabButtons.get('cards')!, c.upgrades);
@@ -347,7 +348,7 @@ export class Menus {
     road.type = 'button';
     road.setAttribute('aria-label', `Trophy road: ${p.trophies} trophies${next ? `, ${to} unlocks ${next.name}` : ''}`);
     road.addEventListener('click', () => { this.cb.click(); this.openRoad(); });
-    const c = claimables(p, Date.now());
+    const c = claimables(p, nowServer());
     setBadge(road, c.road);
     // battle row: deck shortcut, Battle, game modes
     const row = el('div', 'cc-battlerow');
@@ -369,7 +370,7 @@ export class Menus {
     stage.appendChild(road); // trophy road sits on the diorama's base, like a plaque
     // 4 chest slots
     this.chestRow = el('div', 'cc-chests');
-    this.drawChests(Date.now());
+    this.drawChests(nowServer());
     page.append(head, stage, row, this.chestRow);
   }
 
@@ -419,7 +420,7 @@ export class Menus {
     const p = this.p;
     const c = p.chests[i];
     if (!c) return;
-    const now = Date.now();
+    const now = nowServer();
     const st = chestState(c, now);
     if (st === 'ready') { this.openChestNow(i, false); return; }
     const def = CHESTS[c.kind];
@@ -431,7 +432,7 @@ export class Menus {
     const unlocking = p.chests.some((o) => o && o !== c && o.unlockEnd !== null && now < o.unlockEnd);
     if (st === 'locked') {
       const u = button(unlocking ? 'Another chest is unlocking' : `Start unlock · ${chestTimeText(c.kind)}`, 'blue', () => {
-        if (startUnlock(p, i, Date.now())) return;
+        if (startUnlock(p, i, nowServer())) return;
         this.save(); this.closeSheet(); this.refreshAll();
       });
       u.disabled = unlocking;
@@ -451,7 +452,7 @@ export class Menus {
   private openChestNow(i: number, useGems: boolean) {
     const p = this.p;
     const kind = p.chests[i]?.kind;
-    const r = openChest(p, i, Date.now(), useGems);
+    const r = openChest(p, i, nowServer(), useGems);
     if (!r.ok || !kind) { this.snd('deny'); toast(this.overlayParent, r.ok ? '' : r.reason); return; }
     this.save();
     openChestSequence(this.overlayParent, kind, r.reward, (n) => this.snd(n), () => this.refreshAll());
@@ -470,7 +471,7 @@ export class Menus {
     const body = el('div', 'cc-roadbody');
     r.append(close, el('div', 'cc-modes-title', 'Trophy Road'), body);
     const draw = () => buildRoad(body, this.p, (index, node) => {
-      const reward = claimRoad(this.p, index, Date.now());
+      const reward = claimRoad(this.p, index, nowServer());
       if (!reward) return;
       this.save();
       node.classList.add('claiming');
@@ -590,7 +591,7 @@ export class Menus {
     const page = this.pages.get('shop')!;
     const scroll = page.scrollTop;
     page.innerHTML = '';
-    const now = Date.now(), tz = new Date().getTimezoneOffset();
+    const now = nowServer(), tz = new Date().getTimezoneOffset();
     const items = shopItems(p, now, tz);
     const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
     page.insertAdjacentHTML('beforeend', `${ribbon('Daily Deals')}<div class="cc-subline">New deals in <b class="cc-shopreset">${fmtTime(midnight.getTime() - now)}</b></div>`);
@@ -669,7 +670,7 @@ export class Menus {
   }
 
   private purchase(id: string, from: HTMLElement) {
-    const r = buy(this.p, id, Date.now(), new Date().getTimezoneOffset());
+    const r = buy(this.p, id, nowServer(), new Date().getTimezoneOffset());
     if (!r.ok) { this.snd('deny'); toast(this.overlayParent, r.reason); return; }
     this.save();
     this.snd('pick');
@@ -710,7 +711,7 @@ export class Menus {
   private buildEvents() {
     const page = this.pages.get('events')!;
     const scroll = page.scrollTop;
-    buildQuests(page, this.p, Date.now(),
+    buildQuests(page, this.p, nowServer(),
       (id) => { const r = claimQuest(this.p, id); if (r) { this.save(); this.snd('pick'); toast(this.overlayParent, `+${r.coins} coins${r.gems ? `, +${r.gems} gems` : ''}`, 'good'); this.buildTopbar(); this.buildEvents(); this.badges(); } },
       (id) => { const g = claimAchievement(this.p, id); if (g !== null) { this.save(); this.snd('win'); toast(this.overlayParent, `+${g} gems`, 'good'); this.buildTopbar(); this.buildEvents(); this.badges(); } });
     page.insertAdjacentHTML('beforeend', `${ribbon('Events')}<div class="cc-subline">Special challenges with wild rules · ${soon()}</div>`);

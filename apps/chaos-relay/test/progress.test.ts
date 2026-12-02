@@ -1,0 +1,170 @@
+// Server-stored progress on the local Cloudflare runtime: the first sync keeps a phone's
+// progress once (impossible numbers cut), later changes are checked (chests, upgrades, shop,
+// codes, battles re-run), offline changes sent later count, a save code on a new phone gets
+// the server's copy, and online rooms use the server's card levels, never the phone's.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, dayNumber, deckLevels, MATCH_TICKS, newProfile, OVERTIME_TICKS, profileFromProgress, progressOf,
+  Simulation, towerLevel, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
+} from '@games/chaos-core';
+import type { Hello, ServerMsg } from '@games/chaos-online';
+import { startLocalRelay, type LocalRelay } from './local';
+
+let relay: LocalRelay;
+beforeAll(async () => { relay = await startLocalRelay(8792, { API_PER_IP: 1000, CREATES_PER_DEVICE: 1000, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, COUNTDOWN_MS: 100 }); }, 120_000);
+afterAll(() => relay?.stop());
+
+const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const newPlayer = () => ({ id: hex(16), key: hex(32) });
+type Reply = { progress: ServerProgress; ver: number; applied: number; rejected: Array<{ i: number; reason: string }>; now: number; migrated: boolean; cut: string[] };
+async function api(path: string, body: unknown) {
+  const r = await fetch(`${relay.url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(body) });
+  return (await r.json()) as Reply & Record<string, unknown>;
+}
+const op = (o: ProgressOp, at = Date.now()) => ({ ...o, at, tz: 0 });
+const GIFT = () => `gift:${dayNumber(Date.now())}`;
+
+function veteran(): Profile {
+  const p = newProfile(4321);
+  p.tutorial = 'done';
+  p.trophies = p.bestTrophies = 250;
+  p.cards.freezePulse = { level: 1, count: 0 };
+  p.cards.raptorRider = { level: 1, count: 0 };
+  p.level = 3; p.xp = 10; // 80 XP: explains a few upgrades
+  p.cards.scrapBot = { level: 4, count: 3 };
+  p.coins = 500; p.gems = 40;
+  return p;
+}
+
+function playBattle(p: Profile, seed: number, botTrophies = p.trophies): BotMatchRecord {
+  const base = { v: BOT_MATCH_VERSION, seed, botTrophies, deck: p.deck.slice(), levels: deckLevels(p), towerLevel: towerLevel(p) };
+  const { options, bot } = botMatchOptions(base);
+  const sim = new Simulation(options);
+  const enemy = new Bot(1, bot.skill, botBrainSeed(seed)), me = new Bot(0, 'strong', seed ^ 0x55);
+  while (!sim.result && sim.tick < MATCH_TICKS + OVERTIME_TICKS + 5) {
+    for (const c of me.think(sim)) sim.queue(c);
+    for (const c of enemy.think(sim)) sim.queue(c);
+    sim.step();
+  }
+  const r = sim.result!;
+  return { ...base, commands: sim.log.filter((c) => c.team === 0).map((c) => ({ ...c })), result: { winner: r.winner, stars: [r.stars[0], r.stars[1]], tick: r.tick } };
+}
+
+describe('server-stored progress', () => {
+  it('migration: the first sync keeps the phone\'s progress once; later ones ignore it', async () => {
+    const a = newPlayer(), p = veteran();
+    const first = await api('sync', { ...a, ops: [], migrate: progressOf(p) });
+    expect(first.migrated).toBe(true);
+    expect(first.cut).toEqual([]);
+    expect(first.progress.cards.scrapBot).toEqual({ level: 4, count: 3 });
+    expect(first.progress.coins).toBe(500);
+    // a second "migration" (e.g. an edited phone) changes nothing
+    const again = await api('sync', { ...a, ops: [], migrate: { ...progressOf(p), coins: 999_999, cards: { ...p.cards, scrapBot: { level: 10, count: 0 } } } });
+    expect(again.migrated).toBe(false);
+    expect(again.progress.coins).toBe(500);
+    expect(again.progress.cards.scrapBot!.level).toBe(4);
+    // trophies for the leaderboard still start at 0
+    expect(again.vtrophies).toBe(0);
+  });
+
+  it('migration cuts impossible jumps (levels the XP can\'t explain, huge piles)', async () => {
+    const a = newPlayer(), p = veteran();
+    p.level = 1; p.xp = 0; p.coins = 5e8;
+    for (const o of Object.values(p.cards)) o!.level = 9;
+    const r = await api('sync', { ...a, ops: [], migrate: progressOf(p) });
+    expect(r.cut).toEqual(expect.arrayContaining(['coins', 'levels']));
+    expect(Object.values(r.progress.cards).every((o) => o!.level === 1)).toBe(true);
+  });
+
+  it('chests, upgrades, shop and codes are checked by the server', async () => {
+    const a = newPlayer(), p = veteran();
+    p.chests[0] = { kind: 'gold', arena: 0, unlockStart: null, unlockEnd: null };
+    await api('sync', { ...a, ops: [], migrate: progressOf(p) });
+    const now = Date.now();
+    const r = await api('sync', { ...a, ops: [
+      op({ t: 'unlock', slot: 0 }, now),
+      op({ t: 'open', slot: 0, gems: false }, now + 2 * 3600_000), // a phone clock pushed 2 h ahead: the server's clock wins
+      op({ t: 'upgrade', card: 'octoOverlord' }), // not owned
+      op({ t: 'upgrade', card: 'scrapBot' }), // only 3 copies, needs 10
+      op({ t: 'buy', item: GIFT() }),
+      op({ t: 'code', code: 'NOT-A-REAL-CODE' }),
+    ] });
+    expect(r.applied).toBe(6);
+    expect(r.rejected.map((x) => x.reason)).toEqual(['still locked', 'not found yet', 'not enough cards']);
+    expect(r.progress.chests[0]?.unlockEnd).toBeGreaterThan(Date.now() + 50 * 60_000);
+    expect(r.progress.codeFails?.length).toBe(1);
+    // the free gift was given once; buying it twice the same day is refused
+    const twice = await api('sync', { ...a, ops: [op({ t: 'buy', item: GIFT() })] });
+    expect(twice.rejected[0]?.reason).toMatch(/already/i);
+    // opening with gems costs what the server says
+    const gems = twice.progress.gems;
+    const paid = await api('sync', { ...a, ops: [op({ t: 'open', slot: 0, gems: true })] });
+    expect(paid.rejected).toEqual([]);
+    expect(paid.progress.gems).toBeLessThan(gems);
+    expect(paid.progress.chests[0]).toBeNull();
+  });
+
+  it('offline battles sent later are re-run; replays, tampered levels and impossibly fast battles are refused', async () => {
+    const a = newPlayer(), p = veteran();
+    const first = await api('sync', { ...a, ops: [], migrate: progressOf(p) });
+    const server = profileFromProgress(first.progress);
+    const rec = playBattle(server, 1001);
+    const tampered = { ...playBattle(server, 1002), levels: { ...rec.levels, scrapBot: 10 } };
+    const r = await api('sync', { ...a, ops: [
+      op({ t: 'battle', record: rec }),
+      op({ t: 'battle', record: rec }), // the same battle again
+      op({ t: 'battle', record: tampered }),
+      op({ t: 'battle', record: playBattle(server, 1003) }), // straight after the first one: too fast
+    ] });
+    expect(r.rejected.map((x) => x.reason)).toEqual(['already counted', 'wrong level: scrapBot', 'too fast']);
+    expect(r.progress.stats.battles).toBe(1);
+    const won = rec.result.winner === 0;
+    expect(r.progress.trophies).toBe(250 + (won ? 30 : rec.result.winner === 1 ? -20 : 0));
+  });
+
+  it('a save code on another phone gets the server\'s copy (not the one in the code)', async () => {
+    const a = newPlayer(), p = veteran();
+    await api('sync', { ...a, ops: [], migrate: progressOf(p) });
+    await api('sync', { ...a, ops: [op({ t: 'buy', item: GIFT() })] });
+    // the new phone loads an old (or edited) code with the same id + key, then syncs for the first time
+    const fromCode = { ...progressOf(p), coins: 1, gems: 99_999 };
+    const r = await api('sync', { ...a, ops: [], migrate: fromCode });
+    expect(r.migrated).toBe(false);
+    expect(r.progress.gems).not.toBe(99_999);
+    expect(r.progress.shop?.bought).toContain(GIFT());
+    // the wrong key can't read or change it
+    const thief = await fetch(`${relay.url}/api/sync`, { method: 'POST', body: JSON.stringify({ id: a.id, key: hex(32), ops: [] }) });
+    expect(thief.status).toBe(403);
+  });
+
+  it('online rooms use the server\'s card levels, whatever the phone sends', async () => {
+    const a = newPlayer(), b = newPlayer(), p = veteran();
+    await api('sync', { ...a, ops: [], migrate: progressOf(p) });
+    const deck: CardId[] = p.deck.slice();
+    const open = async (path: string, hello: Partial<Hello>) => {
+      const ws = new WebSocket(`${relay.url.replace('http', 'ws')}${path}?device=${hex(4)}`);
+      const inbox: ServerMsg[] = [];
+      ws.onmessage = (e) => inbox.push(JSON.parse(String(e.data)));
+      await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error('socket')); });
+      ws.send(JSON.stringify({ type: 'hello', v: 1, code: '', name: 'X', deck, towerLevel: 14, mode: 'create', ...hello }));
+      return { ws, inbox };
+    };
+    const until = async <T extends ServerMsg['type']>(box: ServerMsg[], type: T) => {
+      for (let i = 0; i < 300; i++) { const m = box.find((x) => x.type === type); if (m) return m as Extract<ServerMsg, { type: T }>; await new Promise((r) => setTimeout(r, 30)); }
+      throw new Error(`no ${type}`);
+    };
+    // Ana says every card is level 10; Ben has no server progress at all
+    const all10 = Object.fromEntries(deck.map((c) => [c, 10]));
+    const A = await open('/ws/create', { mode: 'create', equal: false, levels: all10, account: a });
+    const room = await until(A.inbox, 'room');
+    const B = await open(`/ws/join/${room.code}`, { mode: 'join', code: room.code, levels: all10, account: b });
+    const start = await until(A.inbox, 'start');
+    const lv = start.options.levels!;
+    expect(lv[0].scrapBot).toBe(4); // Ana's real level
+    expect(lv[0].plasmaBomb).toBe(1);
+    expect(start.options.towerLevels![0]).toBe(towerLevel(p));
+    expect(Object.values(lv[1]).every((x) => x === 1)).toBe(true); // unknown player: level 1
+    expect(start.options.towerLevels![1]).toBe(1);
+    A.ws.close(); B.ws.close();
+  });
+});
