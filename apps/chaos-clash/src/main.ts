@@ -1,7 +1,7 @@
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './ui/style.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { seatTeam, applyBattle, ARENAS, exportCode, importCode, claimPendingCards, COSMETICS, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
+import { seatTeam, ARENAS, exportCode, importCode, COSMETICS, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
@@ -21,7 +21,9 @@ import { OnlineFlow } from './online/flow';
 import { relayUrl } from './online/connection';
 import { identityAfterBattle, identityOnLaunch } from './ui/identity';
 import { Social, type FriendsList, type Invite } from './online/social';
-import { fetchTop, flushRanked, forfeitRanked, makeRecord, reportRanked, startRanked } from './online/ranked';
+import { fetchTop, flushRanked, makeRecord, startRanked } from './online/ranked';
+import { progressSync } from './online/progressSync';
+import { battleDone, claimPendingCards, quitBattle, tutorialDone } from './progressOps';
 import { openInvitePicker, showInvite } from './ui/friends';
 import { toast } from './ui/economyUi';
 import type { MatchStart, LockstepClient } from '@games/chaos-online';
@@ -60,6 +62,8 @@ declare global {
       addTestCode?: (code: string, reward: CodeReward) => void;
       saveCode?: () => string;
       loadSaveCode?: (code: string) => boolean;
+      sync?: () => Promise<unknown>;
+      syncInfo?: () => unknown;
       sceneBreakdown?: () => Record<string, number>;
       online?: () => OnlineFlow;
       friends?: () => FriendsList;
@@ -139,6 +143,8 @@ async function main() {
   const settings = loadSettings();
   // progress (coins, gems, cards, chests, trophies): its own versioned save, migrated from the old one
   const { profile } = loadProfile();
+  // the relay keeps the real copy of cards / levels / coins / gems; changes are queued and synced
+  progressSync.init(profile, () => saveProfile(profile));
   // ?devgod: a stand-in GOD card (tests the model-file / realistic / GOD-moment pipeline)
   if (new URLSearchParams(location.search).has('devgod')) { try { const { registerDevGod } = await import('./dev/devGod'); await registerDevGod(profile); } catch (err) { console.warn('devgod failed', err); } }
   // unlocks saved from secret codes for cards that have arrived since (e.g. a GOD card added in an update)
@@ -271,7 +277,7 @@ async function main() {
       join: (code: string) => online.join(code),
       create2v2: () => online.create(true, undefined, 4),
     },
-    replaceProfile: (p: Profile) => { for (const k of Object.keys(profile)) delete (profile as unknown as Record<string, unknown>)[k]; Object.assign(profile, p); saveProfile(profile); },
+    replaceProfile: (p: Profile) => { for (const k of Object.keys(profile)) delete (profile as unknown as Record<string, unknown>)[k]; Object.assign(profile, p); saveProfile(profile); progressSync.reset(); },
     sound: (n) => audio.play(n),
   });
 
@@ -283,7 +289,7 @@ async function main() {
   })();
   const online = new OnlineFlow({
     parent: ui,
-    me: () => ({ name: profile.name, deck: profile.deck.slice(), levels: deckLevels(profile), towerLevel: towerLevel(profile), trophies: profile.trophies }),
+    me: () => ({ name: profile.name, deck: profile.deck.slice(), levels: deckLevels(profile), towerLevel: towerLevel(profile), trophies: profile.trophies, account: profile.account ? { id: profile.account.id, key: profile.account.key } : undefined }),
     startBattle: (start: MatchStart, lock: LockstepClient, conn: Connection, onEnd: () => void) => {
       match?.dispose();
       // (2v2: seats 0 + 2 are one team, 1 + 3 the other; `you` is my seat)
@@ -347,7 +353,8 @@ async function main() {
     const ranked = tutorial ? null : await startRanked(profile);
     starting = false;
     const seed = ranked?.seed ?? rng.nextU32();
-    const bot = makeBotOpponent(ranked?.botTrophies ?? profile.trophies, seed, { tutorial });
+    const botTrophies = ranked?.botTrophies ?? profile.trophies;
+    const bot = makeBotOpponent(botTrophies, seed, { tutorial });
     const names: [string, string] = [profile.name, bot.name];
     const deck = tutorial ? STARTER_DECK.slice() : profile.deck.slice();
     const myLevels = Object.fromEntries(deck.map((c) => [c, cardLevel(profile, c)]));
@@ -374,8 +381,8 @@ async function main() {
       },
       onQuit: () => {
         // leaving counts as a loss
-        applyBattle(profile, { result: 'loss', crowns: match?.sim.players[ME].stars ?? 0, elixir: 0, chaosPicks: 0, deployed: {} }, Date.now());
-        if (ranked) forfeitRanked(profile, ranked);
+        if (tutorial) tutorialDone({ result: 'loss', crowns: 0, elixir: 0, chaosPicks: 0, deployed: {} });
+        else quitBattle(ranked?.match);
         saveProfile(profile);
         endToMenu();
       },
@@ -383,24 +390,14 @@ async function main() {
         // results take over the screen: hide the in-match HUD
         if (match) match.hud.root.hidden = true;
         setInBattle(false);
-        const rewards = applyBattle(profile, {
-          result: result.winner === ME ? 'win' : result.winner === null ? 'draw' : 'loss',
-          crowns: result.stars[ME],
-          elixir: sim.players[ME].energySpent,
-          chaosPicks: Object.values(sim.players[ME].mods).flat().length,
-          deployed: match?.deployed ?? {},
-        }, Date.now());
+        // the summary is read the same way the server reads it when it re-runs the battle
+        const summary = { ...summaryFromSim(sim, match?.deployed ?? {}, ME) };
+        // every bot battle is recorded (the player's moves) so the server can check it, now or
+        // later if the phone is offline; a server-seeded one also counts on the leaderboard
+        const rec = makeRecord(ranked ?? { match: '', seed, botTrophies }, deck, myLevels, lvl, sim);
+        const rewards = tutorial ? tutorialDone(summary) : rec ? battleDone(rec, ranked?.match, summary) : quitBattle(ranked?.match)!;
         saveProfile(profile);
         menus.showResults(result, sim, ME, names, rewards, () => void startMatch(), () => endToMenu());
-        // the leaderboard counts it once the server has re-run the battle
-        const rec = ranked ? makeRecord(ranked, deck, myLevels, lvl, sim) : null;
-        if (ranked && rec) {
-          void reportRanked(profile, ranked, rec).then((v) => {
-            saveProfile(profile);
-            if (v?.verified && v.change) toast(ui, `Leaderboard: ${v.change > 0 ? '+' : ''}${v.change} trophies (verified)`, v.change > 0 ? 'good' : undefined);
-            if (v?.verified) loadTop(true);
-          });
-        }
       },
     });
     setInBattle(true);
@@ -439,7 +436,15 @@ async function main() {
     void fetchTop(profile).then((t) => { if (t) { menus.top = t; saveProfile(profile); menus.refreshFriends(); } });
   };
   menus.onTab = (t) => { if (t === 'friends') loadTop(); };
-  void identityOnLaunch(menus, ASK_NAME).then(() => { social.start(); return flushRanked(profile); }).then(() => { saveProfile(profile); loadTop(true); });
+  // after each sync: the server's numbers are on screen; say what it changed
+  progressSync.onSynced = (info) => {
+    if (info.status === 'local') return;
+    if (info.migrated && info.cut.length) toast(ui, 'Your progress is now saved on the server (a few impossible numbers were fixed).');
+    if (info.rejected) toast(ui, info.rejected > 1 ? `${info.rejected} changes couldn't be confirmed by the server and were undone.` : "A change couldn't be confirmed by the server and was undone.");
+    if (info.vtrophiesChange) { toast(ui, `Leaderboard: ${info.vtrophiesChange > 0 ? '+' : ''}${info.vtrophiesChange} trophies (verified)`, info.vtrophiesChange > 0 ? 'good' : undefined); loadTop(true); }
+    if (!match) menus.refreshAll();
+  };
+  void identityOnLaunch(menus, ASK_NAME).then(() => { social.start(); void progressSync.sync(); return flushRanked(profile); }).then(() => { saveProfile(profile); loadTop(true); });
   // back from a reload in the middle of an online match: rejoin it
   online.resumeSaved();
   // chest timers / quest reset / badges tick while the menu is up
@@ -588,7 +593,9 @@ async function main() {
       profile: () => profile,
       refresh: () => { saveProfile(profile); menus.refreshAll(); },
       saveCode: () => exportCode(profile),
-      loadSaveCode: (code: string) => { const r = importCode(code, profile.seed); if (r.ok) { for (const k of Object.keys(profile)) delete (profile as unknown as Record<string, unknown>)[k]; Object.assign(profile, r.profile); saveProfile(profile); } return r.ok; },
+      loadSaveCode: (code: string) => { const r = importCode(code, profile.seed); if (r.ok) { for (const k of Object.keys(profile)) delete (profile as unknown as Record<string, unknown>)[k]; Object.assign(profile, r.profile); saveProfile(profile); progressSync.reset(); } return r.ok; },
+      sync: () => progressSync.sync(),
+      syncInfo: () => progressSync.info(),
       menus: () => menus,
       perf: () => ({ fps: (perf.frames * 1000) / (performance.now() - perf.start), cpuMs: perf.cpuMs / Math.max(1, perf.frames), updateMs: perf.updateMs / Math.max(1, perf.frames), worstMs: perf.worstMs, frames: perf.frames, pixelRatio: view.renderer.getPixelRatio(), drawCalls: view.stats.drawCalls, triangles: view.stats.triangles, adaptive: { ...view.adaptive } }),
       setAdaptive: (on: boolean) => { view.adaptiveOn = on; },

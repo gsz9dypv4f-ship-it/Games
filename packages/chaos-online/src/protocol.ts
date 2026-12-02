@@ -48,6 +48,8 @@ export interface Hello {
   team?: Team;
   /** your trophies (2v2 bots are made to match the players) */
   trophies?: number;
+  /** your player id + key: the relay looks up your real card levels (the ones in `levels` are ignored) */
+  account?: { id: string; key: string };
 }
 
 /** a 2v2 seat as the lobby shows it */

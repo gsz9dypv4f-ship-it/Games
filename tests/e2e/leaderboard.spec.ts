@@ -1,6 +1,7 @@
 // Verified trophies + the global leaderboard, against the local relay: a real battle (played
 // by the autopilot) is re-run by the server and counts; a battle changed on the phone does not
-// (your own trophies still move); the leaderboard shows the top list and your rank.
+// count anywhere (the server keeps the progress, so the phone's trophies go back too); the
+// leaderboard shows the top list and your rank.
 import { expect, test, type Page } from '@playwright/test';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
@@ -48,13 +49,20 @@ test('only server-checked battles count on the leaderboard; it shows the top and
   const a1 = await account(page);
   expect(a1.vtrophies).toBeGreaterThanOrEqual(0);
 
-  // back to the menu, then a doctored battle: own trophies change, verified ones don't
+  // the real battle is part of the server's copy of the progress
+  await page.waitForFunction(() => (window.__chaos!.syncInfo!() as { status: string }).status === 'synced', null, { timeout: 30_000 });
+  expect(await page.evaluate(() => window.__chaos!.profile().stats.battles)).toBe(1);
+
+  // back to the menu, then a doctored battle: the phone shows a win for a moment, the server
+  // re-runs it, refuses it, and its copy (no win) comes back
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await battle(page, true);
-  await page.waitForTimeout(3000);
+  await expect(page.locator('.cc-toast')).toContainText("couldn't be confirmed by the server", { timeout: 30_000 });
+  await page.waitForFunction(() => (window.__chaos!.syncInfo!() as { status: string }).status === 'synced', null, { timeout: 30_000 });
   const a2 = await account(page);
-  expect(a2.local).toBeGreaterThan(a1.local);
+  expect(a2.local).toBe(a1.local);
   expect(a2.vtrophies).toBe(a1.vtrophies);
+  expect(await page.evaluate(() => window.__chaos!.profile().stats.battles)).toBe(1);
 
   // the leaderboard on the Friends tab, and the full top 100 with my row
   await page.getByRole('button', { name: 'OK', exact: true }).click();

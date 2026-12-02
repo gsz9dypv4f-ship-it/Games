@@ -2,7 +2,8 @@
 // the next level, what it targets, its Chaos upgrades, the Mythic ability, where it's found,
 // and the Upgrade / Use buttons. Opened by tapping a card anywhere (deck, collection, shop,
 // chest rewards).
-import { ARENAS, CARDS, cardProgress, levelMult, RARITY, upgradeCost, upgradeCard, type CardId, type Profile } from '@games/chaos-core';
+import { ARENAS, CARDS, cardProgress, levelMult, RARITY, upgradeCost, type CardId, type Profile } from '@games/chaos-core';
+import { upgradeCard } from '../progressOps';
 import { button, el } from './dom';
 import { ICON } from './icons';
 import { cardArt } from './art';
