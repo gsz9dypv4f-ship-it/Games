@@ -671,7 +671,7 @@ export const CARDS: Record<CardId, CardDef> = {
     id: 'thunderRhino', name: 'Thunder Rhino', cost: 5, kind: 'unit', rarity: 'legendary', icon: '',
     description: 'After a short run it charges in a straight line: whatever it rams is stunned and takes double damage.',
     unit: { hp: 1350, damage: 165, hitSpeed: 1.6, speed: 1.1, range: 0.8, sight: 6, radius: 0.85, targets: 'ground' },
-    traits: { rhinoCharge: 3, chargeStun: 1.0 },
+    traits: { rhinoCharge: 3, chargeStun: 0.7 },
     modifiers: mods('thunderRhino', [
       { key: 'plates', rarity: 'common', name: 'Storm Plates', description: '+15% HP', effect: { hpMult: 1.15 } },
       { key: 'quick', rarity: 'rare', name: 'Quick Start', description: 'Starts charging after half the run', effect: { rhinoChargeMult: 0.5 } },
