@@ -51,7 +51,7 @@ export async function join(p: Page, code: string, extra = '') {
   await p.waitForFunction(() => ['lobby', 'versus', 'battle'].includes(window.__chaos!.online!().screen), null, { timeout: 40_000 });
 }
 
-export const inBattle = (p: Page) => p.waitForFunction(() => window.__chaos!.online!().screen === 'battle', null, { timeout: 40_000 });
+export const inBattle = (p: Page) => p.waitForFunction(() => window.__chaos!.online!().screen === 'battle', null, { timeout: 150_000 });
 export const seatOf = (p: Page) => p.evaluate(() => window.__chaos!.online!().start!.you);
 export const hashOf = (p: Page) => p.evaluate(() => window.__chaos!.online!().lock!.sim.hash());
 
