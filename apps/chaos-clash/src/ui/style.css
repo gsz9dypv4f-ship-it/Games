@@ -862,6 +862,9 @@ button.cc-deal { appearance: none; font: inherit; color: inherit; cursor: pointe
 .cc-onl-results .verify { font-family: var(--body); font-size: 14px; padding: 6px 10px; border-radius: 10px; background: rgba(0,0,0,0.22); }
 .cc-onl-results .verify.ok::before { content: ''; display: inline-block; width: 9px; height: 5px; margin: 0 7px 3px 0; border-left: 3px solid #b7ff9a; border-bottom: 3px solid #b7ff9a; transform: rotate(-45deg); }
 .cc-onl-results .note { font-size: 13px; opacity: 0.9; }
+.cc-onl-results .note.tro { font-size: 16px; opacity: 1; }
+.cc-onl-results .note.tro.up b { color: #6fe08a; }
+.cc-onl-results .note.tro.down b { color: #ff8f9f; }
 .cc-onl-results .them-wants { font-weight: 800; color: #fff3a0; }
 .cc-switch { display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; margin-bottom: 4px; }
 .cc-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }

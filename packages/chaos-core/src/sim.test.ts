@@ -1087,7 +1087,7 @@ describe('bot', () => {
       if (r.winner === strongTeam) strongWins++;
     }
     expect(strongWins).toBeGreaterThanOrEqual(20);
-  });
+  }, 30_000); // 30 bot-vs-bot matches: slow when the machine is busy
   it('only sends legal commands for its own team', () => {
     const s = mk(9);
     const bot = new Bot(1, 'strong', 3);

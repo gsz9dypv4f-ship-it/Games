@@ -2,7 +2,7 @@
 // seats (me + friend vs 2 bots), a dropped player replaced by a bot, team pings, and the
 // server checking every player's replay.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Bot, seatTeam, type CardId, type Seat } from '@games/chaos-core';
+import { Bot, newProfile, progressOf, seatTeam, type CardId, type Seat } from '@games/chaos-core';
 import { LockstepClient, type ClientMsg, type Hello, type MoveRequest, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
 
@@ -76,15 +76,16 @@ class Phone {
   }
 }
 
-async function room2v2(n: number, teams: Array<0 | 1 | undefined> = []) {
+type Acc = { id: string; key: string };
+async function room2v2(n: number, teams: Array<0 | 1 | undefined> = [], accounts: Acc[] = []) {
   const host = new Phone('Ana', DECKS[0]);
-  await host.open('/ws/create', { mode: 'create', size: 4 });
+  await host.open('/ws/create', { mode: 'create', size: 4, ...(accounts[0] ? { account: accounts[0] } : {}) });
   const room = await host.waitFor('room');
   expect(room.size).toBe(4);
   const others: Phone[] = [];
   for (let i = 1; i < n; i++) {
     const p = new Phone(['Ben', 'Cat', 'Dan'][i - 1], DECKS[i]);
-    await p.open(`/ws/join/${room.code}`, { mode: 'join', code: room.code, ...(teams[i] !== undefined ? { team: teams[i] } : {}) });
+    await p.open(`/ws/join/${room.code}`, { mode: 'join', code: room.code, ...(teams[i] !== undefined ? { team: teams[i] } : {}), ...(accounts[i] ? { account: accounts[i] } : {}) });
     await p.waitFor('room');
     others.push(p);
   }
@@ -92,8 +93,13 @@ async function room2v2(n: number, teams: Array<0 | 1 | undefined> = []) {
 }
 
 describe('2v2 on the relay', () => {
-  it('four players: seats 0 + 2 vs 1 + 3, every phone in sync, all replays checked', async () => {
-    const ps = await room2v2(4);
+  it('four players: seats 0 + 2 vs 1 + 3, every phone in sync, all replays checked; 2v2 never changes trophies', async () => {
+    // four known players (server progress at 1200 trophies)
+    const hex = (k: number) => [...crypto.getRandomValues(new Uint8Array(k))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    const api = async (path: string, body: unknown) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify(body) })).json()) as Record<string, any>;
+    const accs: Acc[] = [0, 1, 2, 3].map(() => ({ id: hex(16), key: hex(32) }));
+    for (const acc of accs) { const p = newProfile(3); p.tutorial = 'done'; p.trophies = p.bestTrophies = 1200; await api('sync', { ...acc, ops: [], migrate: progressOf(p) }); }
+    const ps = await room2v2(4, [], accs);
     // the fourth player starts it
     for (const p of ps) await p.waitFor('start');
     expect(ps.map((p) => p.seat).sort()).toEqual([0, 1, 2, 3]);
@@ -113,6 +119,10 @@ describe('2v2 on the relay', () => {
     for (const r of results) expect(r.result).toEqual(results[0].result);
     const h = ps[0].client!.sim.hash();
     for (const p of ps) expect(p.client!.sim.hash()).toBe(h);
+    // friendly: nobody is told of a trophy change and the server's numbers don't move
+    await sleep(1500);
+    for (const p of ps) expect(p.inbox.some((m) => m.type === 'trophies')).toBe(false);
+    for (const acc of accs) { const s = await api('sync', { ...acc, ops: [] }); expect(s.progress.trophies).toBe(1200); expect(s.vtrophies).toBe(0); }
     for (const p of ps) p.close();
   }, 150_000);
 

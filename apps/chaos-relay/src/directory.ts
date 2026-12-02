@@ -106,6 +106,8 @@ export class Directory extends DurableObject {
     this.sql.exec('CREATE INDEX IF NOT EXISTS matches_player ON matches (player)');
     // server-stored progress: the whole economy part of the profile as JSON, a version counter, the
     // time of the last change the server accepted, the end of the last battle and recent battle seeds
+    // online 1v1 results already counted (a match counts once, however often it's reported)
+    this.sql.exec('CREATE TABLE IF NOT EXISTS online_results (key TEXT PRIMARY KEY, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS progress (id TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL, at INTEGER NOT NULL, last_battle INTEGER NOT NULL, seeds TEXT NOT NULL, migrated INTEGER NOT NULL)');
   }
 
@@ -116,6 +118,10 @@ export class Directory extends DurableObject {
       // only forwards /api/* and /social here)
       const b = (await req.json().catch(() => ({}))) as Body;
       return new Response(JSON.stringify(await this.levels(b)), { headers: { 'content-type': 'application/json' } });
+    }
+    if (url.pathname === '/internal/online-result') {
+      const b = (await req.json().catch(() => ({}))) as Body;
+      return new Response(JSON.stringify(this.onlineResult(b, Date.now())), { headers: { 'content-type': 'application/json' } });
     }
     if (url.pathname === '/social') {
       const id = url.searchParams.get('id') ?? '';
@@ -518,6 +524,40 @@ export class Directory extends DurableObject {
   private verified(id: string) {
     const r = this.sql.exec<{ v: number }>('SELECT vtrophies AS v FROM players WHERE id = ?', id).one();
     return { vtrophies: r.v, rank: this.rankOf(id) };
+  }
+
+  /**
+   * A verified online 1v1 (the room re-ran the players' replays, or the other player left): both
+   * players' trophies move like any battle, on their server-stored progress and on the leaderboard.
+   * Only between two players the server knows; each match counts once. 2v2 never comes here.
+   */
+  onlineResult(b: Body, now: number): { counted: boolean; reason?: string; players?: Array<{ change: number; trophies: number }> } {
+    const key = typeof b.key === 'string' && b.key.length <= 80 ? b.key : '';
+    const ids = Array.isArray(b.players) ? (b.players as unknown[]) : [];
+    if (!key || ids.length !== 2 || !ids.every((x) => typeof x === 'string' && ID.test(x)) || ids[0] === ids[1]) return { counted: false, reason: 'bad request' };
+    const winner = b.winner === 0 || b.winner === 1 ? b.winner : null;
+    if (this.sql.exec('SELECT key FROM online_results WHERE key = ?', key).toArray().length) return { counted: false, reason: 'already counted' };
+    const progs = (ids as string[]).map((id) => this.loadProgress(id));
+    if (progs.some((p) => !p)) return { counted: false, reason: 'unknown player' };
+    this.sql.exec('INSERT INTO online_results (key, at) VALUES (?, ?)', key, now);
+    this.sql.exec('DELETE FROM online_results WHERE at < ?', now - 7 * 24 * 3600_000);
+    const out: Array<{ change: number; trophies: number }> = [];
+    for (const [seat, id] of (ids as string[]).entries()) {
+      const { p, row } = progs[seat]!;
+      const outcome = winner === null ? 'draw' : winner === seat ? 'win' : 'loss';
+      const change = trophyChange(p.trophies, outcome);
+      p.trophies = Math.max(0, p.trophies + change);
+      p.bestTrophies = Math.max(p.bestTrophies, p.trophies);
+      p.stats.bestTrophies = p.bestTrophies;
+      p.stats.onlineBattles = (p.stats.onlineBattles ?? 0) + 1;
+      if (outcome === 'win') p.stats.onlineWins = (p.stats.onlineWins ?? 0) + 1;
+      this.sql.exec('UPDATE progress SET data = ?, ver = ? WHERE id = ?', JSON.stringify(progressOf(p)), row.ver + 1, id);
+      this.sql.exec('UPDATE players SET trophies = ?, best = ? WHERE id = ?', p.trophies, p.bestTrophies, id);
+      const before = this.sql.exec<{ v: number }>('SELECT vtrophies AS v FROM players WHERE id = ?', id).one().v;
+      this.applyOutcome(id, before, outcome, now);
+      out.push({ change, trophies: p.trophies });
+    }
+    return { counted: true, players: out };
   }
 
   /** the levels an online room uses for this player (their real ones; level 1 for anyone unknown) */

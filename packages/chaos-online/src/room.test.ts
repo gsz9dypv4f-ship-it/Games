@@ -207,6 +207,36 @@ describe('a full match', () => {
     expect(w.phones[0].results[0].verified).toBe(false);
   }, 60_000);
 
+  it('online 1v1 trophies: a verified result between two known players is reported once; unverified or anonymous ones are not', () => {
+    const A = 'a'.repeat(32), B = 'b'.repeat(32);
+    const w = new World();
+    w.start(true, [A, B]);
+    w.run(5 * MIN, () => w.phones.every((p) => p.results.length > 0));
+    expect(w.phones[0].results[0].verified).toBe(true);
+    expect(w.reports).toHaveLength(1);
+    expect(w.reports[0]).toMatchObject({ players: [A, B], winner: w.phones[0].results[0].result.winner, match: 1 });
+    // a changed replay: not verified, nothing counted
+    const t = new World();
+    t.tamper = (team, data) => (team === 1 ? data.replace(/("k":\[\[100,")([0-9a-f]{8})/, (_, x) => `${x}deadbeef`) : data);
+    t.start(true, [A, B]);
+    t.run(5 * MIN, () => t.phones.every((p) => p.results.length > 0));
+    expect(t.phones[0].results[0].verified).toBe(false);
+    expect(t.reports).toHaveLength(0);
+    // a player without an account: a friendly battle, nothing reported
+    const n = new World();
+    n.start(true, [A, undefined]);
+    n.run(5 * MIN, () => n.phones.every((p) => p.results.length > 0));
+    expect(n.phones[0].results[0].verified).toBe(true);
+    expect(n.reports).toHaveLength(0);
+    // leaving early: the leaver loses (decided by the server itself)
+    const l = new World();
+    l.start(true, [A, B]);
+    l.run(5000);
+    l.toRoom(0, { type: 'leave' });
+    l.run(100);
+    expect(l.reports).toEqual([expect.objectContaining({ players: [A, B], winner: 1 })]);
+  }, 120_000);
+
   it('a state hash that disagrees voids the match for both', () => {
     const w = new World(PERFECT, DEFAULT_TIMINGS, false);
     w.start();

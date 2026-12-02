@@ -300,6 +300,11 @@ async function main() {
   })();
   const online = new OnlineFlow({
     parent: ui,
+    // a verified online 1v1 moved my trophies on the server: show it and pick up the new numbers
+    onTrophies: (change) => {
+      toast(ui, change ? `${change > 0 ? '+' : ''}${change} trophies` : 'Draw: trophies unchanged', change > 0 ? 'good' : undefined);
+      void progressSync.sync().then(() => { saveProfile(profile); loadTop(true); });
+    },
     me: () => ({ name: profile.name, deck: profile.deck.slice(), levels: deckLevels(profile), towerLevel: towerLevel(profile), trophies: profile.trophies, account: profile.account ? { id: profile.account.id, key: profile.account.key } : undefined }),
     startBattle: (start: MatchStart, lock: LockstepClient, conn: Connection, onEnd: () => void) => {
       match?.dispose();

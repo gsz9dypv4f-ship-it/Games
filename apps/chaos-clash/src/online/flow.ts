@@ -20,6 +20,8 @@ export interface OnlineContext {
   showMenus(): void;
   sound(n: 'click' | 'win' | 'deny' | 'offer' | 'pick'): void;
   toast(text: string): void;
+  /** online 1v1: the server counted the battle (your new trophies) */
+  onTrophies?(change: number, trophies: number): void;
 }
 
 
@@ -45,6 +47,8 @@ export class OnlineFlow {
   private earlyFrames: Array<Extract<ServerMsg, { type: 'frame' }>> = [];
   private ticker = 0;
   private result: { r: NetResult; verified: boolean | null; replays: ReplayVerdict[] | null } | null = null;
+  /** 1v1: the trophy change the server counted for the last match */
+  private trophies: { match: number; change: number } | null = null;
   private voided = false;
   private rematchWant: boolean[] = [false, false];
   /** 2v2: the room's seats (lobby) and my seat */
@@ -207,6 +211,11 @@ export class OnlineFlow {
         this.rematchWant = m.want;
         if (this.screen === 'results') this.show('results');
         if (this.start && m.want.some((w, i) => w && i !== this.start!.you) && !m.want[this.start.you]) this.ctx.sound('offer');
+        break;
+      case 'trophies':
+        this.trophies = { match: m.match, change: m.change };
+        this.ctx.onTrophies?.(m.change, m.trophies);
+        if (this.screen === 'results') this.show('results');
         break;
       case 'error':
         this.errorScreen(m.message, m.code);
@@ -408,7 +417,12 @@ export class OnlineFlow {
     const check = this.voided ? '' : res?.verified === true ? '<div class="verify ok">Result confirmed by the server</div>'
       : res?.verified === false ? '<div class="verify warn">The server could not double-check this result</div>'
         : '<div class="verify">Checking the result with the server...</div>';
-    card.innerHTML = `<h2>${title}</h2><p class="sub">${sub}</p>${lineup}${stars}${check}<p class="note">Friend battles don't change trophies.</p>`;
+    // 1v1 counts for trophies once the server has confirmed it; 2v2 is friendly
+    const tro = this.trophies && this.start && this.trophies.match === this.start.match ? this.trophies.change : null;
+    const note = two ? '<p class="note">2v2 battles don\'t change trophies.</p>'
+      : tro !== null ? `<p class="note tro ${tro > 0 ? 'up' : tro < 0 ? 'down' : ''}">Trophies: <b>${tro > 0 ? '+' : ''}${tro}</b></p>`
+        : this.voided ? '' : '<p class="note">Trophies change once the server confirms the result.</p>';
+    card.innerHTML = `<h2>${title}</h2><p class="sub">${sub}</p>${lineup}${stars}${check}${note}`;
     const row = el('div', 'cc-duelbtns');
     const wantMe = this.rematchWant[seat] ?? false, wantThem = this.rematchWant.some((w, i) => w && i !== seat);
     const label = this.opponentGone ? `${them} left` : wantMe ? `Waiting for ${them}...` : wantThem ? 'Rematch!' : 'Rematch';
