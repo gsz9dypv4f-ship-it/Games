@@ -12,6 +12,7 @@ import { CARDS, type CardDef, type CardId, type Entity, type Simulation } from '
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { toWorld } from './coords';
+import { DRAW_SCALE } from './unitSize';
 
 const BASE = import.meta.env.BASE_URL;
 const cache = new Map<string, Promise<GLTF>>();
@@ -160,7 +161,8 @@ export const GOD_HEIGHT = 6.5;
  *  GOD cards with neither are sized to GOD_HEIGHT so they always tower over the field. */
 export function modelScale(def: CardDef, rawHeight: number): number {
   const m = def.model!;
-  if (m.height) return m.height / rawHeight;
-  if (m.scale) return m.scale;
-  return def.rarity === 'god' ? GOD_HEIGHT / rawHeight : 1;
+  // (drawn DRAW_SCALE bigger, like every other unit)
+  if (m.height) return (m.height / rawHeight) * DRAW_SCALE;
+  if (m.scale) return m.scale * DRAW_SCALE;
+  return (def.rarity === 'god' ? GOD_HEIGHT / rawHeight : 1) * DRAW_SCALE;
 }

@@ -6,7 +6,7 @@ import { MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/c
 import { C, ease, type AnimState, type BuiltPart, type Detail, type PartPose } from '../models/kit';
 import { makeMaterials, makeScanLookMaterial } from './materials';
 import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, type UnitModelKind } from '../models';
-import { primeFootprint, scanHeight, unitScale } from './unitSize';
+import { hoverOf, primeFootprint, RING_SCALE, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 import { commitPose, makeScanInstances, packPose, type Scan, type ScanInstances } from './scans';
@@ -312,7 +312,7 @@ export class UnitRenderer {
 
       // root transform: spawn drop (stretch, squash, overshoot), hover, hit knockback, scale
       const dr = ease.drop(st.age);
-      const hover = def.hover ?? 0;
+      const hover = hoverOf(kind);
       const scale = unitScale(kind, e.radius);
       const since = time - v.hit;
       const kb = since < 0.22 ? Math.sin((since / 0.22) * Math.PI) : 0;
@@ -355,7 +355,7 @@ export class UnitRenderer {
       const ground = toWorldInto(groundV, x, y, 0.02);
       // small units get a wider, bolder team ring so they stand out
       const small = SMALL_UNITS.has(kind);
-      const r = e.radius * (small ? 1.5 : 1.15);
+      const r = e.radius * (small ? 1.5 : 1.15) * RING_SCALE;
       if (shadows < 240) { this.shadows.setMatrixAt(shadows++, tmpM.compose(ground, tmpQ.identity(), tmpS.set(r * (hover ? 0.8 : 1.1), 1, r * (hover ? 0.8 : 1.1)))); }
       if (rings < 240) {
         this.rings.setMatrixAt(rings, tmpM.compose(tmpV.copy(ground).setY(0.03), tmpQ.identity(), tmpS.set(r, 1, r)));
