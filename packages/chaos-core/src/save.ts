@@ -89,6 +89,15 @@ export function sanitize(o: Partial<Profile>, seed: number): Profile {
   if (o.login && typeof o.login.day === 'number' && typeof o.login.streak === 'number') p.login = { day: Math.floor(o.login.day), streak: Math.max(1, Math.min(7, Math.floor(o.login.streak))) };
   if (o.shop && typeof o.shop.day === 'number' && Array.isArray(o.shop.bought)) p.shop = { day: Math.floor(o.shop.day), bought: o.shop.bought.filter((x) => typeof x === 'string').slice(0, 50) };
   if (Array.isArray(o.emotes)) p.emotes = o.emotes.filter((x) => typeof x === 'string' && /^[a-z]{1,16}$/.test(x)).slice(0, 4);
+  if (o.account && typeof o.account === 'object') {
+    const a = o.account as unknown as Record<string, unknown>;
+    if (typeof a.id === 'string' && /^[0-9a-f]{32}$/.test(a.id) && typeof a.key === 'string' && /^[0-9a-f]{64}$/.test(a.key)) {
+      p.account = { id: a.id, key: a.key };
+      if (typeof a.tag === 'string' && /^\d{4}$/.test(a.tag)) p.account.tag = a.tag;
+      if (typeof a.nextRename === 'number' && Number.isFinite(a.nextRename)) p.account.nextRename = a.nextRename;
+      if (a.asked === true) p.account.asked = true;
+    }
+  }
   if (o.tutorial === 'battle' || o.tutorial === 'chest' || o.tutorial === 'upgrade' || o.tutorial === 'done') p.tutorial = o.tutorial;
   return p;
 }

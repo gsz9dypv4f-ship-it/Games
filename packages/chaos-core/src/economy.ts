@@ -336,6 +336,20 @@ export interface Profile {
   shop?: { day: number; bought: string[] };
   /** the 4 battle emotes the player has equipped */
   emotes?: string[];
+  /** online identity (no login): a random id + secret key made on this device. It is part of
+   *  the save code, so loading the code on another device keeps the same name#tag. */
+  account?: PlayerAccount;
+}
+
+export interface PlayerAccount {
+  id: string;
+  key: string;
+  /** the server-confirmed tag of the current name ("4821"); the name itself is Profile.name */
+  tag?: string;
+  /** when the name can next be changed (ms; null = now) */
+  nextRename?: number | null;
+  /** existing players are asked for a name once; true once they've seen the question */
+  asked?: boolean;
 }
 
 export const PROFILE_VERSION = 2;

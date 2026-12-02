@@ -6,17 +6,22 @@
 //   GET /ws/create?device=ID       -> a new room with a fresh 6-character code
 //   GET /ws/join/CODE?device=ID    -> join a friend's room
 //   GET /ws/rejoin/CODE            -> come back after a dropped connection
+//   POST /api/...                  -> players: names, profiles (see directory.ts)
 // After connecting, the game sends {type:'hello', ...}; see packages/chaos-online.
 //
 // Each room is one Durable Object (named by its code). It uses the WebSocket
 // hibernation API, so a room that's waiting for a friend costs nothing while idle.
 import { DurableObject } from 'cloudflare:workers';
 import { makeRoomCode, normalizeRoomCode, type Team } from '@games/chaos-core';
+import { Directory } from './directory';
 import { DEFAULT_TIMINGS, LIMITS, RoomCore, WindowLimiter, type ErrorCode, type RoomSnapshot, type RoomTimings, type ServerMsg } from '@games/chaos-online';
 
 export interface Env {
   ROOM: DurableObjectNamespace<Room>;
   LIMITER: DurableObjectNamespace<Limiter>;
+  DIR: DurableObjectNamespace<Directory>;
+  /** name changes / friend requests per IP per 10 minutes (default 60) */
+  API_PER_IP?: string;
   /** optional overrides (tests use short timers): */
   ROOM_EXPIRE_MS?: string;
   RECONNECT_MS?: string;
@@ -28,6 +33,8 @@ export interface Env {
 }
 
 const VERSION = 1;
+/** API calls that change something (rate-limited per IP) */
+const WRITES = new Set(['/api/name']);
 const MAX_MESSAGE = 300_000;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -65,6 +72,17 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === '/health' || url.pathname === '/') return json({ ok: true, service: 'chaos-clash-relay', version: VERSION });
+    if (url.pathname.startsWith('/api/')) {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
+      if (req.method !== 'POST') return json({ error: 'bad_request', message: 'Use POST.' }, 405);
+      const text = await req.text();
+      if (text.length > 20_000) return json({ error: 'bad_request', message: 'Too big.' }, 413);
+      const ip = req.headers.get('cf-connecting-ip') ?? 'local';
+      // (only the calls that write are rate-limited: every check is one more Durable Object request)
+      if (WRITES.has(url.pathname) && !(await allowed(env, `api:ip:${ip}`, num(env.API_PER_IP, 60)))) return json({ error: 'rate_limited', message: 'Too many requests. Wait a few minutes.' }, 429);
+      const r = await env.DIR.get(env.DIR.idFromName('global')).fetch(`https://dir${url.pathname}`, { method: 'POST', body: text });
+      return json(await r.json(), r.status);
+    }
     if (!url.pathname.startsWith('/ws/')) return json({ error: 'not found' }, 404);
     if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return json({ error: 'expected a WebSocket' }, 426);
     const device = (url.searchParams.get('device') ?? '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 40) || 'unknown';
@@ -97,6 +115,8 @@ export default {
     return json({ error: 'not found' }, 404);
   },
 } satisfies ExportedHandler<Env>;
+
+export { Directory };
 
 interface Attachment { team: Team | null }
 

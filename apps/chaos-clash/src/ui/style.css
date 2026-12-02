@@ -1022,3 +1022,32 @@ svg[data-3d] image { image-rendering: auto; }
 /* centred popups (grid): a % height would measure the grid row, which grows with the content -
    so these use the screen height directly */
 .cc-coderewards .box, .cc-install .box { max-height: calc(100vh - var(--sat) - var(--sab) - 32px); max-height: calc(100dvh - var(--sat) - var(--sab) - 32px); }
+
+/* ---- name#tag: name sheet, profile popup, tags ---- */
+.cc-profile { cursor: pointer; }
+.cc-profile .nm .tag, .cc-whoami b .tag { font-family: var(--body, inherit); font-size: 13px; font-weight: 800; color: #c9b8ff; margin-left: 4px; text-shadow: none; }
+.cc-whoami { flex-wrap: wrap; gap: 6px 10px; }
+.cc-whoami b { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 16px; }
+.cc-namebox h2, .cc-profilebox h2 { margin-bottom: 6px; }
+.cc-namehelp { margin: 0 4px 10px; font-size: 14px; line-height: 1.35; opacity: 0.92; }
+.cc-namebox input { width: 100%; box-sizing: border-box; font: inherit; font-size: 20px; font-weight: 800; padding: 10px 12px; border-radius: 12px; border: 3px solid #0d1230; background: #fff; color: #17203a; }
+.cc-namemsg { min-height: 20px; margin: 6px 4px 10px; font-size: 13px; font-weight: 800; color: #c8f7c5; }
+.cc-namemsg.bad { color: #ffb4b4; }
+.cc-namebox .cc-row, .cc-profilebox .cc-row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.cc-profilebox .pf-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.cc-profilebox .pf-lvl { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 14px; background: linear-gradient(#5aa8ff, #2a5bd7); box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 3px 0 #0d1230; }
+.cc-profilebox .pf-lvl small { font-size: 10px; font-weight: 800; opacity: 0.85; } .cc-profilebox .pf-lvl b { font-family: var(--title); font-size: 24px; line-height: 1; }
+.cc-profilebox .pf-name { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.cc-profilebox .pf-name b { font-family: var(--title); font-size: 26px; overflow-wrap: anywhere; text-shadow: 0 2px 0 #0d1230; }
+.cc-profilebox .pf-name .tag { font-weight: 800; font-size: 16px; color: #c9b8ff; }
+.cc-profilebox .pf-name .noname { flex-basis: 100%; font-size: 12px; opacity: 0.8; }
+.cc-profilebox .pf-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+.cc-profilebox .st { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), inset 0 -2px 0 rgba(0,0,0,0.2); }
+.cc-profilebox .st span { font-size: 11px; font-weight: 800; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.03em; }
+.cc-profilebox .st b { display: flex; align-items: center; gap: 6px; font-size: 18px; }
+.cc-profilebox .st b svg { width: 20px; height: 20px; flex: none; }
+.cc-profilebox .st.fav { grid-column: 1 / -1; }
+.cc-profilebox .st.fav img { width: 34px; height: 42px; object-fit: cover; border-radius: 6px; box-shadow: 0 2px 0 #0d1230; }
+.cc-sheet .box.cc-namebox, .cc-sheet .box.cc-profilebox { background: linear-gradient(180deg, #2c3f97 0, #1c275e 220px, #182152); color: #fff; border-color: #0d1230; }
+.cc-namebox h2, .cc-profilebox h2 { text-shadow: 0 2px 0 #0d1230; }
+.cc-whoami b .tag { color: #6b4fd8; }
