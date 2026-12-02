@@ -3,6 +3,12 @@
 import type { Team } from './arena';
 import { RULES, type CardId, type ModEffect } from './balance';
 
+/** a player's seat: in 1v1 the seat is the team (0 / 1); in 2v2 seats 0 + 2 are team 0 and
+ *  1 + 3 are team 1. Each seat has its own deck, hand, elixir, chaos upgrades and abilities;
+ *  a team shares its towers (and its crowns). */
+export type Seat = 0 | 1 | 2 | 3;
+export const seatTeam = (seat: number): Team => (seat & 1) as Team;
+
 export const TICK_RATE = 20;
 export const DT = 1 / TICK_RATE;
 export const ticks = (seconds: number) => Math.round(seconds * TICK_RATE);
@@ -16,10 +22,11 @@ export const MOD_CHOICE_TICKS = ticks(RULES.modifierChoiceSeconds);
 export const ENERGY_UNIT = ticks(RULES.energySeconds);
 
 export type Command =
-  | { tick: number; team: Team; type: 'play'; card: CardId; x: number; y: number }
-  | { tick: number; team: Team; type: 'pickMod'; offerId: number; choice: 0 | 1 }
+  // `team` is the player's seat (= the team in 1v1; 0..3 in 2v2)
+  | { tick: number; team: Seat; type: 'play'; card: CardId; x: number; y: number }
+  | { tick: number; team: Seat; type: 'pickMod'; offerId: number; choice: 0 | 1 }
   /** Mythic cards: trigger the card's ability (costs elixir, then cools down) */
-  | { tick: number; team: Team; type: 'ability'; card: CardId; x?: number; y?: number };
+  | { tick: number; team: Seat; type: 'ability'; card: CardId; x?: number; y?: number };
 
 export type EntityKind = 'unit' | 'building' | 'tower';
 export type Variant = 'normal' | 'miniBot' | 'smallGoo' | 'smallWyrm' | 'raven' | 'voidShard';
@@ -27,6 +34,8 @@ export type Variant = 'normal' | 'miniBot' | 'smallGoo' | 'smallWyrm' | 'raven' 
 export interface Entity {
   id: number;
   team: Team;
+  /** the seat whose card made it (its chaos upgrades / levels / ability); towers: the team */
+  owner: Seat;
   kind: EntityKind;
   card: CardId | null;
   variant: Variant;
@@ -126,6 +135,7 @@ export interface ModOffer {
 
 export interface PlayerState {
   team: Team;
+  seat: Seat;
   /** energy in ENERGY_UNIT steps */
   energy: number;
   deck: CardId[];
@@ -173,11 +183,13 @@ export type SimEvent =
   | { type: 'paint'; x: number; y: number; radius: number; team: Team; id: number }
   /** a black hole collapsed */
   | { type: 'collapse'; x: number; y: number; radius: number; team: Team }
-  | { type: 'offer'; team: Team; offer: ModOffer }
-  | { type: 'modPicked'; team: Team; modId: string; auto: boolean }
-  | { type: 'played'; team: Team; card: CardId; x: number; y: number }
-  | { type: 'rejected'; team: Team; reason: string }
-  | { type: 'ability'; team: Team; card: CardId; ids: number[] }
+  /** (team = the seat the offer is for) */
+  | { type: 'offer'; team: Seat; offer: ModOffer }
+  | { type: 'modPicked'; team: Seat; modId: string; auto: boolean }
+  | { type: 'played'; team: Team; seat: Seat; card: CardId; x: number; y: number }
+  /** (team = the seat whose move was refused) */
+  | { type: 'rejected'; team: Seat; reason: string }
+  | { type: 'ability'; team: Team; seat: Seat; card: CardId; ids: number[] }
   | { type: 'doubleEnergy' }
   | { type: 'overtime' }
   | { type: 'end'; winner: Team | null; reason: string };
@@ -191,9 +203,10 @@ export interface MatchResult {
 
 export interface SimOptions {
   seed: number;
-  decks: [CardId[], CardId[]];
-  /** card levels per team (missing = level 1). Each level is +10% HP and damage. */
-  levels?: [Partial<Record<CardId, number>>, Partial<Record<CardId, number>>];
+  /** one deck per seat: 2 (1v1) or 4 (2v2: seats 0 + 2 vs 1 + 3) */
+  decks: CardId[][];
+  /** card levels per seat (missing = level 1). Each level is +10% HP and damage. */
+  levels?: Array<Partial<Record<CardId, number>>>;
   /** tower level per team (= player level; default 1) */
   towerLevels?: [number, number];
 }
