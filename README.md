@@ -42,7 +42,7 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
 - **Boom Box** (Rare building, 4): sound waves damage and knock back every ground enemy nearby. Neon Rooftop.
 - **Jetpack Chimp** (Rare flyer, 4): banana bombs burst on the ground. Sunny Park.
 - **Woolly Mammoth** (Epic, 6): goes for buildings and tramples troops in its way. Junkyard.
-- **Time Warp** (Epic spell, 3): a 5 s bubble where enemies move and attack at half speed and your troops are 35% faster. Alien World.
+- **Time Warp** (Epic spell, 2): a 5 s bubble where enemies move and attack at half speed and your troops are 45% faster. Alien World.
 - **Thunder Rhino** (Legendary, 5): after a short run it charges in a straight line, and what it rams is stunned. Alien World.
 - **Phoenix** (Mythic flyer, 6): when it falls it becomes an egg that hatches it back once, at half health. Ability *Rebirth Flare* (2 elixir): a fire nova that hurts enemies and heals your troops. Lab.
 

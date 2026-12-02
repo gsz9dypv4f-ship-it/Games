@@ -658,7 +658,7 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   timeWarp: {
-    id: 'timeWarp', name: 'Time Warp', cost: 3, kind: 'spell', rarity: 'epic', icon: '',
+    id: 'timeWarp', name: 'Time Warp', cost: 2, kind: 'spell', rarity: 'epic', icon: '',
     description: 'A 5 s time bubble: enemies inside move and attack at half speed, your troops 45% faster.',
     spell: { radius: 3.2, damage: 0, towerFactor: 0, delay: 0, warp: { seconds: 5, slow: 0.5, haste: 1.45 } },
     modifiers: mods('timeWarp', [
