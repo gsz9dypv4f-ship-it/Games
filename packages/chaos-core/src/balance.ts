@@ -164,8 +164,6 @@ export interface ModEffect {
   splitWyrms?: number;
   /** Freeze Pulse: frozen enemies take extra damage (multiplier) */
   shatter?: number;
-  /** Freeze Pulse: towers & buildings freeze too */
-  freezeTowers?: boolean;
   /** Portal: teleports up to N units */
   portalUnits?: number;
   /** Portal: drops the unit right next to the nearest enemy tower */
@@ -382,7 +380,7 @@ export const CARDS: Record<CardId, CardDef> = {
   plasmaBomb: {
     id: 'plasmaBomb', name: 'Plasma Bomb', cost: 4, kind: 'spell', rarity: 'rare', icon: '💣',
     description: 'Area damage anywhere. Towers take reduced damage.',
-    spell: { radius: 2.5, damage: 500, towerFactor: 0.35, delay: 0.7 },
+    spell: { radius: 2.8, damage: 720, towerFactor: 0.4, delay: 0.5 }, // Update D: 500 -> 720 dmg, r 2.5 -> 2.8, lands faster (0.7 -> 0.5 s), towers 35% -> 40%
     modifiers: mods('plasmaBomb', [
       { key: 'bigger', rarity: 'common', name: 'Bigger Blast', description: '+25% radius', effect: { radiusMult: 1.25 } },
       { key: 'shock', rarity: 'rare', name: 'Shockwave', description: 'Blasts survivors 1.5 tiles away', effect: { shockwave: 1.5 } },
@@ -391,18 +389,18 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   freezePulse: {
     id: 'freezePulse', name: 'Freeze Pulse', cost: 3, kind: 'spell', rarity: 'rare', icon: '❄️',
-    description: 'Freezes enemy units and buildings in an area.',
-    spell: { radius: 2.5, damage: 70, towerFactor: 0.35, delay: 0, freeze: 3 },
+    description: 'Freezes enemy troops, buildings and towers in an area: they stop moving and attacking.',
+    spell: { radius: 2.5, damage: 90, towerFactor: 0.35, delay: 0, freeze: 3 }, // Update D: freezes towers too; 70 -> 90 dmg
     modifiers: mods('freezePulse', [
       { key: 'deep', rarity: 'common', name: 'Deep Freeze', description: '+1 s freeze', effect: { durationAdd: 1 } },
       { key: 'shatter', rarity: 'rare', name: 'Shatter', description: 'Frozen enemies take 30% more damage', effect: { shatter: 1.3 } },
-      { key: 'zero', rarity: 'epic', name: 'Absolute Zero', description: 'Freezes towers too', effect: { freezeTowers: true } },
+      { key: 'zero', rarity: 'epic', name: 'Absolute Zero', description: '+30% radius', effect: { radiusMult: 1.3 } },
     ]),
   },
   portal: {
     id: 'portal', name: 'Portal', cost: 2, kind: 'spell', rarity: 'epic', icon: '🌀',
-    description: 'Drop it on one of your units to teleport it 6 tiles forward.',
-    spell: { radius: 2.5, damage: 0, towerFactor: 0, delay: 0, pickup: 2.5, jump: 6 },
+    description: 'Drop it on one of your units to teleport it 7 tiles forward.',
+    spell: { radius: 2.5, damage: 0, towerFactor: 0, delay: 0, pickup: 3, jump: 7 }, // Update D: jump 6 -> 7, pickup 2.5 -> 3
     modifiers: mods('portal', [
       { key: 'long', rarity: 'common', name: 'Long Jump', description: 'Teleports 2 tiles further', effect: { jumpAdd: 2 } },
       { key: 'twin', rarity: 'rare', name: 'Twin Gate', description: 'Teleports up to 2 units', effect: { portalUnits: 2 } },
@@ -445,7 +443,7 @@ export const CARDS: Record<CardId, CardDef> = {
   meteorStrike: {
     id: 'meteorStrike', name: 'Meteor Strike', cost: 4, kind: 'spell', rarity: 'rare', icon: '', beta: true,
     description: 'A meteor crashes down after a moment: big damage and a short stun.',
-    spell: { radius: 2.6, damage: 500, towerFactor: 0.35, delay: 1.4, stun: 1.0 },
+    spell: { radius: 2.8, damage: 640, towerFactor: 0.4, delay: 1.2, stun: 1.5 }, // Update D: 500 -> 640 dmg, r 2.6 -> 2.8, stun 1 -> 1.5 s, 1.4 -> 1.2 s fall
     modifiers: mods('meteorStrike', [
       { key: 'wide', rarity: 'common', name: 'Wide Impact', description: '+20% radius', effect: { radiusMult: 1.2 } },
       { key: 'quake', rarity: 'rare', name: 'Quake', description: 'Knocks units back', effect: { shockwave: 1.6 } },
@@ -454,8 +452,8 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   gravityWell: {
     id: 'gravityWell', name: 'Gravity Well', cost: 3, kind: 'spell', rarity: 'epic', icon: '', beta: true,
-    description: 'A tiny black hole: drags enemies to the middle and slows them for 3 s.',
-    spell: { radius: 3.0, damage: 0, towerFactor: 0, delay: 0, pull: { seconds: 3, strength: 1.3, dps: 60 } },
+    description: 'A tiny black hole: drags enemies to the middle and crushes them for 3.5 s.',
+    spell: { radius: 3.0, damage: 0, towerFactor: 0, delay: 0, pull: { seconds: 3.5, strength: 1.5, dps: 120 } }, // Update D: 3 -> 3.5 s, pull 1.3 -> 1.5, 60 -> 120 dmg/s
     modifiers: mods('gravityWell', [
       { key: 'long', rarity: 'common', name: 'Event Horizon', description: 'Lasts 1 s longer', effect: { durationAdd: 1 } },
       { key: 'wide', rarity: 'rare', name: 'Wide Well', description: '+25% radius', effect: { radiusMult: 1.25 } },
@@ -659,8 +657,8 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   timeWarp: {
     id: 'timeWarp', name: 'Time Warp', cost: 2, kind: 'spell', rarity: 'epic', icon: '',
-    description: 'A 5 s time bubble: enemies inside move and attack at half speed, your troops 45% faster.',
-    spell: { radius: 3.2, damage: 0, towerFactor: 0, delay: 0, warp: { seconds: 5, slow: 0.5, haste: 1.45 } },
+    description: 'A 5 s time bubble: enemies inside move and attack at under half speed, your troops 50% faster.',
+    spell: { radius: 3.2, damage: 0, towerFactor: 0, delay: 0, warp: { seconds: 5, slow: 0.45, haste: 1.5 } }, // Update D: slow 0.5 -> 0.45, haste 1.45 -> 1.5
     modifiers: mods('timeWarp', [
       { key: 'long', rarity: 'common', name: 'Long Warp', description: 'Lasts 1.5 s longer', effect: { durationAdd: 1.5 } },
       { key: 'wide', rarity: 'rare', name: 'Wide Warp', description: '20% bigger', effect: { radiusMult: 1.2 } },
