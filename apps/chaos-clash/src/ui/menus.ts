@@ -16,7 +16,7 @@ import type { Friend, Social } from '../online/social';
 import {
   ARENAS, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
   buy, isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
-  gemsToOpen, claimLogin, loginStatus, LOGIN_CALENDAR, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock,
+  gemsToOpen, chestTimeText, claimLogin, loginStatus, LOGIN_CALENDAR, openChest, PLAYER_XP, RARITY, refreshQuests, setDeckCard, startUnlock,
   type BattleRewards, type CardId, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
 import { Diorama } from '../render/diorama';
@@ -404,7 +404,7 @@ export class Menus {
         slot.setAttribute('aria-label', 'Empty chest slot');
       } else {
         const st = chestState(c, now);
-        const label = st === 'ready' ? '<b class="open">OPEN!</b>' : st === 'unlocking' ? `<b>${fmtTime(c.unlockEnd! - now)}</b>` : `<b>${CHESTS[c.kind].hours}h</b><small>Tap to unlock</small>`;
+        const label = st === 'ready' ? '<b class="open">OPEN!</b>' : st === 'unlocking' ? `<b>${fmtTime(c.unlockEnd! - now)}</b>` : `<b>${chestTimeText(c.kind)}</b><small>Tap to unlock</small>`;
         slot.innerHTML = `<span class="ar">Arena ${c.arena + 1}</span>${chestSvg(c.kind)}${label}`;
         slot.setAttribute('aria-label', `${CHESTS[c.kind].name}: ${st === 'ready' ? 'ready to open' : st === 'unlocking' ? `unlocking, ${fmtTime(c.unlockEnd! - now)} left` : 'locked'}`);
         slot.addEventListener('click', () => { this.cb.click(); this.chestTap(i); });
@@ -430,7 +430,7 @@ export class Menus {
     const gems = gemsToOpen(c, now);
     const unlocking = p.chests.some((o) => o && o !== c && o.unlockEnd !== null && now < o.unlockEnd);
     if (st === 'locked') {
-      const u = button(unlocking ? 'Another chest is unlocking' : `Start unlock · ${def.hours}h`, 'blue', () => {
+      const u = button(unlocking ? 'Another chest is unlocking' : `Start unlock · ${chestTimeText(c.kind)}`, 'blue', () => {
         if (startUnlock(p, i, Date.now())) return;
         this.save(); this.closeSheet(); this.refreshAll();
       });

@@ -162,19 +162,34 @@ describe('chests', () => {
 
   it('timers use real time: only one unlocks at a time, keeps running while closed, gems finish it', () => {
     const p = pastTutorial();
+    const M = 60_000;
     p.chests = [{ kind: 'wooden', arena: 0, unlockStart: null, unlockEnd: null }, { kind: 'gold', arena: 0, unlockStart: null, unlockEnd: null }, null, null];
     expect(startUnlock(p, 0, T0)).toBeNull();
-    expect(startUnlock(p, 1, T0 + H)).toBe('another chest is unlocking');
-    expect(chestState(p.chests[0]!, T0 + 2 * H)).toBe('unlocking');
-    expect(gemsToOpen(p.chests[0]!, T0 + 2 * H)).toBe(6); // 1 h left = 6 gems
-    expect(gemsToOpen(p.chests[1]!, T0)).toBe(72); // 12 h locked
-    // the game was closed for 5 hours
-    expect(chestState(p.chests[0]!, T0 + 5 * H)).toBe('ready');
+    expect(startUnlock(p, 1, T0 + M)).toBe('another chest is unlocking');
+    expect(chestState(p.chests[0]!, T0 + 2 * M)).toBe('unlocking');
+    expect(gemsToOpen(p.chests[0]!, T0 + 2 * M)).toBe(1); // 3 min left = 1 gem
+    expect(gemsToOpen(p.chests[1]!, T0)).toBe(20); // 1 h locked
+    // the game was closed for 5 minutes
+    expect(chestState(p.chests[0]!, T0 + 5 * M)).toBe('ready');
     expect(openChest(p, 1, T0, false)).toEqual({ ok: false, reason: 'still locked' });
     p.gems = 100;
     const r = openChest(p, 1, T0, true);
-    expect(r.ok && r.gemsSpent).toBe(72);
+    expect(r.ok && r.gemsSpent).toBe(20);
     expect(startUnlock(p, 0, T0)).toBe('already unlocking');
+  });
+
+  it('chest times: wooden 5 min, silver 30 min, gold 1 h, legendary 3 h, chaos 4 h; full skips cost 2 / 10 / 20 / 60 / 80 gems', () => {
+    expect(Object.fromEntries(Object.entries(CHESTS).map(([k, d]) => [k, d.minutes]))).toEqual({ wooden: 5, silver: 30, gold: 60, legendary: 180, chaos: 240 });
+    const locked = (kind: keyof typeof CHESTS) => gemsToOpen({ kind, arena: 0, unlockStart: null, unlockEnd: null }, T0);
+    expect(['wooden', 'silver', 'gold', 'legendary', 'chaos'].map((k) => locked(k as keyof typeof CHESTS))).toEqual([2, 10, 20, 60, 80]);
+  });
+
+  it('a chest already unlocking in an old save gets the new, shorter time', () => {
+    const p = pastTutorial();
+    p.chests = [{ kind: 'legendary', arena: 0, unlockStart: T0, unlockEnd: T0 + 24 * H }, { kind: 'silver', arena: 0, unlockStart: null, unlockEnd: null }, null, null];
+    const r = load(serialize(p), null, 1);
+    expect(r.profile.chests[0]).toMatchObject({ unlockStart: T0, unlockEnd: T0 + 3 * H });
+    expect(r.profile.chests[1]).toMatchObject({ unlockEnd: null });
   });
 
   it('rewards scale with the arena and only drop cards unlocked there', () => {

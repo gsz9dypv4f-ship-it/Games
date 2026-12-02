@@ -107,7 +107,8 @@ export function trophyChange(trophies: number, result: 'win' | 'loss' | 'draw'):
 export type ChestKind = 'wooden' | 'silver' | 'gold' | 'legendary' | 'chaos';
 export interface ChestDef {
   name: string;
-  hours: number;
+  /** unlock time (Update C: wooden 5 min, silver 30 min, gold 1 h, legendary 3 h, chaos 4 h) */
+  minutes: number;
   /** card copies at arena 1; +`cardsPerArena` per later arena */
   cards: number; cardsPerArena: number;
   coins: [number, number];
@@ -119,11 +120,11 @@ export interface ChestDef {
 }
 
 export const CHESTS: Record<ChestKind, ChestDef> = {
-  wooden: { name: 'Wooden Chest', hours: 3, cards: 4, cardsPerArena: 2, coins: [20, 40], gems: [0, 1], rareChance: 0.6, epicChance: 0.04, legendaryChance: 0.002, mythicChance: 0, godChance: 0 },
-  silver: { name: 'Silver Chest', hours: 8, cards: 10, cardsPerArena: 5, coins: [60, 110], gems: [1, 3], rareChance: 1, epicChance: 0.12, legendaryChance: 0.006, mythicChance: 0.001, godChance: 0 },
-  gold: { name: 'Gold Chest', hours: 12, cards: 24, cardsPerArena: 12, coins: [200, 320], gems: [4, 8], rareChance: 1, epicChance: 0.5, legendaryChance: 0.03, mythicChance: 0.004, godChance: 0 },
-  legendary: { name: 'Legendary Chest', hours: 24, cards: 30, cardsPerArena: 10, coins: [500, 700], gems: [10, 15], rareChance: 1, epicChance: 1, legendaryChance: 1, mythicChance: 0.02, godChance: 0, guaranteed: 'legendary' },
-  chaos: { name: 'Chaos Chest', hours: 24, cards: 70, cardsPerArena: 25, coins: [1500, 2200], gems: [40, 60], rareChance: 1, epicChance: 1, legendaryChance: 0.35, mythicChance: 0.05, godChance: 0.005, guaranteed: 'epic' },
+  wooden: { name: 'Wooden Chest', minutes: 5, cards: 4, cardsPerArena: 2, coins: [20, 40], gems: [0, 1], rareChance: 0.6, epicChance: 0.04, legendaryChance: 0.002, mythicChance: 0, godChance: 0 },
+  silver: { name: 'Silver Chest', minutes: 30, cards: 10, cardsPerArena: 5, coins: [60, 110], gems: [1, 3], rareChance: 1, epicChance: 0.12, legendaryChance: 0.006, mythicChance: 0.001, godChance: 0 },
+  gold: { name: 'Gold Chest', minutes: 60, cards: 24, cardsPerArena: 12, coins: [200, 320], gems: [4, 8], rareChance: 1, epicChance: 0.5, legendaryChance: 0.03, mythicChance: 0.004, godChance: 0 },
+  legendary: { name: 'Legendary Chest', minutes: 180, cards: 30, cardsPerArena: 10, coins: [500, 700], gems: [10, 15], rareChance: 1, epicChance: 1, legendaryChance: 1, mythicChance: 0.02, godChance: 0, guaranteed: 'legendary' },
+  chaos: { name: 'Chaos Chest', minutes: 240, cards: 70, cardsPerArena: 25, coins: [1500, 2200], gems: [40, 60], rareChance: 1, epicChance: 1, legendaryChance: 0.35, mythicChance: 0.05, godChance: 0.005, guaranteed: 'epic' },
 };
 
 /** The fixed repeating cycle of chests earned from wins (120 long): mostly Wooden,
@@ -141,17 +142,21 @@ export interface ChestSlot {
   unlockEnd: number | null;
 }
 export const CHEST_SLOTS = 4;
-export const chestMs = (k: ChestKind) => CHESTS[k].hours * 3600 * 1000;
+export const chestMs = (k: ChestKind) => CHESTS[k].minutes * 60 * 1000;
+/** "5 min", "30 min", "1 h", "3 h" */
+export const chestTimeText = (k: ChestKind) => { const m = CHESTS[k].minutes; return m < 60 ? `${m} min` : `${m / 60} h`; };
+/** one gem per started GEM_MINUTES left */
+export const GEM_MINUTES = 3;
 
 export type ChestState = 'locked' | 'unlocking' | 'ready';
 export function chestState(c: ChestSlot, now: number): ChestState {
   if (c.unlockEnd === null) return 'locked';
   return now >= c.unlockEnd ? 'ready' : 'unlocking';
 }
-/** gems to open now: 1 gem per started 10 minutes left (a 3 h chest = 18 gems) */
+/** gems to open now: 1 gem per started 3 minutes left (a 30 min Silver chest = 10 gems) */
 export function gemsToOpen(c: ChestSlot, now: number): number {
   const left = c.unlockEnd === null ? chestMs(c.kind) : Math.max(0, c.unlockEnd - now);
-  return left <= 0 ? 0 : Math.max(1, Math.ceil(left / (10 * 60 * 1000)));
+  return left <= 0 ? 0 : Math.max(1, Math.ceil(left / (GEM_MINUTES * 60 * 1000)));
 }
 
 export interface ChestReward {

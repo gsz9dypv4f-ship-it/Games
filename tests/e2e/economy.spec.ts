@@ -76,18 +76,18 @@ test('chest timers run in real time; gems finish them; road + quests claim; save
   // only one chest unlocks at a time
   await tap(page, '.cc-chestslot.silver');
   await expect(page.getByRole('button', { name: /Another chest is unlocking/ })).toBeDisabled();
-  // pretend 3 hours passed while the game was closed
+  // pretend 10 minutes passed while the game was closed (a wooden chest takes 5)
   await page.evaluate(() => { const c = window.__chaos!.profile!().chests[0]!; c.unlockStart! -= 3 * 3600e3; c.unlockEnd! -= 3 * 3600e3; window.__chaos!.refresh!(); });
   await page.getByRole('button', { name: 'Close' }).last().click().catch(() => undefined);
   await expect(page.locator('.cc-chestslot.wooden.ready')).toHaveCount(1);
-  // open the silver chest with gems (8h = 48 gems)
+  // open the silver chest with gems (30 min = 10 gems)
   await tap(page, '.cc-chestslot.silver');
-  await tap(page, page.getByRole('button', { name: 'Open now for 48 gems' }));
+  await tap(page, page.getByRole('button', { name: 'Open now for 10 gems' }));
   await expect(page.getByRole('dialog', { name: 'Silver Chest opening' })).toBeVisible();
   for (let i = 0; i < 15 && !(await page.locator('.cc-chestopen .sum').count()); i++) { await page.locator('.cc-chestopen').click(); await page.waitForTimeout(250); }
   await tap(page, '.cc-chestopen .cc-btn');
-  // 48 gems paid (a silver chest gives back 1-3)
-  expect(await page.evaluate(() => window.__chaos!.profile!().gems)).toBeLessThanOrEqual(100 - 48 + 3);
+  // 10 gems paid (a silver chest gives back 1-3)
+  expect(await page.evaluate(() => window.__chaos!.profile!().gems)).toBeLessThanOrEqual(100 - 10 + 3);
   // trophy road: 30 + 60 + 100 milestones reached at 120 trophies
   await tap(page, 'button.cc-road');
   await expect(page.getByRole('dialog', { name: 'Trophy road' })).toBeVisible();
