@@ -152,6 +152,7 @@ button { font-family: var(--body); }
 .cc-opp .tr svg { width: 16px; height: 16px; }
 .cc-opp .cc-enemymods { position: static; display: flex; gap: 3px; flex-wrap: wrap; max-width: 46vw; }
 .cc-opp .cc-enemymods:empty { display: none; }
+@media (max-width: 360px) { .cc-opp .nm, .cc-opp .cc-enemymods { max-width: 34vw; } .cc-opp .nm { font-size: 15px; } }
 .cc-enemymods .m { width: 20px; height: 25px; border-radius: 5px; border: 2px solid; overflow: hidden; background: #2a4fb0; }
 .cc-enemymods .m img { width: 100%; height: 100%; object-fit: cover; }
 .cc-enemymods .m.common { border-color: var(--common); } .cc-enemymods .m.rare { border-color: var(--rare); } .cc-enemymods .m.epic { border-color: var(--epic); }
