@@ -1126,3 +1126,11 @@ svg[data-3d] image { image-rendering: auto; }
 .cc-2v2res .t b { font-size: 14px; overflow-wrap: anywhere; } .cc-2v2res .t span { font-size: 11px; opacity: 0.85; }
 .cc-2v2res .t.blue { background: #2a5bd7; } .cc-2v2res .t.red { background: #c42a40; }
 .cc-invitepick .acts { display: flex; gap: 4px; }
+
+/* small phones (iPhone SE): the opponent's name block stays clear of the main tower's health bar
+   whatever the (random) bot name; placed last so it wins over the restyled sizes above */
+@media (max-width: 380px) {
+  .cc-opp { max-width: calc(31vw + 16px); box-sizing: border-box; }
+  .cc-opp .nm { font-size: 15px; max-width: 31vw; }
+  .cc-opp .cl, .cc-opp .cc-enemymods { max-width: 31vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}

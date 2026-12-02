@@ -29,6 +29,8 @@ for (const size of SIZES) {
       const put = (team: 0 | 1, card: string, x: number, y: number) => { for (const e of sim.debugSpawn(team, card as never, x, y)) { e.speed = 0; e.damage = 0; e.hp = Math.round(e.maxHp * 0.5); } };
       put(0, 'streetBrawler', 7, 15); put(0, 'hacker', 18, 15); put(1, 'raptorRider', 7, 28.7); put(1, 'gooMonster', 18, 28.7); put(1, 'alienSwarm', 12.4, 26);
     });
+    // the longest bot name there is (random names used to make this pass or fail by luck)
+    await page.evaluate(() => { const nm = document.querySelector('.cc-opp .nm'); if (nm) nm.textContent = 'Professor Meatball'; });
     await page.waitForTimeout(1500);
     const boxes = await page.evaluate(() => {
       const r = (el: Element) => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
