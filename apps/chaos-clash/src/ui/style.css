@@ -1051,3 +1051,31 @@ svg[data-3d] image { image-rendering: auto; }
 .cc-sheet .box.cc-namebox, .cc-sheet .box.cc-profilebox { background: linear-gradient(180deg, #2c3f97 0, #1c275e 220px, #182152); color: #fff; border-color: #0d1230; }
 .cc-namebox h2, .cc-profilebox h2 { text-shadow: 0 2px 0 #0d1230; }
 .cc-whoami b .tag { color: #6b4fd8; }
+
+/* ---- friends panel + invite popup ---- */
+.cc-social .hd small { font-size: 15px; opacity: 0.85; margin-left: 4px; }
+.cc-social .inset { display: flex; flex-direction: column; gap: 6px; }
+.cc-social .who b .tag { font-family: var(--body, inherit); font-size: 11px; font-weight: 800; color: #6b4fd8; margin-left: 3px; }
+.cc-social .who small { display: flex; align-items: center; gap: 4px; }
+.cc-social .row.friend { cursor: pointer; }
+.cc-social .row.friend.offline { opacity: 0.78; }
+.cc-social .row.friend.offline .who small { color: #6b7391; }
+.cc-social .row.friend.online .who small { color: #23913a; }
+.cc-social .row.friend.battle .who small { color: #c0621a; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #0d1230; background: #9aa3bd; flex: none; }
+.dot.online { background: #5ee06f; } .dot.battle { background: #ffb02e; } .dot.offline { background: #9aa3bd; }
+.cc-social .acts { display: flex; gap: 4px; flex: none; }
+.cc-btn.tiny { font-size: 13px; min-height: 34px; padding: 4px 10px; border-radius: 11px; flex: none; }
+.cc-btn.tiny svg { width: 20px; height: 20px; }
+.cc-social .cc-invitebtn { margin-left: 2px; }
+.cc-social-btns.one { grid-template-columns: 1fr; }
+.cc-social .cc-social-cta { align-self: center; }
+.cc-profilebox .pres { flex-basis: 100%; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; opacity: 0.9; }
+.cc-invitepop { position: absolute; left: 10px; right: 10px; top: calc(var(--sat) + 64px); z-index: 90; display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; padding: 10px 12px; border-radius: 16px; border: 3px solid #0d1230; background: linear-gradient(180deg, #ffe58a, #ffc93a); color: #17203a; box-shadow: 0 6px 0 rgba(13, 18, 48, 0.45); pointer-events: auto; animation: cc-invitein 0.35s cubic-bezier(.2,.9,.3,1.3); }
+.cc-invitepop.out { transition: opacity 0.25s, transform 0.25s; opacity: 0; transform: translateY(-20px); }
+@keyframes cc-invitein { from { transform: translateY(-40px) scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
+.cc-invitepop .ip-icon svg { width: 36px; height: 36px; }
+.cc-invitepop .ip-text { display: flex; flex-direction: column; line-height: 1.2; font-size: 14px; }
+.cc-invitepop .ip-text > b { font-family: var(--title); font-weight: 400; font-size: 19px; overflow-wrap: anywhere; }
+.cc-invitepop .tag { font-family: var(--body, inherit); font-size: 12px; font-weight: 800; color: #6b4fd8; margin-left: 2px; }
+.cc-invitepop .ip-acts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

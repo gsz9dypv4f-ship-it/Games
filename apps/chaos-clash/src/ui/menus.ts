@@ -9,6 +9,8 @@
 //  - Quests: 3 daily quests + achievements; Shop / Friends / Game Modes: previews
 //  Step 2: everything reads the player's Profile (economy rules in @games/chaos-core).
 import { openProfile } from './identity';
+import { buildFriendsPanel } from './friends';
+import type { Friend, Social } from '../online/social';
 import {
   ARENAS, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
   buy, isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
@@ -54,9 +56,6 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id'];
 
 // small inline glyphs for the social action buttons (same outlined style as the other icons)
-const BOLT = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M13 2 4 14h7l-2 8 9-12h-7z" fill="#fff3a0" stroke="#17203a" stroke-width="2" stroke-linejoin="round"/></svg>';
-const PLUS = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z" fill="#fff" stroke="#17203a" stroke-width="2" stroke-linejoin="round"/></svg>';
-const BOT_FRIENDS: Array<[string, number]> = [['Sprocket', 1240], ['Gizmo', 980], ['Rivet', 760], ['Widget', 510], ['Dynamo', 330]];
 
 
 const soon = (txt = 'Coming soon') => `<span class="cc-soon">${txt}</span>`;
@@ -65,6 +64,12 @@ const ribbon = (txt: string, cls = '') => `<div class="cc-ribbon ${cls}"><span>$
 const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export class Menus {
+  /** friends (set up by main once the relay is known) */
+  social: Social | null = null;
+  /** invite a friend into a new room (main wires it to the online flow) */
+  inviteFriend: ((f: Friend, mode: '1v1' | '2v2') => void) | null = null;
+  /** 2v2 online is available (invites can offer it) */
+  has2v2 = false;
   readonly menu = el('div', 'cc-menu');
   readonly results = el('div', 'cc-results');
   private sheet = el('div', 'cc-sheet');
@@ -147,7 +152,8 @@ export class Menus {
   /** redraw everything that shows profile data */
   refreshAll() {
     refreshQuests(this.p, Date.now(), new Date().getTimezoneOffset());
-    this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.buildShop(); this.badges();
+    this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.buildShop(); this.buildFriends(); this.badges();
+    this.social?.start();
     this.maybeLogin();
   }
 
@@ -202,8 +208,18 @@ export class Menus {
   }
 
   /** red count badges on tabs when something can be claimed / upgraded / opened */
+  /** the friends list changed (a request, someone came online, ...) */
+  refreshFriends() {
+    const page = this.pages.get('friends')!;
+    const scroll = page.scrollTop;
+    this.buildFriends();
+    page.scrollTop = scroll;
+    this.badges();
+  }
+
   private badges(now = Date.now()) {
     const c = claimables(this.p, now);
+    setBadge(this.tabButtons.get('friends')!, this.social?.incomingCount() ?? 0);
     setBadge(this.tabButtons.get('cards')!, c.upgrades);
     setBadge(this.tabButtons.get('battle')!, c.chests + c.road);
     setBadge(this.tabButtons.get('events')!, c.quests + c.achievements);
@@ -673,24 +689,7 @@ export class Menus {
     duel.setAttribute('aria-label', 'Open 1v1 Friends');
     duel.addEventListener('click', () => { this.cb.click(); this.openDuel(); });
     p.appendChild(duel);
-    const panel = el('div', 'cc-social');
-    // reference layout: title bar with small tool buttons, a darker inset list, action buttons at the bottom
-    panel.innerHTML = `<div class="hd"><span>Friends</span>${soon()}<span class="tools"><i aria-hidden="true">${ICON.up}</i></span></div>
-      <div class="inset">
-      <div class="sec">Online</div><div class="empty">Invite friends to battle them here.</div>
-      <div class="sec">Leaderboard</div>
-      ${BOT_FRIENDS.map(([n, t], i) => `<div class="row"><span class="av">${ICON.user}</span><div class="who"><b>${n} Bot</b><small>${i === 0 ? 'Practice partner' : 'Bot'}</small></div><div class="tro">${ICON.trophy}<b>${t}</b></div></div>`).join('')}
-      <div class="row me"><span class="av">${ICON.user}</span><div class="who"><b>${escHtml(this.p.name)}</b><small>You</small></div><div class="tro">${ICON.trophy}<b>${this.p.trophies}</b></div></div>
-      </div>`;
-    const btns = el('div', 'cc-social-btns');
-    const q = button(`<span class="bolt" aria-hidden="true">${BOLT}</span>Quickplay`, 'small', () => undefined);
-    const a = button(`<span class="plus" aria-hidden="true">${PLUS}</span>Add Friends!`, 'small green', () => undefined);
-    q.disabled = a.disabled = true;
-    q.setAttribute('aria-label', 'Quickplay (coming soon)');
-    a.setAttribute('aria-label', 'Add Friends (coming soon)');
-    btns.append(q, a);
-    panel.appendChild(btns);
-    p.appendChild(panel);
+    p.appendChild(buildFriendsPanel(this, this.social, (f, mode) => this.inviteFriend?.(f, mode)));
   }
 
   private buildEvents() {

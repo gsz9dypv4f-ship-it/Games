@@ -88,9 +88,9 @@ export function openProfile(m: Menus, who: PublicProfile | 'me', extra?: (box: H
     if (!d.tag) box.querySelector('.pf-name')!.insertAdjacentHTML('beforeend', '<small class="noname">No name picked yet</small>');
     row.appendChild(button(d.tag ? 'Change name' : 'Choose a name', 'small blue', () => { m.cb.click(); openNameSheet(m); }));
   }
+  box.appendChild(row);
   extra?.(row);
   row.appendChild(button('Close', 'small', () => { m.cb.click(); m.closeSheet(); }));
-  box.appendChild(row);
   m.openSheet(box, `Profile of ${d.name}`);
 }
 

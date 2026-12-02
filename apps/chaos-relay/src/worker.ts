@@ -6,7 +6,8 @@
 //   GET /ws/create?device=ID       -> a new room with a fresh 6-character code
 //   GET /ws/join/CODE?device=ID    -> join a friend's room
 //   GET /ws/rejoin/CODE            -> come back after a dropped connection
-//   POST /api/...                  -> players: names, profiles (see directory.ts)
+//   POST /api/...                  -> players: names, profiles, friends (see directory.ts)
+//   GET /social?id=ID              -> presence + live friend nudges / invites (WebSocket)
 // After connecting, the game sends {type:'hello', ...}; see packages/chaos-online.
 //
 // Each room is one Durable Object (named by its code). It uses the WebSocket
@@ -34,7 +35,7 @@ export interface Env {
 
 const VERSION = 1;
 /** API calls that change something (rate-limited per IP) */
-const WRITES = new Set(['/api/name']);
+const WRITES = new Set(['/api/name', '/api/friend', '/api/invite']);
 const MAX_MESSAGE = 300_000;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -82,6 +83,10 @@ export default {
       if (WRITES.has(url.pathname) && !(await allowed(env, `api:ip:${ip}`, num(env.API_PER_IP, 60)))) return json({ error: 'rate_limited', message: 'Too many requests. Wait a few minutes.' }, 429);
       const r = await env.DIR.get(env.DIR.idFromName('global')).fetch(`https://dir${url.pathname}`, { method: 'POST', body: text });
       return json(await r.json(), r.status);
+    }
+    if (url.pathname === '/social') {
+      if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return json({ error: 'expected a WebSocket' }, 426);
+      return env.DIR.get(env.DIR.idFromName('global')).fetch(`https://dir/social${url.search}`, req);
     }
     if (!url.pathname.startsWith('/ws/')) return json({ error: 'not found' }, 404);
     if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return json({ error: 'expected a WebSocket' }, 426);

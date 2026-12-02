@@ -20,6 +20,8 @@ import { loadScans, scanStore } from './render/scans';
 import { OnlineFlow } from './online/flow';
 import { relayUrl } from './online/connection';
 import { identityAfterBattle, identityOnLaunch } from './ui/identity';
+import { Social, type FriendsList, type Invite } from './online/social';
+import { showInvite } from './ui/friends';
 import { toast } from './ui/economyUi';
 import type { MatchStart, LockstepClient } from '@games/chaos-online';
 import type { Connection } from './online/connection';
@@ -59,6 +61,7 @@ declare global {
       loadSaveCode?: (code: string) => boolean;
       sceneBreakdown?: () => Record<string, number>;
       online?: () => OnlineFlow;
+      friends?: () => FriendsList;
       scansReady?: () => number;
       cardArtOf?: (id: string) => string | null;
       scanPortraits?: () => boolean;
@@ -139,6 +142,13 @@ async function main() {
   const arrived = claimPendingCards(profile);
   if (arrived.length) saveProfile(profile);
   let inBattle = false;
+  /** friends see "In battle" while one is running; an invite that arrives then waits for the menu */
+  let pendingInvite: Invite | null = null;
+  const setInBattle = (on: boolean) => {
+    inBattle = on;
+    social.setBattle(on);
+    if (!on && pendingInvite) { const inv = pendingInvite; pendingInvite = null; if (Date.now() - inv.at < 120_000) setTimeout(() => showInvite(menus, inv, () => online.join(inv.code)), 1200); }
+  };
   lockForGame(() => inBattle);
   const caps = detectCapabilities();
   const quality = (): Quality => (settings.quality === 'auto' ? (caps.lowPower ? 'low' : 'high') : settings.quality);
@@ -222,6 +232,7 @@ async function main() {
   const unlock = () => { audio.unlock(); if (settings.music) audio.startMusic(); };
   window.addEventListener('pointerdown', unlock, { once: false, capture: true });
 
+  const social = new Social(() => profile);
   const menus = new Menus(ui, settings, profile, {
     saveProfile: () => saveProfile(profile),
     // card info pages: the card's model turning (rendered between menu frames, no battle running)
@@ -292,13 +303,13 @@ async function main() {
         onEnd: () => onEnd(),
         online: { lock, emote: (id) => conn.send({ type: 'emote', id }), speed: testSpeed },
       });
-      inBattle = true;
+      setInBattle(true);
       audio.setTrack('battle');
       requestAnimationFrame(resize);
       return match;
     },
     endBattle: () => {
-      inBattle = false;
+      setInBattle(false);
       match?.dispose();
       match = null;
       viewer.team = 0;
@@ -354,7 +365,7 @@ async function main() {
       onEnd: (result, sim) => {
         // results take over the screen: hide the in-match HUD
         if (match) match.hud.root.hidden = true;
-        inBattle = false;
+        setInBattle(false);
         const rewards = applyBattle(profile, {
           result: result.winner === ME ? 'win' : result.winner === null ? 'draw' : 'loss',
           crowns: result.stars[ME],
@@ -366,12 +377,12 @@ async function main() {
         menus.showResults(result, sim, ME, names, rewards, () => startMatch(), () => endToMenu());
       },
     });
-    inBattle = true;
+    setInBattle(true);
     audio.setTrack('battle');
     requestAnimationFrame(resize);
   }
   function endToMenu() {
-    inBattle = false;
+    setInBattle(false);
     audio.setTrack('menu');
     match?.dispose();
     match = null;
@@ -384,7 +395,14 @@ async function main() {
 
   menus.show('main');
   resize();
-  void identityOnLaunch(menus, ASK_NAME);
+  // friends: live presence + invites (once the player has a name#tag)
+  menus.social = social;
+  social.onChange(() => menus.refreshFriends());
+  social.onInvite = (inv) => { if (inBattle) pendingInvite = inv; else showInvite(menus, inv, () => online.join(inv.code)); };
+  menus.inviteFriend = (f, mode) => {
+    online.create(true, (code) => { void social.invite(f.id, mode, code).then((r) => toast(ui, r.message, r.ok ? 'good' : undefined)); });
+  };
+  void identityOnLaunch(menus, ASK_NAME).then(() => social.start());
   // back from a reload in the middle of an online match: rejoin it
   online.resumeSaved();
   // chest timers / quest reset / badges tick while the menu is up
@@ -511,6 +529,7 @@ async function main() {
       audioReady: () => audio.ready,
       autopilot: (d: BotPreset) => { if (match) match.autopilot = new Bot(match.me, d, 4242); },
       online: () => online,
+      friends: () => social.list,
       scansReady: () => scanStore.scans?.size ?? 0,
       scanPortraits: () => scanStore.portraits,
       cardArtOf: (id: string) => cardArt(id as never) ?? null,

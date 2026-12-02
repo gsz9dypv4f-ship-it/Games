@@ -49,6 +49,7 @@ export class OnlineFlow {
   private peerDeadline = 0;
   private countdownTimer = 0;
   private code = '';
+  private onCode: ((code: string) => void) | null = null;
 
   constructor(private ctx: OnlineContext) {
     this.root.hidden = true;
@@ -61,8 +62,10 @@ export class OnlineFlow {
 
   // ------------------------------------------------------------------ entry points
 
-  create(equal: boolean) {
+  /** `onCode`: told the new room's code once the server has made it (to invite a friend into it) */
+  create(equal: boolean, onCode?: (code: string) => void) {
     if (!this.connect()) return;
+    this.onCode = onCode ?? null;
     this.conn!.create(equal);
     this.show('waiting');
   }
@@ -129,6 +132,7 @@ export class OnlineFlow {
     switch (m.type) {
       case 'room':
         this.code = m.code;
+        if (this.onCode) { const f = this.onCode; this.onCode = null; f(m.code); }
         if (this.screen === 'waiting') this.show('waiting');
         break;
       case 'start':
