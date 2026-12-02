@@ -142,6 +142,12 @@ class ScanMaterial extends THREE.MeshStandardNodeMaterial {
   }
 }
 
+/** how far the outline shell sits below the model, as a share of its width (keeps tops clean) */
+export const OUTLINE_DROP = 0.9;
+/** the outline shell gets no depth offset: on the steep faces at the silhouette a slope-scaled
+ *  offset pushed it behind the ground and the outline vanished (Update D live check) */
+export const OUTLINE_DEPTH_OFFSET = false;
+
 /** The dark cartoon outline around a scanned model: the same bend, pushed out along the normals,
  *  back faces only (an "inverted hull"), flat colour. */
 class ScanOutlineMaterial extends THREE.MeshBasicNodeMaterial {
@@ -308,14 +314,18 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     const width = uniform(0.02);
     outlineWidth = width;
     const om = new ScanOutlineMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide });
-    // drawn a little behind in depth, so the light shell never shows through the detailed surface
-    om.polygonOffset = true; om.polygonOffsetFactor = 6; om.polygonOffsetUnits = 6;
+    om.polygonOffset = OUTLINE_DEPTH_OFFSET;
+    // (no depth offset: on the steep faces at the silhouette it would push the shell behind the
+    // ground and the outline would vanish; the smoothed normals keep the shell clean instead)
     const og = scan.outlineGeometry ?? scan.geometry;
     smoothNormals(og);
     // the smoothed normal goes through the same bend as the real one
     const sn = attribute('outlineNormal', 'vec3');
     const bent = bendNormal ? bendNormal(sn) : sn;
-    om.deform = { position: position.add(bent.normalize().mul(width)), normal };
+    // the shell also sits a touch lower: the camera looks down, so on tops (heads, shoulders) the
+    // lighter shell stays under the detailed surface instead of poking through as dark specks,
+    // while the edges round the silhouette keep their full width
+    om.deform = { position: position.add(bent.normalize().mul(width)).sub(vec3(0, width.mul(OUTLINE_DROP), 0)), normal };
     outline = new THREE.InstancedMesh(og, om, capacity);
     outline.instanceMatrix = mesh.instanceMatrix; // the same instances (and transforms) as the model
     outline.count = 0;

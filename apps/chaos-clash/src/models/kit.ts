@@ -23,7 +23,7 @@ export const C = {
   hoodie: '#b5392c', hoodieDark: '#7e2420', hoodieTrim: '#ff8a3d', coat: '#5d2e95', coatDark: '#3d1c66', teal: '#22d3c5',
 } as const;
 
-const TEAM_PANEL = ['#9fd0ff', '#ffadad'];
+const TEAM_PANEL = ['#86c4ff', '#ff9a9a']; // Update D: richer team colours
 const TEAM_GLOW = ['#2fb6ff', '#ff3b45'];
 
 export interface Piece {
@@ -196,6 +196,9 @@ const MAT_OF: Record<string, number> = {
   [C.skin]: 3, [C.goblin]: 3,
   [C.goo]: 4, [C.gooDark]: 4, [C.purple]: 4, [C.purpleDark]: 4, [C.lime]: 4,
 };
+/** Update D painted shading: brightness at the bottom / top of each piece, and how dark the
+ *  crevices where pieces meet get */
+export const PAINT_LOW = 0.86, PAINT_HIGH = 1.08, CREVICE_AO = 0.55;
 /** how strongly worn edges lighten, per surface type */
 const EDGE_LIGHT = [0.2, 0.32, 0.08, 0.05, 0.1, 0.22];
 
@@ -217,8 +220,15 @@ function colourize(p: Piece, team: Team, others: Box3Info[], self: number, yMin:
   const jitter = ((h >>> 0) % 1000) / 1000 - 0.5;
   const v = new THREE.Vector3();
   const tint = base.clone().offsetHSL(jitter * 0.012, jitter * 0.04, jitter * 0.05);
+  // Update D: hand-painted, top-lit look: every piece is a little lighter and warmer at its top
+  // and cooler and darker underneath (the way painted cartoon models are shaded)
+  g.computeBoundingBox();
+  const pMin = g.boundingBox!.min.y, pRange = Math.max(0.02, g.boundingBox!.max.y - pMin);
   for (let i = 0; i < n; i++) {
     v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+    const up = p.glow ? 1 : (v.y - pMin) / pRange;
+    const paint = p.glow ? 1 : PAINT_LOW + (PAINT_HIGH - PAINT_LOW) * up;
+    const coolR = p.glow ? 1 : 1 - 0.05 * (1 - up), coolB = p.glow ? 1 : 1 + 0.05 * (1 - up);
     let occ = 0;
     if (!p.glow) for (let j = 0; j < others.length; j++) {
       if (j === self) continue;
@@ -230,11 +240,11 @@ function colourize(p: Piece, team: Team, others: Box3Info[], self: number, yMin:
     }
     occ = Math.min(0.7, occ);
     const ground = Math.min(1, Math.max(0, (v.y - yMin) / Math.max(0.01, (yMax - yMin) * 0.3)));
-    const ao = p.glow ? 1 : (1 - occ * 0.45) * (0.8 + 0.2 * ground);
+    const ao = p.glow ? 1 : (1 - occ * CREVICE_AO) * (0.8 + 0.2 * ground) * paint;
     const e = p.glow ? 0 : (edge ? edge.getX(i) : 0) * EDGE_LIGHT[mat];
-    col[i * 3] = tint.r * ao + (1 - tint.r) * e;
-    col[i * 3 + 1] = tint.g * ao + (1 - tint.g) * e;
-    col[i * 3 + 2] = tint.b * ao + (1 - tint.b) * e;
+    col[i * 3] = Math.min(1, tint.r * ao * coolR + (1 - tint.r) * e);
+    col[i * 3 + 1] = Math.min(1, tint.g * ao + (1 - tint.g) * e);
+    col[i * 3 + 2] = Math.min(1, tint.b * ao * coolB + (1 - tint.b) * e);
     mats[i] = mat;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));

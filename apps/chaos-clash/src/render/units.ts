@@ -416,7 +416,7 @@ export class UnitRenderer {
     const local = tmpM.compose(tmpV.set((body?.px ?? 0) / height, hip + (body?.py ?? 0) / height, (body?.pz ?? 0) / height), tmpQ, tmpS).multiply(tmpM2.makeTranslation(0, -hip, 0));
     const world = rootScanM.multiplyMatrices(root, scaleM.makeScale(height, height, height)).multiply(local);
     sc.si.mesh.setMatrixAt(i, world);
-    if (i === 0 && sc.si.outlineWidth) sc.si.outlineWidth.value = OUTLINE_WIDTH / height;
+    if (i === 0 && sc.si.outlineWidth) sc.si.outlineWidth.value = (OUTLINE_WIDTH * 1.2) / height;
     sc.si.mesh.setColorAt(i, tint);
     const rig = sc.scan.rig;
     const rotor = rig === 'drone' ? time * 26 : 0;
