@@ -8,6 +8,7 @@
 //  - Cards: deck (2 rows of 4) with level + upgrade progress, average elixir, collection
 //  - Quests: 3 daily quests + achievements; Shop / Friends / Game Modes: previews
 //  Step 2: everything reads the player's Profile (economy rules in @games/chaos-core).
+import { openProfile } from './identity';
 import {
   ARENAS, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
   buy, isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
@@ -60,6 +61,8 @@ const BOT_FRIENDS: Array<[string, number]> = [['Sprocket', 1240], ['Gizmo', 980]
 
 const soon = (txt = 'Coming soon') => `<span class="cc-soon">${txt}</span>`;
 const ribbon = (txt: string, cls = '') => `<div class="cc-ribbon ${cls}"><span>${txt}</span></div>`;
+
+const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export class Menus {
   readonly menu = el('div', 'cc-menu');
@@ -293,7 +296,10 @@ export class Menus {
     const page = this.pages.get('battle')!;
     page.innerHTML = '';
     const head = el('div', 'cc-bhead');
-    const prof = el('div', 'cc-profile', `<div class="nm">${p.name}</div><div class="sub">Level ${p.level}</div><div class="tro">${ICON.trophy}<b>${p.trophies}</b></div>`);
+    const prof = el('div', 'cc-profile', `<div class="nm">${escHtml(p.name)}${p.account?.tag ? `<span class="tag">#${p.account.tag}</span>` : ''}</div><div class="sub">Level ${p.level}</div><div class="tro">${ICON.trophy}<b>${p.trophies}</b></div>`);
+    prof.setAttribute('role', 'button');
+    prof.setAttribute('aria-label', 'My profile');
+    prof.addEventListener('click', () => { this.cb.click(); openProfile(this, 'me'); });
     const side = el('div', 'cc-bhead-btns');
     const gear = el('button', 'cc-iconbtn', ICON.gear);
     gear.type = 'button';
@@ -674,7 +680,7 @@ export class Menus {
       <div class="sec">Online</div><div class="empty">Invite friends to battle them here.</div>
       <div class="sec">Leaderboard</div>
       ${BOT_FRIENDS.map(([n, t], i) => `<div class="row"><span class="av">${ICON.user}</span><div class="who"><b>${n} Bot</b><small>${i === 0 ? 'Practice partner' : 'Bot'}</small></div><div class="tro">${ICON.trophy}<b>${t}</b></div></div>`).join('')}
-      <div class="row me"><span class="av">${ICON.user}</span><div class="who"><b>${this.p.name}</b><small>You</small></div><div class="tro">${ICON.trophy}<b>${this.p.trophies}</b></div></div>
+      <div class="row me"><span class="av">${ICON.user}</span><div class="who"><b>${escHtml(this.p.name)}</b><small>You</small></div><div class="tro">${ICON.trophy}<b>${this.p.trophies}</b></div></div>
       </div>`;
     const btns = el('div', 'cc-social-btns');
     const q = button(`<span class="bolt" aria-hidden="true">${BOLT}</span>Quickplay`, 'small', () => undefined);

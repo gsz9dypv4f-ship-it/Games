@@ -7,10 +7,16 @@ import { button, el } from './dom';
 import { canOfferInstall, showInstallGuide } from './install';
 import { DEFAULT_EMOTES, EMOTES } from './emotes';
 import type { Menus } from './menus';
+import { openNameSheet } from './identity';
+import { hasName } from '../online/account';
 
 export function openSettings(m: Menus) {
   const box = el('div', 'box');
   box.appendChild(el('h2', '', 'Settings'));
+  // who you are online: name#tag
+  const who = el('div', 'cc-setting cc-whoami', `<span>Player</span><b>${m.p.name.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}${m.p.account?.tag ? `<span class="tag">#${m.p.account.tag}</span>` : ''}</b>`);
+  who.appendChild(button(hasName(m.p) ? 'Change name' : 'Choose a name', 'small blue', () => { m.cb.click(); openNameSheet(m); }));
+  box.appendChild(who);
   const seg = (label: string, options: Array<[string, string]>, get: () => string, set: (v: string) => void) => {
     const row = el('div', 'cc-setting', `<span>${label}</span>`);
     const g = el('div', 'cc-seg');

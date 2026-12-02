@@ -29,14 +29,14 @@ export default defineConfig({
     // iPhone-sized, touch, iOS user agent - rendered by Chromium (supports real touch drags/scrolls via CDP).
     { name: 'iphone', use: { ...devices['iPhone 14'], browserName: 'chromium', deviceScaleFactor: 2 } },
     // Real WebKit (Safari's engine) with iPhone emulation: only the iPhone + layout checks run here.
-    { name: 'webkit-iphone', testMatch: /(iphone|layout|economy|cards|friends|models|wyrm|snap|app|cardinfo|sheets)\.spec\.ts/, use: { ...devices['iPhone 14'], browserName: 'webkit', launchOptions: { args: [] } } },
+    { name: 'webkit-iphone', testMatch: /(iphone|layout|economy|cards|friends|models|wyrm|snap|app|cardinfo|sheets|identity)\.spec\.ts/, use: { ...devices['iPhone 14'], browserName: 'webkit', launchOptions: { args: [] } } },
   ],
   // Fresh servers every run (never a leftover one from an earlier run serving an old build):
   // `npm run test:e2e` first stops anything still listening on these ports.
   webServer: [
     {
       // the online relay on the local Cloudflare runtime (online.spec.ts); test limits are relaxed
-      command: 'npx wrangler dev --local --port 8787 --ip 127.0.0.1 --persist-to .wrangler/e2e --var COUNTDOWN_MS:1500 --var CREATES_PER_DEVICE:1000 --var CREATES_PER_IP:1000 --var JOINS_PER_DEVICE:1000',
+      command: 'npx wrangler dev --local --port 8787 --ip 127.0.0.1 --persist-to .wrangler/e2e --var COUNTDOWN_MS:1500 --var CREATES_PER_DEVICE:1000 --var CREATES_PER_IP:1000 --var JOINS_PER_DEVICE:1000 --var API_PER_IP:100000',
       cwd: 'apps/chaos-relay',
       url: 'http://127.0.0.1:8787/health',
       reuseExistingServer: false,

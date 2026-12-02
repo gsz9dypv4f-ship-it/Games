@@ -1,7 +1,7 @@
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './ui/style.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { applyBattle, ARENAS, claimPendingCards, COSMETICS, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
+import { applyBattle, ARENAS, exportCode, importCode, claimPendingCards, COSMETICS, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
@@ -19,6 +19,7 @@ import { primeFootprintsWhenIdle } from './render/unitSize';
 import { loadScans, scanStore } from './render/scans';
 import { OnlineFlow } from './online/flow';
 import { relayUrl } from './online/connection';
+import { identityAfterBattle, identityOnLaunch } from './ui/identity';
 import { toast } from './ui/economyUi';
 import type { MatchStart, LockstepClient } from '@games/chaos-online';
 import type { Connection } from './online/connection';
@@ -31,6 +32,8 @@ import { Menus } from './ui/menus';
 
 /** test / tooling hooks on window (automated browsers or ?debug only) */
 const TEST_HOOKS = navigator.webdriver === true || new URLSearchParams(location.search).has('debug');
+/** ask for a name#tag once (browser tests opt in with ?askname so the menus stay clear for them) */
+const ASK_NAME = navigator.webdriver !== true || new URLSearchParams(location.search).has('askname');
 
 declare global {
   interface Window {
@@ -52,6 +55,8 @@ declare global {
       dropCardArt?: () => void;
       perfReset?: () => void;
       addTestCode?: (code: string, reward: CodeReward) => void;
+      saveCode?: () => string;
+      loadSaveCode?: (code: string) => boolean;
       sceneBreakdown?: () => Record<string, number>;
       online?: () => OnlineFlow;
       scansReady?: () => number;
@@ -372,12 +377,14 @@ async function main() {
     match = null;
     menus.show('main');
     resize();
+    identityAfterBattle(menus, ASK_NAME);
     // after a finished battle, once: how to get the game on the Home Screen
     setTimeout(() => maybeShowInstallHint(menus.overlayParent, (n) => audio.play(n)), 900);
   }
 
   menus.show('main');
   resize();
+  void identityOnLaunch(menus, ASK_NAME);
   // back from a reload in the middle of an online match: rejoin it
   online.resumeSaved();
   // chest timers / quest reset / badges tick while the menu is up
@@ -520,6 +527,8 @@ async function main() {
       // progress: read / change the live profile, then redraw (tests and screenshots)
       profile: () => profile,
       refresh: () => { saveProfile(profile); menus.refreshAll(); },
+      saveCode: () => exportCode(profile),
+      loadSaveCode: (code: string) => { const r = importCode(code, profile.seed); if (r.ok) { for (const k of Object.keys(profile)) delete (profile as unknown as Record<string, unknown>)[k]; Object.assign(profile, r.profile); saveProfile(profile); } return r.ok; },
       menus: () => menus,
       perf: () => ({ fps: (perf.frames * 1000) / (performance.now() - perf.start), cpuMs: perf.cpuMs / Math.max(1, perf.frames), updateMs: perf.updateMs / Math.max(1, perf.frames), worstMs: perf.worstMs, frames: perf.frames, pixelRatio: view.renderer.getPixelRatio(), drawCalls: view.stats.drawCalls, triangles: view.stats.triangles, adaptive: { ...view.adaptive } }),
       setAdaptive: (on: boolean) => { view.adaptiveOn = on; },

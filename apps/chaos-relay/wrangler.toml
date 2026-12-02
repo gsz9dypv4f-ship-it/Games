@@ -19,5 +19,14 @@ class_name = "Limiter"
 tag = "v1"
 new_sqlite_classes = ["Room", "Limiter"]
 
+# the player directory (names, profiles, friends, leaderboard): one SQLite Durable Object
+[[durable_objects.bindings]]
+name = "DIR"
+class_name = "Directory"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Directory"]
+
 [observability]
 enabled = true

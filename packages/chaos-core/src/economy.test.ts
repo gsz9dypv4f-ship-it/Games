@@ -311,4 +311,18 @@ describe('saving', () => {
     expect(importCode('hello', 1).ok).toBe(false);
     expect(checksum('a')).not.toBe(checksum('b'));
   });
+
+  it('the save code carries the online identity (id + secret key + tag) to the new device', () => {
+    const p = pastTutorial();
+    p.name = 'Milo';
+    p.account = { id: 'a'.repeat(32), key: 'b'.repeat(64), tag: '4821', nextRename: 123, asked: true };
+    const r = importCode(exportCode(p), 1);
+    expect(r.ok && r.profile.account).toEqual(p.account);
+    expect(r.ok && r.profile.name).toBe('Milo');
+    // a broken identity is dropped rather than half-kept
+    const bad = pastTutorial();
+    bad.account = { id: 'nope', key: 'b'.repeat(64) };
+    const r2 = importCode(exportCode(bad), 1);
+    expect(r2.ok && r2.profile.account).toBeUndefined();
+  });
 });
