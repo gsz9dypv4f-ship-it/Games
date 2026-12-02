@@ -15,3 +15,4 @@ export * from './replay';
 export * from './rooms';
 export * from './names';
 export * from './botmatch';
+export * from './progress';

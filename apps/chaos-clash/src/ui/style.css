@@ -702,6 +702,9 @@ button.cc-road { appearance: none; color: inherit; font: inherit; cursor: pointe
 .cc-savecode { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding: 10px; border-radius: 12px; background: #eef2fb; border: 2px solid #c9d3ef; }
 .cc-savecode small { color: #4a5677; }
 .cc-savecode textarea { width: 100%; font: 600 11px/1.3 ui-monospace, Menlo, monospace; border-radius: 8px; border: 2px solid #c9d3ef; padding: 6px; resize: none; user-select: text; -webkit-user-select: text; }
+.cc-syncline { font: 700 12px/1.3 inherit; padding: 4px 8px; border-radius: 8px; background: #dff5e4; color: #1f6b34; }
+.cc-syncline.waiting { background: #fff1d6; color: #7a4e00; }
+.cc-syncline.local { background: #e6eaf5; color: #4a5677; }
 .cc-savecode .cc-row { justify-content: flex-start; gap: 8px; }
 /* tutorial bubble on the Battle button: anchored to its left edge so it never runs off screen */
 .cc-battlebtn .cc-tutbubble { left: 6px; transform: none; white-space: normal; max-width: 190px; }

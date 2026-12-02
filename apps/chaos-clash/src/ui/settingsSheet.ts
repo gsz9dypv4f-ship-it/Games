@@ -1,5 +1,7 @@
 // The Settings sheet (sound, music, quality, models, name, save code, ...).
-import { COSMETICS, exportCode, importCode, redeemCode } from '@games/chaos-core';
+import { COSMETICS, exportCode, importCode } from '@games/chaos-core';
+import { redeemCode } from '../progressOps';
+import { progressSync } from '../online/progressSync';
 import { type Settings } from '../settings';
 import { toast } from './economyUi';
 import { showCodeRewards } from './codeRewards';
@@ -91,6 +93,14 @@ export function openSettings(m: Menus) {
   // save code: move progress to another device
   const sc = el('div', 'cc-savecode');
   sc.innerHTML = '<b>Save code</b><small>Copy this code to carry your progress to another phone or computer.</small>';
+  // where the progress lives: on the server (synced / waiting to sync) or only on this device
+  const st = progressSync.info();
+  const line = el('div', `cc-syncline ${st.status}`);
+  line.setAttribute('role', 'status');
+  line.textContent = st.status === 'local' ? 'Progress is saved on this device.'
+    : st.status === 'synced' ? 'Progress saved on the server.'
+    : st.waiting ? `Offline: ${st.waiting} change${st.waiting > 1 ? 's' : ''} will sync when you're back online.` : 'Connecting to the server...';
+  sc.appendChild(line);
   const out = el('textarea');
   out.readOnly = true;
   out.rows = 2;

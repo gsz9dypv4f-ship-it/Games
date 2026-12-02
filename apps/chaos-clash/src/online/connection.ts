@@ -37,7 +37,7 @@ function saveSession(s: SavedSession | null) {
   try { if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); else sessionStorage.removeItem(SESSION_KEY); } catch { /* private mode */ }
 }
 
-export interface Me { name: string; deck: CardId[]; levels: Partial<Record<CardId, number>>; towerLevel: number; trophies?: number }
+export interface Me { name: string; deck: CardId[]; levels: Partial<Record<CardId, number>>; towerLevel: number; trophies?: number; account?: { id: string; key: string } }
 
 interface NetSim { delay: number; jitter: number; reorder: number; loss: number }
 function netsim(): NetSim | null {
@@ -88,7 +88,7 @@ export class Connection {
     ws.onopen = () => {
       opened = true;
       this.setState('open');
-      const hello: Hello = { type: 'hello', v: PROTOCOL_VERSION, name: this.me.name, deck: this.me.deck, levels: this.me.levels, towerLevel: this.me.towerLevel, trophies: this.me.trophies, ...h };
+      const hello: Hello = { type: 'hello', v: PROTOCOL_VERSION, name: this.me.name, deck: this.me.deck, levels: this.me.levels, towerLevel: this.me.towerLevel, trophies: this.me.trophies, account: this.me.account, ...h };
       this.rawSend(hello);
       this.startPing();
     };

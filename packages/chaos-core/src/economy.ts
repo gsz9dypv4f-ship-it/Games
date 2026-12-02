@@ -539,8 +539,8 @@ export interface BattleRewards {
 }
 
 /** Apply a finished battle to the profile: trophies, XP, chest, quest & stat progress. */
-export function applyBattle(p: Profile, b: BattleSummary, now: number): BattleRewards {
-  refreshQuests(p, now);
+export function applyBattle(p: Profile, b: BattleSummary, now: number, tzOffsetMin = 0): BattleRewards {
+  refreshQuests(p, now, tzOffsetMin);
   const arenaBefore = arenaIndex(p.trophies);
   const tro = trophyChange(p.trophies, b.result);
   p.trophies = Math.max(0, p.trophies + tro);

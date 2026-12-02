@@ -180,6 +180,13 @@ export class Room extends DurableObject<Env> {
     try { msg = JSON.parse(data); } catch { return; }
     const att = ws.deserializeAttachment() as Attachment | null;
     if (att?.team === null || att === null) {
+      // before the seat is known only a hello counts (a ping sent while the hello is still being
+      // looked at below must not be taken for a broken hello)
+      if (!msg || typeof msg !== 'object' || (msg as { type?: unknown }).type !== 'hello') return;
+      // card levels come from the server-stored progress, never from the phone
+      msg = await this.realLevels(msg as Record<string, unknown>);
+      // (the socket may have closed while waiting)
+      if (ws.readyState !== WebSocket.OPEN) return;
       this.helloBuffer = [];
       const r = this.room.hello(msg, now);
       if (!r.ok) {
@@ -197,6 +204,17 @@ export class Room extends DurableObject<Env> {
       this.room.message(att.team, msg, now);
     }
     await this.after();
+  }
+
+  private async realLevels(h: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const a = (h.account ?? {}) as { id?: unknown; key?: unknown };
+    try {
+      const r = await this.env.DIR.get(this.env.DIR.idFromName('global')).fetch('https://dir/internal/levels', { method: 'POST', body: JSON.stringify({ id: a.id, key: a.key, deck: h.deck }) });
+      const v = (await r.json()) as { levels: Record<string, number>; towerLevel: number };
+      return { ...h, account: undefined, levels: v.levels, towerLevel: v.towerLevel };
+    } catch {
+      return { ...h, account: undefined, levels: {}, towerLevel: 1 };
+    }
   }
 
   // RoomCore sends its welcome messages during hello(), before the socket has a team.
