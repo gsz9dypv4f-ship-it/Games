@@ -231,7 +231,7 @@ export class UnitRenderer {
         const v = this.visuals.get(ev.id);
         if (v && ev.amount > 0) v.hit = time;
       }
-      if (ev.type === 'hop') {
+      if (ev.type === 'hop' || ev.type === 'pounce') {
         const v = this.visuals.get(ev.id);
         if (v) v.hop = { t: time, fx: ev.fromX, fy: ev.fromY, x: ev.x, y: ev.y };
       }
@@ -331,6 +331,8 @@ export class UnitRenderer {
       else if (e.stunned > 0) tint.setRGB(1.25, 1.25, 1.1);
       if (e.lastHit < 2) tint.setRGB(2.2, 2.2, 2.2);
       if (e.deployTicks > 0) tint.multiplyScalar(0.75 + 0.25 * st.deploy);
+      // Ninja Frog in hiding: a dark, flickering shadow
+      if (e.hidden && e.hidden > 0) tint.setRGB(0.18, 0.2, 0.32).multiplyScalar(0.8 + Math.sin(time * 9 + v.seed * 5) * 0.15);
 
       const list = this.kinds.get(kind)!;
       const cnt = counts.get(kind)!;

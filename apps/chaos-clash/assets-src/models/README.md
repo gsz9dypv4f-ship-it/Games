@@ -17,6 +17,22 @@ Source models for the 9 original units and 2 towers. ~38k triangles each, one ba
 | main-tower.glb | Main Tower |
 | storm-wyrm.glb | Storm Wyrm (Mythic, flying dragon) — ~38.6k tris, base colour + normal/roughness maps, not rigged. Preview: _storm-wyrm-preview.jpg |
 
+## Update C cards: drop-in file names
+
+Put a Tripo (or any) GLB here with exactly this name and run `npm run models`; the game uses it instead of the code-built model (team tint, lighting, LODs and the rig are added automatically). Until then the code-built model is shown.
+
+| File | Card | Rig |
+|---|---|---|
+| sabre-tooth.glb | Sabre-tooth | four legs (raptor rig: legs, head, tail) |
+| ninja-frog.glb | Ninja Frog | humanoid |
+| boom-box.glb | Boom Box (building) | none (it thumps in code) |
+| jetpack-chimp.glb | Jetpack Chimp (flyer) | humanoid |
+| woolly-mammoth.glb | Woolly Mammoth | four legs |
+| thunder-rhino.glb | Thunder Rhino | four legs |
+| phoenix.glb | Phoenix (Mythic flyer) | wings (wyrm rig) |
+
+(Time Warp is a spell: no model.)
+
 `_preview-sheet.jpg` is a quick software render (front + angled view) of each file.
 
 ## In the game

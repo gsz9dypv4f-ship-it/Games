@@ -185,7 +185,7 @@ let ringI = 0;
 /** a scratch vector, valid until 8 more are taken (emit() copies its inputs straight away) */
 const vv = (x = 0, y = 0, z = 0) => ring[(ringI = (ringI + 1) & 7)].set(x, y, z);
 const COL = { white: new THREE.Color('#ffffff'), laser: new THREE.Color('#ff4a5a'), turret: new THREE.Color('#ffe14d'), hack: new THREE.Color('#4dff6a'),
-  burn: new THREE.Color('#ff5a1f'), storm: new THREE.Color('#1e5d8a'), bolt: new THREE.Color('#bff6ff'), pull: new THREE.Color('#5a2cc0'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), hole: new THREE.Color('#2a0a4a'), paint: [new THREE.Color('#3df0e0'), new THREE.Color('#ff4fd8')], team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
+  burn: new THREE.Color('#ff5a1f'), storm: new THREE.Color('#1e5d8a'), bolt: new THREE.Color('#bff6ff'), pull: new THREE.Color('#5a2cc0'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), hole: new THREE.Color('#2a0a4a'), warp: new THREE.Color('#7a5cff'), banana: new THREE.Color('#ffe14d'), fire: new THREE.Color('#ff8a1f'), paint: [new THREE.Color('#3df0e0'), new THREE.Color('#ff4fd8')], team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
 /** O(1) unordered remove without allocating (splice returns a new array) */
 function swapRemove<T>(a: T[], i: number) { a[i] = a[a.length - 1]; a.pop(); }
 const tmpEuler = new THREE.Euler(), tmpCol = new THREE.Color(), posV = new THREE.Vector3(), dirV = new THREE.Vector3(), srcV = new THREE.Vector3();
@@ -479,6 +479,10 @@ export class FxRenderer {
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#7a3cff', ev.radius, ev.radius * 0.3, 3, 0.9, -6);
             this.burst('swirl', toWorld(ev.x, ev.y, 0.1), '#2ff3ff', ev.radius * 0.8, ev.radius * 0.2, 3, 0.7, 8);
             this.burst('dome', toWorld(ev.x, ev.y, 0), '#1a0a40', 0.3, 0.9, 3, 0.8);
+          } else if (ev.card === 'timeWarp') {
+            this.burst('dome', toWorld(ev.x, ev.y, 0), '#7a5cff', ev.radius * 0.3, ev.radius, 0.6, 0.45);
+            this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#c8a0ff', ev.radius, ev.radius * 0.5, 1.2, 0.8, 4);
+            this.burst('swirl', toWorld(ev.x, ev.y, 0.1), '#7a5cff', ev.radius * 0.6, ev.radius, 1.2, 0.7, -5);
           } else if (ev.card === 'portal') {
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#ff3df2', 0.3, 1.6, 0.6, 0.9, 8);
             this.add.emit(toWorld(ev.x, ev.y, 0.9), this.v.set(0, 0, 0), 0.7, 0.6, 2.4, '#ffffff', 0, 0, FRAME.swirl, 1, 9);
@@ -589,6 +593,74 @@ export class FxRenderer {
           this.shake = Math.max(this.shake, 0.7);
           break;
         }
+        // ---- Update C cards ----
+        case 'pounce': {
+          // a dust kick where it leapt from, claw slashes where it lands
+          this.puff(toWorld(ev.fromX, ev.fromY, 0.1), 4, '#d8c49a', 0.7, 0.6, 0.6);
+          this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#ffd08a', 0.3, 1.8, 0.35, 0.8);
+          this.sparks(toWorld(ev.x, ev.y, 0.7), this.quality === 'high' ? 10 : 5, '#ffffff', 4, 0.22, 0.35, 2);
+          break;
+        }
+        case 'tongue': {
+          const a = sim.entity(ev.id), t = sim.entity(ev.target);
+          if (a && t) this.beamList.push({ a: toWorld(a.x, a.y, 0.75), b: toWorld(t.x, t.y, 0.7), color: new THREE.Color('#ff6f9a'), width: 0.14, age: 0, life: 0.22 });
+          break;
+        }
+        case 'reveal': {
+          const e = sim.entity(ev.id);
+          if (e) this.puff(toWorld(e.x, e.y, 0.4), 6, '#4a4a5a', 0.9, 0.7, 0.6);
+          break;
+        }
+        case 'wave': {
+          // two expanding rings of sound
+          const c = TEAM_COLORS[colorOf(ev.team)];
+          this.burst('ring', toWorld(ev.x, ev.y, 0.1), c, 0.6, ev.radius, 0.45, 0.85);
+          this.burst('ring', toWorld(ev.x, ev.y, 0.5), '#ffffff', 0.4, ev.radius * 0.8, 0.35, 0.5);
+          this.shake = Math.max(this.shake, 0.12);
+          break;
+        }
+        case 'banana': {
+          this.burst('flash', toWorld(ev.x, ev.y, 0.4), '#fff2a8', 0.2, ev.radius * 0.9, 0.22, 0.9);
+          this.burst('disc', toWorld(ev.x, ev.y, 0.05), '#ffe14d', 0.3, ev.radius, 0.4, 0.6);
+          this.chunks(toWorld(ev.x, ev.y, 0.3), ['#ffe14d', '#f2c14d', '#6b4a2b'], this.quality === 'high' ? 8 : 4, 4, 0.14);
+          break;
+        }
+        case 'trample': {
+          const t = sim.entity(ev.target);
+          if (t) { this.puff(toWorld(t.x, t.y, 0.1), 3, '#a88a60', 0.7, 0.5, 0.5); this.shake = Math.max(this.shake, 0.08); }
+          break;
+        }
+        case 'charge': {
+          if (ev.phase === 'start') { this.puff(toWorld(ev.x, ev.y, 0.1), 5, '#c8b8a0', 0.8, 0.7, 0.6); this.sparks(toWorld(ev.x, ev.y, 1.0), 6, '#8ae4ff', 3, 0.2, 0.4, 2); }
+          else {
+            this.bolt(toWorld(ev.x, ev.y, 5), toWorld(ev.x, ev.y, 0.1), 0.2, 0.22, 5);
+            this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#8ae4ff', 0.4, 2.2, 0.4, 0.85);
+            this.sparks(toWorld(ev.x, ev.y, 0.8), this.quality === 'high' ? 12 : 6, '#bff6ff', 4, 0.22, 0.4, 4);
+            this.shake = Math.max(this.shake, 0.35);
+          }
+          break;
+        }
+        case 'egg': {
+          this.burst('flash', toWorld(ev.x, ev.y, 0.8), '#ffb02e', 0.3, 1.6, 0.35, 0.9);
+          this.sparks(toWorld(ev.x, ev.y, 0.6), this.quality === 'high' ? 14 : 7, '#ffd23d', 3, 0.25, 0.6, 3);
+          break;
+        }
+        case 'hatch': {
+          this.burst('flash', toWorld(ev.x, ev.y, 0.8), '#fff2a8', 0.3, 2.2, 0.4, 1);
+          this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#ff7a1a', 0.3, 2.4, 0.45, 0.85);
+          this.chunks(toWorld(ev.x, ev.y, 0.5), ['#f2e2c4', '#ff7a1a'], this.quality === 'high' ? 10 : 5, 4, 0.16);
+          break;
+        }
+        case 'nova': {
+          this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#ff7a1a', 0.5, ev.radius, 0.45, 0.95);
+          this.burst('dome', toWorld(ev.x, ev.y, 0), '#ffb02e', 0.4, ev.radius * 0.85, 0.4, 0.55);
+          for (let i = 0; i < (this.quality === 'high' ? 18 : 9); i++) {
+            const a = (i / 9) * Math.PI;
+            this.add.emit(toWorld(ev.x, ev.y, 0.6), vv(Math.cos(a) * 6, 1.5, Math.sin(a) * 6), 0.5, 0.6, 0.2, i % 2 ? '#ffd23d' : '#ff6a1f', 0, 0, FRAME.fire + (i % 4), 1);
+          }
+          this.shake = Math.max(this.shake, 0.25);
+          break;
+        }
         case 'towerDestroyed': {
           const p = toWorld(ev.x, ev.y, 1.5);
           const main = ev.towerType === 'main';
@@ -636,7 +708,7 @@ export class FxRenderer {
       }
       if (p.sourceCard === 'hacker' && src) { if (nh < 16) { const hp = hackers[nh++]; toWorldInto(hp[0], src.x, src.y, 1.4); hp[1].copy(pos); } continue; }
       if (n >= 160) continue;
-      const color = p.kind === 'laser' ? COL.laser : p.sourceCard === 'turret' ? COL.turret : COL.team[colorOf(p.team)];
+      const color = p.kind === 'laser' ? COL.laser : p.kind === 'banana' ? COL.banana : p.kind === 'fire' ? COL.fire : p.sourceCard === 'turret' ? COL.turret : COL.team[colorOf(p.team)];
       const len = p.kind === 'laser' ? 2.2 : p.kind === 'tower' ? 1.6 : 1.2;
       this.shots.setMatrixAt(n, this.m.compose(pos, this.q, this.s.set(p.kind === 'tower' ? 1.4 : 1, p.kind === 'tower' ? 1.4 : 1, len)));
       this.shots.setColorAt(n++, color);
@@ -678,7 +750,7 @@ export class FxRenderer {
       if (nz >= 60) break;
       const flicker = z.kind === 'burn' ? 0.9 + Math.random() * 0.15 : 1;
       this.zones.setMatrixAt(nz, this.m.compose(toWorldInto(posV, z.x, z.y, 0.03 + nz * 0.002), this.q.identity(), this.s.set(z.radius * flicker, 1, z.radius * flicker)));
-      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'storm' ? COL.storm : z.kind === 'slime' ? COL.slime : z.kind === 'pull' ? COL.pull : z.kind === 'blackhole' ? COL.hole : z.kind === 'paint' ? COL.paint[colorOf(z.team)] : COL.bomb);
+      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'storm' ? COL.storm : z.kind === 'slime' ? COL.slime : z.kind === 'pull' ? COL.pull : z.kind === 'blackhole' ? COL.hole : z.kind === 'paint' ? COL.paint[colorOf(z.team)] : z.kind === 'warp' ? COL.warp : COL.bomb);
       // the black hole: violet sparks spiral into the centre
       if (z.kind === 'blackhole') for (let k = 0; k < (this.quality === 'high' ? 3 : 1); k++) {
         const a = Math.random() * Math.PI * 2, r = z.radius * (0.6 + Math.random() * 0.4);

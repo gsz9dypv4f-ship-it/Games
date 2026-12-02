@@ -185,7 +185,7 @@ export class Bot {
     const laneX = ARENA.bridges[lane];
     const mine = sim.entities.filter((e) => e.alive && e.team === this.team && e.kind === 'unit');
     const pushing = mine.filter((e) => this.home(e.y) > 11);
-    const tank = pushing.find((e) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler');
+    const tank = pushing.find((e) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler' || e.card === 'woollyMammoth' || e.card === 'thunderRhino');
 
     // support a tank that's on its way
     if (tank && energy >= 3 && this.roll(sk.combo)) {
@@ -210,7 +210,7 @@ export class Bot {
     if (punishing) this.trace?.push(`${sim.tick} punish lane ${lane} (they have ~${this.enemyEnergy.toFixed(1)})`);
 
     // start a push from the back with a tank
-    const tankCard = this.pick(affordable, ['mechTitan', 'cyberYeti', 'junkGolem', 'gooMonster', 'streetBrawler']);
+    const tankCard = this.pick(affordable, ['mechTitan', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'gooMonster', 'streetBrawler']);
     if (tankCard && (tankCard !== 'mechTitan' || energy >= (sk.combo >= 0.95 ? 9 : 8))) {
       const backY = tankCard === 'mechTitan' ? 1.6 : 4;
       return this.at(sim, tankCard, laneX + (lane === 0 ? 1.5 : -1.5) + this.jit(), this.fromHome(backY));
@@ -264,6 +264,11 @@ export class Bot {
       const c = this.bestCluster(sim, threats, CARDS.meteorStrike.spell!.radius);
       if (c && c.value >= (smart ? 4.5 : 6.5)) { const l = this.lead(c, smart); return { card: 'meteorStrike', x: l.x, y: l.y + (l.y - c.y) * 0.6 }; }
     }
+    // Time Warp on a push that has reached our side (slows it while the towers and troops work)
+    if (hand.includes('timeWarp') && total >= 6 && this.home(front.y) < 10) {
+      const c = this.bestCluster(sim, threats, CARDS.timeWarp.spell!.radius);
+      if (c && c.value >= 4) return { card: 'timeWarp', x: c.x, y: c.y };
+    }
     if (hand.includes('gravityWell') && total >= 5 && this.home(front.y) < 11) {
       const c = this.bestCluster(sim, threats, CARDS.gravityWell.spell!.radius);
       if (c && c.value >= 4) return { card: 'gravityWell', x: c.x, y: c.y };
@@ -295,7 +300,7 @@ export class Bot {
     // place between the threat and our tower, a bit towards the middle to pull it
     const myTower = sim.towers(this.team).find((t) => t.towerType === 'side' && t.lane === lane) ?? sim.towers(this.team).find((t) => t.towerType === 'main');
     if (!myTower) return null;
-    if (best === 'turret') return this.at(sim, best, (myTower.x + ARENA.mid) / 2 + this.jit(), this.fromHome(Math.min(this.home(front.y) - 3, 9)));
+    if (best === 'turret' || best === 'boomBox') return this.at(sim, best, (myTower.x + ARENA.mid) / 2 + this.jit(), this.fromHome(Math.min(this.home(front.y) - 3, 9)));
     const yHome = Math.max(2, Math.min(this.home(front.y) - (CARDS[best].unit!.range > 2 ? 4 : 1.5), 13.5));
     const x = front.x + (ARENA.mid - front.x) * 0.15 + this.jit();
     return this.at(sim, best, x, this.fromHome(yHome));

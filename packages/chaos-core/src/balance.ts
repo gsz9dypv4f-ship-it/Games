@@ -15,7 +15,9 @@ export type CardId =
   // Mythic: Storm Wyrm
   | 'stormWyrm'
   // Update A: eight more
-  | 'voidColossus' | 'ravenQueen' | 'mechaShark' | 'graffitiKid' | 'skateGoblins' | 'bubbleCannon' | 'fireflyDrones' | 'pogoBot';
+  | 'voidColossus' | 'ravenQueen' | 'mechaShark' | 'graffitiKid' | 'skateGoblins' | 'bubbleCannon' | 'fireflyDrones' | 'pogoBot'
+  // Update C: eight more
+  | 'sabreTooth' | 'ninjaFrog' | 'boomBox' | 'jetpackChimp' | 'woollyMammoth' | 'timeWarp' | 'thunderRhino' | 'phoenix';
 
 export type Rarity = 'common' | 'rare' | 'epic';
 /** card rarity (decides frame, drop rate, upgrade costs). Data-driven: add a card
@@ -41,7 +43,9 @@ export interface AbilityDef {
     | { kind: 'dive'; range: number; airSeconds: number; radius: number; damage: number; push: number; stormSeconds: number; stormDps: number }
     /** open a black hole on a spot (tap to aim; within `range` tiles of the unit): enemy units are dragged
      *  in for `seconds` taking `dps`, then it collapses with a `blast` in `blastRadius` */
-    | { kind: 'blackhole'; range: number; radius: number; seconds: number; strength: number; dps: number; blast: number; blastRadius: number };
+    | { kind: 'blackhole'; range: number; radius: number; seconds: number; strength: number; dps: number; blast: number; blastRadius: number }
+    /** a burst of fire around each of the card's units (and eggs): `damage` to enemies, `heal` to own units in `radius` */
+    | { kind: 'nova'; radius: number; damage: number; heal: number };
 }
 export type TargetKind = 'ground' | 'air' | 'both';
 
@@ -68,7 +72,7 @@ export interface UnitStats {
   /** buildings: seconds until it expires */
   lifetime?: number;
   /** what its shots look like (default: bolt) */
-  projectile?: 'bolt' | 'laser' | 'rocket';
+  projectile?: 'bolt' | 'laser' | 'rocket' | 'banana' | 'fire';
 }
 
 export interface SpellStats {
@@ -88,6 +92,8 @@ export interface SpellStats {
   stun?: number;
   /** pull spells: enemies are dragged to the centre for `seconds` (tiles/s), taking `dps` */
   pull?: { seconds: number; strength: number; dps: number };
+  /** Time Warp: for `seconds`, enemies inside move and attack `slow` times as fast, your troops `haste` times */
+  warp?: { seconds: number; slow: number; haste: number };
 }
 
 /**
@@ -197,6 +203,45 @@ export interface ModEffect {
   shards?: number;
   /** first hit does this much extra damage (multiplier) */
   firstHitMult?: number;
+  // ---- Update C ----
+  /** Sabre-tooth: leaps onto the first enemy it sees within this many tiles (once) */
+  pounce?: number;
+  /** enemies next to where it lands are stunned this long */
+  pounceStun?: number;
+  /** Ninja Frog: unseen for this many seconds after it lands (or until it attacks) */
+  stealth?: number;
+  /** its first hit yanks the target this many tiles towards it */
+  tongue?: number;
+  /** every hit yanks (not just the first) */
+  tongueAll?: boolean;
+  /** Boom Box: each attack is a sound wave hitting every ground enemy in range, knocked back this far */
+  wave?: number;
+  /** waves stun this long */
+  waveStun?: number;
+  /** Jetpack Chimp: hits burst in this radius (full damage to everything there) */
+  hitSplash?: number;
+  /** the burst leaves slippery peels that slow for 3 s */
+  peels?: boolean;
+  /** Woolly Mammoth: enemy ground units it walks into take this much (twice a second) and are shoved aside */
+  trample?: number;
+  /** trampled units are stunned this long */
+  trampleStun?: number;
+  /** Thunder Rhino: after walking this far it charges in a straight line (double speed) */
+  rhinoCharge?: number;
+  /** the charge's distance multiplier (< 1 = starts sooner) */
+  rhinoChargeMult?: number;
+  /** what it rams while charging is stunned this long (the target and anything it runs through) */
+  chargeStun?: number;
+  /** the slam at the end of a charge also hits everything around it for this much */
+  chargeBlast?: number;
+  /** Phoenix: falls as an egg that hatches back after this many seconds (once) */
+  rebirth?: number;
+  /** egg hatching time multiplier */
+  rebirthMult?: number;
+  /** the hatch bursts for this much damage around the egg */
+  hatchBlast?: number;
+  /** Time Warp: enemies start frozen for this long */
+  warpFreeze?: number;
 }
 
 export interface ModDef {
@@ -556,6 +601,98 @@ export const CARDS: Record<CardId, CardDef> = {
       { key: 'stomp', rarity: 'epic', name: 'Pogo Stomp', description: 'Landings hit nearby enemies for 120', effect: { hopStomp: 120 } },
     ]),
   },
+  // ---- Update C ----
+  sabreTooth: {
+    id: 'sabreTooth', name: 'Sabre-tooth', cost: 4, kind: 'unit', rarity: 'rare', icon: '',
+    description: 'A fast ice-age cat. Pounces on the first enemy it sees for a double-damage bite.',
+    unit: { hp: 960, damage: 155, hitSpeed: 1.1, speed: 1.6, range: 0.7, sight: 6, radius: 0.55, targets: 'ground' },
+    traits: { pounce: 4.5, firstHitMult: 2 },
+    modifiers: mods('sabreTooth', [
+      { key: 'fur', rarity: 'common', name: 'Thick Fur', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'leap', rarity: 'rare', name: 'Long Leap', description: 'Pounces from 2 tiles further away', effect: { pounce: 6.5 } },
+      { key: 'maul', rarity: 'epic', name: 'Mauling Pounce', description: 'Landing stuns enemies around it for 1 s', effect: { pounceStun: 1 } },
+    ]),
+  },
+  ninjaFrog: {
+    id: 'ninjaFrog', name: 'Ninja Frog', cost: 3, kind: 'unit', rarity: 'rare', icon: '',
+    description: 'Unseen for 3 s after it lands. Its tongue yanks the first enemy it hits towards it.',
+    unit: { hp: 560, damage: 120, hitSpeed: 1.0, speed: 1.4, range: 1.6, sight: 6, radius: 0.42, targets: 'ground' },
+    traits: { stealth: 3, tongue: 1.4 },
+    modifiers: mods('ninjaFrog', [
+      { key: 'gi', rarity: 'common', name: 'Silk Gi', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'smoke', rarity: 'rare', name: 'Smoke Bomb', description: 'Stays unseen 2 s longer', effect: { stealth: 5 } },
+      { key: 'sticky', rarity: 'epic', name: 'Sticky Tongue', description: 'Every hit yanks, and slows for 1 s', effect: { tongueAll: true, slowHit: 1 } },
+    ]),
+  },
+  boomBox: {
+    id: 'boomBox', name: 'Boom Box', cost: 4, kind: 'building', rarity: 'rare', icon: '',
+    description: 'A building that blasts sound waves: damage and knock-back to every ground enemy nearby.',
+    unit: { hp: 1700, damage: 150, hitSpeed: 1.6, speed: 0, range: 4.2, sight: 4.2, radius: 0.85, targets: 'ground', lifetime: 35 },
+    traits: { wave: 1.8 },
+    modifiers: mods('boomBox', [
+      { key: 'case', rarity: 'common', name: 'Steel Case', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'bass', rarity: 'rare', name: 'Bass Boost', description: 'Waves reach 1 tile further', effect: { rangeAdd: 1 } },
+      { key: 'drop', rarity: 'epic', name: 'Drop the Beat', description: 'Waves stun for 0.8 s', effect: { waveStun: 0.8 } },
+    ]),
+  },
+  jetpackChimp: {
+    id: 'jetpackChimp', name: 'Jetpack Chimp', cost: 4, kind: 'unit', rarity: 'rare', icon: '',
+    description: 'Flies over everything and lobs banana bombs that burst on the ground below.',
+    unit: { hp: 640, damage: 135, hitSpeed: 1.6, speed: 1.3, range: 2.6, sight: 6, radius: 0.5, flying: true, targets: 'ground', projectile: 'banana' },
+    traits: { hitSplash: 1.3 },
+    modifiers: mods('jetpackChimp', [
+      { key: 'tank', rarity: 'common', name: 'Bigger Tank', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'bunch', rarity: 'rare', name: 'Whole Bunch', description: 'Bursts 40% bigger', effect: { hitSplash: 1.8 } },
+      { key: 'peels', rarity: 'epic', name: 'Slippery Peels', description: 'Bursts leave peels that slow enemies for 3 s', effect: { peels: true } },
+    ]),
+  },
+  woollyMammoth: {
+    id: 'woollyMammoth', name: 'Woolly Mammoth', cost: 6, kind: 'unit', rarity: 'epic', icon: '',
+    description: 'A huge mammoth that goes for buildings and tramples through troops in its way.',
+    unit: { hp: 3100, damage: 195, hitSpeed: 1.8, speed: 0.9, range: 1.0, sight: 7, radius: 1.05, targets: 'ground', buildingsOnly: true },
+    traits: { trample: 60 },
+    modifiers: mods('woollyMammoth', [
+      { key: 'coat', rarity: 'common', name: 'Winter Coat', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'tusks', rarity: 'rare', name: 'Iron Tusks', description: '+25% damage', effect: { damageMult: 1.25 } },
+      { key: 'stampede', rarity: 'epic', name: 'Stampede', description: 'Trampled troops are stunned for 0.5 s', effect: { trampleStun: 0.5 } },
+    ]),
+  },
+  timeWarp: {
+    id: 'timeWarp', name: 'Time Warp', cost: 3, kind: 'spell', rarity: 'epic', icon: '',
+    description: 'A 5 s time bubble: enemies inside move and attack at half speed, your troops 35% faster.',
+    spell: { radius: 3.2, damage: 0, towerFactor: 0, delay: 0, warp: { seconds: 5, slow: 0.5, haste: 1.35 } },
+    modifiers: mods('timeWarp', [
+      { key: 'long', rarity: 'common', name: 'Long Warp', description: 'Lasts 1.5 s longer', effect: { durationAdd: 1.5 } },
+      { key: 'wide', rarity: 'rare', name: 'Wide Warp', description: '20% bigger', effect: { radiusMult: 1.2 } },
+      { key: 'stop', rarity: 'epic', name: 'Time Stop', description: 'Enemies inside freeze for 1 s first', effect: { warpFreeze: 1 } },
+    ]),
+  },
+  thunderRhino: {
+    id: 'thunderRhino', name: 'Thunder Rhino', cost: 5, kind: 'unit', rarity: 'legendary', icon: '',
+    description: 'After a short run it charges in a straight line: whatever it rams is stunned and takes double damage.',
+    unit: { hp: 1450, damage: 180, hitSpeed: 1.6, speed: 1.1, range: 0.8, sight: 6, radius: 0.85, targets: 'ground' },
+    traits: { rhinoCharge: 3, chargeStun: 1.0 },
+    modifiers: mods('thunderRhino', [
+      { key: 'plates', rarity: 'common', name: 'Storm Plates', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'quick', rarity: 'rare', name: 'Quick Start', description: 'Starts charging after half the run', effect: { rhinoChargeMult: 0.5 } },
+      { key: 'clap', rarity: 'epic', name: 'Thunderclap', description: 'The slam also hits everything around it for 220', effect: { chargeBlast: 220 } },
+    ]),
+  },
+  phoenix: {
+    id: 'phoenix', name: 'Phoenix', cost: 6, kind: 'unit', rarity: 'mythic', icon: '',
+    description: 'A blazing firebird. Flies. When it falls it becomes an egg that hatches it back once. Ability: Rebirth Flare.',
+    unit: { hp: 920, damage: 115, hitSpeed: 1.3, speed: 1.15, range: 3, sight: 6.5, radius: 0.8, flying: true, targets: 'both', projectile: 'fire' },
+    traits: { rebirth: 3 },
+    ability: {
+      name: 'Rebirth Flare', description: 'A fire nova around the Phoenix (and its egg): 220 damage to enemies, heals your troops for 300', cost: 2, cooldown: 12,
+      effect: { kind: 'nova', radius: 3.2, damage: 220, heal: 300 },
+    },
+    modifiers: mods('phoenix', [
+      { key: 'plume', rarity: 'common', name: 'Blazing Plume', description: '+15% HP', effect: { hpMult: 1.15 } },
+      { key: 'warm', rarity: 'rare', name: 'Warm Egg', description: 'The egg hatches 1 s sooner', effect: { rebirthMult: 0.66 } },
+      { key: 'ashes', rarity: 'epic', name: 'From the Ashes', description: 'Hatching bursts for 220 damage around the egg', effect: { hatchBlast: 220 } },
+    ]),
+  },
 };
 
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
@@ -599,6 +736,8 @@ export const TOKENS = {
   raven: { hp: 90, damage: 75, hitSpeed: 0.5, speed: 2.6, range: 0.4, sight: 7, radius: 0.28, flying: true, targets: 'both' } as UnitStats,
   /** Void Colossus' shards */
   voidShard: { hp: 520, damage: 80, hitSpeed: 1.2, speed: 0.9, range: 0.6, sight: 5.5, radius: 0.5, targets: 'ground', buildingsOnly: true } as UnitStats,
+  /** the Phoenix's egg: sits still and hatches (ground units and spells can break it first) */
+  phoenixEgg: { hp: 480, damage: 0, hitSpeed: 1, speed: 0, range: 0, sight: 0, radius: 0.5, targets: 'ground' } as UnitStats,
 };
 
 /** Towers. Side towers guard each lane; destroying the main tower wins instantly. */

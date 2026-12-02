@@ -5,6 +5,7 @@
 // 'panel' / 'glow' = team colours (light panels and lights turn blue / red).
 import { C, ease, type AnimFn, type Kit, type ModelDef, type PartSpec } from './kit';
 import { UNIT_MODELS_A } from './unitsA';
+import { UNIT_MODELS_C } from './unitsC';
 
 const P = 'panel', G = 'glow';
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -933,5 +934,6 @@ export const UNIT_MODELS = {
   ratPack, rocketKid, teslaCoil, cyberYeti, octoOverlord, junkGolem,
   stormWyrm, smallWyrm: { ...stormWyrm, hover: 1.4 } as ModelDef,
   ...UNIT_MODELS_A,
+  ...UNIT_MODELS_C,
 };
 export type UnitModelKind = keyof typeof UNIT_MODELS;

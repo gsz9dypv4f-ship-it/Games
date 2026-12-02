@@ -29,7 +29,7 @@ export type Command =
   | { tick: number; team: Seat; type: 'ability'; card: CardId; x?: number; y?: number };
 
 export type EntityKind = 'unit' | 'building' | 'tower';
-export type Variant = 'normal' | 'miniBot' | 'smallGoo' | 'smallWyrm' | 'raven' | 'voidShard';
+export type Variant = 'normal' | 'miniBot' | 'smallGoo' | 'smallWyrm' | 'raven' | 'voidShard' | 'phoenixEgg';
 
 export interface Entity {
   id: number;
@@ -93,6 +93,21 @@ export interface Entity {
   firstHit?: boolean;
   /** Raven: dives into its target and is gone */
   kamikaze?: boolean;
+  /** Ninja Frog: ticks left unseen (can't be targeted; ends when it attacks) */
+  hidden?: number;
+  /** Ninja Frog: the tongue yank is used up (unless every hit yanks) */
+  tongueUsed?: boolean;
+  /** Sabre-tooth: the pounce is used up */
+  pounced?: boolean;
+  /** Time Warp: ticks left slowed (moves and attacks slower) */
+  warped?: number;
+  /** Woolly Mammoth: the tick this unit was last trampled (one trample per half second) */
+  trampledAt?: number;
+  /** Thunder Rhino: the straight line it charges along */
+  chargeX?: number;
+  chargeY?: number;
+  /** Phoenix: already came back from its egg once */
+  reborn?: boolean;
 }
 
 export interface Projectile {
@@ -104,7 +119,7 @@ export interface Projectile {
   x: number; y: number; px: number; py: number;
   /** remaining ticks */
   ticksLeft: number;
-  kind: 'bolt' | 'laser' | 'rocket' | 'tower';
+  kind: 'bolt' | 'laser' | 'rocket' | 'tower' | 'banana' | 'fire';
   /** effects carried by the shot (from the shooter) */
   fx: ModEffect;
   sourceCard: CardId | null;
@@ -113,7 +128,7 @@ export interface Projectile {
 export interface Zone {
   id: number;
   team: Team;
-  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm' | 'paint' | 'blackhole';
+  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm' | 'paint' | 'blackhole' | 'warp';
   /** the spell that made it (bombs from new damage spells, pull zones) */
   card?: CardId;
   x: number; y: number; radius: number;
@@ -125,6 +140,9 @@ export interface Zone {
   strength?: number;
   blast?: number;
   blastRadius?: number;
+  /** Time Warp: enemies' speed factor and your troops' haste */
+  slow?: number;
+  haste?: number;
 }
 
 export interface ModOffer {
@@ -181,6 +199,25 @@ export type SimEvent =
   | { type: 'steal'; team: Team; amount: number; x: number; y: number }
   /** Graffiti Kid sprayed paint */
   | { type: 'paint'; x: number; y: number; radius: number; team: Team; id: number }
+  /** Sabre-tooth leapt onto its prey */
+  | { type: 'pounce'; id: number; fromX: number; fromY: number; x: number; y: number }
+  /** Ninja Frog's tongue yanked a unit towards it */
+  | { type: 'tongue'; id: number; target: number }
+  /** Ninja Frog came out of hiding */
+  | { type: 'reveal'; id: number }
+  /** Boom Box sound wave */
+  | { type: 'wave'; id: number; x: number; y: number; radius: number; team: Team }
+  /** Jetpack Chimp's banana bomb burst */
+  | { type: 'banana'; x: number; y: number; radius: number; team: Team }
+  /** Woolly Mammoth trampled a unit */
+  | { type: 'trample'; id: number; target: number }
+  /** Thunder Rhino started / ended a charge (ended = slammed into something) */
+  | { type: 'charge'; id: number; phase: 'start' | 'slam'; x: number; y: number; team: Team }
+  /** a Phoenix fell and became an egg / the egg hatched */
+  | { type: 'egg'; id: number; x: number; y: number; team: Team }
+  | { type: 'hatch'; id: number; x: number; y: number; team: Team }
+  /** Phoenix Rebirth Flare */
+  | { type: 'nova'; x: number; y: number; radius: number; team: Team }
   /** a black hole collapsed */
   | { type: 'collapse'; x: number; y: number; radius: number; team: Team }
   /** (team = the seat the offer is for) */
