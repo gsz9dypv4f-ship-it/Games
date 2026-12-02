@@ -1,0 +1,82 @@
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║  VERIFIED BOT MATCHES (for the global leaderboard)                    ║
+// ╚══════════════════════════════════════════════════════════════════════╝
+// Before a battle against a bot the server hands out a seed and the trophy count
+// the bot is built from. Everything about the bot (name, deck, card levels, skill,
+// every move it makes) follows from those two numbers, so after the battle the game
+// only uploads the player's own moves. The server re-runs the whole match here
+// (bot included) and only counts the trophies if it ends exactly the same way.
+import { makeBotOpponent, type BotOpponent } from './botSetup';
+import { Bot } from './bot';
+import { CARDS, deckProblem, type CardId } from './balance';
+import { MATCH_TICKS, OVERTIME_TICKS, Simulation, type Command, type SimOptions } from './sim';
+import type { Team } from './arena';
+
+export const BOT_MATCH_VERSION = 1;
+
+export interface BotMatchRecord {
+  v: number;
+  seed: number;
+  /** the trophy count the bot was built from (the server decides it) */
+  botTrophies: number;
+  deck: CardId[];
+  levels: Partial<Record<CardId, number>>;
+  towerLevel: number;
+  /** the player's own moves (team 0), with the tick each took effect */
+  commands: Command[];
+  /** what the player's game says happened */
+  result: { winner: Team | null; stars: [number, number]; tick: number };
+}
+
+/** the bot an honest game builds for this seed / trophy count */
+export function botFor(seed: number, botTrophies: number): BotOpponent {
+  return makeBotOpponent(botTrophies, seed);
+}
+
+export function botMatchOptions(r: Pick<BotMatchRecord, 'seed' | 'botTrophies' | 'deck' | 'levels' | 'towerLevel'>): { options: SimOptions; bot: BotOpponent } {
+  const bot = botFor(r.seed, r.botTrophies);
+  return {
+    bot,
+    options: { seed: r.seed, decks: [r.deck.slice(), bot.deck.slice()], levels: [{ ...r.levels }, { ...bot.levels }], towerLevels: [r.towerLevel, bot.playerLevel] },
+  };
+}
+
+/** the seed the bot's own decisions use (as in the game's Match) */
+export const botBrainSeed = (seed: number) => seed ^ 0xabcdef;
+
+/** check the shape of an uploaded record (anything odd = not verified) */
+export function botRecordProblem(r: unknown): string | null {
+  if (!r || typeof r !== 'object') return 'missing';
+  const o = r as BotMatchRecord;
+  if (o.v !== BOT_MATCH_VERSION) return 'version';
+  if (!Number.isInteger(o.seed) || !Number.isInteger(o.botTrophies)) return 'seed';
+  if (!Array.isArray(o.deck) || deckProblem(o.deck as string[])) return 'deck';
+  if (!o.levels || typeof o.levels !== 'object') return 'levels';
+  for (const [c, l] of Object.entries(o.levels)) if (!(c in CARDS) || !Number.isInteger(l) || (l as number) < 1 || (l as number) > 10) return 'levels';
+  if (!Number.isInteger(o.towerLevel) || o.towerLevel < 1 || o.towerLevel > 14) return 'tower';
+  if (!Array.isArray(o.commands) || o.commands.length > 2000) return 'commands';
+  for (const c of o.commands) if (!c || c.team !== 0 || !Number.isInteger(c.tick) || c.tick < 0) return 'commands';
+  if (!o.result || typeof o.result !== 'object') return 'result';
+  return null;
+}
+
+export type BotVerdict = { ok: true; winner: Team | null; stars: [number, number]; tick: number } | { ok: false; reason: string };
+
+/** Re-run the match with the real bot and the player's moves; it must end the way the player said. */
+export function verifyBotMatch(r: BotMatchRecord): BotVerdict {
+  const problem = botRecordProblem(r);
+  if (problem) return { ok: false, reason: problem };
+  const { options, bot } = botMatchOptions(r);
+  const sim = new Simulation(options);
+  const brain = new Bot(1, bot.skill, botBrainSeed(r.seed));
+  for (const c of r.commands) sim.queue({ ...c });
+  const limit = MATCH_TICKS + OVERTIME_TICKS + 5;
+  while (!sim.result && sim.tick < limit) {
+    for (const c of brain.think(sim)) sim.queue(c);
+    sim.step();
+  }
+  if (!sim.result) return { ok: false, reason: 'no result' };
+  const got = { winner: sim.result.winner, stars: sim.result.stars, tick: sim.result.tick };
+  if (got.winner !== r.result.winner || got.stars[0] !== r.result.stars[0] || got.stars[1] !== r.result.stars[1] || got.tick !== r.result.tick) return { ok: false, reason: 'result differs' };
+  return { ok: true, ...got };
+}

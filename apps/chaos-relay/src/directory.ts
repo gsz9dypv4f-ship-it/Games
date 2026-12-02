@@ -13,11 +13,15 @@
 //   /api/friends {id, key}              -> friends (with presence), requests in / out, blocked
 //   /api/friend  {id, key, op, who}     -> op: add (who = name#tag) | accept | decline | remove | block | unblock (who = id)
 //   /api/invite  {id, key, who, mode, code} -> invite an online friend into a room (1v1 / 2v2)
+//   /api/match   {id, key, trophies}    -> before a bot battle: {match, seed, botTrophies}
+//   /api/result  {id, key, match, record | forfeit} -> after it: the server re-runs the match (bot included)
+//                                          and, if it ends the same way, updates your verified trophies
+//   /api/top     {id, key}              -> the top 100 (verified trophies) + your own rank
 // WebSocket /social?id=ID, then {type:'auth', key}: presence (online / in battle / offline)
 // and live nudges ({type:'changed'} = re-fetch friends, {type:'invite', ...}). It uses the
 // hibernation API, so an idle connection costs nothing.
 import { DurableObject } from 'cloudflare:workers';
-import { CARDS, cleanName, nameKey, nameProblem, parseFullName, RENAME_EVERY_MS } from '@games/chaos-core';
+import { CARDS, cleanName, nameKey, nameProblem, parseFullName, RENAME_EVERY_MS, trophyChange, verifyBotMatch, type BotMatchRecord } from '@games/chaos-core';
 
 export interface PublicStats { trophies: number; best: number; level: number; fav: string | null; wins: number }
 export interface PublicProfile extends PublicStats { id: string; name: string; tag: string }
@@ -32,6 +36,10 @@ export interface FriendsList { friends: FriendEntry[]; incoming: PublicProfile[]
 /** most friends a player can have, and requests they can have waiting */
 export const MAX_FRIENDS = 100;
 export const MAX_PENDING = 50;
+/** a started bot battle can report its result for a day (e.g. after the phone was offline) */
+export const MATCH_TTL = 24 * 3600_000;
+/** a bot battle that hasn't reported back after this long was abandoned (counts as a loss) */
+export const ABANDON_MS = 30 * 60_000;
 interface SocialAtt { id: string; authed: boolean; status: 'online' | 'battle' }
 
 const ID = /^[0-9a-f]{32}$/;
@@ -71,6 +79,13 @@ export class Directory extends DurableObject {
     // a -> b: 'req' (a asked b), 'friend' (stored both ways), 'block' (a blocked b)
     this.sql.exec('CREATE TABLE IF NOT EXISTS links (a TEXT NOT NULL, b TEXT NOT NULL, state TEXT NOT NULL, since INTEGER NOT NULL, PRIMARY KEY (a, b))');
     this.sql.exec('CREATE INDEX IF NOT EXISTS links_b ON links (b, state)');
+    // verified trophies (only server-checked battles count) and the battles waiting for their result
+    const cols = new Set(this.sql.exec<{ name: string }>('PRAGMA table_info(players)').toArray().map((c) => c.name));
+    if (!cols.has('vtrophies')) this.sql.exec('ALTER TABLE players ADD COLUMN vtrophies INTEGER NOT NULL DEFAULT 0');
+    if (!cols.has('vtime')) this.sql.exec('ALTER TABLE players ADD COLUMN vtime INTEGER NOT NULL DEFAULT 0');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS players_v ON players (vtrophies DESC, vtime ASC)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS matches (id TEXT PRIMARY KEY, player TEXT NOT NULL, seed INTEGER NOT NULL, bot_trophies INTEGER NOT NULL, created INTEGER NOT NULL)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS matches_player ON matches (player)');
   }
 
   async fetch(req: Request): Promise<Response> {
@@ -124,6 +139,9 @@ export class Directory extends DurableObject {
       case 'friends': return ok(this.friendsOf(meRow.id));
       case 'friend': return this.friendOp(meRow, String(b.op ?? ''), typeof b.who === 'string' ? b.who : '', now);
       case 'invite': return this.invite(meRow, b, now);
+      case 'match': return ok(this.newMatch(meRow, b, now));
+      case 'result': return this.result(meRow, b, now);
+      case 'top': return ok(this.top(meRow.id));
       default: return fail(404, 'not_found', 'Unknown action.');
     }
   }
@@ -317,5 +335,68 @@ export class Directory extends DurableObject {
     if (!att?.authed) return;
     ws.serializeAttachment({ ...att, authed: false } satisfies SocialAtt);
     if (this.presence(att.id) === 'offline') this.presenceChanged(att.id);
+  }
+
+  // ------------------------------------------------------------------ verified trophies + leaderboard
+
+  /** a bot battle is about to start: the server picks the seed (and how strong the bot is) */
+  private newMatch(me: PlayerRow, b: Body, now: number) {
+    this.sql.exec('DELETE FROM matches WHERE created < ?', now - MATCH_TTL);
+    // a battle of yours that never reported back (closed mid-battle?) counts as lost once it is
+    // too old to still be running; at most 3 can wait at a time (the oldest one is counted lost)
+    let v = (me.vtrophies as number) ?? 0;
+    const waiting = this.sql.exec<{ id: string; created: number }>('SELECT id, created FROM matches WHERE player = ? ORDER BY created DESC', me.id).toArray();
+    for (const [i, w] of waiting.entries()) {
+      if (i >= 2 || w.created < now - ABANDON_MS) {
+        this.sql.exec('DELETE FROM matches WHERE id = ?', w.id);
+        v = this.applyOutcome(me.id, v, 'loss', now);
+      }
+    }
+    // the bot is built from your trophies, but never weaker than your verified count allows
+    const botTrophies = Math.max(int(b.trophies, 0, 100_000), v);
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 0;
+    const id = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    this.sql.exec('INSERT INTO matches (id, player, seed, bot_trophies, created) VALUES (?, ?, ?, ?, ?)', id, me.id, seed, botTrophies, now);
+    return { match: id, seed, botTrophies, verified: v };
+  }
+
+  private result(me: PlayerRow, b: Body, now: number): ApiResult {
+    const id = typeof b.match === 'string' ? b.match : '';
+    const m = this.sql.exec<{ id: string; player: string; seed: number; bot_trophies: number }>('SELECT * FROM matches WHERE id = ?', id).toArray()[0];
+    if (!m || m.player !== me.id) return fail(404, 'not_found', 'That battle is unknown or already counted.');
+    this.sql.exec('DELETE FROM matches WHERE id = ?', id);
+    const rec = b.record as BotMatchRecord;
+    const before = (me.vtrophies as number) ?? 0;
+    // leaving a battle early = a loss (no need to check: it only costs the one who reports it)
+    if (b.forfeit === true) {
+      const after = this.applyOutcome(me.id, before, 'loss', now);
+      return ok({ verified: true, outcome: 'loss', vtrophies: after, change: after - before, rank: this.rankOf(me.id) });
+    }
+    if (!rec || rec.seed !== m.seed || rec.botTrophies !== m.bot_trophies) return ok({ verified: false, reason: 'wrong battle', vtrophies: before, change: 0 });
+    const v = verifyBotMatch(rec);
+    if (!v.ok) return ok({ verified: false, reason: v.reason, vtrophies: before, change: 0 });
+    const outcome = v.winner === 0 ? 'win' : v.winner === 1 ? 'loss' : 'draw';
+    const after = this.applyOutcome(me.id, before, outcome, now);
+    return ok({ verified: true, outcome, vtrophies: after, change: after - before, rank: this.rankOf(me.id) });
+  }
+
+  private applyOutcome(id: string, before: number, outcome: 'win' | 'loss' | 'draw', now: number): number {
+    const after = Math.max(0, before + trophyChange(before, outcome));
+    if (after !== before) this.sql.exec('UPDATE players SET vtrophies = ?, vtime = ? WHERE id = ?', after, now, id);
+    return after;
+  }
+
+  private rankOf(id: string): number | null {
+    const r = this.sql.exec<PlayerRow>('SELECT * FROM players WHERE id = ?', id).toArray()[0];
+    if (!r || !r.name) return null;
+    const ahead = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM players WHERE name IS NOT NULL AND (vtrophies > ? OR (vtrophies = ? AND vtime < ?))', r.vtrophies, r.vtrophies, r.vtime).one().n;
+    return ahead + 1;
+  }
+
+  top(id: string) {
+    const rows = this.sql.exec<PlayerRow>('SELECT * FROM players WHERE name IS NOT NULL ORDER BY vtrophies DESC, vtime ASC LIMIT 100').toArray();
+    const list = rows.map((r, i) => ({ rank: i + 1, id: r.id, name: r.name!, tag: r.tag!, trophies: r.vtrophies as number, level: r.level }));
+    const me = this.sql.exec<PlayerRow>('SELECT * FROM players WHERE id = ?', id).toArray()[0];
+    return { top: list, me: me ? { rank: this.rankOf(id), trophies: me.vtrophies as number } : null, total: this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM players WHERE name IS NOT NULL').one().n };
   }
 }

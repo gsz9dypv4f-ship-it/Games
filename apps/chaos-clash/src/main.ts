@@ -21,6 +21,7 @@ import { OnlineFlow } from './online/flow';
 import { relayUrl } from './online/connection';
 import { identityAfterBattle, identityOnLaunch } from './ui/identity';
 import { Social, type FriendsList, type Invite } from './online/social';
+import { fetchTop, flushRanked, forfeitRanked, makeRecord, reportRanked, startRanked } from './online/ranked';
 import { showInvite } from './ui/friends';
 import { toast } from './ui/economyUi';
 import type { MatchStart, LockstepClient } from '@games/chaos-online';
@@ -261,7 +262,7 @@ async function main() {
         ensureWorld();
       }
     },
-    start: () => startMatch(),
+    start: () => void startMatch(),
     online: {
       available: () => OnlineFlow.available(),
       create: (equal: boolean) => online.create(equal),
@@ -323,15 +324,23 @@ async function main() {
   });
 
   const rng = new Rng((Date.now() ^ 0x9e3779b9) >>> 0);
-  function startMatch() {
+  let starting = false;
+  async function startMatch() {
+    if (starting) return;
+    starting = true;
     match?.dispose();
+    match = null;
     ensureWorld();
     menus.show(null);
-    const seed = rng.nextU32();
     // first battle (tutorial): a soft bot with level 1 cards; after that the bot's skill,
     // deck, card levels and towers all come from your trophies (see botTiers.ts)
     const tutorial = profile.tutorial === 'battle';
-    const bot = makeBotOpponent(profile.trophies, seed, { tutorial });
+    // the server picks the seed (and the bot's strength) so the result can count on the
+    // leaderboard; without an answer the battle is simply unverified
+    const ranked = tutorial ? null : await startRanked(profile);
+    starting = false;
+    const seed = ranked?.seed ?? rng.nextU32();
+    const bot = makeBotOpponent(ranked?.botTrophies ?? profile.trophies, seed, { tutorial });
     const names: [string, string] = [profile.name, bot.name];
     const deck = tutorial ? STARTER_DECK.slice() : profile.deck.slice();
     const myLevels = Object.fromEntries(deck.map((c) => [c, cardLevel(profile, c)]));
@@ -359,6 +368,7 @@ async function main() {
       onQuit: () => {
         // leaving counts as a loss
         applyBattle(profile, { result: 'loss', crowns: match?.sim.players[ME].stars ?? 0, elixir: 0, chaosPicks: 0, deployed: {} }, Date.now());
+        if (ranked) forfeitRanked(profile, ranked);
         saveProfile(profile);
         endToMenu();
       },
@@ -374,7 +384,16 @@ async function main() {
           deployed: match?.deployed ?? {},
         }, Date.now());
         saveProfile(profile);
-        menus.showResults(result, sim, ME, names, rewards, () => startMatch(), () => endToMenu());
+        menus.showResults(result, sim, ME, names, rewards, () => void startMatch(), () => endToMenu());
+        // the leaderboard counts it once the server has re-run the battle
+        const rec = ranked ? makeRecord(ranked, deck, myLevels, lvl, sim) : null;
+        if (ranked && rec) {
+          void reportRanked(profile, ranked, rec).then((v) => {
+            saveProfile(profile);
+            if (v?.verified && v.change) toast(ui, `Leaderboard: ${v.change > 0 ? '+' : ''}${v.change} trophies (verified)`, v.change > 0 ? 'good' : undefined);
+            if (v?.verified) loadTop(true);
+          });
+        }
       },
     });
     setInBattle(true);
@@ -402,7 +421,15 @@ async function main() {
   menus.inviteFriend = (f, mode) => {
     online.create(true, (code) => { void social.invite(f.id, mode, code).then((r) => toast(ui, r.message, r.ok ? 'good' : undefined)); });
   };
-  void identityOnLaunch(menus, ASK_NAME).then(() => social.start());
+  // the leaderboard: on launch, after a verified battle, and when the Friends tab opens (at most every 20 s)
+  let topAt = 0;
+  const loadTop = (force = false) => {
+    if (!OnlineFlow.available() || (!force && Date.now() - topAt < 20_000)) return;
+    topAt = Date.now();
+    void fetchTop(profile).then((t) => { if (t) { menus.top = t; saveProfile(profile); menus.refreshFriends(); } });
+  };
+  menus.onTab = (t) => { if (t === 'friends') loadTop(); };
+  void identityOnLaunch(menus, ASK_NAME).then(() => { social.start(); return flushRanked(profile); }).then(() => { saveProfile(profile); loadTop(true); });
   // back from a reload in the middle of an online match: rejoin it
   online.resumeSaved();
   // chest timers / quest reset / badges tick while the menu is up

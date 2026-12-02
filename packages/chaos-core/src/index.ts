@@ -14,3 +14,4 @@ export * from './shop';
 export * from './replay';
 export * from './rooms';
 export * from './names';
+export * from './botmatch';
