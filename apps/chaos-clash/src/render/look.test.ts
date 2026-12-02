@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { makeMaterials, MODEL_SATURATION, OUTLINE_WIDTH, RIM } from './materials';
-import { smoothNormals } from './scans';
+import { OUTLINE_DEPTH_OFFSET, OUTLINE_DROP, smoothNormals } from './scans';
 import { GRADE } from './view';
 
 describe('Clash-style look', () => {
@@ -36,5 +36,11 @@ describe('Clash-style look', () => {
       expect(v.dot(corner)).toBeCloseTo(1, 5); // points straight out of the corner
     }
     expect(smoothNormals(box)).toBe(n); // computed once
+  });
+
+  it('scanned-model outlines: no depth offset (it hid them), a small drop keeps tops clean', () => {
+    expect(OUTLINE_DEPTH_OFFSET).toBe(false);
+    expect(OUTLINE_DROP).toBeGreaterThan(0);
+    expect(OUTLINE_DROP).toBeLessThan(1); // less than the width: the side edges keep showing
   });
 });
