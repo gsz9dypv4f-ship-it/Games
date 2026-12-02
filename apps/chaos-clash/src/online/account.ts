@@ -10,6 +10,9 @@ export type ApiError = { error: string; message: string };
 
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
+/** the relay's WebSocket address (null when online play isn't switched on) */
+export const relayBase = () => relayUrl();
+
 /** the relay's https address (null when online play isn't switched on) */
 export function apiBase(): string | null {
   const ws = relayUrl();

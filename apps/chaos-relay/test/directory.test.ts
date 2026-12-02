@@ -67,3 +67,110 @@ describe('player directory', () => {
     expect((await api('me', { id: 'nope', key: 'x' })).status).toBe(400);
   });
 });
+
+/** a named player */
+async function named(name: string) {
+  const p = newPlayer();
+  const r = await api('name', { ...p, name });
+  return { ...p, name, tag: String(r.body.tag), full: `${name}#${r.body.tag}` };
+}
+type Live = { ws: WebSocket; inbox: Array<Record<string, unknown>>; wait(type: string, ms?: number): Promise<Record<string, unknown>> };
+async function social(p: { id: string; key: string }, status = 'online'): Promise<Live> {
+  const ws = new WebSocket(`${relay.url.replace('http', 'ws')}/social?id=${p.id}`);
+  const inbox: Array<Record<string, unknown>> = [];
+  ws.onmessage = (e) => inbox.push(JSON.parse(String(e.data)));
+  await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error('socket')); });
+  ws.send(JSON.stringify({ type: 'auth', key: p.key, status }));
+  const wait = async (type: string, ms = 5000) => {
+    const end = Date.now() + ms;
+    for (;;) {
+      const i = inbox.findIndex((m) => m.type === type);
+      if (i >= 0) return inbox.splice(i, 1)[0];
+      if (Date.now() > end) throw new Error(`no ${type} (got ${JSON.stringify(inbox)})`);
+      await new Promise((r) => setTimeout(r, 30));
+    }
+  };
+  await wait('ready');
+  return { ws, inbox, wait };
+}
+const list = async (p: { id: string; key: string }) => (await api('friends', p)).body as { friends: Array<{ id: string; presence: string }>; incoming: Array<{ id: string }>; outgoing: Array<{ id: string }>; blocked: Array<{ id: string }> };
+
+describe('friends', () => {
+  it('request -> accept -> presence (online / in battle / offline) -> remove', async () => {
+    const a = await named('Ann'), b = await named('Bob');
+    const bLive = await social(b);
+    const sent = await api('friend', { ...a, op: 'add', who: b.full.toLowerCase() });
+    expect(sent.body.message).toBe('Friend request sent!');
+    await bLive.wait('changed');
+    expect((await list(b)).incoming.map((x) => x.id)).toEqual([a.id]);
+    expect((await list(a)).outgoing.map((x) => x.id)).toEqual([b.id]);
+    expect((await api('friend', { ...a, op: 'add', who: b.full })).body.error).toBe('already');
+    const acc = await api('friend', { ...b, op: 'accept', who: a.id });
+    expect(acc.body.message).toBe('You are now friends!');
+    expect((await list(a)).friends).toMatchObject([{ id: b.id, presence: 'online', name: 'Bob' }]);
+    // presence follows the live connection
+    const aLive = await social(a);
+    bLive.ws.send(JSON.stringify({ type: 'status', status: 'battle' }));
+    await aLive.wait('changed');
+    expect((await list(a)).friends[0].presence).toBe('battle');
+    bLive.ws.close();
+    await aLive.wait('changed');
+    expect((await list(a)).friends[0].presence).toBe('offline');
+    await api('friend', { ...a, op: 'remove', who: b.id });
+    expect((await list(a)).friends).toEqual([]);
+    expect((await list(b)).friends).toEqual([]);
+    aLive.ws.close();
+  });
+
+  it('two players adding each other become friends; decline; you can\'t add yourself or a missing name', async () => {
+    const a = await named('Cat'), b = await named('Dan'), c = await named('Eve');
+    await api('friend', { ...a, op: 'add', who: b.full });
+    expect((await api('friend', { ...b, op: 'add', who: a.full })).body.message).toBe('You are now friends!');
+    await api('friend', { ...c, op: 'add', who: a.full });
+    await api('friend', { ...a, op: 'decline', who: c.id });
+    expect((await list(a)).incoming).toEqual([]);
+    expect((await api('friend', { ...a, op: 'add', who: a.full })).body.error).toBe('self');
+    expect((await api('friend', { ...a, op: 'add', who: 'Nobody#0001' })).status).toBe(404);
+    // no name yet: can't add anyone
+    const anon = newPlayer();
+    expect((await api('friend', { ...anon, op: 'add', who: a.full })).body.error).toBe('no_name');
+  });
+
+  it('blocking ends the friendship and silently drops their requests and invites', async () => {
+    const a = await named('Fay'), b = await named('Gus');
+    await api('friend', { ...a, op: 'add', who: b.full });
+    await api('friend', { ...b, op: 'accept', who: a.id });
+    await api('friend', { ...b, op: 'block', who: a.id });
+    expect((await list(b)).blocked.map((x) => x.id)).toEqual([a.id]);
+    expect((await list(a)).friends).toEqual([]);
+    expect((await api('friend', { ...a, op: 'add', who: b.full })).body.message).toBe('Friend request sent!');
+    expect((await list(b)).incoming).toEqual([]);
+    expect((await api('invite', { ...a, who: b.id, mode: '1v1', code: 'ABCDEF' })).body.error).toBe('not_friends');
+    await api('friend', { ...b, op: 'unblock', who: a.id });
+    expect((await list(b)).blocked).toEqual([]);
+  });
+
+  it('invites reach an online friend live, never an offline one', async () => {
+    const a = await named('Hal'), b = await named('Ivy');
+    await api('friend', { ...a, op: 'add', who: b.full });
+    await api('friend', { ...b, op: 'accept', who: a.id });
+    expect((await api('invite', { ...a, who: b.id, mode: '1v1', code: 'ABCDEF' })).body.error).toBe('offline');
+    const bLive = await social(b);
+    const r = await api('invite', { ...a, who: b.id, mode: '2v2', code: 'QWERTY' });
+    expect(r.body).toMatchObject({ sent: true, busy: false });
+    const inv = await bLive.wait('invite');
+    expect(inv).toMatchObject({ mode: '2v2', code: 'QWERTY', from: { id: a.id, name: 'Hal', tag: a.tag } });
+    bLive.ws.close();
+  });
+
+  it('a live connection needs the right key', async () => {
+    const a = await named('Joy');
+    const ws = new WebSocket(`${relay.url.replace('http', 'ws')}/social?id=${a.id}`);
+    const msgs: string[] = [];
+    ws.onmessage = (e) => msgs.push(String(e.data));
+    await new Promise<void>((res) => { ws.onopen = () => res(); });
+    ws.send(JSON.stringify({ type: 'auth', key: hex(32) }));
+    await new Promise<void>((res) => { ws.onclose = () => res(); });
+    expect(msgs.join()).toContain('forbidden');
+  });
+});
