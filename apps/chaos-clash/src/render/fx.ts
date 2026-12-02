@@ -218,6 +218,8 @@ export class FxRenderer {
   private numLayer: HTMLDivElement;
   private towerSmokeTimer = 0;
   shake = 0;
+  /** Update D: troops landing from their drop-in (the dust puff comes when they touch down) */
+  private landings: Array<{ x: number; y: number; r: number; left: number }> = [];
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private s = new THREE.Vector3();
@@ -423,7 +425,8 @@ export class FxRenderer {
           }
           const p = toWorld(ev.x, ev.y, 0.05);
           this.burst('ring', p, TEAM_COLORS[colorOf(ev.team)], 0.2, 1.3, 0.45);
-          if (this.quality === 'high') this.puff(p, 3, '#e8dcc4', 0.5, 0.6, 0.6);
+          // the drop-in lands ~0.22 s later (models/kit.ts ease.drop): dust when it touches down
+          if (this.landings.length < 40 && !sp?.flying && !sp?.tunnelling) this.landings.push({ x: ev.x, y: ev.y, r: sp?.radius ?? 0.5, left: 0.22 });
           break;
         }
         case 'death': {
@@ -836,6 +839,17 @@ export class FxRenderer {
       num.el.style.opacity = String(1 - Math.max(0, num.age - 0.55) / 0.35);
     }
     this.shake = Math.max(0, this.shake - dt * 1.8);
+    for (let i = this.landings.length - 1; i >= 0; i--) {
+      const l = this.landings[i];
+      l.left -= dt;
+      if (l.left > 0) continue;
+      swapRemove(this.landings, i);
+      const p = toWorld(l.x, l.y, 0.08);
+      const big = l.r >= 0.75;
+      this.puff(p, this.quality === 'high' ? (big ? 9 : 5) : (big ? 4 : 2), '#d8c8a8', 0.45 + l.r * 0.7, 0.5, 0.7);
+      this.burst('ring', toWorld(l.x, l.y, 0.06), '#f4e8cc', l.r * 0.6, l.r * 2.6 + 0.6, 0.35, 0.55);
+      if (big) this.shake = Math.max(this.shake, 0.12 + (l.r - 0.75) * 0.3);
+    }
   }
 
   dispose() {

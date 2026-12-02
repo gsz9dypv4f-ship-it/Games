@@ -31,7 +31,43 @@ interface Visual {
   hit: number;
   /** Pogo Bot: the bounce in progress (from -> to) */
   hop?: { t: number; fx: number; fy: number; x: number; y: number };
+  /** Update D: the unit's own animation clock (stops while frozen / stunned) */
+  animT?: number;
+  /** Update D: the pose actually drawn, eased towards each frame's target (smooth blending
+   *  between idle, walk, attack and hit-react) */
+  pose?: Record<string, PartPose>;
+  /** Update D: last drawn root transform + what's needed to keep drawing it while it dies */
+  root?: THREE.Matrix4; kind?: UnitModelKind; team?: 0 | 1; scanH?: number; flying?: boolean;
 }
+
+/** Update D: a unit that just died keeps being drawn for a moment: it flinches, topples and
+ *  shrinks into the ground while its debris flies (render/fx.ts) */
+interface Dying { v: Visual; t: number; pose: Record<string, PartPose>; dir: number }
+export const DEATH_SECONDS = 0.42;
+/** how fast drawn poses follow their target (1/s): fast enough to keep attack snaps crisp */
+export const POSE_BLEND = 24;
+const UNIT_SCALE_KEYS = new Set(['s', 'sx', 'sy', 'sz']);
+/** ease the drawn pose `cur` towards `target` (in place); big jumps (wrapped spins) snap */
+export function blendPose(cur: Record<string, PartPose>, target: Record<string, PartPose>, k: number) {
+  for (const name in target) {
+    const t = target[name] as Record<string, number>;
+    let c = cur[name] as Record<string, number> | undefined;
+    if (!c) { cur[name] = { ...t } as PartPose; continue; }
+    for (const key in t) {
+      const want = t[key], have = c[key] ?? (UNIT_SCALE_KEYS.has(key) ? 1 : 0);
+      c[key] = Math.abs(want - have) > 1.5 ? want : have + (want - have) * k;
+    }
+    // channels the target no longer sets ease back to rest
+    for (const key in c) if (!(key in t)) { const rest = UNIT_SCALE_KEYS.has(key) ? 1 : 0; c[key] += (rest - c[key]) * k; }
+  }
+  // parts the target dropped entirely ease back to rest too
+  for (const name in cur) if (!(name in target)) {
+    const c = cur[name] as Record<string, number>;
+    for (const key in c) { const rest = UNIT_SCALE_KEYS.has(key) ? 1 : 0; c[key] += (rest - c[key]) * k; }
+  }
+}
+const X_AXIS = new THREE.Vector3(1, 0, 0), Z_AXIS = new THREE.Vector3(0, 0, 1);
+const flinchQ = new THREE.Quaternion(), deathM = new THREE.Matrix4(), deathR = new THREE.Matrix4();
 
 export interface TowerView {
   group: THREE.Group; parts: Map<string, THREE.Object3D>; rubble: THREE.Object3D; destroyed: boolean; entityId: number;
@@ -95,6 +131,7 @@ export class UnitRenderer {
   private poses: Record<string, PartPose> = {};
   private counts = new Map<UnitModelKind, [number, number]>();
   private seen = new Set<number>();
+  private dying: Dying[] = [];
   private state: AnimState = { age: 0, phase: 0, move: 0, attack: 99, time: 0, seed: 0, deploy: 1, special: false };
   /** titan footsteps etc. report here; the FX layer turns them into shake */
   onStomp: ((x: number, y: number) => void) | null = null;
@@ -243,6 +280,14 @@ export class UnitRenderer {
         const v = this.visuals.get(ev.id);
         if (v) v.hop = { t: time, fx: ev.fromX, fy: ev.fromY, x: ev.x, y: ev.y };
       }
+      if (ev.type === 'death' && ev.kind !== 'tower') {
+        const v = this.visuals.get(ev.id);
+        if (v?.root && v.kind && this.dying.length < 40) {
+          const pose: Record<string, PartPose> = {};
+          for (const n in v.pose ?? {}) pose[n] = { ...v.pose![n] };
+          this.dying.push({ v, t: time, pose, dir: v.seed < 0.5 ? 1 : -1 });
+        }
+      }
       if (ev.type === 'attack') {
         const v = this.visuals.get(ev.id);
         if (v) v.attack = time;
@@ -297,7 +342,10 @@ export class UnitRenderer {
 
       // animation pose
       const st = this.state;
-      st.age = time - v.born; st.phase = v.phase; st.move = v.move; st.attack = time - v.attack; st.time = time; st.seed = v.seed;
+      // frozen / stunned troops hold still: their own animation clock stops
+      const held = e.frozen > 0 || e.stunned > 0;
+      v.animT = (v.animT ?? time) + (held ? 0 : dt);
+      st.age = time - v.born; st.phase = v.phase; st.move = held ? 0 : v.move; st.attack = time - v.attack; st.time = v.animT; st.seed = v.seed;
       st.deploy = 1 - Math.min(1, e.deployTicks / 20); st.special = e.charging;
       // Skate Goblins kickflip over the water; Pogo Bot is mid-bounce
       const skating = !!e.fx.leap && !e.flying && inRiver(y) && !onBridge(x);
@@ -307,6 +355,10 @@ export class UnitRenderer {
       st.dive = e.diving ? 1 - e.diving / DIVE_TICKS : 0;
       for (const k in this.poses) delete this.poses[k];
       def.anim(st, this.poses);
+      // smooth blending between animations: the drawn pose eases towards this frame's pose
+      if (!v.pose) { v.pose = {}; blendPose(v.pose, this.poses, 1); }
+      else if (!held) blendPose(v.pose, this.poses, 1 - Math.exp(-dt * POSE_BLEND));
+      for (const n in v.pose) this.poses[n] = v.pose[n];
       // turrets aim the whole head instead of the body
       let rootYaw = v.yaw;
       if (kind === 'turret') { Object.assign(headPose, this.poses.head); headPose.ry = v.yaw; this.poses.head = headPose; rootYaw = 0; }
@@ -320,6 +372,8 @@ export class UnitRenderer {
       const kbDist = kb * Math.min(0.22, 0.08 + e.radius * 0.2) * (e.kind === 'building' ? 0 : 1);
       const land = dr.squash * (1 - kb * 0.06);
       tmpQ.setFromAxisAngle(UP, rootYaw);
+      // hit-react: a quick flinch backwards (with the knockback)
+      if (kb > 0 && e.kind !== 'building') tmpQ.multiply(flinchQ.setFromAxisAngle(X_AXIS, -kb * 0.22));
       // Tempest Dive: climb out of reach, then swoop down onto the target spot
       let bx = x, by = y, lift = 0;
       if (hopK < 1 && v.hop) { bx = v.hop.fx + (v.hop.x - v.hop.fx) * hopK; by = v.hop.fy + (v.hop.y - v.hop.fy) * hopK; lift = Math.sin(hopK * Math.PI) * 1.6; }
@@ -332,6 +386,8 @@ export class UnitRenderer {
       }
       const base = toWorldInto(baseV, bx - Math.sin(rootYaw) * kbDist, by + Math.cos(rootYaw) * kbDist, hover + dr.y + lift);
       const root = rootM.compose(base, tmpQ, tmpS.set(scale / land ** 0.5, scale * land, scale / land ** 0.5));
+      (v.root ??= new THREE.Matrix4()).copy(root);
+      v.kind = kind; v.team = colorOf(e.team); v.flying = e.flying;
 
       // colour: hit flash / frozen / stunned / deploying
       tint.copy(WHITE);
@@ -346,7 +402,7 @@ export class UnitRenderer {
       const cnt = counts.get(kind)!;
       const ct = colorOf(e.team);
       const sc = this.scanned.get(kind);
-      if (sc) this.writeScan(sc, kind, root, scanHeight(sc.scan, e.radius) / scale, st.move, v, time, ct);
+      if (sc) { v.scanH = scanHeight(sc.scan, e.radius) / scale; this.writeScan(sc, kind, root, v.scanH, st.move, v, time, ct); }
       const i = sc ? 0 : cnt[ct]++;
       for (const pm of sc ? [] : list) {
         const local = poseMatrix(pm.part.pivot, this.poses[pm.part.name], tmpM);
@@ -370,6 +426,29 @@ export class UnitRenderer {
         this.auras.setColorAt(auras++, RARITY_COLOR[best]);
       }
       // health bars are drawn by the HUD (crisp DOM, only once damaged)
+    }
+    // dying troops: flinch, topple sideways and sink / shrink away (a flyer drops)
+    for (let i = this.dying.length - 1; i >= 0; i--) {
+      const d = this.dying[i];
+      const k = (time - d.t) / DEATH_SECONDS;
+      if (k >= 1 || k < 0) { this.dying.splice(i, 1); continue; }
+      const v = d.v, kind = v.kind!, ct = v.team!;
+      const fall = k * k;
+      const shrink = 1 - 0.75 * fall;
+      deathR.makeRotationAxis(Z_AXIS, d.dir * fall * 1.2).premultiply(tmpM.makeRotationAxis(X_AXIS, -Math.sin(Math.min(1, k * 3) * Math.PI) * 0.25));
+      deathM.copy(v.root!).multiply(tmpM2.makeTranslation(0, v.flying ? -fall * 2.5 : -fall * 0.4, 0)).multiply(deathR).multiply(tmpM.makeScale(shrink, shrink, shrink));
+      const flash = 1 + 1.4 * Math.max(0, 1 - k * 4);
+      tint.setRGB(flash, flash, flash).multiplyScalar(1 - 0.5 * fall);
+      for (const n in this.poses) delete this.poses[n];
+      Object.assign(this.poses, d.pose);
+      const sc = this.scanned.get(kind);
+      if (sc) { this.writeScan(sc, kind, deathM, v.scanH ?? 1, 0, v, time, ct); continue; }
+      const cnt = counts.get(kind)!;
+      const idx = cnt[ct]++;
+      for (const pm of this.kinds.get(kind)!) {
+        const world = tmpM2.multiplyMatrices(deathM, poseMatrix(pm.part.pivot, this.poses[pm.part.name], tmpM));
+        setInst(pm.lit[ct], idx, world); setInst(pm.glow[ct], idx, world); setInst(pm.outline[ct], idx, world);
+      }
     }
     // write counts
     let scanned = 0;
