@@ -13,7 +13,7 @@
 // both phones (and the server's own copy) apply exactly the same moves on
 // exactly the same ticks. Messages carry sequence numbers / tick ranges, so
 // late or out-of-order delivery can't change the outcome.
-import type { CardId, Command, SimOptions, Team } from '@games/chaos-core';
+import type { CardId, Command, Seat, SimOptions, Team } from '@games/chaos-core';
 
 export const PROTOCOL_VERSION = 1;
 
@@ -42,7 +42,19 @@ export interface Hello {
   towerLevel: number;
   /** create only: everyone plays at the same card level (default on) */
   equal?: boolean;
+  /** create only: 2 = 1v1 (default), 4 = 2v2 */
+  size?: 2 | 4;
+  /** join a 2v2 room: the team you'd like (0 = the host's team) */
+  team?: Team;
+  /** your trophies (2v2 bots are made to match the players) */
+  trophies?: number;
 }
+
+/** a 2v2 seat as the lobby shows it */
+export interface SeatInfo { name: string | null; human: boolean; connected: boolean }
+/** quick team pings (2v2) */
+export const TEAM_PINGS = ['left', 'right', 'defend', 'push'] as const;
+export type TeamPing = (typeof TEAM_PINGS)[number];
 
 export type ClientMsg =
   | Hello
@@ -53,7 +65,13 @@ export type ClientMsg =
   | { type: 'emote'; id: string }
   | { type: 'replay'; match: number; data: string }
   | { type: 'rematch' }
-  | { type: 'leave' };
+  | { type: 'leave' }
+  /** 2v2 host: start now (empty seats get bots) */
+  | { type: 'begin' }
+  /** 2v2 lobby: move to the other team (if it has a free seat) */
+  | { type: 'switch' }
+  /** 2v2: a quick ping for your teammate */
+  | { type: 'team'; id: TeamPing };
 
 export interface NetResult {
   winner: Team | null;
@@ -67,22 +85,31 @@ export type ErrorCode = 'not_found' | 'full' | 'expired' | 'rate_limited' | 'bad
 export interface MatchStart {
   match: number;
   options: SimOptions;
-  names: [string, string];
-  you: Team;
+  /** one per seat */
+  names: string[];
+  /** your seat (= your team in 1v1) */
+  you: Seat;
   equal: boolean;
+  /** 2v2: which seats a bot plays */
+  bots?: boolean[];
 }
 
 export type ServerMsg =
-  | { type: 'room'; code: string; you: Team; token: string; equal: boolean; names: [string | null, string | null]; expiresIn: number }
+  | { type: 'room'; code: string; you: Seat; token: string; equal: boolean; names: Array<string | null>; expiresIn: number; size?: 2 | 4; seats?: SeatInfo[] }
+  /** 2v2 lobby changed (someone joined / switched / left) */
+  | { type: 'lobby'; seats: SeatInfo[]; you: Seat }
   | ({ type: 'start'; startIn: number } & MatchStart)
   | { type: 'frame'; m: number; from: number; upto: number; cmds: Command[] }
   | ({ type: 'resume'; cmds: Command[]; upto: number; horizon: number; seq: number; ended: NetResult | null } & MatchStart)
   | { type: 'pong'; t: number }
-  | { type: 'emote'; id: string; from: Team }
+  | { type: 'emote'; id: string; from: Seat }
+  | { type: 'team'; id: TeamPing; from: Seat }
+  /** 2v2: a bot took over a seat (its player left or dropped), or the player came back */
+  | { type: 'seat'; seat: Seat; bot: boolean; name: string }
   | { type: 'peer'; connected: boolean; reconnectWithin?: number }
   | { type: 'void'; m: number; reason: 'out_of_sync'; tick: number }
-  | { type: 'result'; match: number; result: NetResult; verified: boolean; replays: [ReplayVerdict, ReplayVerdict] }
-  | { type: 'rematch'; want: [boolean, boolean] }
+  | { type: 'result'; match: number; result: NetResult; verified: boolean; replays: ReplayVerdict[] }
+  | { type: 'rematch'; want: boolean[] }
   | { type: 'error'; code: ErrorCode; message: string }
   | { type: 'closed'; reason: 'expired' | 'opponent_left' | 'room_closed' };
 

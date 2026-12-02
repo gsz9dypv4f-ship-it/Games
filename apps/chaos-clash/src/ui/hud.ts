@@ -9,7 +9,7 @@
 //    a played card leaves an empty slot until the next one slides in,
 //    full-width segmented elixir bar with the count on a drop and "Max: 10"
 // Input: drag a card onto the arena, or tap a card then tap the arena.
-import { CARDS, ENERGY_UNIT, MOD_BY_ID, RULES, TICK_RATE, type CardId, type Command, type ModDef, type SimEvent, type Simulation, type Team } from '@games/chaos-core';
+import { CARDS, ENERGY_UNIT, MOD_BY_ID, RULES, TICK_RATE, type CardId, type Command, type ModDef, type SimEvent, type Simulation, type Team, type Seat, seatTeam } from '@games/chaos-core';
 import * as THREE from 'three/webgpu';
 import { modelKind, unitDef } from '../models';
 import { unitHeight } from '../render/unitSize';
@@ -21,6 +21,8 @@ import { cardArt } from './art';
 import { cardGlyph, ICON, RARITY_GLYPH } from './icons';
 import { DEFAULT_EMOTES, emoteById } from './emotes';
 import { el } from './dom';
+
+const escHtml = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const RANK = { common: 1, rare: 2, epic: 3 } as const;
 /** fallback level shown where no player data is at hand */
@@ -118,14 +120,21 @@ export class Hud {
   /** seconds a played card's slot stays empty before the next card slides in */
   slotDelay = 0.9;
 
-  constructor(parent: HTMLElement, private readonly team: Team, private readonly view: View, private readonly placement: PlacementView,
+  /** my side (seat % 2) */
+  private readonly team: Team;
+  /** 2v2: every seat's name (teammates get a name plate) */
+  seatNames: string[] | null = null;
+
+  /** `seat`: my seat (= my team in 1v1) */
+  constructor(parent: HTMLElement, private readonly seat: Seat, private readonly view: View, private readonly placement: PlacementView,
     private readonly getSim: () => Simulation, private readonly cb: HudCallbacks, names: [string, string], levels: [number, number], muted: boolean, trophies: [number, number] = [0, 0]) {
+    this.team = seatTeam(seat);
     parent.appendChild(this.root);
     this.overlay = el('div', 'cc-world');
     // ---- tower health bars ----
     for (const t of getSim().entities.filter((e) => e.kind === 'tower')) {
       const type = t.towerType!;
-      const mine = t.team === team;
+      const mine = t.team === this.team;
       const root = el('div', `cc-tbar ${type} ${mine ? 'blue' : 'red'}`);
       const bar = el('div', 'bar');
       const fill = el('div', 'fill');
@@ -280,15 +289,44 @@ export class Hud {
       const b = el('button', `em ${em.anim}`, `${em.svg}<span>${em.text}</span>`);
       b.type = 'button';
       b.setAttribute('aria-label', `Emote: ${em.text}`);
-      b.addEventListener('click', () => { this.emoteTray.hidden = true; if (this.clock - this.lastEmote < 2) return; this.lastEmote = this.clock; this.showEmote(this.team, id); this.cb.emote?.(id); this.cb.sound('click'); });
+      b.addEventListener('click', () => { this.emoteTray.hidden = true; if (this.clock - this.lastEmote < 2) return; this.lastEmote = this.clock; this.showEmote(this.seat, id); this.cb.emote?.(id); this.cb.sound('click'); });
       this.emoteTray.appendChild(b);
     }
   }
 
+  /** 2v2: quick team pings in the emote tray ("Go left!", "Defend!", ...) */
+  enableTeamPings(pings: Array<[string, string]>, send: (id: string) => void) {
+    const row = el('div', 'cc-pingrow');
+    for (const [id, text] of pings) {
+      const b = el('button', 'cc-pingbtn', text);
+      b.type = 'button';
+      b.setAttribute('aria-label', `Team ping: ${text}`);
+      b.addEventListener('click', () => {
+        this.emoteTray.hidden = true;
+        if (this.clock - this.lastEmote < 1) return;
+        this.lastEmote = this.clock;
+        send(id);
+        this.teamPing('You', text);
+        this.cb.sound('click');
+      });
+      row.appendChild(b);
+    }
+    this.emoteTray.prepend(row);
+  }
+
+  /** a teammate's ping, shown big over my side for a moment */
+  teamPing(from: string, text: string) {
+    const d = el('div', 'cc-teamping', `<small>${escHtml(from)}</small><b>${escHtml(text)}</b>`);
+    d.setAttribute('role', 'status');
+    this.root.appendChild(d);
+    setTimeout(() => d.remove(), 2600);
+  }
+
   /** an emote pops up: mine above my side, the opponent's under their name */
-  showEmote(team: Team, id: string) {
+  /** `team`: the seat that sent it (mine = my own seat) */
+  showEmote(team: Seat, id: string) {
     const em = emoteById(id);
-    const mine = team === this.team;
+    const mine = team === this.seat;
     this.root.querySelectorAll(`.cc-emote.${mine ? 'me' : 'them'}`).forEach((e) => e.remove());
     const d = el('div', `cc-emote ${mine ? 'me' : 'them'} ${em.anim}`, `${em.svg}<b>${em.text}</b>`);
     this.root.appendChild(d);
@@ -330,8 +368,11 @@ export class Hud {
       if (ev.type !== 'played') continue;
       const def = CARDS[ev.card];
       const mine = ev.team === this.team;
-      const lv = this.getSim().players[ev.team].levels[ev.card] ?? CARD_LEVEL;
-      const root = el('div', `cc-deploy ${mine ? 'blue' : 'red'}`, `<div class="n">${def.name}</div><div class="l">Lvl ${lv}</div>`);
+      const mate = mine && ev.seat !== this.seat;
+      const lv = this.getSim().players[ev.seat ?? ev.team].levels[ev.card] ?? CARD_LEVEL;
+      // 2v2: a name plate says who played it (your teammate in their own colour)
+      const who = this.seatNames && ev.seat !== this.seat ? `<div class="who">${escHtml(this.seatNames[ev.seat] ?? '')}</div>` : '';
+      const root = el('div', `cc-deploy ${mate ? 'mate' : mine ? 'blue' : 'red'}`, `${who}<div class="n">${def.name}</div><div class="l">Lvl ${lv}</div>`);
       this.overlay.appendChild(root);
       const h = def.unit ? 2.6 : 1.2;
       this.popups.push({ root, world: toWorld(ev.x, ev.y, h), born: this.clock });
@@ -395,14 +436,16 @@ export class Hud {
   update(dt = 1 / 60, alpha = 1) {
     this.clock += dt;
     const sim = this.getSim();
-    const me = sim.players[this.team], them = sim.players[this.team === 0 ? 1 : 0];
+    const me = sim.players[this.seat];
+    // crowns are per team (kept on the team's first seat)
+    const ours = sim.players[this.team], them = sim.players[this.team === 0 ? 1 : 0];
     // Mythic ability: show while one of my Mythic units is alive; greyed while cooling down / short of elixir
-    const mythic = me.deck.find((c) => CARDS[c].ability && sim.entities.some((e) => e.alive && e.team === this.team && e.card === c && e.kind !== 'tower')) ?? null;
+    const mythic = me.deck.find((c) => CARDS[c].ability && sim.entities.some((e) => e.alive && e.owner === this.seat && e.card === c && e.kind !== 'tower')) ?? null;
     let key = '';
     if (mythic) {
       const ab = CARDS[mythic].ability!;
-      const cd = Math.ceil(sim.abilityCooldown(this.team, mythic) / TICK_RATE);
-      const ok = sim.canUseAbility(this.team, mythic).ok;
+      const cd = Math.ceil(sim.abilityCooldown(this.seat, mythic) / TICK_RATE);
+      const ok = sim.canUseAbility(this.seat, mythic).ok;
       key = `${mythic}|${cd}|${ok}`;
       if (key !== this.abilityKey) {
         this.abilityBtn.innerHTML = `<span class="nm">${ab.name}</span><span class="cost">${ab.cost ?? 2}</span>${cd > 0 ? `<span class="cd">${cd}</span>` : ''}`;
@@ -419,7 +462,7 @@ export class Hud {
     this.timerBox.classList.toggle('ot', sim.overtime);
     this.timerBox.classList.toggle('x2', sim.doubleEnergy && !sim.overtime);
     // crowns
-    ([me.stars, them.stars] as const).forEach((n, side) => {
+    ([ours.stars, them.stars] as const).forEach((n, side) => {
       if (n === this.crownCount[side]) return;
       const pill = this.crowns[side];
       pill.querySelector('span')!.textContent = String(n);
@@ -558,13 +601,14 @@ export class Hud {
         this.overlay.appendChild(root);
         ub = this.unitBars[n] = { root, fill, lvl, team: -1 };
       }
-      const elv = String(e.card ? sim.players[e.team].levels[e.card] ?? CARD_LEVEL : CARD_LEVEL);
+      const elv = String(e.card ? sim.players[e.owner].levels[e.card] ?? CARD_LEVEL : CARD_LEVEL);
       if (ub.lvl.textContent !== elv) ub.lvl.textContent = elv;
       if (ub.team !== e.team) {
         ub.team = e.team;
         const mine = e.team === this.team;
-        ub.root.className = `cc-ubar ${mine ? 'blue' : 'red'}`;
-        ub.lvl.className = `cc-lv ${mine ? 'blue' : 'red'}`;
+        const col = mine && e.owner !== this.seat && this.seatNames ? 'mate' : mine ? 'blue' : 'red';
+        ub.root.className = `cc-ubar ${col}`;
+        ub.lvl.className = `cc-lv ${col}`;
       }
       const p = this.screen(this.tmpW.copy(toWorld(x, y, top)));
       // never stack bars: a bar that would sit on top of another is skipped
@@ -599,7 +643,7 @@ export class Hud {
   }
 
   private updateOffer(sim: Simulation) {
-    const offer = sim.players[this.team].offer;
+    const offer = sim.players[this.seat].offer;
     const okey = offer ? `${offer.id}` : '';
     if (okey !== this.offerKey) {
       this.offerKey = okey;
@@ -645,7 +689,7 @@ export class Hud {
     if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 12) {
       d.moved = true;
       this.select(null);
-      this.placement.show(d.card, this.getSim(), this.team);
+      this.placement.show(d.card, this.getSim(), this.seat);
       this.ghost.hidden = false;
       const art = cardArt(d.card);
       this.ghost.innerHTML = art ? `<img src="${art}" alt="">` : cardGlyph(d.card);
@@ -660,8 +704,8 @@ export class Hud {
     this.ghost.style.transform = `translate(${e.clientX - rr.left}px, ${e.clientY - rr.top - 30}px)`;
     // the ghost shows where the card will really land: troops and buildings snap to the
     // nearest spot they're allowed on (Clash-style), spells go where the finger is
-    const q = p && this.getSim().dropSpot(this.team, d.card, p.x, p.y);
-    if (p && q) this.placement.move(q.x, q.y, this.getSim().canPlay(this.team, d.card, q.x, q.y).ok);
+    const q = p && this.getSim().dropSpot(this.seat, d.card, p.x, p.y);
+    if (p && q) this.placement.move(q.x, q.y, this.getSim().canPlay(this.seat, d.card, q.x, q.y).ok);
     else if (p) this.placement.move(p.x, p.y, false);
     else this.placement.hideGhost();
   };
@@ -714,7 +758,7 @@ export class Hud {
   private select(card: CardId | null) {
     this.selected = card;
     for (const d of this.hand.querySelectorAll<HTMLDivElement>('.cc-slot > .cc-card')) d.classList.toggle('selected', d.dataset.card === card);
-    if (card) this.placement.show(card, this.getSim(), this.team);
+    if (card) this.placement.show(card, this.getSim(), this.seat);
     else this.placement.hide();
   }
 
@@ -751,10 +795,10 @@ export class Hud {
     const flying = this.inFlight();
     if (flying.some((c) => c.type === 'play' && c.card === card)) return; // already on its way
     const spend = flying.reduce((a, c) => a + (c.type === 'play' ? CARDS[c.card].cost : c.type === 'ability' ? CARDS[c.card].ability?.cost ?? 2 : 0), 0);
-    if (spend && sim.players[this.team].energy / ENERGY_UNIT - spend < CARDS[card].cost) { this.cb.sound('deny'); this.note('Not enough elixir', 1200); return; }
-    const spot = sim.dropSpot(this.team, card, x, y);
+    if (spend && sim.players[this.seat].energy / ENERGY_UNIT - spend < CARDS[card].cost) { this.cb.sound('deny'); this.note('Not enough elixir', 1200); return; }
+    const spot = sim.dropSpot(this.seat, card, x, y);
     if (spot) ({ x, y } = spot);
-    const check = sim.canPlay(this.team, card, x, y);
+    const check = sim.canPlay(this.seat, card, x, y);
     if (!check.ok) {
       this.cb.sound('deny');
       this.note(check.reason === 'not enough energy' ? 'Not enough elixir' : check.reason === 'drop it on one of your units' ? 'Drop Portal on one of your units' : 'You can only deploy on your side', 1200);

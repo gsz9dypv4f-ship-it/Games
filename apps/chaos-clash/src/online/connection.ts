@@ -37,7 +37,7 @@ function saveSession(s: SavedSession | null) {
   try { if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); else sessionStorage.removeItem(SESSION_KEY); } catch { /* private mode */ }
 }
 
-export interface Me { name: string; deck: CardId[]; levels: Partial<Record<CardId, number>>; towerLevel: number }
+export interface Me { name: string; deck: CardId[]; levels: Partial<Record<CardId, number>>; towerLevel: number; trophies?: number }
 
 interface NetSim { delay: number; jitter: number; reorder: number; loss: number }
 function netsim(): NetSim | null {
@@ -73,11 +73,12 @@ export class Connection {
   onState(fn: (s: ConnState) => void) { this.stateListeners.push(fn); }
   private setState(s: ConnState) { if (s !== this.state) { this.state = s; for (const f of this.stateListeners) f(s); } }
 
-  create(equal: boolean) { this.open('/ws/create', { mode: 'create', code: '', equal }); }
-  join(code: string) { this.code = code; this.open(`/ws/join/${code}`, { mode: 'join', code }); }
+  create(equal: boolean, size: 2 | 4 = 2) { this.open('/ws/create', { mode: 'create', code: '', equal, size }); }
+  /** `team` (2v2): the team to join (0 = the host's) */
+  join(code: string, team?: 0 | 1) { this.code = code; this.open(`/ws/join/${code}`, { mode: 'join', code, ...(team !== undefined ? { team } : {}) }); }
   rejoin(code: string, token: string) { this.code = code; this.token = token; this.open(`/ws/rejoin/${code}`, { mode: 'rejoin', code, token }); }
 
-  private open(path: string, h: Pick<Hello, 'mode' | 'code' | 'token' | 'equal'>) {
+  private open(path: string, h: Pick<Hello, 'mode' | 'code' | 'token' | 'equal' | 'size' | 'team'>) {
     clearTimeout(this.retryTimer);
     let ws: WebSocket;
     try { ws = new WebSocket(`${this.url}${path}?device=${encodeURIComponent(deviceId())}`); }
@@ -87,7 +88,7 @@ export class Connection {
     ws.onopen = () => {
       opened = true;
       this.setState('open');
-      const hello: Hello = { type: 'hello', v: PROTOCOL_VERSION, name: this.me.name, deck: this.me.deck, levels: this.me.levels, towerLevel: this.me.towerLevel, ...h };
+      const hello: Hello = { type: 'hello', v: PROTOCOL_VERSION, name: this.me.name, deck: this.me.deck, levels: this.me.levels, towerLevel: this.me.towerLevel, trophies: this.me.trophies, ...h };
       this.rawSend(hello);
       this.startPing();
     };

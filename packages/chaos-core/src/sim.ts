@@ -6,7 +6,7 @@ import { CARDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type C
 import { Rng } from './rng';
 
 export * from './simTypes';
-import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, OVERTIME_TICKS, TICK_RATE, ticks, type Command, type Entity, type MatchResult, type PlayerState, type Projectile, type SimEvent, type SimOptions, type Variant, type Zone } from './simTypes';
+import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, OVERTIME_TICKS, TICK_RATE, ticks, type Command, type Entity, type MatchResult, type PlayerState, type Projectile, type SimEvent, type SimOptions, type Variant, type Zone, type Seat, seatTeam } from './simTypes';
 
 /** The field grew twice (see arena.ts, now 29 x 52): everyone walks 25% faster than the card says, so a crossing
  *  takes only a little longer than on the first field and matches stay lively. */
@@ -38,7 +38,10 @@ export function mergeEffects(list: ModEffect[]): ModEffect {
 export class Simulation {
   tick = 0;
   readonly rng: Rng;
-  readonly players: [PlayerState, PlayerState];
+  /** one per seat: 2 in 1v1, 4 in 2v2 (seat % 2 = team) */
+  readonly players: PlayerState[];
+  /** the seat whose card / unit is acting right now (new units belong to it) */
+  private actor: Seat | -1 = -1;
   entities: Entity[] = [];
   projectiles: Projectile[] = [];
   zones: Zone[] = [];
@@ -55,18 +58,19 @@ export class Simulation {
 
   constructor(opts: SimOptions) {
     this.rng = new Rng(opts.seed);
-    const mk = (team: Team): PlayerState => {
-      const deck = opts.decks[team].slice(0, 8);
+    const mk = (seat: Seat): PlayerState => {
+      const deck = opts.decks[seat].slice(0, 8);
       const problem = deckProblem(deck);
-      if (problem) throw new Error(`Deck for team ${team}: ${problem}`);
+      if (problem) throw new Error(`Deck for seat ${seat}: ${problem}`);
       const order = this.rng.shuffle(deck.slice());
       return {
-        team, energy: RULES.energyStart * ENERGY_UNIT, deck, hand: order.slice(0, 4), queue: order.slice(4),
+        team: seatTeam(seat), seat, energy: RULES.energyStart * ENERGY_UNIT, deck, hand: order.slice(0, 4), queue: order.slice(4),
         mods: {}, offer: null, stars: 0, cardsPlayed: 0, energySpent: 0,
-        levels: { ...(opts.levels?.[team] ?? {}) }, abilityReady: {}, abilitiesUsed: 0,
+        levels: { ...(opts.levels?.[seat] ?? {}) }, abilityReady: {}, abilitiesUsed: 0,
       };
     };
-    this.players = [mk(0), mk(1)];
+    if (opts.decks.length !== 2 && opts.decks.length !== 4) throw new Error('2 or 4 decks');
+    this.players = opts.decks.map((_, i) => mk(i as Seat));
     for (const team of [0, 1] as Team[]) {
       for (const t of towerSpots(team)) {
         const s = TOWERS[t.type];
@@ -92,8 +96,11 @@ export class Simulation {
     return this.tick >= DOUBLE_START;
   }
 
-  energyOf(team: Team): number {
-    return this.players[team].energy / ENERGY_UNIT;
+  /** 2 (1v1) or 4 (2v2) */
+  get seats(): number { return this.players.length; }
+
+  energyOf(seat: Seat): number {
+    return this.players[seat].energy / ENERGY_UNIT;
   }
 
   entity(id: number): Entity | undefined {
@@ -112,11 +119,11 @@ export class Simulation {
     return this.entities.filter((e) => e.kind === 'tower' && e.team === team && e.alive);
   }
 
-  /** Modifier effects a team has on a card (merged). */
-  cardEffects(team: Team, card: CardId): ModEffect {
+  /** Modifier effects a seat has on a card (merged). */
+  cardEffects(seat: Seat, card: CardId): ModEffect {
     // a card's built-in traits (M3 cards) + its chaos modifiers
     const t = CARDS[card].traits;
-    const mods = (this.players[team].mods[card] ?? []).map((id) => MOD_BY_ID[id].effect);
+    const mods = (this.players[seat].mods[card] ?? []).map((id) => MOD_BY_ID[id].effect);
     return mergeEffects(t ? [t, ...mods] : mods);
   }
 
@@ -211,8 +218,8 @@ export class Simulation {
   }
 
   /** Where a card dropped at (x, y) really lands: spells go anywhere, units and buildings snap (snapDeploy). */
-  dropSpot(team: Team, card: CardId, x: number, y: number): { x: number; y: number } | null {
-    return CARDS[card].kind === 'spell' ? { x, y } : this.snapDeploy(team, x, y, !!this.cardEffects(team, card).deployAnywhere);
+  dropSpot(seat: Seat, card: CardId, x: number, y: number): { x: number; y: number } | null {
+    return CARDS[card].kind === 'spell' ? { x, y } : this.snapDeploy(seatTeam(seat), x, y, !!this.cardEffects(seat, card).deployAnywhere);
   }
 
   /** Mecha Shark: anywhere on the field except the river and on top of towers / buildings. */
@@ -227,24 +234,26 @@ export class Simulation {
   }
 
   /** Full placement check for any card (used by UI highlight, bot and rules). */
-  canPlay(team: Team, card: CardId, x: number, y: number): { ok: boolean; reason?: string } {
-    const p = this.players[team];
+  canPlay(seat: Seat, card: CardId, x: number, y: number): { ok: boolean; reason?: string } {
+    const p = this.players[seat];
+    const team = seatTeam(seat);
     if (this.result) return { ok: false, reason: 'match over' };
     if (!p.hand.includes(card)) return { ok: false, reason: 'not in hand' };
-    if (CARDS[card].unique && this.entities.some((e) => e.alive && e.team === team && e.card === card)) return { ok: false, reason: 'already on the field' };
+    if (CARDS[card].unique && this.entities.some((e) => e.alive && e.owner === seat && e.card === card)) return { ok: false, reason: 'already on the field' };
     if (p.energy < CARDS[card].cost * ENERGY_UNIT) return { ok: false, reason: 'not enough energy' };
     const def = CARDS[card];
     if (def.kind === 'spell') {
       if (x < 0 || x > ARENA.width || y < 0 || y > ARENA.height) return { ok: false, reason: 'outside arena' };
-      if (card === 'portal' && this.portalCandidates(team, x, y).length === 0) return { ok: false, reason: 'drop it on one of your units' };
+      if (card === 'portal' && this.portalCandidates(seat, x, y).length === 0) return { ok: false, reason: 'drop it on one of your units' };
       return { ok: true };
     }
-    if (this.cardEffects(team, card).deployAnywhere) return this.canDeployAnywhereAt(x, y) ? { ok: true } : { ok: false, reason: 'not there' };
+    if (this.cardEffects(seat, card).deployAnywhere) return this.canDeployAnywhereAt(x, y) ? { ok: true } : { ok: false, reason: 'not there' };
     return this.canDeployUnitAt(team, x, y) ? { ok: true } : { ok: false, reason: 'not on your side' };
   }
 
-  portalCandidates(team: Team, x: number, y: number): Entity[] {
-    const fx = this.cardEffects(team, 'portal');
+  portalCandidates(seat: Seat, x: number, y: number): Entity[] {
+    const team = seatTeam(seat);
+    const fx = this.cardEffects(seat, 'portal');
     const r = (CARDS.portal.spell!.pickup ?? 2.5) + (fx.pickupAdd ?? 0);
     return this.entities
       .filter((e) => e.alive && e.team === team && e.kind === 'unit' && dist2(e.x, e.y, x, y) <= r * r)
@@ -273,13 +282,14 @@ export class Simulation {
     }
   }
 
-  private play(team: Team, card: CardId, x: number, y: number) {
-    const check = this.canPlay(team, card, x, y);
+  private play(seat: Seat, card: CardId, x: number, y: number) {
+    const check = this.canPlay(seat, card, x, y);
     if (!check.ok) {
-      this.events.push({ type: 'rejected', team, reason: check.reason ?? 'invalid' });
+      this.events.push({ type: 'rejected', team: seat, reason: check.reason ?? 'invalid' });
       return;
     }
-    const p = this.players[team];
+    const team = seatTeam(seat);
+    const p = this.players[seat];
     const def = CARDS[card];
     p.energy -= def.cost * ENERGY_UNIT;
     p.energySpent += def.cost;
@@ -288,47 +298,50 @@ export class Simulation {
     const slot = p.hand.indexOf(card);
     p.hand[slot] = p.queue.shift()!;
     p.queue.push(card);
-    this.events.push({ type: 'played', team, card, x, y });
+    this.events.push({ type: 'played', team, seat, card, x, y });
     const lv = levelMult(p.levels[card] ?? 1);
-    const base = this.cardEffects(team, card);
+    const base = this.cardEffects(seat, card);
     // card level: +10% HP and damage per level (exactly 1 at level 1, so level-1 battles are unchanged)
     const fx = lv === 1 ? base : { ...base, hpMult: (base.hpMult ?? 1) * lv, damageMult: (base.damageMult ?? 1) * lv };
     const mods = [...(p.mods[card] ?? [])];
+    this.actor = seat;
     if (def.kind === 'spell') this.castSpell(team, card, x, y, fx, lv);
     else this.spawnCard(team, card, x, y, fx, mods);
+    this.actor = -1;
   }
 
   // ------------------------------------------------------------------ Mythic abilities
 
   /** Can `team` use `card`'s ability right now? (button shown / bot rule) */
-  canUseAbility(team: Team, card: CardId): { ok: boolean; reason?: string } {
+  canUseAbility(seat: Seat, card: CardId): { ok: boolean; reason?: string } {
     const def = CARDS[card];
-    const p = this.players[team];
+    const p = this.players[seat];
     if (this.result) return { ok: false, reason: 'match over' };
     if (!def?.ability || def.rarity !== 'mythic') return { ok: false, reason: 'no ability' };
     if (!p.deck.includes(card)) return { ok: false, reason: 'not in deck' };
-    if (!this.entities.some((e) => e.alive && e.team === team && e.card === card && e.kind !== 'tower')) return { ok: false, reason: 'not on the field' };
+    if (!this.entities.some((e) => e.alive && e.owner === seat && e.card === card && e.kind !== 'tower')) return { ok: false, reason: 'not on the field' };
     if ((p.abilityReady[card] ?? 0) > this.tick) return { ok: false, reason: 'cooling down' };
     if (p.energy < (def.ability.cost ?? 2) * ENERGY_UNIT) return { ok: false, reason: 'not enough energy' };
     return { ok: true };
   }
 
   /** ticks until the ability is ready (0 = ready) */
-  abilityCooldown(team: Team, card: CardId): number {
-    return Math.max(0, (this.players[team].abilityReady[card] ?? 0) - this.tick);
+  abilityCooldown(seat: Seat, card: CardId): number {
+    return Math.max(0, (this.players[seat].abilityReady[card] ?? 0) - this.tick);
   }
 
-  private useAbility(team: Team, card: CardId, tx?: number, ty?: number) {
-    const check = this.canUseAbility(team, card);
-    if (!check.ok) { this.events.push({ type: 'rejected', team, reason: check.reason ?? 'invalid' }); return; }
+  private useAbility(seat: Seat, card: CardId, tx?: number, ty?: number) {
+    const check = this.canUseAbility(seat, card);
+    if (!check.ok) { this.events.push({ type: 'rejected', team: seat, reason: check.reason ?? 'invalid' }); return; }
+    const team = seatTeam(seat);
     const ab = CARDS[card].ability!;
-    const p = this.players[team];
+    const p = this.players[seat];
     const cost = ab.cost ?? 2;
     p.energy -= cost * ENERGY_UNIT;
     p.energySpent += cost;
     p.abilityReady[card] = this.tick + ticks(ab.cooldown);
     p.abilitiesUsed++;
-    const own = this.entities.filter((e) => e.alive && e.team === team && e.card === card && e.kind !== 'tower');
+    const own = this.entities.filter((e) => e.alive && e.owner === seat && e.card === card && e.kind !== 'tower');
     const ef = ab.effect;
     for (const u of own) {
       if (ef.kind === 'heal') u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * ef.fraction));
@@ -351,7 +364,7 @@ export class Simulation {
         let x = tx ?? tgt?.x ?? u.x, y = ty ?? tgt?.y ?? u.y + forward(team) * 4;
         const d = dist(u.x, u.y, x, y);
         if (d > ef.range) { x = u.x + ((x - u.x) / d) * ef.range; y = u.y + ((y - u.y) / d) * ef.range; }
-        const lv = levelMult(p.levels[card] ?? 1), cfx = this.cardEffects(team, card);
+        const lv = levelMult(p.levels[card] ?? 1), cfx = this.cardEffects(seat, card);
         this.zones.push({
           id: this.nextId++, team, kind: 'blackhole', card, x: clamp(x, 0.6, ARENA.width - 0.6), y: clamp(y, 0.6, ARENA.height - 0.6),
           radius: ef.radius * (cfx.radiusMult ?? 1), ticksLeft: ticks(ef.seconds), amount: Math.round((ef.dps * lv) / 4), fx: {},
@@ -373,26 +386,28 @@ export class Simulation {
         }
       }
     }
-    this.events.push({ type: 'ability', team, card, ids: own.map((e) => e.id) });
+    this.events.push({ type: 'ability', team, seat, card, ids: own.map((e) => e.id) });
   }
 
-  private pickMod(team: Team, offerId: number, choice: 0 | 1, auto: boolean) {
-    const p = this.players[team];
+  private pickMod(seat: Seat, offerId: number, choice: 0 | 1, auto: boolean) {
+    const p = this.players[seat];
     if (!p.offer || p.offer.id !== offerId) return;
     const modId = p.offer.options[choice];
     const card = MOD_BY_ID[modId].card;
     (p.mods[card] ??= []).push(modId);
     p.offer = null;
-    this.events.push({ type: 'modPicked', team, modId, auto });
+    this.events.push({ type: 'modPicked', team: seat, modId, auto });
   }
 
   // ------------------------------------------------------------------ spawning
 
-  private addEntity(e: Omit<Entity, 'boost' | 'boostSpeed' | 'boostHit' | 'id' | 'px' | 'py' | 'cooldown' | 'targetId' | 'deployTicks' | 'frozen' | 'stunned' | 'slowed' | 'disabled' | 'chargeDist' | 'charging' | 'slimeTimer' | 'mindHackCd' | 'lastHit' | 'alive' | 'dirX' | 'dirY'> & { deployTicks?: number }): Entity {
+  private addEntity(e: Omit<Entity, 'owner' | 'boost' | 'boostSpeed' | 'boostHit' | 'id' | 'px' | 'py' | 'cooldown' | 'targetId' | 'deployTicks' | 'frozen' | 'stunned' | 'slowed' | 'disabled' | 'chargeDist' | 'charging' | 'slimeTimer' | 'mindHackCd' | 'lastHit' | 'alive' | 'dirX' | 'dirY'> & { deployTicks?: number }): Entity {
     const ent: Entity = {
       ...e, id: this.nextId++, px: e.x, py: e.y, cooldown: 0, targetId: -1, deployTicks: e.deployTicks ?? 0,
       frozen: 0, stunned: 0, slowed: 0, disabled: 0, chargeDist: 0, charging: false, slimeTimer: 0, mindHackCd: 0,
       lastHit: 999, alive: true, dirX: 0, dirY: forward(e.team), boost: 0, boostSpeed: 1, boostHit: 1,
+      // a new unit belongs to the seat acting now (a card played, a unit that summons) if it's on that team
+      owner: this.actor >= 0 && seatTeam(this.actor) === e.team ? (this.actor as Seat) : e.team,
     };
     this.entities.push(ent);
     return ent;
@@ -595,6 +610,7 @@ export class Simulation {
     this.updateOffers();
     this.updateZones();
     this.updateEntities();
+    this.actor = -1;
     this.updateProjectiles();
     this.separate();
     // drop dead entities (keeps id order)
@@ -614,11 +630,11 @@ export class Simulation {
     if (t > 0 && t % MOD_INTERVAL === 0) {
       for (const p of this.players) {
         // an unanswered offer is auto-picked before the new one arrives
-        if (p.offer) this.pickMod(p.team, p.offer.id, (this.rng.int(2) as 0 | 1), true);
+        if (p.offer) this.pickMod(p.seat, p.offer.id, (this.rng.int(2) as 0 | 1), true);
         const options = this.rollOffer(p);
         if (options) {
           p.offer = { id: this.nextOfferId++, options, expiresTick: t + MOD_CHOICE_TICKS };
-          this.events.push({ type: 'offer', team: p.team, offer: p.offer });
+          this.events.push({ type: 'offer', team: p.seat, offer: p.offer });
         }
       }
     }
@@ -789,6 +805,7 @@ export class Simulation {
   private updateEntities() {
     for (const e of this.entities) {
       if (!e.alive) continue;
+      this.actor = e.owner;
       e.lastHit++;
       if (e.frozen > 0) e.frozen--;
       if (e.stunned > 0) e.stunned--;
@@ -870,7 +887,7 @@ export class Simulation {
     e.diving = 0;
     const ab = CARDS.stormWyrm.ability!.effect;
     if (ab.kind !== 'dive') return;
-    const level = levelMult(this.players[e.team].levels.stormWyrm ?? 1);
+    const level = levelMult(this.players[e.owner].levels.stormWyrm ?? 1);
     e.x = e.diveX ?? e.x; e.y = e.diveY ?? e.y;
     e.px = e.x; e.py = e.y;
     this.events.push({ type: 'stomp', x: e.x, y: e.y, team: e.team });
@@ -907,7 +924,8 @@ export class Simulation {
     if (e.kamikaze) {
       this.applyHit(e, t, dmg);
       if (t.kind === 'tower' && e.fx.stealElixir) {
-        const enemy = this.players[t.team], mine = this.players[e.team];
+        // (2v2: from the enemy across from the raven's owner)
+        const enemy = this.players[this.players.length > 2 ? e.owner ^ 1 : t.team], mine = this.players[e.owner];
         const amt = Math.min(enemy.energy, Math.round(e.fx.stealElixir * ENERGY_UNIT));
         enemy.energy -= amt;
         mine.energy = Math.min(RULES.energyMax * ENERGY_UNIT, mine.energy + amt);
@@ -1121,26 +1139,29 @@ export class Simulation {
   // ------------------------------------------------------------------ helpers
 
   /** TEST/TOOLS ONLY: give a team a modifier directly. */
-  grantMod(team: Team, modId: string) {
+  grantMod(seat: Seat, modId: string) {
     const m = MOD_BY_ID[modId];
     if (!m) throw new Error(`unknown modifier ${modId}`);
-    (this.players[team].mods[m.card] ??= []).push(modId);
+    (this.players[seat].mods[m.card] ??= []).push(modId);
   }
 
   /** TEST/TOOLS ONLY: put a card's unit(s) on the board, ready to act (no energy, no deploy delay). */
-  debugSpawn(team: Team, card: CardId, x: number, y: number, ready = true): Entity[] {
+  debugSpawn(seat: Seat, card: CardId, x: number, y: number, ready = true): Entity[] {
     const before = this.nextId;
-    const fx = this.cardEffects(team, card);
-    if (CARDS[card].kind === 'spell') { this.castSpell(team, card, x, y, fx); return []; }
-    this.spawnCard(team, card, x, y, fx, [...(this.players[team].mods[card] ?? [])]);
+    const team = seatTeam(seat);
+    const fx = this.cardEffects(seat, card);
+    this.actor = seat;
+    if (CARDS[card].kind === 'spell') { this.castSpell(team, card, x, y, fx); this.actor = -1; return []; }
+    this.spawnCard(team, card, x, y, fx, [...(this.players[seat].mods[card] ?? [])]);
+    this.actor = -1;
     const made = this.entities.filter((e) => e.id >= before);
     if (ready) for (const e of made) e.deployTicks = 0;
     return made;
   }
 
   /** TEST/TOOLS ONLY: set a player's energy (whole points). */
-  setEnergy(team: Team, energy: number) {
-    this.players[team].energy = Math.round(energy * ENERGY_UNIT);
+  setEnergy(seat: Seat, energy: number) {
+    this.players[seat].energy = Math.round(energy * ENERGY_UNIT);
   }
 
   /** Run until the match ends (or maxTicks). Commands come from `controller` each tick. */

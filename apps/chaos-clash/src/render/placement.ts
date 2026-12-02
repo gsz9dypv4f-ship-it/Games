@@ -1,7 +1,7 @@
 // Drag-to-deploy visuals: your half glows green, invalid ground (enemy half,
 // river) gets a red overlay, plus a see-through preview of the unit itself.
 import * as THREE from 'three/webgpu';
-import { ARENA, CARDS, type CardId, type Simulation, type Team } from '@games/chaos-core';
+import { ARENA, CARDS, type CardId, type Simulation, type Team , type Seat, seatTeam } from '@games/chaos-core';
 import { builtUnit, CARD_MODEL, unitDef } from '../models';
 import { unitScale } from './unitSize';
 import { toWorld, colorOf } from './coords';
@@ -43,7 +43,9 @@ export class PlacementView {
   }
 
   /** Start showing placement help for a card. */
-  show(card: CardId, sim: Simulation, team: Team) {
+  /** `seat`: who is placing (= the team in 1v1) */
+  show(card: CardId, sim: Simulation, seat: Seat) {
+    const team = seatTeam(seat);
     const def = CARDS[card];
     const isSpell = def.kind === 'spell';
     this.group.visible = true;
@@ -53,7 +55,7 @@ export class PlacementView {
     this.enemy.position.copy(toWorld(ARENA.width / 2, enemyCenter, 0.03));
     this.own.visible = !isSpell;
     // the Mecha Shark tunnels anywhere: the enemy half isn't shaded as off-limits for it
-    this.enemy.visible = !isSpell && !sim.cardEffects(team, card).deployAnywhere;
+    this.enemy.visible = !isSpell && !sim.cardEffects(seat, card).deployAnywhere;
     // lane pockets unlocked by destroyed enemy side towers
     const enemyTeam = team === 0 ? 1 : 0;
     for (let lane = 0; lane < 2; lane++) {
@@ -64,7 +66,7 @@ export class PlacementView {
       const yHome = ARENA.riverMax + 2.5;
       p.position.copy(toWorld(lane === 0 ? ARENA.width / 4 : (ARENA.width * 3) / 4, team === 0 ? yHome : ARENA.height - yHome, 0.04));
     }
-    const r = isSpell ? (card === 'portal' ? def.spell!.pickup! : def.spell!.radius * (sim.cardEffects(team, card).radiusMult ?? 1)) : Math.max(0.6, def.unit!.radius * 1.4);
+    const r = isSpell ? (card === 'portal' ? def.spell!.pickup! : def.spell!.radius * (sim.cardEffects(seat, card).radiusMult ?? 1)) : Math.max(0.6, def.unit!.radius * 1.4);
     this.ghostRing.scale.setScalar(r);
     this.ghostDisc.scale.setScalar(r);
     // Portal: ring every unit it could pick up

@@ -8,6 +8,7 @@ import { Rng } from './rng';
 import { BOT_PRESETS, type BotSkill, type BotPreset } from './botTiers';
 import { RULES } from './balance';
 import { ENERGY_UNIT, MOD_CHOICE_TICKS, type Command, type Entity, type Simulation } from './sim';
+import { seatTeam, type Seat } from './simTypes';
 
 // How good the bot is comes from a BotSkill (see botTiers.ts for what each number does).
 
@@ -33,7 +34,11 @@ export class Bot {
   /** optional decision log (tests / tuning) */
   trace: string[] | null = null;
 
-  constructor(readonly team: Team, skill: BotPreset | BotSkill, seed: number) {
+  /** the side it plays for (seat % 2) */
+  readonly team: Team;
+  /** `seat`: 0 / 1 in 1v1 (= the team); 0..3 in 2v2 */
+  constructor(readonly seat: Seat, skill: BotPreset | BotSkill, seed: number) {
+    this.team = seatTeam(seat);
     this.profile = typeof skill === 'string' ? BOT_PRESETS[skill] : skill;
     this.rng = new Rng(seed ^ 0x5bd1e995);
   }
@@ -77,26 +82,26 @@ export class Bot {
   /** Called every tick; returns commands to queue (already timestamped). */
   think(sim: Simulation): Command[] {
     const out: Command[] = [];
-    const me = sim.players[this.team];
+    const me = sim.players[this.seat];
     const at = sim.tick + Math.round(this.profile.reaction);
     if (this.profile.punish > 0) this.watch(sim);
     // modifier choice
     // modifier choice: decide once per offer, about a second after it appears
     if (me.offer && me.offer.id !== this.handledOffer && sim.tick >= me.offer.expiresTick - MOD_CHOICE_TICKS + 20) {
       this.handledOffer = me.offer.id;
-      out.push({ tick: at, team: this.team, type: 'pickMod', offerId: me.offer.id, choice: this.chooseMod(sim, me.offer.options) });
+      out.push({ tick: at, team: this.seat, type: 'pickMod', offerId: me.offer.id, choice: this.chooseMod(sim, me.offer.options) });
     }
     // Mythic ability: a sharp bot presses it as soon as it's ready and the unit is in a fight;
     // a weaker one hesitates (or forgets) for a few seconds each time
     if (sim.tick >= this.abilityAt) {
       for (const card of me.deck) {
-        if (!CARDS[card].ability || !sim.canUseAbility(this.team, card).ok) continue;
-        const busy = sim.entities.some((e) => e.alive && e.team === this.team && e.card === card && e.targetId >= 0);
+        if (!CARDS[card].ability || !sim.canUseAbility(this.seat, card).ok) continue;
+        const busy = sim.entities.some((e) => e.alive && e.owner === this.seat && e.card === card && e.targetId >= 0);
         if (!busy) continue;
         if (this.roll(this.profile.ability)) {
           const k = CARDS[card].ability!.effect.kind;
           const aim = k === 'dive' || k === 'blackhole' ? this.diveSpot(sim, card) : null;
-          out.push(aim ? { tick: at, team: this.team, type: 'ability', card, x: aim.x, y: aim.y } : { tick: at, team: this.team, type: 'ability', card });
+          out.push(aim ? { tick: at, team: this.seat, type: 'ability', card, x: aim.x, y: aim.y } : { tick: at, team: this.seat, type: 'ability', card });
           break;
         }
         this.abilityAt = sim.tick + 20 + Math.round((1 - this.profile.ability) * (40 + this.rng.int(120)));
@@ -105,7 +110,7 @@ export class Bot {
     if (sim.tick - this.lastAct < this.profile.period || sim.result) return out;
     this.lastAct = sim.tick;
     const play = this.decide(sim);
-    if (play) out.push({ tick: at, team: this.team, type: 'play', card: play.card, x: play.x, y: play.y });
+    if (play) out.push({ tick: at, team: this.seat, type: 'play', card: play.card, x: play.x, y: play.y });
     return out;
   }
 
@@ -113,7 +118,7 @@ export class Bot {
   private diveSpot(sim: Simulation, card: CardId): { x: number; y: number } | null {
     const ef = CARDS[card].ability!.effect;
     if (ef.kind !== 'dive' && ef.kind !== 'blackhole') return null;
-    const me = sim.entities.find((e) => e.alive && e.team === this.team && e.card === card && e.variant === 'normal');
+    const me = sim.entities.find((e) => e.alive && e.owner === this.seat && e.card === card && e.variant === 'normal');
     if (!me) return null;
     const enemy = this.team === 0 ? 1 : 0;
     const reach = (e: { x: number; y: number }) => dist2(e.x, e.y, me.x, me.y) <= ef.range * ef.range;
@@ -131,14 +136,14 @@ export class Bot {
       // prefer upgrading cards it plays a lot (cheap cards cycle more often)
       const cycle = 1 + (5 - Math.min(5, CARDS[m.card].cost)) * 0.1;
       // a sharp bot knows some modifiers are only good with others in the deck
-      const synergy = this.profile.mods >= 0.95 && m.card === 'portal' && sim.players[this.team].deck.includes('mechTitan') ? 0.5 : 0;
+      const synergy = this.profile.mods >= 0.95 && m.card === 'portal' && sim.players[this.seat].deck.includes('mechTitan') ? 0.5 : 0;
       return r * cycle + synergy;
     };
     return score(options[1]) > score(options[0]) ? 1 : 0;
   }
 
   private decide(sim: Simulation): { card: CardId; x: number; y: number } | null {
-    const me = sim.players[this.team];
+    const me = sim.players[this.seat];
     const energy = me.energy / ENERGY_UNIT;
     const enemyTeam: Team = this.team === 0 ? 1 : 0;
     const affordable = me.hand.filter((c) => CARDS[c].cost <= energy);
@@ -271,7 +276,7 @@ export class Bot {
       if (def.kind === 'spell') continue;
       const u = def.unit!;
       if (u.buildingsOnly) continue;
-      const hitsAir = u.targets !== 'ground' || (c === 'turret' && sim.cardEffects(this.team, 'turret').targetsAir);
+      const hitsAir = u.targets !== 'ground' || (c === 'turret' && sim.cardEffects(this.seat, 'turret').targetsAir);
       let s = 0;
       if (air > 0) s += hitsAir ? air * 1.6 : -air;
       const ground = total - air;
@@ -343,7 +348,7 @@ export class Bot {
   /** Nudge a spot until it's a legal drop for this card. */
   private at(sim: Simulation, card: CardId, x: number, y: number): { card: CardId; x: number; y: number } | null {
     // Mecha Shark: a sharp bot sends it straight to the weakest enemy tower (just in front of it)
-    if (sim.cardEffects(this.team, card).deployAnywhere && this.roll(Math.min(1, this.profile.combo + 0.2))) {
+    if (sim.cardEffects(this.seat, card).deployAnywhere && this.roll(Math.min(1, this.profile.combo + 0.2))) {
       const t = sim.towers(this.team === 0 ? 1 : 0).sort((a, b) => (a.towerType === 'side' ? 0 : 1) - (b.towerType === 'side' ? 0 : 1) || a.hp - b.hp)[0];
       if (t) { x = t.x; y = t.y - (this.team === 0 ? 1 : -1) * (t.radius + 1.4); }
     }
@@ -351,7 +356,7 @@ export class Bot {
     for (const [dx, dy] of tries) {
       const px = Math.min(ARENA.width - 0.6, Math.max(0.6, x + dx));
       const py = y + (this.team === 0 ? dy : -dy);
-      if (sim.canPlay(this.team, card, px, py).ok) return { card, x: px, y: py };
+      if (sim.canPlay(this.seat, card, px, py).ok) return { card, x: px, y: py };
     }
     return null;
   }

@@ -167,7 +167,8 @@ export function showInvite(m: Menus, inv: Invite, join: () => void) {
   const pop = el('div', 'cc-invitepop');
   pop.setAttribute('role', 'alertdialog');
   pop.setAttribute('aria-label', 'Battle invite');
-  pop.innerHTML = `<div class="ip-icon">${ICON.swords}</div><div class="ip-text"><b>${esc(inv.from.name)}<span class="tag">#${inv.from.tag}</span></b><span>invites you to a <b>${inv.mode}</b> battle!</span></div>`;
+  const as = inv.mode === '2v2' ? (inv.team === 1 ? ' as an opponent' : ' as a teammate') : '';
+  pop.innerHTML = `<div class="ip-icon">${ICON.swords}</div><div class="ip-text"><b>${esc(inv.from.name)}<span class="tag">#${inv.from.tag}</span></b><span>invites you to a <b>${inv.mode}</b> battle${as}!</span></div>`;
   const acts = el('div', 'ip-acts');
   const close = () => { pop.classList.add('out'); setTimeout(() => pop.remove(), 250); };
   acts.append(
@@ -178,4 +179,41 @@ export function showInvite(m: Menus, inv: Invite, join: () => void) {
   m.overlayParent.appendChild(pop);
   m.snd('offer');
   setTimeout(close, 60_000);
+}
+
+/** 2v2 lobby: invite online friends, as a teammate or as an opponent */
+export function openInvitePicker(m: Menus, social: Social, code: string) {
+  const box = el('div', 'box cc-namebox cc-invitepick');
+  box.appendChild(el('h2', '', 'Invite to 2v2'));
+  const online = social.list.friends.filter((f) => f.presence === 'online');
+  box.appendChild(el('p', 'cc-namehelp', online.length ? 'Pick a team for each friend. Empty seats are played by bots.' : 'None of your friends are online right now. Share the room code instead.'));
+  const list = el('div', 'cc-social');
+  const inset = el('div', 'inset');
+  list.appendChild(inset);
+  for (const f of online) {
+    const r = row(f, `<i class="dot online"></i>Online`, 'friend online');
+    const acts = el('div', 'acts');
+    const send = (team: 0 | 1, b: HTMLButtonElement) => async () => {
+      m.cb.click();
+      b.disabled = true;
+      const res = await social.invite(f.id, '2v2', code, team);
+      toast(m.overlayParent, res.message, res.ok ? 'good' : undefined);
+      if (!res.ok) b.disabled = false;
+    };
+    const mate = button('Teammate', 'tiny green', () => undefined);
+    const opp = button('Opponent', 'tiny red', () => undefined);
+    mate.addEventListener('click', send(0, mate));
+    opp.addEventListener('click', send(1, opp));
+    mate.setAttribute('aria-label', `Invite ${f.name}#${f.tag} as teammate`);
+    opp.setAttribute('aria-label', `Invite ${f.name}#${f.tag} as opponent`);
+    acts.append(mate, opp);
+    r.querySelector('.tro')!.replaceWith(acts);
+    inset.appendChild(r);
+  }
+  if (online.length) box.appendChild(list);
+  const rr = el('div', 'cc-row');
+  rr.appendChild(button('Done', 'small', () => { m.cb.click(); m.closeSheet(); }));
+  box.appendChild(rr);
+  m.openSheet(box, 'Invite to 2v2');
+  m.sheetOnTop(true);
 }

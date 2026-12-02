@@ -13,7 +13,7 @@
 // Each room is one Durable Object (named by its code). It uses the WebSocket
 // hibernation API, so a room that's waiting for a friend costs nothing while idle.
 import { DurableObject } from 'cloudflare:workers';
-import { makeRoomCode, normalizeRoomCode, type Team } from '@games/chaos-core';
+import { makeRoomCode, normalizeRoomCode, type Seat } from '@games/chaos-core';
 import { Directory } from './directory';
 import { DEFAULT_TIMINGS, LIMITS, RoomCore, WindowLimiter, type ErrorCode, type RoomSnapshot, type RoomTimings, type ServerMsg } from '@games/chaos-online';
 
@@ -123,7 +123,7 @@ export default {
 
 export { Directory };
 
-interface Attachment { team: Team | null }
+interface Attachment { team: Seat | null }
 
 /** One room. All game rules live in RoomCore (packages/chaos-online); this class only
  *  connects it to sockets, storage and the alarm clock. */
@@ -141,19 +141,19 @@ export class Room extends DurableObject<Env> {
   }
 
   private io = {
-    send: (team: Team, msg: ServerMsg) => {
+    send: (team: Seat, msg: ServerMsg) => {
       const text = JSON.stringify(msg);
       if (this.helloBuffer) this.helloBuffer.push([team, text]);
       for (const ws of this.sockets(team)) { try { ws.send(text); } catch { /* closing */ } }
     },
-    close: (team: Team, reason: string) => {
+    close: (team: Seat, reason: string) => {
       for (const ws of this.sockets(team)) { try { ws.close(4001, reason.slice(0, 100)); } catch { /* already closed */ } }
     },
     rand32: () => crypto.getRandomValues(new Uint32Array(1))[0],
     token: () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''),
   };
 
-  private sockets(team: Team): WebSocket[] {
+  private sockets(team: Seat): WebSocket[] {
     return this.ctx.getWebSockets().filter((ws) => (ws.deserializeAttachment() as Attachment | null)?.team === team);
   }
 
@@ -201,8 +201,8 @@ export class Room extends DurableObject<Env> {
 
   // RoomCore sends its welcome messages during hello(), before the socket has a team.
   // Buffer them per team for that moment and hand them to the new socket.
-  private helloBuffer: Array<[Team, string]> | null = null;
-  private flushHello(ws: WebSocket, team: Team) {
+  private helloBuffer: Array<[Seat, string]> | null = null;
+  private flushHello(ws: WebSocket, team: Seat) {
     const buf = this.helloBuffer ?? [];
     this.helloBuffer = null;
     for (const [t, text] of buf) if (t === team) ws.send(text);

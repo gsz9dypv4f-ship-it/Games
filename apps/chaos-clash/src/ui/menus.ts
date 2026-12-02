@@ -45,7 +45,7 @@ export interface MenuCallbacks {
   /** frames of a card's 3D model turning (card info pages) */
   spin?(id: CardId): Promise<string[]>;
   /** online 1v1 with a friend */
-  online?: { available(): boolean; create(equal: boolean): void; join(code: string): void };
+  online?: { available(): boolean; create(equal: boolean): void; join(code: string): void; create2v2?(): void };
 }
 
 const TABS = [
@@ -696,6 +696,13 @@ export class Menus {
     duel.setAttribute('aria-label', 'Open 1v1 Friends');
     duel.addEventListener('click', () => { this.cb.click(); this.openDuel(); });
     p.appendChild(duel);
+    // 2v2: a room for up to 4 friends; bots fill the empty seats
+    const two = el('div', 'cc-ticket blue soon cc-duelentry cc-2v2entry');
+    two.innerHTML = `<div class="main"><div class="t">2v2</div><div class="d">Team up with friends; bots fill empty seats${live ? '' : ` · ${soon(ONLINE_OFF_TEXT)}`}</div></div><div class="stub">${ICON.shield}</div>`;
+    two.setAttribute('role', 'button');
+    two.setAttribute('aria-label', 'Open 2v2');
+    two.addEventListener('click', () => { this.cb.click(); if (live) this.cb.online?.create2v2?.(); });
+    p.appendChild(two);
     p.appendChild(buildFriendsPanel(this, this.social, (f, mode) => this.inviteFriend?.(f, mode)));
     p.appendChild(buildLeaderboardPanel(this, this.top));
   }
@@ -736,14 +743,12 @@ export class Menus {
     const live = this.cb.online?.available() ?? false;
     for (const [t, d] of [['1v1 Friends', 'Challenge a friend'], ['2v2 Friends', 'Team up with a friend']]) {
       const one = t === '1v1 Friends';
-      const b = el('div', `cc-ticket purple${one ? ' soon' : ' locked'}`);
-      const tag = one ? (live ? '' : ` · ${soon(ONLINE_OFF_TEXT)}`) : ` · ${soon()}`;
+      const b = el('div', 'cc-ticket purple soon');
+      const tag = live ? '' : ` · ${soon(ONLINE_OFF_TEXT)}`;
       b.innerHTML = `<div class="main"><div class="t">${t}</div><div class="d">${d}${tag}</div></div><div class="stub">${ICON.friends}</div>`;
-      b.setAttribute('aria-label', one ? (live ? t : `${t} (online not switched on yet)`) : `${t} (coming soon)`);
-      if (one) {
-        b.setAttribute('role', 'button');
-        b.addEventListener('click', () => { this.cb.click(); this.closeModes(); this.openDuel(); });
-      }
+      b.setAttribute('aria-label', live ? t : `${t} (online not switched on yet)`);
+      b.setAttribute('role', 'button');
+      b.addEventListener('click', () => { this.cb.click(); this.closeModes(); if (one) this.openDuel(); else if (live) this.cb.online?.create2v2?.(); });
       list.appendChild(b);
     }
     list.insertAdjacentHTML('beforeend', '<div class="cc-divider"><span>Competitive Modes</span></div>');
@@ -836,6 +841,9 @@ export class Menus {
   }
 
   closeSheet() { this.sheet.hidden = true; this.sheet.classList.remove('ontop'); }
+
+  /** keep the open sheet above the online screens (2v2 lobby invites) */
+  sheetOnTop(on: boolean) { this.sheet.classList.toggle('ontop', on); }
 
   openSettings() { openSettingsSheet(this); }
 
