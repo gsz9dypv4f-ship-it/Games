@@ -152,6 +152,7 @@ button { font-family: var(--body); }
 .cc-opp .tr svg { width: 16px; height: 16px; }
 .cc-opp .cc-enemymods { position: static; display: flex; gap: 3px; flex-wrap: wrap; max-width: 46vw; }
 .cc-opp .cc-enemymods:empty { display: none; }
+@media (max-width: 360px) { .cc-opp .nm, .cc-opp .cc-enemymods { max-width: 34vw; } .cc-opp .nm { font-size: 15px; } }
 .cc-enemymods .m { width: 20px; height: 25px; border-radius: 5px; border: 2px solid; overflow: hidden; background: #2a4fb0; }
 .cc-enemymods .m img { width: 100%; height: 100%; object-fit: cover; }
 .cc-enemymods .m.common { border-color: var(--common); } .cc-enemymods .m.rare { border-color: var(--rare); } .cc-enemymods .m.epic { border-color: var(--epic); }
@@ -521,7 +522,7 @@ html.cc-locked body { position: fixed; inset: 0; }
   border: 3px solid #0d1230; background: linear-gradient(180deg, #ff8cf0, #c22fbf); color: #fff; font-family: var(--title); font-size: 16px; box-shadow: 0 4px 0 #0d1230, 0 0 18px rgba(255, 90, 230, 0.7); cursor: pointer; animation: cc-abpulse 1.2s ease-in-out infinite; }
 .cc-ability .nm { text-shadow: 0 2px 0 #0d1230; }
 .cc-ability .cost { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, #ffb1fb, #b020d0); border: 2px solid #0d1230; font-size: 14px; }
-.cc-ability .cd { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: rgba(10, 14, 40, 0.6); font-size: 18px; }
+.cc-ability .cd { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: rgba(10, 14, 40, 0.88); font-size: 18px; text-shadow: 0 2px 0 #0d1230; }
 .cc-ability:disabled { animation: none; filter: saturate(0.6); cursor: default; }
 .cc-ability[hidden] { display: none; }
 @keyframes cc-abpulse { 50% { transform: translateX(-50%) scale(1.06); } }

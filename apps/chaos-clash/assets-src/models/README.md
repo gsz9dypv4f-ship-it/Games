@@ -33,6 +33,23 @@ Put a Tripo (or any) GLB here with exactly this name and run `npm run models`; t
 
 (Time Warp is a spell: no model.)
 
+## Tripo wish-list (most to gain first)
+
+These cards still use code-built models only. In a busy battle they look plainest next to the scanned ones:
+
+| Priority | File | Card | Why |
+|---|---|---|---|
+| 1 | phoenix.glb | Phoenix | Mythic: should look as special as the Storm Wyrm |
+| 2 | woolly-mammoth.glb | Woolly Mammoth | huge on screen, fur is hard to build from shapes |
+| 3 | thunder-rhino.glb | Thunder Rhino | Legendary; armour plates would read much better scanned |
+| 4 | sabre-tooth.glb | Sabre-tooth | four-legged animal, the walk sells it |
+| 5 | octo-overlord.glb | Octo Overlord | Legendary with no scan yet |
+| 6 | cyber-yeti.glb | Cyber Yeti | big Epic, flat look next to the scanned Titan |
+| 7 | jetpack-chimp.glb | Jetpack Chimp | |
+| 8 | ninja-frog.glb | Ninja Frog | |
+
+(Octo Overlord and Cyber Yeti need one line each in `scripts/build-models.mjs` too, like the Update C ones.)
+
 `_preview-sheet.jpg` is a quick software render (front + angled view) of each file.
 
 ## In the game
