@@ -81,23 +81,59 @@ export class View {
   /** Compile every shader the scene can use (main pass and shadow pass), so nothing stutters
    *  the first time it appears. Empty instanced meshes are made drawable with ONE zero-size
    *  instance (invisible even if a frame is drawn meanwhile), then restored. */
-  async warmUp() {
+  /** compile one object's shaders without stalling (main + shadow / post passes: it is drawn,
+   *  out of sight, in the next two real frames before it's removed) */
+  async warmObject(obj: THREE.Object3D) {
+    try { await this.renderer.compileAsync(obj, this.camera, this.scene); } catch { /* compiled on first draw */ }
+    await new Promise<void>((res) => requestAnimationFrame(() => requestAnimationFrame(() => res())));
+  }
+
+  /** set while a battle is on screen (see render) */
+  warmOnResize = false;
+  private drawnSize = '';
+  private sizeTmp = new THREE.Vector2();
+  private zero = new THREE.Matrix4().makeScale(0, 0, 0);
+
+  /** make the empty instanced meshes drawable with ONE zero-size (invisible) instance; returns the undo */
+  private showHidden(): () => void {
     const restore: Array<() => void> = [];
-    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     this.scene.traverse((o) => {
       const im = o as THREE.InstancedMesh;
       if (!im.isInstancedMesh || im.count > 0) return;
       const vis = im.visible, fc = im.frustumCulled;
-      im.setMatrixAt(0, zero);
+      im.setMatrixAt(0, this.zero);
       im.instanceMatrix.needsUpdate = true;
       im.count = 1; im.visible = true; im.frustumCulled = false;
       restore.push(() => { if (im.count === 1) { im.count = 0; im.visible = vis; } im.frustumCulled = fc; });
     });
-    try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* older backends: compiled on first draw */ }
-    // compileAsync compiles for drawing straight to the screen, but battles are drawn through the
-    // post-processing pass (its own target) and the shadow pass: one real, invisible frame down
-    // that same path builds those versions now, at battle start, not when each unit first appears
-    try { if (this.pipeline) this.pipeline.render(); else this.renderer.render(this.scene, this.camera); } catch { /* next frame draws anyway */ }
+    return () => { for (const r of restore) r(); };
+  }
+
+  async warmUp() {
+    const restore: Array<() => void> = [this.showHidden()];
+    const plain: Array<THREE.Mesh & { count: number }> = [];
+    this.scene.traverse((o) => {
+      if ((o as THREE.InstancedMesh).isInstancedMesh) return;
+      // the scanned units are plain meshes drawn N times from their own pose buffer, hidden while
+      // none are on the field: draw them far below the arena so their shaders get built now
+      // (they used to compile the moment each unit first appeared)
+      const m = o as THREE.Mesh & { count?: number };
+      if (!m.isMesh || typeof m.count !== 'number' || m.count > 0) return;
+      const vis = m.visible, fc = m.frustumCulled, y = m.position.y;
+      m.count = 1; m.visible = true; m.frustumCulled = false; m.position.y = y - 1000; m.updateMatrixWorld();
+      plain.push(m as THREE.Mesh & { count: number });
+      restore.push(() => { if (m.count === 1 || m.count === 2) { m.count = 0; m.visible = vis; } m.frustumCulled = fc; m.position.y = y; m.updateMatrixWorld(); });
+    });
+    // three.js builds one pipeline for these meshes with a single copy on the field and another
+    // (per mesh) once there are more: build both. compileAsync covers drawing straight to the
+    // screen; battles go through the post-processing and shadow passes, so one real, out-of-sight
+    // frame down that path builds those versions too.
+    const frame = () => { try { if (this.pipeline) this.pipeline.render(); else this.renderer.render(this.scene, this.camera); } catch { /* next frame draws anyway */ } };
+    for (const copies of plain.length ? [1, 2] : [1]) {
+      for (const m of plain) m.count = copies;
+      try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* older backends: compiled on first draw */ }
+      frame();
+    }
     for (const r of restore) r();
   }
 
@@ -308,8 +344,17 @@ export class View {
     const info = this.renderer.info;
     info.autoReset = false;
     info.reset();
+    // a new drawing size (the battle screen's resize right after it opens, or adaptive quality)
+    // means new pipelines for everything: build the hidden units' ones in this same frame too,
+    // instead of one hitch per unit kind later when each first appears
+    const size = this.renderer.getDrawingBufferSize(this.sizeTmp);
+    const key = `${size.x}x${size.y}`;
+    const prime = this.warmOnResize && key !== this.drawnSize;
+    this.drawnSize = key;
+    const restore = prime ? this.showHidden() : null;
     if (this.pipeline) this.pipeline.render();
     else this.renderer.render(this.scene, cam);
+    restore?.();
     this.stats.drawCalls = info.render.drawCalls;
     this.stats.triangles = info.render.triangles;
   }

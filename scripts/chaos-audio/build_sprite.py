@@ -10,22 +10,22 @@ def find(pat):
 CLIPS = {
   # UI
   'ui_click': 'click_002.ogg', 'ui_tab': 'switch_002.ogg', 'ui_select': 'select_001.ogg', 'ui_deny': 'error_004.ogg',
-  'ui_drop': 'drop_002.ogg', 'ui_glass': 'glass_002.ogg', 'ui_confirm': 'confirmation_002.ogg', 'ui_back': 'back_001.ogg',
+  'ui_drop': 'drop_002.ogg', 'ui_glass': 'glass_002.ogg', 'ui_confirm': 'confirmation_002.ogg',
   # jingles / stingers
   'j_win': 'jingles_STEEL02.ogg', 'j_win2': 'jingles_PIZZA02.ogg', 'j_lose': 'jingles_STEEL14.ogg', 'j_draw': 'jingles_STEEL03.ogg',
   'j_double': 'jingles_HIT11.ogg', 'j_overtime': 'jingles_HIT15.ogg', 'j_pick': 'jingles_PIZZA15.ogg', 'j_offer': 'jingles_NES12.ogg',
   'j_crown': 'jingles_HIT13.ogg',
   # impacts & combat
-  'punch_h1': 'impact_punch_heavy_000*', 'punch_h2': 'impact_punch_heavy_003*', 'punch_m1': 'impact_punch_medium_001*', 'punch_m2': 'impact_punch_medium_003*',
+  'punch_h1': 'impact_punch_heavy_000*', 'punch_h2': 'impact_punch_heavy_003*', 'punch_m1': 'impact_punch_medium_001*',
   'metal_hit1': 'impactMetal_001.ogg', 'metal_hit2': 'impactMetal_003.ogg', 'metal_fall': 'bfh1_metal_falling_01.ogg', 'metal_pot': 'metalPot1.ogg',
   'metal_click': 'metalClick.ogg', 'rock_break': 'bfh1_rock_breaking_01.ogg', 'wood_break': 'bfh1_wood_breaking_01.ogg', 'break1': 'Break_01_s01.wav',
   'slice': 'knife_slice2*', 'slice2': 'knifeSlice.ogg', 'cloth': 'cloth2.ogg', 'chop': 'chop.ogg',
-  'laser_s': 'laserSmall_001.ogg', 'laser_r': 'laserRetro_002.ogg', 'laser_l': 'laserLarge_000.ogg', 'shoot': 'Shoot_01_s01.wav', 'heavyshot': 'HeavyShot_01_s01.wav',
+  'laser_s': 'laserSmall_001.ogg', 'laser_r': 'laserRetro_002.ogg', 'shoot': 'Shoot_01_s01.wav', 'heavyshot': 'HeavyShot_01_s01.wav',
   'zap': 'ElectroZap_s01.wav', 'elec_short': 'Retro Electric Short 03_s05.wav', 'emp': 'EMP_01_s01.wav', 'glitch': 'glitch_002.ogg',
   'computer': 'computerNoise_001.ogg', 'forcefield': 'forceField_001.ogg', 'thruster': 'thrusterFire_001.ogg', 'door_mech': 'doorClose_000.ogg',
   'slime': 'slime_000.ogg', 'slime2': 'slime_001.ogg', 'splash': 'Water Spell Impact 1_s06.wav',
   'boom_crunch': 'explosion_crunch_002*', 'boom_crunch_big': 'explosion_crunch_004*', 'boom_low': 'low_frequency_explosion_001*', 'blast': 'BlastImpact_01_s01.wav',
-  'boom_small': 'explosionCrunch_000.ogg', 'firework': 'bang_03.ogg', 'cannon': 'cannon_02.ogg',
+  'boom_small': 'explosionCrunch_000.ogg', 'firework': 'bang_03.ogg',
   'ice': 'Ice Spell Impact 1_s06.wav', 'ice2': 'Ice Spell Impact 3_s06.wav', 'portal': 'Retro Charge StereoUP 01_s05.wav', 'charge': 'Retro Charge 07_s05.wav',
   'wind': 'Wind Spell Impact 2_s07.wav', 'earth': 'Earth Spell Impact 1_s07.wav', 'footstep': 'footstep03.ogg',
 }

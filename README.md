@@ -41,6 +41,11 @@ An original lane-battle game. Destroy the enemy's towers across the river; every
 
 **Arena:** 29 × 52 tiles (about 30% more room than before, so the big models fit); units walk 25% faster than their listed speed so matches stay lively. Around the field: Tripo-model bridges, trees, rocks, lamp posts and team banners, different in every arena (`npm run props` builds them from `apps/chaos-clash/assets-src/props`). Every unit is drawn to fit its ground footprint. Towers: main 3500 HP / 80 damage, side 2050 HP / 62 damage.
 
+**Layout lessons (kept from the reference screenshots, which were removed once the layout work was done):**
+- *Battle:* timer in a box top-right, the opponent's name and trophies top-left; enemy tower bars sit above the towers and yours below; a main tower shows only its level badge until it's hit; units get a small bar (with a level badge) only once damaged; a played card's name and level pop up for a moment; the bottom panel holds the 4 cards, the "next" card and a big elixir number on the bar.
+- *Menus:* a slim top bar (level, coins, gems); a 5-tab bar at the bottom that also swipes; the Battle tab is a big arena diorama with the trophy road and one huge Battle button; the deck is 2 rows of 4 with the average elixir underneath; shop sections have a title ribbon and a timer; the social screen is a title bar with small tools, a darker inset list and wide action buttons at the bottom; game modes are a list of "ticket" cards with dividers.
+- *Readability on a phone:* chunky title font with a dark outline / drop shadow on everything over art, 44 px minimum tap targets, safe-area padding at both ends, sheets that scroll inside the screen (dvh), and one accent colour per meaning (blue = you, red = enemy, teal = teammate, gold = rewards).
+
 **Sound:** real recorded sound effects (CC0 packs, see Credits) layered with small sounds made in code (a low thump, a sparkle, a brass sting). Every unit has its own deploy, attack and death sound. Menu and battle have different music; the battle music speeds up and brightens at Double Elixir and again at Overtime, with a short sting at each start. Files: `apps/chaos-clash/public/audio` (all clips are in one file, `sfx.mp3`, with timings in `sfx.json`; rebuilt by `scripts/chaos-audio/build_sprite.py`).
 
 **Progression (no real money anywhere):**

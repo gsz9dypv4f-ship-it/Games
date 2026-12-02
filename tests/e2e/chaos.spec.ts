@@ -114,7 +114,7 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', { tag: '@
 
   // ---- deploy by dragging a card onto our side ----
   // an affordable unit/building card (the starting hand is random)
-  const COSTS: Record<string, number> = { scrapBot: 2, laserDrone: 3, streetBrawler: 3, alienSwarm: 3, hacker: 4, mechTitan: 7, raptorRider: 4, gooMonster: 5, turret: 4 };
+  const COSTS: Record<string, number> = { scrapBot: 2, laserDrone: 3, streetBrawler: 3, alienSwarm: 3, hacker: 4, mechTitan: 7, raptorRider: 4, gooMonster: 5, turret: 3 };
   const cheapest = await page.evaluate((costs) => {
     const s = window.__chaos!.match()!.sim;
     return s.players[0].hand.find((c: string) => c in costs && costs[c] <= s.energyOf(0)) ?? '';
@@ -132,7 +132,7 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', { tag: '@
   const idx = await page.evaluate(() => {
     const s = window.__chaos!.match()!.sim;
     const energy = s.energyOf(0);
-    const costs: Record<string, number> = { scrapBot: 2, laserDrone: 3, streetBrawler: 3, alienSwarm: 3, hacker: 4, mechTitan: 7, raptorRider: 4, gooMonster: 5, turret: 4 };
+    const costs: Record<string, number> = { scrapBot: 2, laserDrone: 3, streetBrawler: 3, alienSwarm: 3, hacker: 4, mechTitan: 7, raptorRider: 4, gooMonster: 5, turret: 3 };
     return s.players[0].hand.findIndex((c: string) => c in costs && costs[c] <= energy);
   });
   expect(idx).toBeGreaterThanOrEqual(0);
