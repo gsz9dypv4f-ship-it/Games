@@ -194,6 +194,7 @@ export class OnlineFlow {
         if (this.screen === 'results') this.show('results');
         break;
       case 'void':
+        console.warn('VOID', m.tick, JSON.stringify(this.lock?.checkpoints.slice(-4)), this.lock?.sim.tick);
         if (this.start && m.m === this.start.match) { this.voided = true; this.endBattle(); }
         break;
       case 'result':

@@ -547,6 +547,7 @@ export class RoomCore {
     const mine = m.hashes[msg.tick];
     if (mine === undefined || mine === msg.hash) return;
     // the two copies disagree: nobody can trust this match
+    console.warn(`room ${this.code}: out of sync at tick ${msg.tick} (seat ${team}: ${msg.hash}, room: ${mine}, confirmed ${m.H})`);
     this.status = 'void';
     this.endedAt = this.now;
     for (const t of this.humans()) this.io.send(t, { type: 'void', m: m.n, reason: 'out_of_sync', tick: msg.tick });
@@ -561,7 +562,7 @@ export class RoomCore {
     this.status = 'ended';
     this.endedAt = now;
     m.result = result;
-    m.verdicts = this.players.map((q) => (q?.human && !q.left ? 'checking' : 'missing'));
+    m.verdicts = this.players.map((q) => (q?.human && !q.left && !q.bot ? 'checking' : 'missing'));
     m.verifyDeadline = now + this.timings.replayWaitMs;
     this.dirty = true;
   }

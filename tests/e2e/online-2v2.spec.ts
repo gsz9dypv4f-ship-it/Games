@@ -22,6 +22,7 @@ async function player(browser: Browser, opts: Parameters<Browser['newContext']>[
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+  page.on('console', (m) => { if (m.text().startsWith('VOID')) console.log(name, m.text()); });
   page.on('dialog', (d) => d.accept());
   await page.addInitScript(([n, d]) => {
     if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 1800, name: n, deck: d, quality: 'low' }));
@@ -47,16 +48,27 @@ async function join(p: Page, code: string, extra = '') {
   await p.goto(`${URL}?${FAST}${extra}&room=${code}`);
   await p.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
   await p.getByRole('button', { name: 'Join room' }).click();
-  await expect(p.locator('.cc-online')).toContainText('2v2 room', { timeout: 15_000 });
+  // the lobby (or straight into the match when this was the fourth player)
+  await p.waitForFunction(() => ['lobby', 'versus', 'battle'].includes(window.__chaos!.online!().screen), null, { timeout: 40_000 });
 }
 
 const inBattle = (p: Page) => p.waitForFunction(() => window.__chaos!.online!().screen === 'battle', null, { timeout: 40_000 });
 const seatOf = (p: Page) => p.evaluate(() => window.__chaos!.online!().start!.you);
 const hashOf = (p: Page) => p.evaluate(() => window.__chaos!.online!().lock!.sim.hash());
 
+const t0 = Date.now();
+const mark = (s: string) => console.log(`[2v2 ${Math.round((Date.now() - t0) / 1000)}s] ${s}`);
+const progress = (p: Page) => p.evaluate(() => { const o = window.__chaos!.online!(); return `${o.screen} tick ${o.lock?.sim.tick ?? '-'} confirmed ${o.lock?.confirmed ?? '-'} conn ${o.conn?.state ?? '-'}`; }).catch(() => 'closed');
+
 async function finish(ps: Page[]) {
   for (const p of ps) await p.evaluate(() => window.__chaos!.autopilot!('strong'));
-  for (const p of ps) await p.waitForFunction(() => window.__chaos!.online!().screen === 'results', null, { timeout: 400_000 });
+  // (progress in the log while the match plays out)
+  for (let i = 0; i < 80 && (await Promise.all(ps.map((p) => p.evaluate(() => window.__chaos!.online!().screen)))).some((s) => s !== 'results'); i++) {
+    mark((await Promise.all(ps.map(progress))).join(' | '));
+    await ps[0].waitForTimeout(5000);
+  }
+  for (const p of ps) await p.waitForFunction(() => window.__chaos!.online!().screen === 'results', null, { timeout: 60_000 });
+  for (const p of ps) mark(`results: ${(await p.locator('.cc-online').innerText().catch(() => '?')).replace(/\s+/g, ' ')}`);
   for (const p of ps) await expect(p.locator('.cc-online .verify')).toContainText('Result confirmed by the server', { timeout: 40_000 });
   const hashes = await Promise.all(ps.map(hashOf));
   expect(new Set(hashes).size).toBe(1);
@@ -120,7 +132,8 @@ test('2v2 on a bad network: 3 players + 1 bot; a player drops and a bot takes th
     await ps[0].page.waitForFunction(() => window.__chaos!.online!().lock!.sim.tick > 300, null, { timeout: 120_000 });
     // Cat (seat 1) closes the game: a bot carries on for her
     await ps[2].close();
-    await expect(ps[0].page.getByText('Cat left: a bot is playing for them')).toBeVisible({ timeout: 20_000 });
+    // (a toast says so; the seat's name plate changes to "(bot)")
+    await ps[0].page.waitForFunction(() => /\(bot\)$/.test(window.__chaos!.online!().start!.names[1]), null, { timeout: 30_000 });
     await finish([ps[0].page, ps[1].page]);
     expect([...ps[0].errors, ...ps[1].errors]).toEqual([]);
   } finally {
