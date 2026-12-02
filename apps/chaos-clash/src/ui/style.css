@@ -521,7 +521,7 @@ html.cc-locked body { position: fixed; inset: 0; }
   border: 3px solid #0d1230; background: linear-gradient(180deg, #ff8cf0, #c22fbf); color: #fff; font-family: var(--title); font-size: 16px; box-shadow: 0 4px 0 #0d1230, 0 0 18px rgba(255, 90, 230, 0.7); cursor: pointer; animation: cc-abpulse 1.2s ease-in-out infinite; }
 .cc-ability .nm { text-shadow: 0 2px 0 #0d1230; }
 .cc-ability .cost { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, #ffb1fb, #b020d0); border: 2px solid #0d1230; font-size: 14px; }
-.cc-ability .cd { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: rgba(10, 14, 40, 0.6); font-size: 18px; }
+.cc-ability .cd { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: rgba(10, 14, 40, 0.88); font-size: 18px; text-shadow: 0 2px 0 #0d1230; }
 .cc-ability:disabled { animation: none; filter: saturate(0.6); cursor: default; }
 .cc-ability[hidden] { display: none; }
 @keyframes cc-abpulse { 50% { transform: translateX(-50%) scale(1.06); } }
