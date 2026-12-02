@@ -63,6 +63,8 @@ declare global {
       sceneBreakdown?: () => Record<string, number>;
       online?: () => OnlineFlow;
       friends?: () => FriendsList;
+      /** how many render pipelines / shader programs exist (first-appearance compile checks) */
+      shaders?: () => { pipelines: number; programs: number };
       scansReady?: () => number;
       cardArtOf?: (id: string) => string | null;
       scanPortraits?: () => boolean;
@@ -565,6 +567,10 @@ async function main() {
       autopilot: (d: BotPreset) => { if (match) match.autopilot = new Bot(match.me, d, 4242); },
       online: () => online,
       friends: () => social.list,
+      shaders: () => {
+        const p = (view.renderer as unknown as { _pipelines?: { caches: Map<unknown, unknown>; programs: { vertex: Map<unknown, unknown>; fragment: Map<unknown, unknown>; compute: Map<unknown, unknown> } } })._pipelines;
+        return { pipelines: p?.caches.size ?? -1, programs: p ? p.programs.vertex.size + p.programs.fragment.size : -1 };
+      },
       scansReady: () => scanStore.scans?.size ?? 0,
       scanPortraits: () => scanStore.portraits,
       cardArtOf: (id: string) => cardArt(id as never) ?? null,

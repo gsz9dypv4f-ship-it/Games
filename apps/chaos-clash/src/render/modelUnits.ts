@@ -33,9 +33,11 @@ export class ModelUnitRenderer {
   private templates = new Map<CardId, { scene: THREE.Object3D; clips: THREE.AnimationClip[]; height: number; scale: number }>();
   private seen = new Set<number>();
 
-  constructor(private scene: THREE.Scene, sim: Simulation) {
-    // preload every model card in either deck
-    for (const team of [0, 1] as const) for (const c of sim.players[team].deck) if (CARDS[c].model) void this.prepare(c);
+  /** `warm`: compiles a hidden copy's shaders when its model has loaded, so a unit's first
+   *  appearance in battle doesn't stall the frame to compile them */
+  constructor(private scene: THREE.Scene, sim: Simulation, private warm: ((obj: THREE.Object3D) => Promise<void>) | null = null) {
+    // preload every model card in any deck (2 in 1v1, 4 in 2v2)
+    for (const p of sim.players) for (const c of p.deck) if (CARDS[c].model) void this.prepare(c);
   }
 
   /** model height in world units (for health bars / effects) */
@@ -57,6 +59,14 @@ export class ModelUnitRenderer {
       const raw = Math.max(1e-6, box.max.y - box.min.y);
       const scale = modelScale(def, raw);
       this.templates.set(card, { scene, clips: gltf.animations, height: raw * scale, scale });
+      if (this.warm) {
+        // a tiny, out-of-sight copy (skinned like the real ones) is compiled now, in the background
+        const ghost = cloneSkinned(scene);
+        ghost.scale.setScalar(1e-4);
+        ghost.traverse((o) => { o.frustumCulled = false; });
+        this.scene.add(ghost);
+        try { await this.warm(ghost); } finally { ghost.removeFromParent(); }
+      }
     } catch (err) {
       console.warn(`model for ${card} failed to load`, err);
     }

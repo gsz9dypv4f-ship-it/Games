@@ -325,9 +325,9 @@ export const CARDS: Record<CardId, CardDef> = {
     ]),
   },
   turret: {
-    id: 'turret', name: 'Turret', cost: 4, kind: 'building', rarity: 'rare', icon: '🗼',
-    description: 'Defensive building. Shoots ground units. Lasts 30 s.',
-    unit: { hp: 1060, damage: 94, hitSpeed: 0.8, speed: 0, range: 5.5, sight: 5.5, radius: 0.8, targets: 'ground', lifetime: 30 }, // bigger field: hp 950 -> 1060, dmg 80 -> 94
+    id: 'turret', name: 'Turret', cost: 3, kind: 'building', rarity: 'rare', icon: '🗼',
+    description: 'Defensive building. Shoots ground units. Lasts 35 s.',
+    unit: { hp: 1300, damage: 112, hitSpeed: 0.8, speed: 0, range: 6.5, sight: 6.5, radius: 0.8, targets: 'ground', lifetime: 35 }, // big-sample balance (1200 matches): 35% win rate -> cost 4 -> 3, hp 1060 -> 1300, dmg 94 -> 112, range 5.5 -> 6.5, 30 -> 35 s
     modifiers: mods('turret', [
       { key: 'battery', rarity: 'common', name: 'Extended Battery', description: 'Lasts 10 s longer', effect: { durationAdd: 10 } },
       { key: 'aa', rarity: 'rare', name: 'Anti-Air Rounds', description: 'Can also shoot flying units', effect: { targetsAir: true } },

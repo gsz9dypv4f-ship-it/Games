@@ -227,7 +227,7 @@ describe('damage and targeting', () => {
     expect(s.entities.filter((e) => e.variant === 'smallGoo' && e.team === 0).length).toBe(2);
     const r = mk(1, [DECK_B, DECK_A]);
     const [turret] = r.debugSpawn(0, 'turret', 9, 10);
-    run(r, ticks(30) + 2);
+    run(r, ticks(CARDS.turret.unit!.lifetime!) + 2);
     expect(turret.alive).toBe(false);
   });
   it('Hacker hits briefly disable towers', () => {
@@ -381,7 +381,7 @@ describe('every chaos modifier does what it says', () => {
       foe.deployTicks = 5; run(s, 2);
       expect(foe.slowed).toBeGreaterThan(0);
     },
-    'turret.battery': (s) => { const [u] = s.debugSpawn(0, 'turret', 9, 10, false); expect(u.lifetime).toBe(ticks(40)); },
+    'turret.battery': (s) => { const [u] = s.debugSpawn(0, 'turret', 9, 10, false); expect(u.lifetime).toBe(ticks(CARDS.turret.unit!.lifetime! + 10)); },
     'turret.aa': (s) => {
       const [u] = s.debugSpawn(0, 'turret', NEUTRAL.x, NEUTRAL.y);
       expect(u.hitsAir).toBe(true);

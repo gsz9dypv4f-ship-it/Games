@@ -81,7 +81,7 @@ export class Match {
     this.bot = new Bot(1, opts.botSkill ?? BOT_PRESETS.average, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
     this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null, scansWanted() ? scanStore.scans : null);
-    this.modelUnits = new ModelUnitRenderer(view.scene, this.sim);
+    this.modelUnits = new ModelUnitRenderer(view.scene, this.sim, (o) => view.warmObject(o));
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality);
     this.units.onStomp = (x, y) => this.fx.stomp(x, y);
@@ -116,6 +116,7 @@ export class Match {
     // stutters the first time it appears mid-fight
     const done = this.fx.prewarm();
     this.warm = view.warmUp().finally(done);
+    view.warmOnResize = true;
   }
 
   /** resolves once all battle shaders are compiled (tests / perf overlay) */
@@ -273,6 +274,7 @@ export class Match {
   }
 
   dispose() {
+    this.view.warmOnResize = false;
     this.units.dispose();
     this.modelUnits.dispose();
     this.fx.dispose();

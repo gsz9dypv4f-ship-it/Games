@@ -350,7 +350,9 @@ export class RoomCore {
         if (q?.human && !q.left) { q.bot = null; continue; }
         const b = makeBotOpponent(avg, (seed ^ Math.imul(s + 1, 0x9e3779b1)) >>> 0);
         this.players[s] = {
-          ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: this.code, name: `${b.name} Bot`, deck: b.deck, levels: b.levels, towerLevel: b.playerLevel }, b.deck, ''),
+          ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: this.code, name: b.name, deck: b.deck, levels: b.levels, towerLevel: b.playerLevel }, b.deck, ''),
+          // (names are at most 16 characters: keep the " Bot" and shorten the name instead)
+          name: `${b.name.slice(0, 12).trim()} Bot`,
           human: false, connected: false, botSkill: b.skill, trophies: avg, levels: { ...b.levels },
         };
       }
