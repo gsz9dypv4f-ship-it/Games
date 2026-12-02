@@ -627,7 +627,7 @@ export const CARDS: Record<CardId, CardDef> = {
   boomBox: {
     id: 'boomBox', name: 'Boom Box', cost: 4, kind: 'building', rarity: 'rare', icon: '',
     description: 'A building that blasts sound waves: damage and knock-back to every ground enemy nearby.',
-    unit: { hp: 1700, damage: 150, hitSpeed: 1.6, speed: 0, range: 4.2, sight: 4.2, radius: 0.85, targets: 'ground', lifetime: 35 },
+    unit: { hp: 1800, damage: 195, hitSpeed: 1.6, speed: 0, range: 4.2, sight: 4.2, radius: 0.85, targets: 'ground', lifetime: 40 },
     traits: { wave: 1.8 },
     modifiers: mods('boomBox', [
       { key: 'case', rarity: 'common', name: 'Steel Case', description: '+15% HP', effect: { hpMult: 1.15 } },
@@ -659,8 +659,8 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   timeWarp: {
     id: 'timeWarp', name: 'Time Warp', cost: 3, kind: 'spell', rarity: 'epic', icon: '',
-    description: 'A 5 s time bubble: enemies inside move and attack at half speed, your troops 35% faster.',
-    spell: { radius: 3.2, damage: 0, towerFactor: 0, delay: 0, warp: { seconds: 5, slow: 0.5, haste: 1.35 } },
+    description: 'A 5 s time bubble: enemies inside move and attack at half speed, your troops 45% faster.',
+    spell: { radius: 3.2, damage: 0, towerFactor: 0, delay: 0, warp: { seconds: 5, slow: 0.5, haste: 1.45 } },
     modifiers: mods('timeWarp', [
       { key: 'long', rarity: 'common', name: 'Long Warp', description: 'Lasts 1.5 s longer', effect: { durationAdd: 1.5 } },
       { key: 'wide', rarity: 'rare', name: 'Wide Warp', description: '20% bigger', effect: { radiusMult: 1.2 } },
@@ -670,7 +670,7 @@ export const CARDS: Record<CardId, CardDef> = {
   thunderRhino: {
     id: 'thunderRhino', name: 'Thunder Rhino', cost: 5, kind: 'unit', rarity: 'legendary', icon: '',
     description: 'After a short run it charges in a straight line: whatever it rams is stunned and takes double damage.',
-    unit: { hp: 1450, damage: 180, hitSpeed: 1.6, speed: 1.1, range: 0.8, sight: 6, radius: 0.85, targets: 'ground' },
+    unit: { hp: 1350, damage: 175, hitSpeed: 1.6, speed: 1.1, range: 0.8, sight: 6, radius: 0.85, targets: 'ground' },
     traits: { rhinoCharge: 3, chargeStun: 1.0 },
     modifiers: mods('thunderRhino', [
       { key: 'plates', rarity: 'common', name: 'Storm Plates', description: '+15% HP', effect: { hpMult: 1.15 } },
