@@ -33,6 +33,8 @@ export class ProgressSync {
   private again = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private lastSync: number | null = null;
+  /** bumped when a save code swaps the player: an answer for the old player is thrown away */
+  private gen = 0;
   /** called after each sync (new numbers to show, and what the server refused) */
   onSynced: (info: SyncInfo) => void = () => undefined;
 
@@ -70,6 +72,7 @@ export class ProgressSync {
   /** a save code was loaded (maybe another player): start over with that player's server copy */
   reset() {
     this.state = { ops: [], synced: false, offset: this.state.offset, ver: 0 };
+    this.gen++;
     this.persist();
     this.soon(50);
   }
@@ -88,8 +91,11 @@ export class ProgressSync {
     const sent = this.state.ops.slice(0, 200);
     const t0 = Date.now();
     const vBefore = p.account?.vtrophies ?? 0;
+    const gen = this.gen;
     const r = await api<SyncReply>(p, 'sync', { ops: sent.map((x) => x.op), ...(this.state.synced ? {} : { migrate: progressOf(p) }) });
     this.busy = false;
+    // a save code was loaded while this was on its way: that answer was for the old player
+    if (gen !== this.gen) { this.again = false; this.soon(50); return null; }
     if (isError(r) || !r.progress) {
       // offline (or the server had a problem): keep everything and try again later
       this.soon(30_000);
