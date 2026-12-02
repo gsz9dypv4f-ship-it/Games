@@ -54,6 +54,18 @@ export interface RoomIO {
   rand32(): number;
   /** a random secret for rejoining */
   token(): string;
+  /** a verified 1v1 result between two players the server knows: trophies change (2v2 is friendly) */
+  report?(r: OnlineResult): void;
+}
+
+/** what the room tells the player directory after a verified 1v1 */
+export interface OnlineResult {
+  /** unique per match (a match counts once) */
+  key: string;
+  /** player ids by seat */
+  players: [string, string];
+  winner: Team | null;
+  match: number;
 }
 
 export type RoomStatus = 'new' | 'waiting' | 'playing' | 'ended' | 'void' | 'expired' | 'closed';
@@ -86,6 +98,8 @@ interface Player {
   emotes: TokenBucket;
   drops: number;
   rematch: boolean;
+  /** the player's id when the relay checked their key (null = playing without an account) */
+  accountId: string | null;
 }
 
 interface MatchState {
@@ -105,7 +119,7 @@ interface MatchState {
   resultSent: boolean;
 }
 
-type SavedPlayer = Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLevel' | 'connected' | 'droppedAt' | 'left' | 'horizon' | 'rematch'> & { human?: boolean; ai?: boolean; botSkill?: BotSkill | null; trophies?: number };
+type SavedPlayer = Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLevel' | 'connected' | 'droppedAt' | 'left' | 'horizon' | 'rematch'> & { accountId?: string | null } & { human?: boolean; ai?: boolean; botSkill?: BotSkill | null; trophies?: number };
 
 /** what gets saved in Durable Object storage (enough to rebuild the room after a restart) */
 export interface RoomSnapshot {
@@ -182,6 +196,7 @@ function newPlayer(h: Hello, deck: CardId[], token: string): Player {
     cmds: new TokenBucket(LIMITS.commands.capacity, LIMITS.commands.perSecond),
     emotes: new TokenBucket(LIMITS.emotes.capacity, LIMITS.emotes.perSecond),
     drops: 0, rematch: false,
+    accountId: typeof h.accountId === 'string' && /^[0-9a-f]{32}$/.test(h.accountId) ? h.accountId : null,
   };
 }
 
@@ -590,6 +605,11 @@ export class RoomCore {
     m.resultSent = true;
     this.dirty = true;
     for (const t of this.humans()) this.io.send(t, { type: 'result', match: m.n, result: m.result!, verified: this.verified(), replays: m.verdicts });
+    // online 1v1 between two known players: a verified result moves trophies (2v2 stays friendly)
+    const [a, b] = this.players;
+    if (this.size === 2 && this.verified() && m.result && a?.accountId && b?.accountId && a.accountId !== b.accountId) {
+      this.io.report?.({ key: `${this.code}:${this.createdAt}:${m.n}`, players: [a.accountId, b.accountId], winner: m.result.winner as Team | null, match: m.n });
+    }
   }
 
   private onReplay(team: Seat, msg: Extract<ClientMsg, { type: 'replay' }>) {
@@ -696,7 +716,7 @@ export class RoomCore {
     const m = this.match;
     return {
       v: 1, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
-      players: this.players.map((p) => p && { name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies }),
+      players: this.players.map((p) => p && { accountId: p.accountId, name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies }),
       match: m && { n: m.n, options: m.options, names: m.names, bots: m.bots, H: m.H, log: m.log, hashes: m.hashes, result: m.result, verdicts: m.verdicts, verifyDeadline: m.verifyDeadline, resultSent: m.resultSent },
     };
   }
@@ -708,6 +728,7 @@ export class RoomCore {
     r.players = s.players.map((p, i) => p && {
       ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: s.code, name: p.name, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, trophies: p.trophies }, p.deck, p.token),
       levels: p.levels, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, nextSeq: -1,
+      accountId: p.accountId ?? null,
       human: p.human ?? true, botSkill: p.botSkill ?? null,
       // (a bot's memory isn't saved: after a restart it starts thinking afresh from the current state)
       bot: p.ai ? new Bot(i as Seat, p.botSkill ?? 'average', (s.match?.options.seed ?? 1) ^ (i * 7919)) : null,

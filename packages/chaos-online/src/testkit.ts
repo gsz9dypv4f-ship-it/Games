@@ -4,7 +4,7 @@ import { Bot, Rng, type CardId, type Team } from '@games/chaos-core';
 import { LockstepClient } from './lockstep';
 import { framePace, type Pacer } from './pacing';
 import type { ClientMsg, Hello, MoveRequest, ServerMsg } from './protocol';
-import { RoomCore, type RoomTimings, DEFAULT_TIMINGS } from './room';
+import { RoomCore, type OnlineResult, type RoomTimings, DEFAULT_TIMINGS } from './room';
 
 export interface NetConfig {
   delayMs: number; jitterMs: number; reorder: number; seed: number;
@@ -65,6 +65,8 @@ export class World {
   room: RoomCore;
   phones: [Phone, Phone];
   log: string[] = [];
+  /** verified 1v1 results the room handed to the player directory */
+  reports: OnlineResult[] = [];
   private tokens = 0;
   private seeds: Rng;
 
@@ -78,6 +80,7 @@ export class World {
       close: (t, reason) => { this.phones[t as Team].closed.push(reason); },
       rand32: () => this.seeds.nextU32(),
       token: () => `token-${++this.tokens}`,
+      report: (r) => { this.reports.push(r); },
     }, timings);
   }
 
@@ -233,10 +236,10 @@ export class World {
   }
 
   /** both phones in a fresh room, match started */
-  start(equal = true) {
+  start(equal = true, accounts: [string | undefined, string | undefined] = [undefined, undefined]) {
     this.room.claim('ABCDEF', this.now);
-    this.connect(0, hello('create', DECK_A, { equal }));
-    this.connect(1, hello('join', DECK_B));
+    this.connect(0, hello('create', DECK_A, { equal, accountId: accounts[0] }));
+    this.connect(1, hello('join', DECK_B, { accountId: accounts[1] }));
     this.run(100);
   }
 }

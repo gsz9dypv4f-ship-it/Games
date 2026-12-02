@@ -15,7 +15,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { makeRoomCode, normalizeRoomCode, type Seat } from '@games/chaos-core';
 import { Directory } from './directory';
-import { DEFAULT_TIMINGS, LIMITS, RoomCore, WindowLimiter, type ErrorCode, type RoomSnapshot, type RoomTimings, type ServerMsg } from '@games/chaos-online';
+import { DEFAULT_TIMINGS, LIMITS, RoomCore, WindowLimiter, type ErrorCode, type OnlineResult, type RoomSnapshot, type RoomTimings, type ServerMsg } from '@games/chaos-online';
 
 export interface Env {
   ROOM: DurableObjectNamespace<Room>;
@@ -151,6 +151,16 @@ export class Room extends DurableObject<Env> {
     },
     rand32: () => crypto.getRandomValues(new Uint32Array(1))[0],
     token: () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''),
+    // a verified 1v1: the directory moves both players' trophies, then each player hears their change
+    report: (r: OnlineResult) => {
+      this.ctx.waitUntil((async () => {
+        try {
+          const res = await this.env.DIR.get(this.env.DIR.idFromName('global')).fetch('https://dir/internal/online-result', { method: 'POST', body: JSON.stringify(r) });
+          const v = (await res.json()) as { counted: boolean; players?: Array<{ change: number; trophies: number }> };
+          if (v.counted && v.players) v.players.forEach((p, seat) => this.io.send(seat as Seat, { type: 'trophies', match: r.match, change: p.change, trophies: p.trophies }));
+        } catch (err) { console.warn('online result not counted', err); }
+      })());
+    },
   };
 
   private sockets(team: Seat): WebSocket[] {
@@ -210,10 +220,11 @@ export class Room extends DurableObject<Env> {
     const a = (h.account ?? {}) as { id?: unknown; key?: unknown };
     try {
       const r = await this.env.DIR.get(this.env.DIR.idFromName('global')).fetch('https://dir/internal/levels', { method: 'POST', body: JSON.stringify({ id: a.id, key: a.key, deck: h.deck }) });
-      const v = (await r.json()) as { levels: Record<string, number>; towerLevel: number };
-      return { ...h, account: undefined, levels: v.levels, towerLevel: v.towerLevel };
+      const v = (await r.json()) as { levels: Record<string, number>; towerLevel: number; known: boolean };
+      // the id only goes in when the key checked out (online 1v1 trophies are tied to it)
+      return { ...h, account: undefined, accountId: v.known ? a.id : undefined, levels: v.levels, towerLevel: v.towerLevel };
     } catch {
-      return { ...h, account: undefined, levels: {}, towerLevel: 1 };
+      return { ...h, account: undefined, accountId: undefined, levels: {}, towerLevel: 1 };
     }
   }
 

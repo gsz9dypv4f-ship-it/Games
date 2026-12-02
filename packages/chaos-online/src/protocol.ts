@@ -50,6 +50,8 @@ export interface Hello {
   trophies?: number;
   /** your player id + key: the relay looks up your real card levels (the ones in `levels` are ignored) */
   account?: { id: string; key: string };
+  /** set by the relay itself once the key checked out (anything the phone puts here is replaced) */
+  accountId?: string;
 }
 
 /** a 2v2 seat as the lobby shows it */
@@ -111,6 +113,8 @@ export type ServerMsg =
   | { type: 'peer'; connected: boolean; reconnectWithin?: number }
   | { type: 'void'; m: number; reason: 'out_of_sync'; tick: number }
   | { type: 'result'; match: number; result: NetResult; verified: boolean; replays: ReplayVerdict[] }
+  /** 1v1 only, after a verified result: your trophy change and your new trophies */
+  | { type: 'trophies'; match: number; change: number; trophies: number }
   | { type: 'rematch'; want: boolean[] }
   | { type: 'error'; code: ErrorCode; message: string }
   | { type: 'closed'; reason: 'expired' | 'opponent_left' | 'room_closed' };

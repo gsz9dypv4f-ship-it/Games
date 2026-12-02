@@ -2,7 +2,7 @@
 // rooms over real WebSockets, a full bot-vs-bot match, errors, expiry, reconnect,
 // forfeit and rate limits. Timers are shortened with --var for the test.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Bot, type CardId, type Team } from '@games/chaos-core';
+import { Bot, newProfile, progressOf, type CardId, type Team } from '@games/chaos-core';
 import { LockstepClient, type ClientMsg, type Hello, type MoveRequest, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
 
@@ -165,6 +165,35 @@ describe('relay on the local Cloudflare runtime', () => {
     expect(r.result).toMatchObject({ winner: 0, reason: 'opponent left' });
     a.close();
   }, 30_000);
+
+  it('online 1v1 counts for trophies: a verified win/loss moves both players\' server trophies and leaderboard trophies, once', async () => {
+    const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    const api = async (path: string, body: unknown) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify(body) })).json()) as Record<string, any>;
+    const ids = [{ id: hex(16), key: hex(32) }, { id: hex(16), key: hex(32) }];
+    for (const acc of ids) {
+      const p = newProfile(7); p.tutorial = 'done'; p.trophies = p.bestTrophies = 1200;
+      await api('sync', { ...acc, ops: [], migrate: progressOf(p) });
+    }
+    const a = new Phone('Ana', DECK_A), b = new Phone('Ben', DECK_B);
+    await a.open('/ws/create', { mode: 'create', account: ids[0] });
+    const room = await a.waitFor('room');
+    await b.open(`/ws/join/${room.code}`, { mode: 'join', code: room.code, account: ids[1] });
+    await a.waitFor('start'); await b.waitFor('start');
+    a.play(); b.play();
+    const r = await a.waitFor('result', 60_000);
+    expect(r.verified).toBe(true);
+    const [ta, tb] = await Promise.all([a.waitFor('trophies', 15_000), b.waitFor('trophies', 15_000)]);
+    const w = r.result.winner;
+    const want = (seat: number) => (w === null ? 0 : w === seat ? 30 : -20);
+    expect(ta.change).toBe(want(0));
+    expect(tb.change).toBe(want(1));
+    for (const [seat, acc] of ids.entries()) {
+      const s = await api('sync', { ...acc, ops: [] });
+      expect(s.progress.trophies).toBe(1200 + want(seat));
+      expect(s.vtrophies).toBe(Math.max(0, want(seat)));
+    }
+    a.close(); b.close();
+  }, 90_000);
 
   it('rate limits room creation per device', async () => {
     const codes: string[] = [];
