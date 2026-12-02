@@ -226,7 +226,8 @@ export class Bot {
     }
     // leaking energy: play something cheap at the back
     if (energy >= 9.5 || this.roll(sk.waste * 2)) {
-      const any = affordable.filter((c) => CARDS[c].kind !== 'spell').sort((a, b) => CARDS[a].cost - CARDS[b].cost)[0];
+      // (a short-range Boom Box at the back would never be reached: it's kept for defence)
+      const any = affordable.filter((c) => CARDS[c].kind !== 'spell' && c !== 'boomBox').sort((a, b) => CARDS[a].cost - CARDS[b].cost)[0];
       if (any) return this.at(sim, any, laneX + this.jit(), this.fromHome(3 + this.rng.next() * 2));
     }
     return null;
@@ -300,7 +301,9 @@ export class Bot {
     // place between the threat and our tower, a bit towards the middle to pull it
     const myTower = sim.towers(this.team).find((t) => t.towerType === 'side' && t.lane === lane) ?? sim.towers(this.team).find((t) => t.towerType === 'main');
     if (!myTower) return null;
-    if (best === 'turret' || best === 'boomBox') return this.at(sim, best, (myTower.x + ARENA.mid) / 2 + this.jit(), this.fromHome(Math.min(this.home(front.y) - 3, 9)));
+    // Boom Box: right in the attackers' path, a little in front of them (its waves are short-range)
+    if (best === 'boomBox') return this.at(sim, best, front.x + this.jit() * 0.5, this.fromHome(Math.max(2.5, Math.min(this.home(front.y) - 2.5, 12))));
+    if (best === 'turret') return this.at(sim, best, (myTower.x + ARENA.mid) / 2 + this.jit(), this.fromHome(Math.min(this.home(front.y) - 3, 9)));
     const yHome = Math.max(2, Math.min(this.home(front.y) - (CARDS[best].unit!.range > 2 ? 4 : 1.5), 13.5));
     const x = front.x + (ARENA.mid - front.x) * 0.15 + this.jit();
     return this.at(sim, best, x, this.fromHome(yHome));
