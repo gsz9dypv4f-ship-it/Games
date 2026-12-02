@@ -1,0 +1,165 @@
+// 2v2 on the real relay (local Cloudflare runtime): four phones in sync, bots filling empty
+// seats (me + friend vs 2 bots), a dropped player replaced by a bot, team pings, and the
+// server checking every player's replay.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Bot, seatTeam, type CardId, type Seat } from '@games/chaos-core';
+import { LockstepClient, type ClientMsg, type Hello, type MoveRequest, type ServerMsg } from '@games/chaos-online';
+import { startLocalRelay, type LocalRelay } from './local';
+
+const DECKS: CardId[][] = [
+  ['octoOverlord', 'mechTitan', 'rocketKid', 'meteorStrike', 'ratPack', 'teslaCoil', 'freezePulse', 'hacker'],
+  ['junkGolem', 'cyberYeti', 'gravityWell', 'gooMonster', 'turret', 'alienSwarm', 'plasmaBomb', 'raptorRider'],
+  ['stormWyrm', 'scrapBot', 'laserDrone', 'streetBrawler', 'portal', 'plasmaBomb', 'freezePulse', 'turret'],
+  ['ravenQueen', 'mechaShark', 'graffitiKid', 'skateGoblins', 'bubbleCannon', 'fireflyDrones', 'pogoBot', 'meteorStrike'],
+];
+
+let relay: LocalRelay;
+beforeAll(async () => {
+  relay = await startLocalRelay(8792, { ROOM_EXPIRE_MS: 60_000, RECONNECT_MS: 2500, REPLAY_WAIT_MS: 6000, COUNTDOWN_MS: 100, CREATES_PER_DEVICE: 100, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000 });
+}, 120_000);
+afterAll(() => relay?.stop());
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+class Phone {
+  ws!: WebSocket;
+  inbox: ServerMsg[] = [];
+  client: LockstepClient | null = null;
+  bot: Bot | null = null;
+  code = '';
+  seat = -1;
+  replaySent = 0;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  constructor(readonly name: string, readonly deck: CardId[]) {}
+
+  async open(path: string, hello: Partial<Hello>) {
+    this.ws = new WebSocket(`${relay.url.replace('http', 'ws')}${path}?device=d-${Math.random().toString(36).slice(2)}`);
+    this.ws.onmessage = (e) => this.receive(JSON.parse(String(e.data)));
+    await new Promise<void>((res, rej) => { this.ws.onopen = () => res(); this.ws.onerror = () => rej(new Error('socket error')); });
+    this.send({ type: 'hello', v: 1, code: '', name: this.name, deck: this.deck, levels: {}, towerLevel: 3, trophies: 1500, mode: 'create', ...hello } as Hello);
+  }
+  send(m: ClientMsg) { if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m)); }
+  private receive(m: ServerMsg) {
+    this.inbox.push(m);
+    const send = (x: ClientMsg) => this.send(x);
+    if (m.type === 'room') { this.code = m.code; this.seat = m.you; }
+    if (m.type === 'start') { this.client = new LockstepClient(m.match, m.options, m.you, send); this.bot = new Bot(m.you, 'strong', 5 + m.you); }
+    if (m.type === 'frame') this.client?.onFrame(m);
+  }
+  play() {
+    this.timer = setInterval(() => {
+      const c = this.client;
+      if (!c || this.ws.readyState !== WebSocket.OPEN) return;
+      if (c.sim.result) {
+        if (this.replaySent !== c.match) { this.replaySent = c.match; this.send({ type: 'replay', match: c.match, data: c.replayText() }); }
+        return;
+      }
+      for (const cmd of this.bot!.think(c.sim)) {
+        if (cmd.type !== 'play' && c.inFlight().some((f) => f.type === cmd.type)) continue;
+        const { tick: _t, team: _team, ...move } = cmd;
+        c.issue(move as MoveRequest);
+      }
+      c.delay = 12;
+      for (let i = 0; i < 12 && c.canStep(); i++) c.step();
+      c.flush();
+    }, 20);
+  }
+  close() { if (this.timer) clearInterval(this.timer); this.ws.close(); }
+  async waitFor<T extends ServerMsg['type']>(type: T, ms = 20_000, pred: (m: Extract<ServerMsg, { type: T }>) => boolean = () => true): Promise<Extract<ServerMsg, { type: T }>> {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      const m = this.inbox.find((x) => x.type === type && pred(x as Extract<ServerMsg, { type: T }>));
+      if (m) return m as Extract<ServerMsg, { type: T }>;
+      await sleep(20);
+    }
+    throw new Error(`no ${type} within ${ms} ms; got ${this.inbox.map((x) => x.type).slice(-12).join(',')}`);
+  }
+}
+
+async function room2v2(n: number, teams: Array<0 | 1 | undefined> = []) {
+  const host = new Phone('Ana', DECKS[0]);
+  await host.open('/ws/create', { mode: 'create', size: 4 });
+  const room = await host.waitFor('room');
+  expect(room.size).toBe(4);
+  const others: Phone[] = [];
+  for (let i = 1; i < n; i++) {
+    const p = new Phone(['Ben', 'Cat', 'Dan'][i - 1], DECKS[i]);
+    await p.open(`/ws/join/${room.code}`, { mode: 'join', code: room.code, ...(teams[i] !== undefined ? { team: teams[i] } : {}) });
+    await p.waitFor('room');
+    others.push(p);
+  }
+  return [host, ...others];
+}
+
+describe('2v2 on the relay', () => {
+  it('four players: seats 0 + 2 vs 1 + 3, every phone in sync, all replays checked', async () => {
+    const ps = await room2v2(4);
+    // the fourth player starts it
+    for (const p of ps) await p.waitFor('start');
+    expect(ps.map((p) => p.seat).sort()).toEqual([0, 1, 2, 3]);
+    const start = await ps[0].waitFor('start');
+    expect(start.names).toHaveLength(4);
+    expect(start.bots).toEqual([false, false, false, false]);
+    // a team ping only reaches the teammate
+    const mate = ps.find((p) => p.seat === 2)!, foe = ps.find((p) => p.seat === 1)!;
+    ps[0].send({ type: 'team', id: 'push' });
+    expect((await mate.waitFor('team')).from).toBe(0);
+    await sleep(300);
+    expect(foe.inbox.some((m) => m.type === 'team')).toBe(false);
+    for (const p of ps) p.play();
+    const results = await Promise.all(ps.map((p) => p.waitFor('result', 120_000)));
+    expect(results[0].verified).toBe(true);
+    expect(results[0].replays).toEqual(['ok', 'ok', 'ok', 'ok']);
+    for (const r of results) expect(r.result).toEqual(results[0].result);
+    const h = ps[0].client!.sim.hash();
+    for (const p of ps) expect(p.client!.sim.hash()).toBe(h);
+    for (const p of ps) p.close();
+  }, 150_000);
+
+  it('me + friend vs 2 bots: the host starts, the room plays the bots, the server confirms it', async () => {
+    const [a, b] = await room2v2(2, [undefined, 0]);
+    expect(b.seat).toBe(2); // the teammate seat
+    const lobby = await a.waitFor('lobby', 5000, (m) => m.seats.filter((s) => s.human).length === 2);
+    expect(lobby.seats.map((s) => s.human)).toEqual([true, false, true, false]);
+    // only the host can start
+    b.send({ type: 'begin' });
+    await sleep(400);
+    expect(a.inbox.some((m) => m.type === 'start')).toBe(false);
+    a.send({ type: 'begin' });
+    const s = await a.waitFor('start');
+    expect(s.bots).toEqual([false, true, false, true]);
+    expect(s.names[1]).toMatch(/Bot$/);
+    await b.waitFor('start');
+    a.play(); b.play();
+    const [ra, rb] = await Promise.all([a.waitFor('result', 120_000), b.waitFor('result', 120_000)]);
+    expect(ra.verified).toBe(true);
+    expect(ra.replays.filter((v) => v === 'ok')).toHaveLength(2);
+    expect(rb.result).toEqual(ra.result);
+    // the bots really played
+    const sim = a.client!.sim;
+    expect(sim.players[1].cardsPlayed + sim.players[3].cardsPlayed).toBeGreaterThan(4);
+    a.close(); b.close();
+  }, 150_000);
+
+  it('a player who drops is replaced by a bot and the match goes on for everyone else', async () => {
+    const ps = await room2v2(3, [undefined, 0, 1]);
+    ps[0].send({ type: 'begin' });
+    for (const p of ps) await p.waitFor('start');
+    for (const p of ps) p.play();
+    const leaver = ps.find((p) => p.seat === 1)!;
+    const stay = ps.filter((p) => p !== leaver);
+    await stay[0].waitFor('frame', 20_000, (f) => f.upto > 200);
+    leaver.close();
+    const ev = await stay[0].waitFor('seat', 10_000);
+    expect(ev).toMatchObject({ seat: 1, bot: true, name: 'Cat' });
+    const tickAtDrop = stay[0].client!.sim.tick;
+    const results = await Promise.all(stay.map((p) => p.waitFor('result', 120_000)));
+    expect(results[0].result).toEqual(results[1].result);
+    expect(stay[0].client!.sim.tick).toBeGreaterThan(tickAtDrop + 200);
+    // seat 1 kept playing after the drop (the bot)
+    expect(stay[0].client!.sim.log.some((c) => c.team === 1 && c.tick > tickAtDrop)).toBe(true);
+    expect(stay[0].client!.sim.hash()).toBe(stay[1].client!.sim.hash());
+    for (const p of stay) p.close();
+    void seatTeam(0 as Seat);
+  }, 150_000);
+});

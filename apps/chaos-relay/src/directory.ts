@@ -12,7 +12,7 @@
 //   /api/profile {id, key, who}         -> someone's public profile (who = "name#tag" or an id)
 //   /api/friends {id, key}              -> friends (with presence), requests in / out, blocked
 //   /api/friend  {id, key, op, who}     -> op: add (who = name#tag) | accept | decline | remove | block | unblock (who = id)
-//   /api/invite  {id, key, who, mode, code} -> invite an online friend into a room (1v1 / 2v2)
+//   /api/invite  {id, key, who, mode, code, team?} -> invite an online friend into a room (1v1 / 2v2)
 //   /api/match   {id, key, trophies}    -> before a bot battle: {match, seed, botTrophies}
 //   /api/result  {id, key, match, record | forfeit} -> after it: the server re-runs the match (bot included)
 //                                          and, if it ends the same way, updates your verified trophies
@@ -275,7 +275,9 @@ export class Directory extends DurableObject {
     const p = this.presence(who);
     if (p === 'offline') return fail(409, 'offline', 'Your friend is offline.');
     const from = this.find(me.id)!;
-    this.send(who, { type: 'invite', from, mode, code, at: now });
+    // 2v2: which team the friend is invited to (0 = the host's)
+    const team = mode === '2v2' && (b.team === 0 || b.team === 1) ? b.team : undefined;
+    this.send(who, { type: 'invite', from, mode, code, at: now, ...(team !== undefined ? { team } : {}) });
     return ok({ sent: true, busy: p === 'battle' });
   }
 

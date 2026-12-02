@@ -11,14 +11,17 @@
 //   - compares state hashes every 5 s (a mismatch voids the match),
 //   - re-runs both players' replays at the end and confirms the winner,
 //   - gives a disconnected player 30 s to come back, else the opponent wins.
+// 2v2 rooms (4 seats: 0 + 2 vs 1 + 3): the host starts when ready and bots fill any empty
+// seat; the room runs those bots itself (their moves go out in the frames like anyone's),
+// and a player who leaves or drops is replaced by a bot until they come back.
 import {
-  CARDS, decodeReplay, deckProblem, ReplayRunner, Simulation,
-  type CardId, type Command, type Replay, type SimOptions, type Team,
+  Bot, botSkillFor, CARDS, decodeReplay, deckProblem, makeBotOpponent, ReplayRunner, seatTeam, Simulation,
+  type BotSkill, type CardId, type Command, type Replay, type Seat, type SimOptions, type Team,
 } from '@games/chaos-core';
 import { LIMITS, TokenBucket } from './limits';
 import {
   EQUAL_LEVEL, HASH_EVERY, MAX_LEAD, PROTOCOL_VERSION,
-  type ClientMsg, type ErrorCode, type Hello, type MatchStart, type NetCommand, type NetResult, type ReplayVerdict, type ServerMsg,
+  TEAM_PINGS, type ClientMsg, type ErrorCode, type Hello, type MatchStart, type NetCommand, type NetResult, type ReplayVerdict, type SeatInfo, type ServerMsg,
 } from './protocol';
 
 export interface RoomTimings {
@@ -43,9 +46,10 @@ export const DEFAULT_TIMINGS: RoomTimings = {
 };
 
 export interface RoomIO {
-  send(team: Team, msg: ServerMsg): void;
+  /** (seat = the team in 1v1) */
+  send(seat: Seat, msg: ServerMsg): void;
   /** disconnect a player's socket(s) */
-  close(team: Team, reason: string): void;
+  close(seat: Seat, reason: string): void;
   /** a random 32-bit seed */
   rand32(): number;
   /** a random secret for rejoining */
@@ -55,6 +59,12 @@ export interface RoomIO {
 export type RoomStatus = 'new' | 'waiting' | 'playing' | 'ended' | 'void' | 'expired' | 'closed';
 
 interface Player {
+  /** false: a seat the room fills with a bot (2v2) */
+  human: boolean;
+  /** the bot playing this seat (a bot seat, or a player who left / dropped in 2v2) */
+  bot: Bot | null;
+  botSkill: BotSkill | null;
+  trophies: number;
   name: string;
   token: string;
   deck: CardId[];
@@ -81,18 +91,21 @@ interface Player {
 interface MatchState {
   n: number;
   options: SimOptions;
-  names: [string, string];
+  names: string[];
+  bots: boolean[];
   /** every tick <= H is confirmed and sent to both players */
   H: number;
   sim: Simulation;
   log: Command[];
   hashes: Record<number, string>;
   result: NetResult | null;
-  verdicts: [ReplayVerdict, ReplayVerdict];
-  runners: [ReplayRunner | null, ReplayRunner | null];
+  verdicts: ReplayVerdict[];
+  runners: Array<ReplayRunner | null>;
   verifyDeadline: number;
   resultSent: boolean;
 }
+
+type SavedPlayer = Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLevel' | 'connected' | 'droppedAt' | 'left' | 'horizon' | 'rematch'> & { human?: boolean; ai?: boolean; botSkill?: BotSkill | null; trophies?: number };
 
 /** what gets saved in Durable Object storage (enough to rebuild the room after a restart) */
 export interface RoomSnapshot {
@@ -103,8 +116,9 @@ export interface RoomSnapshot {
   equal: boolean;
   matchCount: number;
   endedAt: number | null;
-  players: Array<null | Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLevel' | 'connected' | 'droppedAt' | 'left' | 'horizon' | 'rematch'>>;
-  match: null | { n: number; options: SimOptions; names: [string, string]; H: number; log: Command[]; hashes: Record<number, string>; result: NetResult | null; verdicts: [ReplayVerdict, ReplayVerdict]; verifyDeadline: number; resultSent: boolean };
+  size?: 2 | 4;
+  players: Array<null | SavedPlayer>;
+  match: null | { n: number; options: SimOptions; names: string[]; bots?: boolean[]; H: number; log: Command[]; hashes: Record<number, string>; result: NetResult | null; verdicts: ReplayVerdict[]; verifyDeadline: number; resultSent: boolean };
 }
 
 const other = (t: Team): Team => (t === 0 ? 1 : 0);
@@ -160,6 +174,7 @@ export function cleanCommand(c: unknown): NetCommand | null {
 
 function newPlayer(h: Hello, deck: CardId[], token: string): Player {
   return {
+    human: true, bot: null, botSkill: null, trophies: isInt(h.trophies) ? Math.max(0, Math.min(100_000, h.trophies)) : 0,
     name: cleanName(h.name), token, deck, levels: cleanLevels(deck, h.levels),
     towerLevel: isInt(h.towerLevel) ? Math.max(1, Math.min(14, h.towerLevel)) : 1,
     connected: true, droppedAt: null, left: false, horizon: -1, nextSeq: 0, buffer: new Map(), pending: [],
@@ -177,7 +192,9 @@ export class RoomCore {
   equal = true;
   matchCount = 0;
   endedAt: number | null = null;
-  players: [Player | null, Player | null] = [null, null];
+  /** 2 = 1v1, 4 = 2v2 */
+  size: 2 | 4 = 2;
+  players: Array<Player | null> = [null, null];
   match: MatchState | null = null;
   private dirty = false;
   /** the time of the call being handled (time is always passed in) */
@@ -202,7 +219,7 @@ export class RoomCore {
   // ------------------------------------------------------------------ joining
 
   /** first message on a new socket: create / join / rejoin. Returns the player's team. */
-  hello(raw: unknown, now: number): { ok: true; team: Team } | { ok: false; code: ErrorCode; message: string } {
+  hello(raw: unknown, now: number): { ok: true; team: Seat } | { ok: false; code: ErrorCode; message: string } {
     this.now = now;
     const fail = (code: ErrorCode, message: string) => ({ ok: false as const, code, message });
     const h = raw as Hello;
@@ -212,17 +229,24 @@ export class RoomCore {
     if (this.status === 'closed') return fail('not_found', 'No room with that code.');
 
     if (h.mode === 'rejoin') {
-      const team = this.players.findIndex((p) => p && typeof h.token === 'string' && p.token === h.token && !p.left);
-      if (team < 0) return fail('not_found', 'That match is over.');
-      const p = this.players[team]!;
+      const seat = this.players.findIndex((p) => p && p.human && typeof h.token === 'string' && p.token === h.token && !p.left) as Seat;
+      if (seat < 0) return fail('not_found', 'That match is over.');
+      const p = this.players[seat]!;
       p.connected = true;
       p.droppedAt = null;
-      this.sendRoom(team as Team);
-      if (this.match) this.sendResume(team as Team);
-      const o = this.players[other(team as Team)];
-      if (o?.connected) this.io.send(other(team as Team), { type: 'peer', connected: true });
+      this.sendRoom(seat);
+      if (this.size === 4) {
+        // back in control of the seat a bot was keeping warm
+        if (p.bot && this.status === 'playing' && this.match) { p.bot = null; p.horizon = Math.max(p.horizon, this.match.H); this.seatEvent(seat); }
+        if (this.status === 'waiting') this.lobby();
+      }
+      if (this.match) this.sendResume(seat);
+      if (this.size === 2) {
+        const o = this.players[other(seat as Team)];
+        if (o?.connected) this.io.send(other(seat as Team), { type: 'peer', connected: true });
+      }
       this.dirty = true;
-      return { ok: true, team: team as Team };
+      return { ok: true, team: seat };
     }
 
     const deck = checkDeck(h.deck);
@@ -231,11 +255,28 @@ export class RoomCore {
     if (h.mode === 'create') {
       if (this.status === 'new') return fail('not_found', 'No room with that code.');
       if (this.players[0]) return fail('taken', 'That room is already taken.');
+      this.size = h.size === 4 ? 4 : 2;
+      this.players = Array(this.size).fill(null);
       this.players[0] = newPlayer(h, deck, this.io.token());
       this.equal = h.equal !== false;
       this.sendRoom(0);
+      if (this.size === 4) this.lobby();
       this.dirty = true;
       return { ok: true, team: 0 };
+    }
+    if (h.mode === 'join' && this.size === 4) {
+      if (this.status === 'new' || !this.players[0]) return fail('not_found', 'No room with that code.');
+      if (this.status !== 'waiting') return fail('full', 'That 2v2 has already started.');
+      // a free seat: on the team asked for if possible (teammate first, then the other team)
+      const order: Seat[] = h.team === 1 ? [1, 3, 2] : h.team === 0 ? [2, 1, 3] : [2, 1, 3];
+      const seat = order.find((s) => !this.players[s]);
+      if (seat === undefined) return fail('full', 'That room already has four players.');
+      this.players[seat] = newPlayer(h, deck, this.io.token());
+      this.sendRoom(seat);
+      this.lobby();
+      this.dirty = true;
+      if (this.players.every((q) => q?.human)) this.startMatch(now);
+      return { ok: true, team: seat };
     }
     if (h.mode === 'join') {
       if (this.status === 'new' || !this.players[0]) return fail('not_found', 'No room with that code.');
@@ -248,21 +289,43 @@ export class RoomCore {
     return fail('bad_request', 'Unknown mode.');
   }
 
-  private sendRoom(team: Team) {
-    const p = this.players[team]!;
-    this.io.send(team, {
-      type: 'room', code: this.code, you: team, token: p.token, equal: this.equal,
-      names: [this.players[0]?.name ?? null, this.players[1]?.name ?? null],
+  private sendRoom(seat: Seat) {
+    const p = this.players[seat]!;
+    this.io.send(seat, {
+      type: 'room', code: this.code, you: seat, token: p.token, equal: this.equal,
+      names: this.players.map((q) => (q?.human ? q.name : null)),
       expiresIn: Math.max(0, this.createdAt + this.timings.expireMs - this.now),
+      ...(this.size === 4 ? { size: 4 as const, seats: this.seatInfo() } : {}),
     });
   }
 
-  private matchStart(team: Team): MatchStart {
-    const m = this.match!;
-    return { match: m.n, options: m.options, names: m.names, you: team, equal: this.equal };
+  private seatInfo(): SeatInfo[] {
+    return this.players.map((q) => ({ name: q?.human ? q.name : null, human: !!q?.human, connected: !!q?.human && q.connected && !q.left }));
   }
 
-  private sendResume(team: Team) {
+  /** humans in the room (2v2) */
+  private humans(): Seat[] {
+    return this.players.flatMap((q, i) => (q?.human && !q.left ? [i as Seat] : []));
+  }
+
+  /** tell everyone in a 2v2 lobby who is where */
+  private lobby() {
+    const seats = this.seatInfo();
+    for (const s of this.humans()) if (this.players[s]!.connected) this.io.send(s, { type: 'lobby', seats, you: s });
+  }
+
+  /** 2v2: tell everyone a seat changed hands (a bot took over, or its player came back) */
+  private seatEvent(seat: Seat) {
+    const p = this.players[seat]!;
+    for (const s of this.humans()) if (s !== seat && this.players[s]!.connected) this.io.send(s, { type: 'seat', seat, bot: !!p.bot, name: p.name });
+  }
+
+  private matchStart(seat: Seat): MatchStart {
+    const m = this.match!;
+    return { match: m.n, options: m.options, names: m.names, you: seat, equal: this.equal, ...(this.size === 4 ? { bots: m.bots } : {}) };
+  }
+
+  private sendResume(team: Seat) {
     const m = this.match!;
     const p = this.players[team]!;
     // the rejoining phone rebuilds the match from the confirmed moves and carries on
@@ -277,33 +340,64 @@ export class RoomCore {
   // ------------------------------------------------------------------ the match
 
   private startMatch(now: number) {
-    const [a, b] = this.players as [Player, Player];
     const seed = this.io.rand32() >>> 0;
+    if (this.size === 4) {
+      // empty seats (and players who left) get bots, made to match the players' trophies
+      const hs = this.humans().map((s) => this.players[s]!);
+      const avg = hs.length ? Math.round(hs.reduce((a, p) => a + p.trophies, 0) / hs.length) : 0;
+      for (let s = 0 as Seat; s < 4; s++) {
+        const q = this.players[s];
+        if (q?.human && !q.left) { q.bot = null; continue; }
+        const b = makeBotOpponent(avg, (seed ^ Math.imul(s + 1, 0x9e3779b1)) >>> 0);
+        this.players[s] = {
+          ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: this.code, name: `${b.name} Bot`, deck: b.deck, levels: b.levels, towerLevel: b.playerLevel }, b.deck, ''),
+          human: false, connected: false, botSkill: b.skill, trophies: avg, levels: { ...b.levels },
+        };
+      }
+    }
+    const ps = this.players as Player[];
     const lv = (d: CardId[]) => Object.fromEntries(d.map((c) => [c, EQUAL_LEVEL])) as Partial<Record<CardId, number>>;
+    const tower = (t: Team) => Math.max(...ps.filter((_, i) => seatTeam(i) === t).map((p) => p.towerLevel));
     const options: SimOptions = {
       seed,
-      decks: [a.deck.slice(), b.deck.slice()],
-      levels: this.equal ? [lv(a.deck), lv(b.deck)] : [{ ...a.levels }, { ...b.levels }],
-      towerLevels: this.equal ? [EQUAL_LEVEL, EQUAL_LEVEL] : [a.towerLevel, b.towerLevel],
+      decks: ps.map((p) => p.deck.slice()),
+      levels: this.equal ? ps.map((p) => lv(p.deck)) : ps.map((p) => ({ ...p.levels })),
+      towerLevels: this.equal ? [EQUAL_LEVEL, EQUAL_LEVEL] : [tower(0), tower(1)],
     };
     this.matchCount++;
     this.match = {
-      n: this.matchCount, options, names: [a.name, b.name], H: -1, sim: new Simulation(options), log: [], hashes: {},
-      result: null, verdicts: ['missing', 'missing'], runners: [null, null], verifyDeadline: 0, resultSent: false,
+      n: this.matchCount, options, names: ps.map((p) => p.name), bots: ps.map((p) => !p.human), H: -1, sim: new Simulation(options), log: [], hashes: {},
+      result: null, verdicts: ps.map(() => 'missing' as ReplayVerdict), runners: ps.map(() => null), verifyDeadline: 0, resultSent: false,
     };
-    for (const p of [a, b]) { p.horizon = -1; p.nextSeq = 0; p.buffer.clear(); p.pending = []; p.rematch = false; p.drops = 0; }
+    for (const [i, p] of ps.entries()) {
+      p.horizon = -1; p.nextSeq = 0; p.buffer.clear(); p.pending = []; p.rematch = false; p.drops = 0;
+      p.bot = p.human ? null : new Bot(i as Seat, p.botSkill ?? 'average', (seed ^ (i * 7919)) >>> 0);
+    }
     this.status = 'playing';
     this.endedAt = null;
-    for (const t of [0, 1] as Team[]) this.io.send(t, { type: 'start', startIn: this.timings.countdownMs, ...this.matchStart(t) });
+    for (const [i, p] of ps.entries()) if (p.human) this.io.send(i as Seat, { type: 'start', startIn: this.timings.countdownMs, ...this.matchStart(i as Seat) });
     this.dirty = true;
     void now;
   }
 
+  /** 2v2: a bot plays this seat from now on (its player left or dropped) */
+  private takeover(seat: Seat) {
+    const p = this.players[seat]!;
+    if (p.bot || !this.match) return;
+    p.botSkill ??= botSkillFor(p.trophies);
+    p.bot = new Bot(seat, p.botSkill, (this.match.options.seed ^ (seat * 104729) ^ this.match.H) >>> 0);
+    p.pending = [];
+    this.seatEvent(seat);
+    // nobody left to play: the room is done
+    if (!this.players.some((q) => q?.human && !q.bot)) { this.status = 'closed'; this.endedAt = this.now; }
+    else this.advance();
+  }
+
   /** a message from a player's socket */
-  message(team: Team, raw: unknown, now: number) {
+  message(team: Seat, raw: unknown, now: number) {
     this.now = now;
     const p = this.players[team];
-    if (!p || !raw || typeof raw !== 'object') return;
+    if (!p || !p.human || !raw || typeof raw !== 'object') return;
     const msg = raw as ClientMsg;
     // over the limit: other messages are dropped, but a lockstep message never is
     // (a gap in its sequence would stall the match); a real flood gets disconnected instead
@@ -314,13 +408,31 @@ export class RoomCore {
       case 'hash': return this.onHash(team, msg);
       case 'emote': {
         if (typeof msg.id !== 'string' || !/^[a-z]{1,16}$/.test(msg.id) || !p.emotes.take(now)) return;
-        this.io.send(other(team), { type: 'emote', id: msg.id, from: team });
+        for (const s of this.humans()) if (s !== team && this.players[s]!.connected) this.io.send(s, { type: 'emote', id: msg.id, from: team });
+        return;
+      }
+      case 'team': {
+        // a quick ping for your teammate(s) only
+        if (this.size !== 4 || !(TEAM_PINGS as readonly string[]).includes(msg.id) || !p.emotes.take(now)) return;
+        for (const s of this.humans()) if (s !== team && seatTeam(s) === seatTeam(team) && this.players[s]!.connected) this.io.send(s, { type: 'team', id: msg.id, from: team });
+        return;
+      }
+      case 'begin': {
+        if (this.size === 4 && team === 0 && this.status === 'waiting') this.startMatch(now);
         return;
       }
       case 'replay': return this.onReplay(team, msg);
       case 'rematch': {
         if (this.status !== 'ended' && this.status !== 'void') return;
         p.rematch = true;
+        if (this.size === 4) {
+          // every player still here wants another: go (bots fill the rest again)
+          const here = this.humans().filter((s) => this.players[s]!.connected);
+          const want = this.players.map((q) => !!q?.human && q.rematch);
+          for (const s of here) this.io.send(s, { type: 'rematch', want });
+          if (here.length && here.every((s) => this.players[s]!.rematch)) this.startMatch(now);
+          return;
+        }
         const want: [boolean, boolean] = [!!this.players[0]?.rematch, !!this.players[1]?.rematch];
         for (const t of [0, 1] as Team[]) this.io.send(t, { type: 'rematch', want });
         if (want[0] && want[1] && this.players.every((q) => q?.connected)) this.startMatch(now);
@@ -329,9 +441,19 @@ export class RoomCore {
       case 'leave': {
         p.left = true;
         p.connected = false;
-        if (this.status === 'playing' && this.match) this.forfeit(team, now);
+        if (this.size === 4) {
+          if (this.status === 'playing' && this.match) this.takeover(team);
+          else if (this.status === 'waiting') {
+            if (team === 0) { this.status = 'closed'; for (const s of this.humans()) if (this.players[s]!.connected) this.io.send(s, { type: 'closed', reason: 'room_closed' }); }
+            else { this.players[team] = null; this.lobby(); }
+          }
+          this.io.close(team, 'left');
+          this.dirty = true;
+          return;
+        }
+        if (this.status === 'playing' && this.match) this.forfeit(team as Team, now);
         else if (this.status === 'waiting') this.status = 'closed';
-        if (this.players[other(team)]?.connected) this.io.send(other(team), { type: 'closed', reason: 'opponent_left' });
+        if (this.players[other(team as Team)]?.connected) this.io.send(other(team as Team), { type: 'closed', reason: 'opponent_left' });
         this.io.close(team, 'left');
         this.dirty = true;
         return;
@@ -339,7 +461,7 @@ export class RoomCore {
     }
   }
 
-  private drop(team: Team) {
+  private drop(team: Seat) {
     const p = this.players[team]!;
     if (++p.drops > LIMITS.kickAfterDrops) {
       this.io.send(team, { type: 'error', code: 'rate_limited', message: 'Too many messages.' });
@@ -347,9 +469,9 @@ export class RoomCore {
     }
   }
 
-  private onIn(team: Team, msg: Extract<ClientMsg, { type: 'in' }>) {
+  private onIn(team: Seat, msg: Extract<ClientMsg, { type: 'in' }>) {
     const m = this.match, p = this.players[team]!;
-    if (!m || this.status !== 'playing' || msg.m !== m.n || !isInt(msg.seq) || !isInt(msg.h)) return;
+    if (!m || this.status !== 'playing' || msg.m !== m.n || !isInt(msg.seq) || !isInt(msg.h) || p.bot) return;
     if (p.nextSeq === -1) p.nextSeq = msg.seq; // first message after a restart / rejoin
     if (msg.seq < p.nextSeq) return; // a repeat
     if (msg.seq > p.nextSeq) { if (p.buffer.size < 64) p.buffer.set(msg.seq, msg); return; } // early: wait for the gap
@@ -363,7 +485,7 @@ export class RoomCore {
     this.advance();
   }
 
-  private applyIn(team: Team, msg: Extract<ClientMsg, { type: 'in' }>) {
+  private applyIn(team: Seat, msg: Extract<ClientMsg, { type: 'in' }>) {
     const m = this.match!, p = this.players[team]!;
     const now = this.now;
     const oldH = p.horizon;
@@ -381,15 +503,19 @@ export class RoomCore {
   /** confirm every tick both players have promised, checking moves against the rules */
   private advance() {
     const m = this.match;
-    const [a, b] = this.players;
-    if (!m || !a || !b || this.status !== 'playing') return;
-    const newH = Math.min(a.horizon, b.horizon);
+    if (!m || this.status !== 'playing' || this.players.some((q) => !q)) return;
+    // ticks are confirmed once every player in control of a seat has promised them (bots never wait)
+    const ctrl = (this.players as Player[]).filter((q) => q.human && !q.bot);
+    if (!ctrl.length) return;
+    const newH = Math.min(...ctrl.map((q) => q.horizon));
     if (newH <= m.H) return;
     const from = m.H + 1;
     const sent: Command[] = [];
     for (let T = from; T <= newH; T++) {
       const sim = m.sim; // sim.tick === T here
-      for (const team of [0, 1] as Team[]) {
+      // the room's bots think first (like the game's own bot does)
+      for (const q of this.players as Player[]) if (q.bot) for (const c of q.bot.think(sim)) if (q.pending.length < 32) q.pending.push(c);
+      for (let team = 0 as Seat; team < this.size; team++) {
         const p = this.players[team]!;
         const due = p.pending.filter((c) => c.tick === T);
         if (!due.length) continue;
@@ -411,11 +537,11 @@ export class RoomCore {
     }
     // (saved every 20 s and on every disconnect, not every frame: storage writes are the scarce part of the free plan)
     m.log.push(...sent);
-    for (const t of [0, 1] as Team[]) if (this.players[t]?.connected) this.io.send(t, { type: 'frame', m: m.n, from, upto: m.H, cmds: sent });
+    for (let t = 0 as Seat; t < this.size; t++) if (this.players[t]?.human && this.players[t]!.connected) this.io.send(t, { type: 'frame', m: m.n, from, upto: m.H, cmds: sent });
     if (m.sim.result) this.endMatch({ ...m.sim.result }, this.now);
   }
 
-  private onHash(team: Team, msg: Extract<ClientMsg, { type: 'hash' }>) {
+  private onHash(team: Seat, msg: Extract<ClientMsg, { type: 'hash' }>) {
     const m = this.match;
     if (!m || msg.m !== m.n || !isInt(msg.tick) || typeof msg.hash !== 'string') return;
     const mine = m.hashes[msg.tick];
@@ -423,7 +549,7 @@ export class RoomCore {
     // the two copies disagree: nobody can trust this match
     this.status = 'void';
     this.endedAt = this.now;
-    for (const t of [0, 1] as Team[]) this.io.send(t, { type: 'void', m: m.n, reason: 'out_of_sync', tick: msg.tick });
+    for (const t of this.humans()) this.io.send(t, { type: 'void', m: m.n, reason: 'out_of_sync', tick: msg.tick });
     this.dirty = true;
     void team;
   }
@@ -435,7 +561,7 @@ export class RoomCore {
     this.status = 'ended';
     this.endedAt = now;
     m.result = result;
-    m.verdicts = ['checking', 'checking'];
+    m.verdicts = this.players.map((q) => (q?.human && !q.left ? 'checking' : 'missing'));
     m.verifyDeadline = now + this.timings.replayWaitMs;
     this.dirty = true;
   }
@@ -446,7 +572,7 @@ export class RoomCore {
     this.endedAt = now;
     const s = m.sim.players;
     m.result = { winner: other(loser), reason: 'opponent left', stars: [s[0].stars, s[1].stars], tick: m.sim.tick };
-    m.verdicts = ['missing', 'missing'];
+    m.verdicts = this.players.map(() => 'missing' as ReplayVerdict);
     this.sendResult();
   }
 
@@ -460,10 +586,10 @@ export class RoomCore {
     const m = this.match!;
     m.resultSent = true;
     this.dirty = true;
-    for (const t of [0, 1] as Team[]) this.io.send(t, { type: 'result', match: m.n, result: m.result!, verified: this.verified(), replays: m.verdicts });
+    for (const t of this.humans()) this.io.send(t, { type: 'result', match: m.n, result: m.result!, verified: this.verified(), replays: m.verdicts });
   }
 
-  private onReplay(team: Team, msg: Extract<ClientMsg, { type: 'replay' }>) {
+  private onReplay(team: Seat, msg: Extract<ClientMsg, { type: 'replay' }>) {
     const m = this.match;
     if (!m || this.status !== 'ended' || msg.match !== m.n || m.resultSent || m.runners[team] || m.verdicts[team] !== 'checking') return;
     let r: Replay;
@@ -483,7 +609,7 @@ export class RoomCore {
     this.now = now;
     const m = this.match;
     if (!m || m.resultSent) return false;
-    for (const t of [0, 1] as Team[]) {
+    for (let t = 0; t < m.runners.length; t++) {
       const run = m.runners[t];
       if (!run) continue;
       const verdict = run.run(budgetTicks);
@@ -500,41 +626,49 @@ export class RoomCore {
     const busy = m.runners.some(Boolean);
     const waiting = m.verdicts.some((v) => v === 'checking') && now < m.verifyDeadline;
     if (busy || waiting) return;
-    m.verdicts = m.verdicts.map((v) => (v === 'checking' ? 'missing' : v)) as [ReplayVerdict, ReplayVerdict];
+    m.verdicts = m.verdicts.map((v) => (v === 'checking' ? 'missing' : v));
     this.sendResult();
   }
 
   // ------------------------------------------------------------------ sockets and time
 
-  disconnected(team: Team, now: number) {
+  disconnected(team: Seat, now: number) {
     this.now = now;
     const p = this.players[team];
     if (!p || !p.connected) return;
     p.connected = false;
     p.droppedAt = now;
-    const o = this.players[other(team)];
-    if (this.status === 'playing' && o?.connected) this.io.send(other(team), { type: 'peer', connected: false, reconnectWithin: this.timings.reconnectMs });
-    else if (o?.connected && (this.status === 'ended' || this.status === 'void')) this.io.send(other(team), { type: 'peer', connected: false });
+    if (this.size === 4) {
+      // 2v2 keeps going: a bot plays the seat until its player is back
+      if (this.status === 'playing' && this.match) this.takeover(team);
+      else if (this.status === 'waiting') this.lobby();
+      this.dirty = true;
+      return;
+    }
+    const ot = other(team as Team);
+    const o = this.players[ot];
+    if (this.status === 'playing' && o?.connected) this.io.send(ot, { type: 'peer', connected: false, reconnectWithin: this.timings.reconnectMs });
+    else if (o?.connected && (this.status === 'ended' || this.status === 'void')) this.io.send(ot, { type: 'peer', connected: false });
     this.dirty = true;
   }
 
   /** timers: room expiry, reconnect deadlines, the replay wait, clean-up. Returns false once the room can be deleted. */
   tick(now: number): boolean {
     this.now = now;
-    if (this.status === 'waiting' && !this.players[1] && now >= this.createdAt + this.timings.expireMs) {
+    if (this.status === 'waiting' && now >= this.createdAt + this.timings.expireMs) {
       this.status = 'expired';
       this.endedAt = now;
-      if (this.players[0]?.connected) { this.io.send(0, { type: 'closed', reason: 'expired' }); this.io.close(0, 'expired'); }
+      for (const s of this.humans()) if (this.players[s]!.connected) { this.io.send(s, { type: 'closed', reason: 'expired' }); this.io.close(s, 'expired'); }
       this.dirty = true;
     }
-    if (this.status === 'playing' && this.match) {
+    if (this.status === 'playing' && this.match && this.size === 2) {
       for (const t of [0, 1] as Team[]) {
         const p = this.players[t];
         if (p && !p.connected && p.droppedAt !== null && now >= p.droppedAt + this.timings.reconnectMs) { this.forfeit(t, now); break; }
       }
     }
     if (this.status === 'ended' && this.match && !this.match.resultSent) { this.work(now, 600); this.maybeFinish(now); }
-    const nobody = !this.players.some((p) => p?.connected);
+    const nobody = !this.players.some((p) => p?.human && p.connected);
     const doneAt = this.endedAt ?? this.createdAt;
     if (nobody && this.status !== 'playing' && this.status !== 'new' && now >= doneAt + this.timings.closeAfterMs) {
       this.status = 'closed';
@@ -546,8 +680,8 @@ export class RoomCore {
   /** when tick() should run next (null = nothing scheduled) */
   nextDeadline(now: number): number | null {
     const ds: number[] = [];
-    if (this.status === 'waiting' && !this.players[1]) ds.push(this.createdAt + this.timings.expireMs);
-    if (this.status === 'playing') for (const p of this.players) if (p && !p.connected && p.droppedAt !== null) ds.push(p.droppedAt + this.timings.reconnectMs);
+    if (this.status === 'waiting') ds.push(this.createdAt + this.timings.expireMs);
+    if (this.status === 'playing' && this.size === 2) for (const p of this.players) if (p && !p.connected && p.droppedAt !== null) ds.push(p.droppedAt + this.timings.reconnectMs);
     if (this.status === 'ended' && this.match && !this.match.resultSent) ds.push(this.match.runners.some(Boolean) ? now : this.match.verifyDeadline);
     if (this.status !== 'playing' && this.status !== 'new' && this.status !== 'closed') ds.push((this.endedAt ?? this.createdAt) + this.timings.closeAfterMs);
     return ds.length ? Math.min(...ds) : null;
@@ -558,25 +692,28 @@ export class RoomCore {
   snapshot(): RoomSnapshot {
     const m = this.match;
     return {
-      v: 1, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt,
-      players: this.players.map((p) => p && { name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch }),
-      match: m && { n: m.n, options: m.options, names: m.names, H: m.H, log: m.log, hashes: m.hashes, result: m.result, verdicts: m.verdicts, verifyDeadline: m.verifyDeadline, resultSent: m.resultSent },
+      v: 1, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
+      players: this.players.map((p) => p && { name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies }),
+      match: m && { n: m.n, options: m.options, names: m.names, bots: m.bots, H: m.H, log: m.log, hashes: m.hashes, result: m.result, verdicts: m.verdicts, verifyDeadline: m.verifyDeadline, resultSent: m.resultSent },
     };
   }
 
   /** rebuild after the Durable Object restarted (the match is re-simulated from its moves) */
   static restore(s: RoomSnapshot, io: RoomIO, timings: RoomTimings = DEFAULT_TIMINGS): RoomCore {
     const r = new RoomCore(io, timings);
-    Object.assign(r, { status: s.status, code: s.code, createdAt: s.createdAt, equal: s.equal, matchCount: s.matchCount, endedAt: s.endedAt });
-    r.players = s.players.map((p) => p && {
-      ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: s.code, name: p.name, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel }, p.deck, p.token),
+    Object.assign(r, { status: s.status, code: s.code, createdAt: s.createdAt, equal: s.equal, matchCount: s.matchCount, endedAt: s.endedAt, size: s.size ?? 2 });
+    r.players = s.players.map((p, i) => p && {
+      ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: s.code, name: p.name, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, trophies: p.trophies }, p.deck, p.token),
       levels: p.levels, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, nextSeq: -1,
-    }) as [Player | null, Player | null];
+      human: p.human ?? true, botSkill: p.botSkill ?? null,
+      // (a bot's memory isn't saved: after a restart it starts thinking afresh from the current state)
+      bot: p.ai ? new Bot(i as Seat, p.botSkill ?? 'average', (s.match?.options.seed ?? 1) ^ (i * 7919)) : null,
+    });
     if (s.match) {
       const sim = new Simulation(s.match.options);
       for (const c of s.match.log) sim.queue({ ...c });
       while (sim.tick <= s.match.H && !sim.result) sim.step();
-      r.match = { ...s.match, sim, runners: [null, null] };
+      r.match = { ...s.match, bots: s.match.bots ?? s.match.names.map(() => false), sim, runners: s.match.names.map(() => null) };
       // horizons can't be behind what was already confirmed
       for (const p of r.players) if (p) p.horizon = Math.max(p.horizon, s.match.H);
     }

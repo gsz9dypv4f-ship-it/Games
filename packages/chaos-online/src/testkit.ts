@@ -74,8 +74,8 @@ export class World {
     const mk = (team: Team): Phone => ({ team, inbox: [], client: null, bot: null, connected: false, token: '', lastStep: 0, pings: [], emotes: [], results: [], voided: false, closed: [], replaySent: 0, acc: 0, stats: newStats() });
     this.phones = [mk(0), mk(1)];
     this.room = new RoomCore({
-      send: (t, m) => this.toPhone(t, m),
-      close: (t, reason) => { this.phones[t].closed.push(reason); },
+      send: (t, m) => this.toPhone(t as Team, m),
+      close: (t, reason) => { this.phones[t as Team].closed.push(reason); },
       rand32: () => this.seeds.nextU32(),
       token: () => `token-${++this.tokens}`,
     }, timings);

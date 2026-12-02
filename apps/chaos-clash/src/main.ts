@@ -1,7 +1,7 @@
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './ui/style.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { applyBattle, ARENAS, exportCode, importCode, claimPendingCards, COSMETICS, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
+import { seatTeam, applyBattle, ARENAS, exportCode, importCode, claimPendingCards, COSMETICS, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
@@ -22,7 +22,7 @@ import { relayUrl } from './online/connection';
 import { identityAfterBattle, identityOnLaunch } from './ui/identity';
 import { Social, type FriendsList, type Invite } from './online/social';
 import { fetchTop, flushRanked, forfeitRanked, makeRecord, reportRanked, startRanked } from './online/ranked';
-import { showInvite } from './ui/friends';
+import { openInvitePicker, showInvite } from './ui/friends';
 import { toast } from './ui/economyUi';
 import type { MatchStart, LockstepClient } from '@games/chaos-online';
 import type { Connection } from './online/connection';
@@ -148,7 +148,7 @@ async function main() {
   const setInBattle = (on: boolean) => {
     inBattle = on;
     social.setBattle(on);
-    if (!on && pendingInvite) { const inv = pendingInvite; pendingInvite = null; if (Date.now() - inv.at < 120_000) setTimeout(() => showInvite(menus, inv, () => online.join(inv.code)), 1200); }
+    if (!on && pendingInvite) { const inv = pendingInvite; pendingInvite = null; if (Date.now() - inv.at < 120_000) setTimeout(() => showInvite(menus, inv, () => online.join(inv.code, inv.team)), 1200); }
   };
   lockForGame(() => inBattle);
   const caps = detectCapabilities();
@@ -267,6 +267,7 @@ async function main() {
       available: () => OnlineFlow.available(),
       create: (equal: boolean) => online.create(equal),
       join: (code: string) => online.join(code),
+      create2v2: () => online.create(true, undefined, 4),
     },
     replaceProfile: (p: Profile) => { for (const k of Object.keys(profile)) delete (profile as unknown as Record<string, unknown>)[k]; Object.assign(profile, p); saveProfile(profile); },
     sound: (n) => audio.play(n),
@@ -280,20 +281,23 @@ async function main() {
   })();
   const online = new OnlineFlow({
     parent: ui,
-    me: () => ({ name: profile.name, deck: profile.deck.slice(), levels: deckLevels(profile), towerLevel: towerLevel(profile) }),
+    me: () => ({ name: profile.name, deck: profile.deck.slice(), levels: deckLevels(profile), towerLevel: towerLevel(profile), trophies: profile.trophies }),
     startBattle: (start: MatchStart, lock: LockstepClient, conn: Connection, onEnd: () => void) => {
       match?.dispose();
-      const you = start.you, them = you === 0 ? 1 : 0;
-      // the second player sees the arena from their own end, in blue
-      viewer.team = you;
-      view.setFlipped(you === 1);
+      // (2v2: seats 0 + 2 are one team, 1 + 3 the other; `you` is my seat)
+      const you = start.you, mine = seatTeam(you), them = mine === 0 ? 1 : 0;
+      const two = start.names.length === 4;
+      const teamName = (t: number) => (two ? start.names.filter((_, i) => seatTeam(i) === t).join(' & ') : start.names[t]);
+      // the second team sees the arena from their own end, in blue
+      viewer.team = mine;
+      view.setFlipped(mine === 1);
       ensureWorld();
       menus.show(null);
       const tl = start.options.towerLevels ?? [1, 1];
       const lv = start.options.levels ?? [{}, {}];
       match = new Match(view, ui, {
         deck: start.options.decks[you], botDeck: start.options.decks[them], seed: start.options.seed, quality: worldQuality,
-        names: [start.names[you], start.names[them]], levels: [tl[you], tl[them]], cardLevels: [lv[you], lv[them]],
+        names: [teamName(mine), teamName(them)], levels: [tl[mine], tl[them]], cardLevels: [lv[you] ?? {}, lv[them] ?? {}],
         trophies: [profile.trophies, 0],
         muted: !settings.sound,
         towerSkin: profile.cosmetics.towerSkin === 'skin.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.towerSkin)?.colors ?? null,
@@ -304,6 +308,7 @@ async function main() {
         onEnd: () => onEnd(),
         online: { lock, emote: (id) => conn.send({ type: 'emote', id }), speed: testSpeed },
       });
+      if (two) match.hud.seatNames = start.names;
       setInBattle(true);
       audio.setTrack('battle');
       requestAnimationFrame(resize);
@@ -417,10 +422,13 @@ async function main() {
   // friends: live presence + invites (once the player has a name#tag)
   menus.social = social;
   social.onChange(() => menus.refreshFriends());
-  social.onInvite = (inv) => { if (inBattle) pendingInvite = inv; else showInvite(menus, inv, () => online.join(inv.code)); };
+  social.onInvite = (inv) => { if (inBattle) pendingInvite = inv; else showInvite(menus, inv, () => online.join(inv.code, inv.team)); };
+  menus.has2v2 = true;
   menus.inviteFriend = (f, mode) => {
-    online.create(true, (code) => { void social.invite(f.id, mode, code).then((r) => toast(ui, r.message, r.ok ? 'good' : undefined)); });
+    // a new room (2v2: a lobby, the friend joins as a teammate) and an invite into it
+    online.create(true, (code) => { void social.invite(f.id, mode, code, mode === '2v2' ? 0 : undefined).then((r) => toast(ui, r.message, r.ok ? 'good' : undefined)); }, mode === '2v2' ? 4 : 2);
   };
+  online.inviteFriends = (code) => { if (social.ready) { void social.refresh(); openInvitePicker(menus, social, code); } else toast(ui, 'Pick a name first to invite friends.'); };
   // the leaderboard: on launch, after a verified battle, and when the Friends tab opens (at most every 20 s)
   let topAt = 0;
   const loadTop = (force = false) => {

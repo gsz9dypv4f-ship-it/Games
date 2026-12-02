@@ -7,7 +7,7 @@ import { api, isError, relayBase, type PublicProfile } from './account';
 export type Presence = 'online' | 'battle' | 'offline';
 export interface Friend extends PublicProfile { presence: Presence }
 export interface FriendsList { friends: Friend[]; incoming: PublicProfile[]; outgoing: PublicProfile[]; blocked: PublicProfile[] }
-export interface Invite { from: PublicProfile; mode: '1v1' | '2v2'; code: string; at: number }
+export interface Invite { from: PublicProfile; mode: '1v1' | '2v2'; code: string; at: number; /** 2v2: the team you're invited to (0 = the host's) */ team?: 0 | 1 }
 export type FriendOp = 'add' | 'accept' | 'decline' | 'remove' | 'block' | 'unblock';
 
 const EMPTY: FriendsList = { friends: [], incoming: [], outgoing: [], blocked: [] };
@@ -44,7 +44,7 @@ export class Social {
       try { m = JSON.parse(String(e.data)); } catch { return; }
       if (m.type === 'ready') { this.retry = 0; void this.refresh(); }
       else if (m.type === 'changed') void this.refresh();
-      else if (m.type === 'invite' && m.from && m.code && m.mode) this.onInvite?.({ from: m.from, code: m.code, mode: m.mode, at: Date.now() });
+      else if (m.type === 'invite' && m.from && m.code && m.mode) this.onInvite?.({ from: m.from, code: m.code, mode: m.mode, at: Date.now(), team: m.team === 1 ? 1 : m.team === 0 ? 0 : undefined });
       else if (m.type === 'error') { this.retry = 99; }
     };
     ws.onclose = () => { if (this.ws === ws) { this.ws = null; this.again(); } };
@@ -80,8 +80,8 @@ export class Social {
     return { ok: true, message: r.message };
   }
 
-  async invite(who: string, mode: '1v1' | '2v2', code: string): Promise<{ ok: boolean; message: string }> {
-    const r = await api<{ sent: boolean; busy: boolean }>(this.p(), 'invite', { who, mode, code });
+  async invite(who: string, mode: '1v1' | '2v2', code: string, team?: 0 | 1): Promise<{ ok: boolean; message: string }> {
+    const r = await api<{ sent: boolean; busy: boolean }>(this.p(), 'invite', { who, mode, code, ...(team !== undefined ? { team } : {}) });
     if (isError(r)) return { ok: false, message: r.message };
     return { ok: true, message: r.busy ? 'Invite sent. Your friend is in a battle right now.' : 'Invite sent!' };
   }

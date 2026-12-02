@@ -1,7 +1,7 @@
 // One battle: owns the simulation, the bot, and the per-match renderers/HUD.
 // The simulation advances at a fixed 20 ticks/s; rendering interpolates
 // between ticks, so it looks smooth at any frame rate.
-import { Bot, BOT_PRESETS, CARDS, DT, MOD_BY_ID, Simulation, type BotSkill, type CardId, type MatchResult, type SimEvent, type Team } from '@games/chaos-core';
+import { Bot, BOT_PRESETS, CARDS, DT, MOD_BY_ID, Simulation, type BotSkill, type CardId, type MatchResult, type SimEvent, type Team , type Seat, seatTeam } from '@games/chaos-core';
 import { audio, type VoiceId } from '../audio';
 import { FxRenderer } from '../render/fx';
 import { PlacementView } from '../render/placement';
@@ -52,7 +52,10 @@ export class Match {
   readonly sim: Simulation;
   readonly bot: Bot;
   /** which side I play (online the second player is team 1) */
-  readonly me: Team;
+  /** my seat (= my team in 1v1) */
+  readonly me: Seat;
+  /** my side */
+  readonly myTeam: Team;
   /** seconds the online match has been waiting for the other phone */
   stalled = 0;
   readonly hud: Hud;
@@ -73,6 +76,7 @@ export class Match {
     const online = opts.online;
     this.sim = online ? online.lock.sim : new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels });
     this.me = online ? online.lock.you : ME;
+    this.myTeam = seatTeam(this.me);
     const me = this.me;
     this.bot = new Bot(1, opts.botSkill ?? BOT_PRESETS.average, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
@@ -165,8 +169,8 @@ export class Match {
       if (!online) { if (this.sim.result.winner === 1) this.botEmote(Math.random() < 0.5 ? 'gg' : 'laugh'); else if (this.sim.result.winner === 0) this.botEmote('cry'); }
       this.endTimer = 1.8;
       const r = this.sim.result;
-      audio.play(r.winner === this.me ? 'win' : r.winner === null ? 'draw' : 'lose');
-      this.hud.banner(r.winner === this.me ? 'Victory!' : r.winner === null ? 'Draw' : 'Defeat', r.winner === this.me ? 'sun' : r.winner === null ? 'gem' : 'red');
+      audio.play(r.winner === this.myTeam ? 'win' : r.winner === null ? 'draw' : 'lose');
+      this.hud.banner(r.winner === this.myTeam ? 'Victory!' : r.winner === null ? 'Draw' : 'Defeat', r.winner === this.myTeam ? 'sun' : r.winner === null ? 'gem' : 'red');
     }
     if (this.endTimer > 0) {
       this.endTimer -= dt;
@@ -211,7 +215,7 @@ export class Match {
   }
 
   private onEvents(events: SimEvent[]) {
-    this.fx.onEvents(events, this.sim, this.me);
+    this.fx.onEvents(events, this.sim, this.myTeam);
     this.units.onEvents(events, this.time);
     this.hud.onEvents(events);
     for (const ev of events) {
@@ -219,12 +223,12 @@ export class Match {
         case 'played':
           if (CARDS[ev.card].rarity === 'god') {
             // GOD card: dim, title, then a slam landing with a shockwave
-            this.hud.godMoment(CARDS[ev.card].name, ev.team === this.me);
+            this.hud.godMoment(CARDS[ev.card].name, ev.team === this.myTeam);
             audio.play('overtime');
             const { x, y } = ev;
             setTimeout(() => { this.fx.godSlam(x, y); audio.play('boomFall'); }, 450);
           }
-          if (ev.team === this.me) { audio.play('place'); this.deployed[ev.card] = (this.deployed[ev.card] ?? 0) + 1; } if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;
+          if (ev.seat === this.me) { audio.play('place'); this.deployed[ev.card] = (this.deployed[ev.card] ?? 0) + 1; } if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;
         case 'attack': {
           const e = this.sim.entity(ev.id);
           if (!e) break;
@@ -251,7 +255,7 @@ export class Match {
         case 'hack': audio.play('hack'); break;
         case 'towerDestroyed':
           // the bot gloats or grumbles now and then
-          if (!this.opts.online && Math.random() < 0.55) this.botEmote(ev.team === this.me ? (Math.random() < 0.5 ? 'laugh' : 'cool') : (Math.random() < 0.5 ? 'angry' : 'cry'));
+          if (!this.opts.online && Math.random() < 0.55) this.botEmote(ev.team === this.myTeam ? (Math.random() < 0.5 ? 'laugh' : 'cool') : (Math.random() < 0.5 ? 'angry' : 'cry'));
           audio.play('towerFall');
           setTimeout(() => audio.play('crown'), 450);
           this.hud.towerDestroyed(ev.team, ev.towerType);

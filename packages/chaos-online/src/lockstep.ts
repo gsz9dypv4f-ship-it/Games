@@ -5,7 +5,7 @@
 // - Each step also sends a "horizon": a promise of no more moves up to that tick.
 // - The simulation may only step tick T once the server's frames cover T.
 //   If the opponent's promises are late, this phone simply waits.
-import { REPLAY_VERSION, Simulation, encodeReplay, type Command, type Replay, type SimOptions, type Team } from '@games/chaos-core';
+import { REPLAY_VERSION, Simulation, encodeReplay, type Command, type Replay, type SimOptions, type Seat } from '@games/chaos-core';
 import { HASH_EVERY, MAX_LEAD, type ClientMsg, type MoveRequest, type ServerMsg } from './protocol';
 
 type Frame = Extract<ServerMsg, { type: 'frame' }>;
@@ -34,12 +34,12 @@ export class LockstepClient {
   readonly moves: SentMove[] = [];
   readonly checkpoints: Array<{ tick: number; hash: string }> = [];
 
-  constructor(readonly match: number, readonly options: SimOptions, readonly you: Team, private send: (m: ClientMsg) => void) {
+  constructor(readonly match: number, readonly options: SimOptions, readonly you: Seat, private send: (m: ClientMsg) => void) {
     this.sim = new Simulation(JSON.parse(JSON.stringify(options)));
   }
 
   /** rebuild after a reconnect / page reload from the server's confirmed moves */
-  static resume(match: number, options: SimOptions, you: Team, send: (m: ClientMsg) => void, r: { cmds: Command[]; upto: number; horizon: number; seq: number }): LockstepClient {
+  static resume(match: number, options: SimOptions, you: Seat, send: (m: ClientMsg) => void, r: { cmds: Command[]; upto: number; horizon: number; seq: number }): LockstepClient {
     const c = new LockstepClient(match, options, you, send);
     for (const cmd of r.cmds) c.sim.queue({ ...cmd });
     while (c.sim.tick <= r.upto && !c.sim.result) c.stepQuiet();
