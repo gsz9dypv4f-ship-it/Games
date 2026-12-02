@@ -37,3 +37,23 @@ export async function saveCachedArt(v: CachedArt) {
   if (!db) return;
   try { db.transaction(STORE, 'readwrite').objectStore(STORE).put(v, 'latest'); } catch { /* full / private mode */ }
 }
+
+/** Update D: the 3D-lit UI icons (coins, gems, chests...) are kept the same way (data URLs),
+ *  so a later start shows them without drawing them again. */
+export async function loadCachedIcons<T>(key: string): Promise<T | null> {
+  const db = await open();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const g = db.transaction(STORE, 'readonly').objectStore(STORE).get('icons');
+      g.onsuccess = () => { const v = g.result as { key: string; icons: T } | undefined; resolve(v && v.key === key ? v.icons : null); };
+      g.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+
+export async function saveCachedIcons<T>(key: string, icons: T) {
+  const db = await open();
+  if (!db) return;
+  try { db.transaction(STORE, 'readwrite').objectStore(STORE).put({ key, icons }, 'icons'); } catch { /* full / private mode */ }
+}

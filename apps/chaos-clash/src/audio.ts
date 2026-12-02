@@ -72,15 +72,27 @@ export class AudioEngine {
   /** true once the sample sprite is decoded (tests / debug) */
   get ready() { return !!this.sprite; }
 
+  /** sound files downloaded during the loading screen (decoded later, once sound is unlocked) */
+  private raw = new Map<string, Promise<ArrayBuffer>>();
+  private rawJson: Promise<unknown> | null = null;
+
+  /** Download every sound file now (the loading screen), so nothing is fetched mid-battle. */
+  async prefetch(): Promise<void> {
+    const get = (path: string) => { let p = this.raw.get(path); if (!p) { p = fetch(BASE + path).then((r) => { if (!r.ok) throw new Error(`${path} ${r.status}`); return r.arrayBuffer(); }); this.raw.set(path, p); } return p; };
+    this.rawJson ??= fetch(BASE + 'audio/sfx.json').then((r) => r.json());
+    await Promise.all([this.rawJson, get('audio/sfx.mp3'), get('audio/menu.mp3'), get('audio/battle.mp3')].map((p) => p.catch(() => null)));
+  }
+
   private async fetchBuffer(path: string): Promise<AudioBuffer> {
-    const res = await fetch(BASE + path);
-    const data = await res.arrayBuffer();
+    const pre = this.raw.get(path);
+    this.raw.delete(path); // decodeAudioData takes the bytes over
+    const data = pre ? await pre.catch(() => fetch(BASE + path).then((r) => r.arrayBuffer())) : await (await fetch(BASE + path)).arrayBuffer();
     return await new Promise<AudioBuffer>((ok, bad) => this.ctx!.decodeAudioData(data, ok, bad)); // callback form for older Safari
   }
 
   private async loadSprite() {
     try {
-      const [meta, buf] = await Promise.all([fetch(BASE + 'audio/sfx.json').then((r) => r.json()), this.fetchBuffer('audio/sfx.mp3')]);
+      const [meta, buf] = await Promise.all([(this.rawJson ?? fetch(BASE + 'audio/sfx.json').then((r) => r.json())) as Promise<Record<string, Clip>>, this.fetchBuffer('audio/sfx.mp3')]);
       this.clips = meta;
       this.sprite = buf;
     } catch (err) { console.warn('sfx sprite failed, using synth only', err); }

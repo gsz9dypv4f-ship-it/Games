@@ -8,7 +8,7 @@ import { Match, ME } from './game/match';
 import { benchmark, decide, saveBackend, storedBackend, urlBackend, webgpuAvailable, type StoredBackend } from './render/backend';
 import { renderPortraits, renderSpin, renderTurnaroundMain } from './render/portraits';
 import { ARENA_PROPS, loadProps, propStore } from './render/props';
-import { renderUiIcons } from './render/icons3d';
+import { renderUiIcons, type UiIcons } from './render/icons3d';
 import { useIcons3d } from './ui/icons';
 import { useChests3d } from './ui/economyUi';
 import type { PerfOverlay } from './ui/perfOverlay';
@@ -30,7 +30,7 @@ import type { MatchStart, LockstepClient } from '@games/chaos-online';
 import type { Connection } from './online/connection';
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { allArt, cardArt, clearCardArt, hasAllArt, setCardArt, setPaintedArt } from './ui/art';
-import { artKey, loadCachedArt, saveCachedArt } from './ui/artCache';
+import { artKey, loadCachedArt, loadCachedIcons, saveCachedArt, saveCachedIcons } from './ui/artCache';
 import { loadPaintedArt, PAINTED } from './render/paintedArt';
 import { renderCardArt } from './render/cardArt';
 import { initInstall, maybeShowInstallHint } from './ui/install';
@@ -118,7 +118,17 @@ export function insideScroller(t: HTMLElement | null): boolean {
   return false;
 }
 
+/** Update D: the offline cache (public build: dist/sw.js). Registering also makes the browser
+ *  check for a new version on every launch; the page itself always comes from the network
+ *  first, so an update shows on the very next start. Off under automation unless ?sw. */
+function registerOfflineCache() {
+  if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return;
+  if (navigator.webdriver && !new URLSearchParams(location.search).has('sw')) return;
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).then((r) => r.update()).catch((err) => console.warn('offline cache unavailable', err));
+}
+
 async function main() {
+  registerOfflineCache();
   initInstall();
   const root = document.createElement('div');
   root.className = 'cc-root';
@@ -133,6 +143,8 @@ async function main() {
     const pct = Math.round(f * 100);
     const bar = loading.querySelector<HTMLElement>('.bar i');
     if (bar) bar.style.width = `${pct}%`;
+    const label = loading.querySelector('.bar b');
+    if (label) label.textContent = `${pct}%`;
     loading.setAttribute('aria-valuenow', String(pct));
     const m = loading.querySelector('.msg');
     if (m && msg) m.textContent = msg;
@@ -465,46 +477,93 @@ async function main() {
   online.resumeSaved();
   // chest timers / quest reset / badges tick while the menu is up
   setInterval(() => menus.tick(), 1000);
+  // ---- Update D: load EVERYTHING up front, behind the loading screen ----
+  // The scanned troops, the arena scenery, the card pictures, the 3D icons and the sounds all
+  // arrive before the menu shows, so nothing pops in later (first visit: up to ~30 s; later
+  // visits come from the phone's cache, see public/sw.js). Each piece loads once (the same
+  // promise is reused); if the network is very slow the screen gives up waiting after 40 s and
+  // the rest keeps loading in the background, as before.
+  const bootParams = new URLSearchParams(location.search);
+  const scanLevel: 'high' | 'low' = worldQuality === 'high' ? 'high' : 'low';
+  const wantScans = bootParams.get('models') !== 'classic';
+  scanStore.enabled = settings.models !== 'classic';
+  const once = <T,>(f: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= f()); };
+  const artOnce = once(loadArt);
+  const propsOnce = once(() => loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; }));
+  const scansOnce = once(() => (wantScans ? loadScans(scanLevel).then((m) => { scanStore.scans = m; scanStore.level = scanLevel; }) : Promise.resolve()));
+  const audioOnce = once(() => audio.prefetch());
+  /** card pictures drawn from the scanned models (borrows the main canvas: only while no battle runs) */
+  const portraitsOnce = once(async () => {
+    await scansOnce();
+    if (!wantScans || !scanStore.scans?.size) return;
+    while (match || !artReady) await new Promise((r) => setTimeout(r, match ? 2000 : 300));
+    if (cachedScanArt) { scanStore.portraits = true; return; } // already drawn from these models last time
+    try {
+      setCardArt(await renderPortraits(view.renderer)); scanStore.portraits = true; menus.refreshArt();
+      void saveCachedArt({ key: artKey(scanLevel), scans: true, art: allArt() });
+    } catch (err) { console.warn('scan portraits failed', err); }
+  });
+  /** 3D-lit coin / gem / trophy / crown / chest pictures from the Tripo props */
+  const iconsOnce = once(async () => {
+    while (match) await new Promise((r) => setTimeout(r, 3000));
+    try {
+      const key = artKey('icons');
+      const cached = await loadCachedIcons<UiIcons>(key);
+      const i = cached ?? await renderUiIcons(view.renderer);
+      if (!cached) void saveCachedIcons(key, i);
+      useIcons3d(i); useChests3d(i.chest); if (!match) menus.refreshIcons();
+    } catch (err) { console.warn('3D icons failed', err); }
+  });
+  const preloadAll = !navigator.webdriver || bootParams.has('preload');
+  const tasks: Array<[string, () => Promise<unknown>]> = [
+    ['Drawing the cards...', artOnce],
+    ['Downloading the troops...', scansOnce],
+    ['Downloading the arena...', propsOnce],
+    ['Downloading the sounds...', audioOnce],
+    ['Painting the card pictures...', portraitsOnce],
+    ['Polishing the icons...', iconsOnce],
+    ['Building the arena...', async () => { ensureWorld(); await view.warmUp(); }],
+  ];
+  if (preloadAll) {
+    const t0 = performance.now();
+    let done = 0;
+    const step = (msg: string) => progress(0.72 + 0.27 * (done / tasks.length), msg);
+    step(tasks[0][0]);
+    // downloads in parallel; the drawing steps (they share the one canvas) one after another
+    for (const [, f] of tasks.slice(1, 4)) void f().catch(() => undefined);
+    const all = (async () => {
+      for (const [msg, f] of tasks) {
+        step(msg);
+        const ts = performance.now();
+        try { await f(); } catch (err) { console.warn(msg, err); }
+        performance.measure(`cc-load: ${msg}`, { start: ts });
+        done++;
+        step(msg);
+      }
+    })();
+    await Promise.race([all, new Promise((r) => setTimeout(r, 40_000))]);
+    performance.measure('cc-preload', { start: t0 });
+  }
   progress(1, 'Ready!');
   // fade out once the fonts are in (at most 1.5 s more), so the menu never shows a font swap
   await Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 1500))]);
   loading.classList.add('hidden');
   setTimeout(() => loading.remove(), 450);
+  (window as unknown as { __ccTips?: { stop(): void } }).__ccTips?.stop();
   performance.mark('cc-menu-visible');
-  // the rest loads in the background, one piece per idle moment
+  // anything not loaded yet (automated tests, or a very slow network) loads in the background,
+  // one piece per idle moment
   const idle = (f: () => void, ms = 60) => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 800 }) : f()), ms);
-  idle(() => { void loadArt().then(() => idle(() => { if (!match) { ensureWorld(); } primeFootprintsWhenIdle(idle); })); });
-  // 3D-lit coin / gem / trophy / crown / chest pictures from the Tripo props (rendered once,
-  // between menu frames; the drawn icons are used until then)
-  const icons3d = () => { if (match) { idle(icons3d, 3000); return; } void renderUiIcons(view.renderer).then((i) => { useIcons3d(i); useChests3d(i.chest); if (!match) menus.refreshIcons(); }).catch((err) => console.warn('3D icons failed', err)); };
-  idle(icons3d, 2500);
+  idle(() => { void artOnce().then(() => idle(() => { if (!match) { ensureWorld(); } primeFootprintsWhenIdle(idle); })); });
+  idle(() => void iconsOnce(), 2500);
   // painted card pictures (assets-src/cards), if any were added
   if (Object.keys(PAINTED).length) void loadPaintedArt().then((p) => { setPaintedArt(p); menus.refreshArt(); });
   // the Tripo bridges and scenery (~0.8 MB): when they arrive, the arena is rebuilt with them
   // while the menu is up (a battle already running keeps its arena)
-  idle(() => { void loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; idle(() => { if (!match) ensureWorld(); }); }); }, 1500);
-  // the scanned 3D models (optimised GLBs): loaded in the background; battles use them once ready,
-  // the code-built models until then (and with ?models=classic)
-  scanStore.enabled = settings.models !== 'classic';
-  if (new URLSearchParams(location.search).get('models') !== 'classic') {
-    const level = worldQuality === 'high' ? 'high' : 'low';
-    idle(() => {
-      void loadScans(level).then(async (m) => {
-        scanStore.scans = m;
-        scanStore.level = level;
-        // card pictures from the new models (when the menu is up: it borrows the main canvas)
-        const redo = async () => {
-          if (match || !artReady) { setTimeout(() => void redo(), match ? 2000 : 300); return; }
-          if (cachedScanArt) { scanStore.portraits = true; return; } // already drawn from these models last time
-          try {
-            setCardArt(await renderPortraits(view.renderer)); scanStore.portraits = true; menus.refreshArt();
-            void saveCachedArt({ key: artKey(level), scans: true, art: allArt() });
-          } catch (err) { console.warn('scan portraits failed', err); }
-        };
-        await redo();
-      }).catch((err) => console.warn('scanned models unavailable', err));
-    });
-  }
+  idle(() => { void propsOnce().then(() => { idle(() => { if (!match) ensureWorld(); }); }); }, 1500);
+  // the scanned 3D models: battles use them once ready, the code-built models until then
+  if (wantScans) idle(() => { void portraitsOnce().catch((err) => console.warn('scanned models unavailable', err)); });
+  idle(() => void audioOnce(), 3000);
 
   // first visit with WebGPU available: measure both backends on a busy battle
   // (while the player is in the menu), keep the faster, remember it
