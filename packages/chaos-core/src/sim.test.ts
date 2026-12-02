@@ -430,9 +430,9 @@ describe('every chaos modifier does what it says', () => {
       expect(before - foe.hp).toBe(Math.round(CARDS.plasmaBomb.spell!.damage * 1.3));
     },
     'freezePulse.zero': (s) => {
-      const tower = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
-      s.debugSpawn(0, 'freezePulse', tower.x, tower.y);
-      expect(tower.frozen).toBeGreaterThan(0);
+      s.debugSpawn(0, 'freezePulse', 9, 20);
+      const r = s.events.find((e) => e.type === 'spell') as { radius: number };
+      expect(r.radius).toBeCloseTo(CARDS.freezePulse.spell!.radius * 1.3, 8);
     },
     'portal.long': (s) => {
       const [u] = s.debugSpawn(0, 'scrapBot', 3.5, 5);
@@ -502,7 +502,7 @@ describe('every chaos modifier does what it says', () => {
     'meteorStrike.wide': (s: Simulation) => { s.debugSpawn(0, 'meteorStrike', 9, 20); const r = s.events.find((e) => e.type === 'spell') as { radius: number }; expect(r.radius).toBeCloseTo(CARDS.meteorStrike.spell!.radius * 1.2, 8); },
     'meteorStrike.quake': (s: Simulation) => { const [foe] = s.debugSpawn(1, 'mechTitan', 9, 20); foe.deployTicks = 1e9; s.debugSpawn(0, 'meteorStrike', 9, 19); const y0 = foe.y; run(s, 40); expect(foe.y).toBeGreaterThan(y0 + 0.3); },
     'meteorStrike.lava': (s: Simulation) => { s.debugSpawn(0, 'meteorStrike', 9, 20); run(s, 40); expect(s.zones.some((z) => z.kind === 'burn')).toBe(true); },
-    'gravityWell.long': (s: Simulation) => { s.debugSpawn(0, 'gravityWell', 9, 20); const z = s.zones.find((q) => q.kind === 'pull')!; expect(z.ticksLeft).toBe(ticks(4)); },
+    'gravityWell.long': (s: Simulation) => { s.debugSpawn(0, 'gravityWell', 9, 20); const z = s.zones.find((q) => q.kind === 'pull')!; expect(z.ticksLeft).toBe(ticks(CARDS.gravityWell.spell!.pull!.seconds + 1)); },
     'gravityWell.wide': (s: Simulation) => { s.debugSpawn(0, 'gravityWell', 9, 20); const z = s.zones.find((q) => q.kind === 'pull')!; expect(z.radius).toBeCloseTo(3 * 1.25, 6); },
     'gravityWell.crush': (s: Simulation) => { const [foe] = s.debugSpawn(1, 'mechTitan', 9, 21); foe.deployTicks = 1e9; s.debugSpawn(0, 'gravityWell', 9, 20); run(s, 21); expect(foe.maxHp - foe.hp).toBeGreaterThanOrEqual(30 * 4); },
     'cyberYeti.fur': statHp('cyberYeti', 1.15),
@@ -1100,3 +1100,18 @@ describe('bot', () => {
 });
 
 void (0 as unknown as Entity);
+
+describe('Update D: Freeze Pulse freezes towers', () => {
+  it('a plain Freeze Pulse freezes an enemy tower for the full time, and it stops shooting', () => {
+    const s = new Simulation({ seed: 5, decks: [DECK_B, DECK_B] });
+    const tower = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.lane === 0)!;
+    const [u] = s.debugSpawn(0, 'mechTitan', tower.x, tower.y - tower.radius - 2.5); u.deployTicks = 0;
+    s.debugSpawn(0, 'freezePulse', tower.x, tower.y);
+    expect(tower.frozen).toBe(ticks(CARDS.freezePulse.spell!.freeze!));
+    const hp = u.hp;
+    run(s, ticks(CARDS.freezePulse.spell!.freeze!) - 2);
+    expect(u.hp).toBe(hp); // the tower never fired while frozen
+    run(s, ticks(3));
+    expect(u.hp).toBeLessThan(hp); // and shoots again afterwards
+  });
+});

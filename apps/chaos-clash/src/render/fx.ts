@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
 import { CARDS, type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
+import { DRAW_SCALE } from './unitSize';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 
 // ---------------------------------------------------------------- particles
@@ -184,6 +185,28 @@ const ring = Array.from({ length: 8 }, () => new THREE.Vector3());
 let ringI = 0;
 /** a scratch vector, valid until 8 more are taken (emit() copies its inputs straight away) */
 const vv = (x = 0, y = 0, z = 0) => ring[(ringI = (ringI + 1) & 7)].set(x, y, z);
+/** a charred, ragged burn mark (dark centre fading out), drawn once */
+let scorchTex: THREE.Texture | null = null;
+function scorchTexture(): THREE.Texture {
+  if (scorchTex) return scorchTex;
+  const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d')!;
+  let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 14; i++) {
+    const a = r() * Math.PI * 2, d = r() * 22, rad = 26 + r() * 26;
+    const x = S / 2 + Math.cos(a) * d, y = S / 2 + Math.sin(a) * d;
+    const grad = g.createRadialGradient(x, y, 0, x, y, rad);
+    grad.addColorStop(0, 'rgba(28,14,6,0.42)'); grad.addColorStop(0.6, 'rgba(46,24,10,0.22)'); grad.addColorStop(1, 'rgba(46,24,10,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, S, S);
+  }
+  // glowing embers ring
+  g.strokeStyle = 'rgba(255,120,40,0.35)'; g.lineWidth = 2;
+  for (let i = 0; i < 18; i++) { const a = r() * Math.PI * 2, d = 20 + r() * 26; g.beginPath(); g.arc(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, 1 + r() * 2, 0, Math.PI * 2); g.stroke(); }
+  scorchTex = new THREE.CanvasTexture(c);
+  scorchTex.colorSpace = THREE.SRGBColorSpace;
+  return scorchTex;
+}
+
 const COL = { white: new THREE.Color('#ffffff'), laser: new THREE.Color('#ff4a5a'), turret: new THREE.Color('#ffe14d'), hack: new THREE.Color('#4dff6a'),
   burn: new THREE.Color('#ff5a1f'), storm: new THREE.Color('#1e5d8a'), bolt: new THREE.Color('#bff6ff'), pull: new THREE.Color('#5a2cc0'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), hole: new THREE.Color('#2a0a4a'), warp: new THREE.Color('#7a5cff'), banana: new THREE.Color('#ffe14d'), fire: new THREE.Color('#ff8a1f'), paint: [new THREE.Color('#3df0e0'), new THREE.Color('#ff4fd8')], team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
 /** O(1) unordered remove without allocating (splice returns a new array) */
@@ -214,6 +237,11 @@ export class FxRenderer {
   private zones: THREE.InstancedMesh;
   private spikes: THREE.InstancedMesh;
   private spikeList: Array<{ p: THREE.Vector3; age: number; life: number; h: number; tilt: number; yaw: number }> = [];
+  /** Update D: ice shells around frozen troops / buildings / towers (shrink as they thaw) */
+  private ice: THREE.InstancedMesh;
+  /** Update D: scorch marks / craters that stay on the ground for a while */
+  private scorch: THREE.InstancedMesh;
+  private scorchList: Array<{ x: number; y: number; r: number; age: number; life: number; rot: number }> = [];
   private nums: Num[] = [];
   private numLayer: HTMLDivElement;
   private towerSmokeTimer = 0;
@@ -240,6 +268,10 @@ export class FxRenderer {
     this.spikes = new THREE.InstancedMesh(new THREE.ConeGeometry(0.16, 1, 5).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#bff3ff', emissive: '#4fc8ff', emissiveIntensity: 0.6, flatShading: true, transparent: true, opacity: 0.9 }), 120);
     for (const im of [this.shots, this.rockets, this.beams, this.zones, this.spikes]) { im.count = 0; im.frustumCulled = false; im.setColorAt(0, new THREE.Color()); scene.add(im); }
     this.zones.renderOrder = 2;
+    this.ice = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1).translate(0, 0.8, 0), new THREE.MeshStandardMaterial({ color: '#c8f4ff', emissive: '#5ad2ff', emissiveIntensity: 0.45, flatShading: true, transparent: true, opacity: 0.55, roughness: 0.15, depthWrite: false }), 80);
+    this.scorch = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: scorchTexture(), transparent: true, depthWrite: false, toneMapped: false }), 24);
+    for (const im of [this.ice, this.scorch]) { im.count = 0; im.frustumCulled = false; scene.add(im); }
+    this.ice.renderOrder = 3; this.scorch.renderOrder = 1;
     this.numLayer = document.createElement('div');
     this.numLayer.className = 'cc-nums';
     uiRoot.appendChild(this.numLayer);
@@ -349,6 +381,12 @@ export class FxRenderer {
       }
       else this.burst('dome', toWorld(e.x, e.y, 0), '#8ff07c', 0.6, 1.6, 0.6, 0.6);
     }
+  }
+
+  /** a burn mark / crater that stays on the ground for ~10 s */
+  private addScorch(x: number, y: number, r: number) {
+    if (this.scorchList.length >= 24) this.scorchList.shift();
+    this.scorchList.push({ x, y, r, age: 0, life: 10, rot: Math.random() * Math.PI * 2 });
   }
 
   /** GOD card landing: a big slam with a gold shockwave, dust and a strong shake */
@@ -463,7 +501,10 @@ export class FxRenderer {
           if (ev.card === 'plasmaBomb' && ev.phase === 'impact') {
             this.explosion(ev.x, ev.y, ev.radius * 0.9, '#ffb13d');
             this.burst('disc', toWorld(ev.x, ev.y, 0.04), '#3a1a08', ev.radius * 0.6, ev.radius * 0.9, 2.2, 0.5); // scorch mark
-            this.shake = Math.max(this.shake, 0.35);
+            this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#fff0b0', ev.radius * 0.4, ev.radius * 1.5, 0.45, 0.9); // shockwave
+            this.burst('flash', toWorld(ev.x, ev.y, 1.2), '#ffe08a', 0.4, ev.radius * 1.1, 0.25, 0.9);
+            this.addScorch(ev.x, ev.y, ev.radius * 0.95);
+            this.shake = Math.max(this.shake, 0.6);
           } else if (ev.card === 'plasmaBomb') {
             // falling orb
             const p = toWorld(ev.x, ev.y, 12);
@@ -472,8 +513,11 @@ export class FxRenderer {
           } else if (ev.card === 'meteorStrike' && ev.phase === 'impact') {
             this.explosion(ev.x, ev.y, ev.radius, '#ff6a2a');
             this.burst('disc', toWorld(ev.x, ev.y, 0.04), '#2a1408', ev.radius * 0.7, ev.radius * 1.0, 2.6, 0.55); // crater
+            this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#ffb070', ev.radius * 0.5, ev.radius * 1.7, 0.55, 0.9); // shockwave
+            this.addScorch(ev.x, ev.y, ev.radius * 1.1);
+            this.puff(toWorld(ev.x, ev.y, 0.3), this.quality === 'high' ? 10 : 5, '#8a6a50', ev.radius * 0.6, 1.2, 1.0);
             for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; this.add.emit(toWorld(ev.x, ev.y, 1.4), vv(Math.cos(a) * 3, 2, Math.sin(a) * 3), 0.7, 0.35, 0.2, '#ffe680', 4, 0.8, FRAME.spark + (i % 3), 1); } // stun stars
-            this.shake = Math.max(this.shake, 0.8);
+            this.shake = Math.max(this.shake, 1.0);
           } else if (ev.card === 'meteorStrike') {
             // a burning rock streaks down from the sky at an angle
             this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#ff6a2a', ev.radius, ev.radius, 1.4, 0.7);
@@ -482,10 +526,13 @@ export class FxRenderer {
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#7a3cff', ev.radius, ev.radius * 0.3, 3, 0.9, -6);
             this.burst('swirl', toWorld(ev.x, ev.y, 0.1), '#2ff3ff', ev.radius * 0.8, ev.radius * 0.2, 3, 0.7, 8);
             this.burst('dome', toWorld(ev.x, ev.y, 0), '#1a0a40', 0.3, 0.9, 3, 0.8);
+            this.burst('flash', toWorld(ev.x, ev.y, 0.8), '#b56cff', 0.2, ev.radius * 0.8, 0.3, 0.8);
+            this.shake = Math.max(this.shake, 0.25);
           } else if (ev.card === 'timeWarp') {
             this.burst('dome', toWorld(ev.x, ev.y, 0), '#7a5cff', ev.radius * 0.3, ev.radius, 0.6, 0.45);
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#c8a0ff', ev.radius, ev.radius * 0.5, 1.2, 0.8, 4);
             this.burst('swirl', toWorld(ev.x, ev.y, 0.1), '#7a5cff', ev.radius * 0.6, ev.radius, 1.2, 0.7, -5);
+            this.burst('ring', toWorld(ev.x, ev.y, 0.12), '#e0d0ff', 0.3, ev.radius, 0.5, 0.9);
           } else if (ev.card === 'portal') {
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#ff3df2', 0.3, 1.6, 0.6, 0.9, 8);
             this.add.emit(toWorld(ev.x, ev.y, 0.9), this.v.set(0, 0, 0), 0.7, 0.6, 2.4, '#ffffff', 0, 0, FRAME.swirl, 1, 9);
@@ -504,6 +551,9 @@ export class FxRenderer {
           for (let i = 0; i < n * 2; i++) this.add.emit(toWorld(ev.x + rnd(ev.radius), ev.y + rnd(ev.radius), 2.5), new THREE.Vector3(rnd(0.3), -1.2, rnd(0.3)), 1.4, 0.3, 0.12, '#ffffff', 0, 0, FRAME.spark + (i % 3), 1, rnd(3));
           for (let i = 0; i < n; i++) this.add.emit(toWorld(ev.x + rnd(ev.radius * 0.7), ev.y + rnd(ev.radius * 0.7), 0.4), new THREE.Vector3(rnd(1.5), 2 + Math.random() * 2, rnd(1.5)), 0.9, 0.55, 0.2, '#e8fbff', 3, 0.6, FRAME.ice, 1, rnd(5));
           this.add.emit(toWorld(ev.x, ev.y, 0.6), this.v.set(0, 0, 0), 0.25, ev.radius * 1.2, ev.radius * 2, '#bff3ff', 0, 0, FRAME.impact, 1, 0.3);
+          this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#e8fbff', ev.radius * 0.3, ev.radius * 1.4, 0.4, 0.9); // cold shockwave
+          this.burst('flash', toWorld(ev.x, ev.y, 1.0), '#dff8ff', 0.3, ev.radius, 0.22, 0.8);
+          this.shake = Math.max(this.shake, 0.3);
           break;
         }
         case 'teleport': {
@@ -782,6 +832,32 @@ export class FxRenderer {
       this.bubbles.set(id, rest);
       if (Math.random() < (this.quality === 'high' ? 0.6 : 0.3)) this.add.emit(toWorldInto(vv(), e.x + rnd(0.5), e.y + rnd(0.5), 0.6 + Math.random() * 0.8), vv(rnd(0.2), 0.6, rnd(0.2)), 0.5, 0.35, 0.5, '#d8f6ff', 0, 0);
     }
+    // ice shells on everything frozen (towers too)
+    let ni = 0;
+    for (const e of sim.entities) {
+      if (!e.alive || e.frozen <= 0 || ni >= 80) continue;
+      const left = e.frozen / 20; // seconds (20 ticks/s)
+      const thaw = Math.min(1, left / 0.4);
+      const tower = e.kind === 'tower';
+      // sized to the drawn model (troops are drawn DRAW_SCALE x their collision size)
+      const w = (tower ? e.radius * 1.4 : e.radius * 1.5 * DRAW_SCALE) * (0.85 + 0.15 * thaw);
+      const h = (tower ? e.radius * 3.4 : (e.radius * 2.2 + 0.5) * DRAW_SCALE) * thaw;
+      this.q.setFromEuler(tmpEuler.set(0, e.id * 1.7, 0));
+      this.ice.setMatrixAt(ni++, this.m.compose(toWorldInto(posV, e.x, e.y, e.flying ? 1.6 : 0), this.q, this.s.set(w, Math.max(0.01, h / 1.6), w)));
+      if (thaw < 1 && Math.random() < 0.3) this.sparks(toWorldInto(vv(), e.x, e.y, h * 0.7), 2, '#dff8ff', 2, 0.15, 0.3);
+    }
+    this.ice.count = ni; this.ice.instanceMatrix.needsUpdate = true;
+    // scorch marks fade out by shrinking into the ground
+    let nsc = 0;
+    for (let i = this.scorchList.length - 1; i >= 0; i--) {
+      const sc = this.scorchList[i];
+      sc.age += dt;
+      if (sc.age > sc.life) { swapRemove(this.scorchList, i); continue; }
+      const fade = sc.age > sc.life - 2 ? (sc.life - sc.age) / 2 : 1;
+      this.q.setFromEuler(tmpEuler.set(0, sc.rot, 0));
+      this.scorch.setMatrixAt(nsc++, this.m.compose(toWorldInto(posV, sc.x, sc.y, 0.02 + i * 0.001), this.q, this.s.set(sc.r * fade, 1, sc.r * fade)));
+    }
+    this.scorch.count = nsc; this.scorch.instanceMatrix.needsUpdate = true;
     // ice spikes
     let ns = 0;
     for (let i = this.spikeList.length - 1; i >= 0; i--) {
@@ -853,7 +929,7 @@ export class FxRenderer {
   }
 
   dispose() {
-    for (const im of [this.shots, this.rockets, this.beams, this.zones, this.spikes, this.debris.mesh, this.add.mesh, this.smoke.mesh]) this.scene.remove(im);
+    for (const im of [this.shots, this.rockets, this.beams, this.zones, this.spikes, this.ice, this.scorch, this.debris.mesh, this.add.mesh, this.smoke.mesh]) this.scene.remove(im);
     for (const b of this.bursts) this.scene.remove(b.mesh);
     for (const pool of Object.values(this.free)) for (const m of pool) this.scene.remove(m);
     this.numLayer.remove();

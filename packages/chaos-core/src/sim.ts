@@ -482,13 +482,9 @@ export class Simulation {
       for (const e of this.entities) {
         if (!e.alive || e.team === team) continue;
         if (dist2(e.x, e.y, x, y) > (radius + e.radius) * (radius + e.radius)) continue;
-        if (e.kind === 'tower') {
-          this.damage(e, Math.round(sp.damage * sp.towerFactor), team, card, fx);
-          if (fx.freezeTowers) e.frozen = Math.max(e.frozen, ticks(secs * 0.6));
-        } else {
-          this.damage(e, sp.damage, team, card, fx);
-          if (e.kind === 'unit' || fx.freezeTowers || e.kind === 'building') e.frozen = Math.max(e.frozen, ticks(secs));
-        }
+        // Update D: everything caught freezes (troops, buildings and towers stop attacking)
+        this.damage(e, e.kind === 'tower' ? Math.round(sp.damage * sp.towerFactor) : sp.damage, team, card, fx);
+        e.frozen = Math.max(e.frozen, ticks(secs));
       }
     } else if (sp.warp) {
       // Time Warp: a bubble that slows enemies and speeds up your troops
