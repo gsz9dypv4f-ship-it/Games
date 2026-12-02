@@ -48,7 +48,7 @@ test('friends: request, accept, presence, invite to a 1v1', { tag: ['@online', '
     await add.getByRole('button', { name: 'Send request' }).click();
     await expect(add.locator('.cc-namemsg')).toHaveText('Friend request sent!');
     await add.getByRole('button', { name: 'Close' }).click();
-    await expect(A.page.locator('.cc-social')).toContainText('Waiting for an answer');
+    await expect(A.page.locator('.cc-social:not(.cc-leader)')).toContainText('Waiting for an answer');
 
     // Ben sees it live (badge on the Friends tab) and accepts
     await expect(B.page.getByRole('tab', { name: 'Friends tab' }).locator('.cc-badge')).toHaveCount(1, { timeout: 15_000 });
