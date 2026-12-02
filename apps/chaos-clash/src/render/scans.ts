@@ -308,14 +308,17 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     const width = uniform(0.02);
     outlineWidth = width;
     const om = new ScanOutlineMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide });
-    // drawn a little behind in depth, so the light shell never shows through the detailed surface
-    om.polygonOffset = true; om.polygonOffsetFactor = 6; om.polygonOffsetUnits = 6;
+    // (no depth offset: on the steep faces at the silhouette it would push the shell behind the
+    // ground and the outline would vanish; the smoothed normals keep the shell clean instead)
     const og = scan.outlineGeometry ?? scan.geometry;
     smoothNormals(og);
     // the smoothed normal goes through the same bend as the real one
     const sn = attribute('outlineNormal', 'vec3');
     const bent = bendNormal ? bendNormal(sn) : sn;
-    om.deform = { position: position.add(bent.normalize().mul(width)), normal };
+    // the shell also sits a touch lower: the camera looks down, so on tops (heads, shoulders) the
+    // lighter shell stays under the detailed surface instead of poking through as dark specks,
+    // while the edges round the silhouette keep their full width
+    om.deform = { position: position.add(bent.normalize().mul(width)).sub(vec3(0, width.mul(0.9), 0)), normal };
     outline = new THREE.InstancedMesh(og, om, capacity);
     outline.instanceMatrix = mesh.instanceMatrix; // the same instances (and transforms) as the model
     outline.count = 0;
