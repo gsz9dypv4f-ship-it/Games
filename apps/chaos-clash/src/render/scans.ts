@@ -308,6 +308,8 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     const width = uniform(0.02);
     outlineWidth = width;
     const om = new ScanOutlineMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide });
+    // drawn a little behind in depth, so the light shell never shows through the detailed surface
+    om.polygonOffset = true; om.polygonOffsetFactor = 6; om.polygonOffsetUnits = 6;
     const og = scan.outlineGeometry ?? scan.geometry;
     smoothNormals(og);
     // the smoothed normal goes through the same bend as the real one
