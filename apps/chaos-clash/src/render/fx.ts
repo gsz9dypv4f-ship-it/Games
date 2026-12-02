@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
 import { CARDS, type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
+import { DRAW_SCALE } from './unitSize';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 
 // ---------------------------------------------------------------- particles
@@ -838,8 +839,9 @@ export class FxRenderer {
       const left = e.frozen / 20; // seconds (20 ticks/s)
       const thaw = Math.min(1, left / 0.4);
       const tower = e.kind === 'tower';
-      const w = e.radius * (tower ? 1.05 : 1.6) * (0.85 + 0.15 * thaw);
-      const h = (tower ? e.radius * 2.6 : e.radius * 2.4 + 0.5) * thaw;
+      // sized to the drawn model (troops are drawn DRAW_SCALE x their collision size)
+      const w = (tower ? e.radius * 1.4 : e.radius * 1.5 * DRAW_SCALE) * (0.85 + 0.15 * thaw);
+      const h = (tower ? e.radius * 3.4 : (e.radius * 2.2 + 0.5) * DRAW_SCALE) * thaw;
       this.q.setFromEuler(tmpEuler.set(0, e.id * 1.7, 0));
       this.ice.setMatrixAt(ni++, this.m.compose(toWorldInto(posV, e.x, e.y, e.flying ? 1.6 : 0), this.q, this.s.set(w, Math.max(0.01, h / 1.6), w)));
       if (thaw < 1 && Math.random() < 0.3) this.sparks(toWorldInto(vv(), e.x, e.y, h * 0.7), 2, '#dff8ff', 2, 0.15, 0.3);
