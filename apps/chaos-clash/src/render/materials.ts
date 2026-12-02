@@ -10,14 +10,14 @@
 //  - glow: unlit, extra bright, tagged for bloom on the high tier
 //  - outline: inverted hull, pushed out along smoothed normals (dark outline)
 import * as THREE from 'three/webgpu';
-import { attribute, dot, float, max, mrt, mx_noise_float, normalLocal, normalView, normalize, positionGeometry, positionLocal, positionViewDirection, pow, smoothstep, uniform, vec3 } from 'three/tsl';
+import { attribute, saturation, vertexColor, dot, float, max, mrt, mx_noise_float, normalLocal, normalView, normalize, positionGeometry, positionLocal, positionViewDirection, pow, smoothstep, uniform, vec3 } from 'three/tsl';
 
 let gradient: THREE.DataTexture | null = null;
 
 /** 3-tone toon ramp (shadow / mid / light) with soft transitions. */
 function toonRamp(): THREE.DataTexture {
   if (gradient) return gradient;
-  const steps = [118, 118, 186, 186, 255, 255];
+  const steps = [132, 132, 204, 204, 255, 255]; // Update D: brighter, chunkier bands
   const data = new Uint8Array(steps.length * 4);
   steps.forEach((v, i) => data.set([v, v, v, 255], i * 4));
   gradient = new THREE.DataTexture(data, steps.length, 1, THREE.RGBAFormat);
@@ -34,7 +34,12 @@ export const bloomState = { active: false };
  *  (an MRT output with no matching render target is a WebGL error) */
 export const bloomOn = () => (bloomState.active ? mrt({ bloomIntensity: float(1) }) : null);
 
-export const OUTLINE_COLOR = '#1d1a33';
+export const OUTLINE_COLOR = '#261d3d'; // soft dark plum, not black
+/** Update D look: how much more saturated the models' colours are drawn (1 = as painted) */
+export const MODEL_SATURATION = 1.25;
+/** Update D look: default rim-light strength and outline width (world units) */
+export const RIM = 0.55;
+export const OUTLINE_WIDTH = 0.06;
 
 export interface StyleMaterials {
   lit: THREE.MeshToonNodeMaterial;
@@ -66,13 +71,17 @@ function paintedSurface() {
   return { f, gloss };
 }
 
-export function makeMaterials(outlineWidth = 0.045, rim = 0.38, bloom = true): StyleMaterials {
-  const lit = new THREE.MeshToonNodeMaterial({ vertexColors: true, gradientMap: toonRamp() });
+export function makeMaterials(outlineWidth = OUTLINE_WIDTH, rim = RIM, bloom = true): StyleMaterials {
+  // the baked vertex colours are read here (not through vertexColors) so they can be drawn more
+  // saturated; the hit-flash / tint instance colour is still multiplied in by three.js
+  const lit = new THREE.MeshToonNodeMaterial({ vertexColors: false, gradientMap: toonRamp() });
   const { f, gloss } = paintedSurface();
-  lit.colorNode = vec3(f, f, f); // multiplies the baked vertex colours (+ hit-flash instance colour)
-  // rim light: brightest where the surface turns away from the camera
+  lit.colorNode = saturation(vertexColor().rgb, MODEL_SATURATION).mul(f);
+  // rim light: a crisp cartoon edge (where the surface turns away from the camera) on top of a
+  // soft glow, so troops pop off the ground
   const facing = normalView.dot(positionViewDirection).clamp(0, 1);
-  const rimLight = vec3(1.0, 0.95, 0.82).mul(float(1).sub(facing).pow(3).mul(rim));
+  const edge = float(1).sub(facing);
+  const rimLight = vec3(1.0, 0.95, 0.82).mul(edge.pow(3).mul(rim).add(smoothstep(0.62, 0.78, edge).mul(rim * 0.45)));
   // crisp, painted-on specular highlight (warm sun from the upper left)
   const L = normalize(vec3(-0.35, 0.85, 0.45));
   const H = normalize(L.add(positionViewDirection));
