@@ -10,6 +10,8 @@
 //  Step 2: everything reads the player's Profile (economy rules in @games/chaos-core).
 import { openProfile } from './identity';
 import { buildFriendsPanel } from './friends';
+import { buildLeaderboardPanel } from './leaderboard';
+import type { TopList } from '../online/ranked';
 import type { Friend, Social } from '../online/social';
 import {
   ARENAS, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, claimAchievement, claimQuest, claimRoad, COSMETICS,
@@ -68,6 +70,10 @@ export class Menus {
   social: Social | null = null;
   /** invite a friend into a new room (main wires it to the online flow) */
   inviteFriend: ((f: Friend, mode: '1v1' | '2v2') => void) | null = null;
+  /** told when a tab opens */
+  onTab: ((tab: TabId) => void) | null = null;
+  /** the global leaderboard (fetched by main) */
+  top: TopList | null = null;
   /** 2v2 online is available (invites can offer it) */
   has2v2 = false;
   readonly menu = el('div', 'cc-menu');
@@ -242,6 +248,7 @@ export class Menus {
 
   go(tab: TabId, animate = true) {
     this.tab = tab;
+    this.onTab?.(tab);
     const i = TABS.findIndex((t) => t.id === tab);
     this.track.style.transition = animate ? '' : 'none';
     this.track.style.transform = `translateX(${-i * 20}%)`;
@@ -690,6 +697,7 @@ export class Menus {
     duel.addEventListener('click', () => { this.cb.click(); this.openDuel(); });
     p.appendChild(duel);
     p.appendChild(buildFriendsPanel(this, this.social, (f, mode) => this.inviteFriend?.(f, mode)));
+    p.appendChild(buildLeaderboardPanel(this, this.top));
   }
 
   private buildEvents() {

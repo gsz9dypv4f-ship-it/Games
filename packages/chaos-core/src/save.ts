@@ -96,6 +96,8 @@ export function sanitize(o: Partial<Profile>, seed: number): Profile {
       if (typeof a.tag === 'string' && /^\d{4}$/.test(a.tag)) p.account.tag = a.tag;
       if (typeof a.nextRename === 'number' && Number.isFinite(a.nextRename)) p.account.nextRename = a.nextRename;
       if (a.asked === true) p.account.asked = true;
+      if (typeof a.vtrophies === 'number' && Number.isFinite(a.vtrophies)) p.account.vtrophies = Math.max(0, Math.floor(a.vtrophies));
+      if (typeof a.rank === 'number' && Number.isFinite(a.rank)) p.account.rank = Math.max(1, Math.floor(a.rank));
     }
   }
   if (o.tutorial === 'battle' || o.tutorial === 'chest' || o.tutorial === 'upgrade' || o.tutorial === 'done') p.tutorial = o.tutorial;

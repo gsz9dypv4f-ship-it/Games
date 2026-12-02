@@ -1,6 +1,7 @@
 // The player directory on the local Cloudflare runtime: register, pick a name#tag,
 // the name rules, the weekly rename limit, profiles, and that a key can't be guessed.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Bot, BOT_MATCH_VERSION, BOT_PRESETS, botBrainSeed, botMatchOptions, MATCH_TICKS, OVERTIME_TICKS, Simulation, type BotMatchRecord, type CardId } from '@games/chaos-core';
 import { startLocalRelay, type LocalRelay } from './local';
 
 let relay: LocalRelay;
@@ -173,4 +174,55 @@ describe('friends', () => {
     await new Promise<void>((res) => { ws.onclose = () => res(); });
     expect(msgs.join()).toContain('forbidden');
   });
+});
+
+const DECK: CardId[] = ['octoOverlord', 'mechTitan', 'rocketKid', 'meteorStrike', 'ratPack', 'teslaCoil', 'freezePulse', 'hacker'];
+/** play the battle the server set up, the way the game does (the player's moves come from a bot here) */
+function playBattle(seed: number, botTrophies: number, skill = BOT_PRESETS.strong): BotMatchRecord {
+  const base = { v: BOT_MATCH_VERSION, seed, botTrophies, deck: DECK, levels: Object.fromEntries(DECK.map((c) => [c, 6])), towerLevel: 6 };
+  const { options, bot } = botMatchOptions(base);
+  const sim = new Simulation(options);
+  const brain = new Bot(1, bot.skill, botBrainSeed(seed));
+  const me = new Bot(0, skill, seed + 1);
+  while (!sim.result && sim.tick < MATCH_TICKS + OVERTIME_TICKS + 5) {
+    for (const c of brain.think(sim)) sim.queue(c);
+    for (const c of me.think(sim)) sim.queue(c);
+    sim.step();
+  }
+  return { ...base, commands: sim.log.filter((c) => c.team === 0), result: { winner: sim.result!.winner, stars: sim.result!.stars, tick: sim.result!.tick } };
+}
+
+describe('verified trophies + leaderboard', () => {
+  it('only battles the server re-ran count; the top 100 is by verified trophies; your rank shows', async () => {
+    const a = await named('Leo');
+    let verified = 0, wins = 0;
+    for (let i = 0; i < 4; i++) {
+      const m = (await api('match', { ...a, trophies: 0 })).body as { match: string; seed: number; botTrophies: number };
+      expect(m.botTrophies).toBe(verified);
+      const rec = playBattle(m.seed, m.botTrophies);
+      const r = (await api('result', { ...a, match: m.match, record: rec })).body as { verified: boolean; vtrophies: number; change: number; rank: number };
+      expect(r.verified).toBe(true);
+      if (rec.result.winner === 0) { wins++; expect(r.change).toBeGreaterThan(0); }
+      verified = r.vtrophies;
+      // a result can be sent once
+      expect((await api('result', { ...a, match: m.match, record: rec })).status).toBe(404);
+    }
+    expect(wins).toBeGreaterThan(0);
+    // claiming a win that didn't happen: not counted
+    const m = (await api('match', { ...a, trophies: 50 })).body as { match: string; seed: number; botTrophies: number };
+    expect(m.botTrophies).toBeGreaterThanOrEqual(Math.max(50, verified));
+    const rec = playBattle(m.seed, m.botTrophies, BOT_PRESETS.weak);
+    const lie: BotMatchRecord = { ...rec, result: { winner: 0, stars: [3, 0], tick: rec.result.tick } };
+    const bad = (await api('result', { ...a, match: m.match, record: rec.result.winner === 0 ? { ...rec, botTrophies: 0 } : lie })).body as { verified: boolean; vtrophies: number };
+    expect(bad.verified).toBe(false);
+    expect(bad.vtrophies).toBe(verified);
+    // the leaderboard
+    const top = (await api('top', a)).body as { top: Array<{ rank: number; name: string; tag: string; trophies: number; level: number }>; me: { rank: number; trophies: number } };
+    expect(top.me.trophies).toBe(verified);
+    expect(top.top.length).toBeLessThanOrEqual(100);
+    for (let i = 1; i < top.top.length; i++) expect(top.top[i - 1].trophies).toBeGreaterThanOrEqual(top.top[i].trophies);
+    const mine = top.top.find((x) => x.name === 'Leo' && x.tag === a.tag);
+    if (mine) expect(mine.rank).toBe(top.me.rank);
+    expect(top.me.rank).toBeGreaterThanOrEqual(1);
+  }, 120_000);
 });

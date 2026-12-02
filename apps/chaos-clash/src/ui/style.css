@@ -1079,3 +1079,13 @@ svg[data-3d] image { image-rendering: auto; }
 .cc-invitepop .ip-text > b { font-family: var(--title); font-weight: 400; font-size: 19px; overflow-wrap: anywhere; }
 .cc-invitepop .tag { font-family: var(--body, inherit); font-size: 12px; font-weight: 800; color: #6b4fd8; margin-left: 2px; }
 .cc-invitepop .ip-acts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ---- leaderboard ---- */
+.cc-leader { margin-top: 10px; }
+.cc-leader .hd .sub { font-family: var(--body, inherit); font-size: 12px; font-weight: 800; color: #e6dbff; text-shadow: none; }
+.cc-social .row.lb .rank { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: #2a3466; color: #fff; font-family: var(--title); font-size: 16px; border: 2px solid #0d1230; }
+.cc-social .row.lb .rank.m1 { background: linear-gradient(#ffe27a, #e0a800); color: #3a2600; }
+.cc-social .row.lb .rank.m2 { background: linear-gradient(#f1f4fb, #a9b3c9); color: #222a40; }
+.cc-social .row.lb .rank.m3 { background: linear-gradient(#ffc38f, #c6702d); color: #3a1a00; }
+.cc-social .row.lb.me { background: linear-gradient(180deg, #fff3c2, #ffd76a); }
+.cc-top100 .lbfull { background: rgba(255,255,255,0.06); border-color: rgba(13,18,48,0.6); }

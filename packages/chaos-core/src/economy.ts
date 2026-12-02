@@ -350,6 +350,9 @@ export interface PlayerAccount {
   nextRename?: number | null;
   /** existing players are asked for a name once; true once they've seen the question */
   asked?: boolean;
+  /** trophies the server has verified (what the leaderboard shows) and the rank there */
+  vtrophies?: number;
+  rank?: number | null;
 }
 
 export const PROFILE_VERSION = 2;
