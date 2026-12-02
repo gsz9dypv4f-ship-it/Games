@@ -32,6 +32,55 @@ describe('secret codes', () => {
     expect(hashCode('ABCD', 'a')).not.toBe(hashCode('ABCD', 'b'));
   });
 
+  it('the Chaos Chest + gems codes: their rewards are in the table (instant chest, 5 / 20 / 50 chests, 100,000 gems)', () => {
+    const r = SECRET_CODES.map((c) => c.reward);
+    expect(r).toContainEqual({ type: 'chests', kind: 'chaos', count: 1, open: true });
+    for (const n of [5, 20, 50]) expect(r).toContainEqual({ type: 'chests', kind: 'chaos', count: n });
+    expect(r).toContainEqual({ type: 'gems', amount: 100_000 });
+  });
+
+  it('an instant Chaos Chest opens at once (even with free slots) with the normal Chaos Chest odds; once per player', () => {
+    const l = [entry('TEST-CHAO-0007', { type: 'chests', kind: 'chaos', count: 1, open: true })];
+    const p = newProfile(4); p.tutorial = 'done';
+    const r = redeemCode(p, 'TEST-CHAO-0007', l, T);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.granted.chestsToSlots).toEqual([]);
+    expect(r.granted.chestsOpened).toHaveLength(1);
+    expect(r.granted.chestsOpened[0].kind).toBe('chaos');
+    expect(p.chests.every((c) => c === null)).toBe(true);
+    expect(r.granted.chestsOpened[0].reward.cards.reduce((a, c) => a + c.count, 0)).toBeGreaterThanOrEqual(70); // a Chaos Chest's cards
+    expect(redeemCode(p, 'TEST-CHAO-0007', l, T)).toMatchObject({ ok: false, why: 'used' });
+  });
+
+  it('5 / 20 / 50 Chaos Chests fill the free slots and the rest open straight away (like the Legendary chest code)', () => {
+    for (const n of [5, 20, 50]) {
+      const l = [entry(`TEST-CHAO-00${n}`, { type: 'chests', kind: 'chaos', count: n })];
+      const p = newProfile(5); p.tutorial = 'done';
+      p.chests[0] = { kind: 'wooden', arena: 0, unlockStart: null, unlockEnd: null }; // one slot already taken
+      const coins0 = p.coins;
+      const r = redeemCode(p, `TEST-CHAO-00${n}`, l, T);
+      if (!r.ok) throw new Error(r.reason);
+      expect(r.granted.chestsToSlots).toEqual(['chaos', 'chaos', 'chaos']);
+      expect(r.granted.chestsOpened).toHaveLength(n - 3);
+      expect(p.chests.filter((c) => c?.kind === 'chaos')).toHaveLength(3);
+      expect(p.coins).toBeGreaterThan(coins0); // opened chests paid out
+    }
+  });
+
+  it('Chaos Chest drop odds stay the normal ones: Mythic 5%, GOD 0.5%', async () => {
+    const { CHESTS } = await import('./economy');
+    expect(CHESTS.chaos.mythicChance).toBe(0.05);
+    expect(CHESTS.chaos.godChance).toBe(0.005);
+  });
+
+  it('100,000 gems', () => {
+    const l = [entry('TEST-GEMS-0008', { type: 'gems', amount: 100_000 })];
+    const p = newProfile(6);
+    const g0 = p.gems;
+    expect(redeemCode(p, 'TEST-GEMS-0008', l, T).ok).toBe(true);
+    expect(p.gems).toBe(g0 + 100_000);
+  });
+
   it('matching ignores case, spaces and dashes', () => {
     expect(normalizeCode(' test-coin 0001 ')).toBe('TESTCOIN0001');
     for (const typed of ['TEST-COIN-0001', 'test-coin-0001', 'testcoin0001', ' Test Coin 0001 ', 'TEST–COIN–0001']) {
