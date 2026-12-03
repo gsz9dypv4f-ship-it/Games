@@ -9,9 +9,9 @@ import { builtTower, builtUnit, CARD_MODEL, unitDef, type UnitModelKind } from '
 import type { AnimState, BuiltPart, PartPose } from '../models/kit';
 import { TOWER_HEIGHT } from '../models/towers';
 import { spellGroup } from './cardArt';
-import { makeMaterials, makeScanLookMaterial } from './materials';
+import { makeMaterials, OUTLINE_WIDTH } from './materials';
 import { loadModel } from './modelUnits';
-import { makeScanInstances, scanStore, scansWanted } from './scans';
+import { commitPose, makeScanInstances, packPose, scanStore, scansWanted } from './scans';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 /** card backdrops by rarity: [glow centre, edge] - a soft spotlight behind the hero */
@@ -81,17 +81,17 @@ function backdrop(rarity: string, seed: number): HTMLCanvasElement {
   return c;
 }
 
-/** a code-built model; scanLook: shaded like the scanned models (no outline), see units.ts */
-function nodeModel(parts: BuiltPart[], team: 0 | 1, mats: ReturnType<typeof makeMaterials>, scanLook: THREE.Material | null = null, poses?: Record<string, PartPose>): THREE.Group {
+/** a code-built (cartoon) model */
+function nodeModel(parts: BuiltPart[], team: 0 | 1, mats: ReturnType<typeof makeMaterials>, poses?: Record<string, PartPose>): THREE.Group {
   const g = new THREE.Group();
   for (const p of parts) {
     // each part posed about its pivot (card art: a mid-action pose)
     const holder = new THREE.Group();
     const pose = poses?.[p.name];
     if (pose) { holder.matrixAutoUpdate = false; posePart(p.pivot, pose, holder.matrix); }
-    if (p.lit[team]) holder.add(new THREE.Mesh(p.lit[team]!, scanLook ?? mats.lit));
+    if (p.lit[team]) holder.add(new THREE.Mesh(p.lit[team]!, mats.lit));
     if (p.glow[team]) holder.add(new THREE.Mesh(p.glow[team]!, mats.glow));
-    if (p.outline && !scanLook) holder.add(new THREE.Mesh(p.outline, mats.outline));
+    if (p.outline) holder.add(new THREE.Mesh(p.outline, mats.outline));
     g.add(holder);
   }
   return g;
@@ -183,16 +183,21 @@ function blank(c: HTMLCanvasElement): boolean {
 
 /** The 3D model shown for a card: its scan (when scans are on), a model file (GOD cards),
  *  its code-built model, or a spell icon. */
-function cardModel(id: CardId, mats: ReturnType<typeof makeMaterials>, scanLook: THREE.Material | null, files: Map<CardId, THREE.Object3D>): THREE.Object3D {
+function cardModel(id: CardId, mats: ReturnType<typeof makeMaterials>, files: Map<CardId, THREE.Object3D>): THREE.Object3D {
   const kind = CARD_MODEL[id];
   const scan = kind && scansWanted() ? scanStore.scans?.get(kind) : undefined;
   let model: THREE.Object3D;
   if (scan && kind) {
     // the scanned model (blue team), at the code model's size so framing stays the same
-    const si = makeScanInstances(scan, 1, { shadows: false, rim: 0.25, bloom: false });
+    // with the same Ultra look as the cartoon cards: outline, crisp rim light, the mid-attack hero pose
+    const si = makeScanInstances(scan, 1, { shadows: false, rim: 0.32, teamRim: false, bloom: false, outline: true });
     si.mesh.count = 1;
     si.mesh.setMatrixAt(0, new THREE.Matrix4());
     const h = unitDef(kind).height;
+    if (si.outline) si.outline.count = 1;
+    if (si.outlineWidth) si.outlineWidth.value = (OUTLINE_WIDTH * 0.9) / h;
+    packPose(si.pose, 0, heroPose(kind), 0, 0, 0, 0);
+    commitPose(si);
     const holder = new THREE.Group();
     si.mesh.scale.setScalar(h);
     holder.add(si.mesh);
@@ -200,7 +205,7 @@ function cardModel(id: CardId, mats: ReturnType<typeof makeMaterials>, scanLook:
     scan.geometry.computeBoundingBox();
     si.mesh.computeBoundingBox?.();
     model = holder;
-  } else model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats, scanLook, heroPose(kind)) : (spellGroup(id) as unknown as THREE.Group));
+  } else model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats, heroPose(kind)) : (spellGroup(id) as unknown as THREE.Group));
   model.rotation.y = kind === 'laserDrone' ? 0.5 : 0.6; // a 3/4 hero angle
   if (kind === 'alienSwarm') model.scale.setScalar(1.5);
   return model;
@@ -216,7 +221,6 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
   const out: Partial<Record<CardId, string>> = {};
   const mats = makeMaterials(0.03, 0.3, false);
   // with the scanned models in use, code-built cards get the same look in their pictures too
-  const scanLook = scansWanted() && scanStore.scans?.size ? makeScanLookMaterial() : null;
   const scene = new THREE.Scene();
   lights(scene);
   // Ultra: a strong rarity-coloured back light and a warm low kicker for drama
@@ -233,7 +237,7 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
     const bg = backdrop(def.rarity, CARD_IDS.indexOf(id) + 1);
     const bgTex = new THREE.CanvasTexture(bg);
     bgTex.colorSpace = THREE.SRGBColorSpace;
-    const model = cardModel(id, mats, scanLook, files);
+    const model = cardModel(id, mats, files);
     return { id, model, bgTex };
   });
   // compile every shader up front: browsers compile in the background and
@@ -306,10 +310,9 @@ export async function renderSpin(renderer: THREE.WebGPURenderer, id: CardId, fra
   const m = CARDS[id].model;
   if (m) { try { const g = await loadModel(m.file); const o = cloneSkinned(g.scene); o.scale.setScalar(m.scale ?? 1); files.set(id, o); } catch { /* glyph */ } }
   const mats = makeMaterials(0.03, 0.3, false);
-  const scanLook = scansWanted() && scanStore.scans?.size ? makeScanLookMaterial() : null;
   const scene = new THREE.Scene();
   lights(scene);
-  const model = cardModel(id, mats, scanLook, files);
+  const model = cardModel(id, mats, files);
   const turn = new THREE.Group();
   turn.add(model);
   scene.add(turn);

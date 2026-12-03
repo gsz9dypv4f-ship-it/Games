@@ -1,4 +1,4 @@
-// The scanned 3D models (Settings > Units > Scanned; the cartoon models are the default) load and fight on desktop and real WebKit (iPhone):
+// The scanned 3D models (the default; Settings > Units > Cartoon switches to the code-built ones) load and fight on desktop and real WebKit (iPhone):
 // no errors, every scanned unit + both towers drawn, and few draw calls.
 import { expect, test } from '@playwright/test';
 
@@ -9,7 +9,7 @@ test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 500, models: 'scans', modelsV: 2 })); });
+  await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 500 })); });
   await page.goto(URL);
   await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
   await page.waitForFunction(() => (window.__chaos!.scansReady?.() ?? 0) >= 11, null, { timeout: 120_000 });

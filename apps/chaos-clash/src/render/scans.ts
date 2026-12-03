@@ -16,8 +16,8 @@ import type { PartPose } from '../models/kit';
 
 // the shader graph below uses TSL loosely typed (its typings don't model swizzles on mixed nodes)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const { abs, add, atan, attribute, cos, dot, float, max, min, mix, mrt, normalMap, normalView, positionLocal, normalLocal, positionViewDirection, saturation, sin, smoothstep, step, texture, uniform, uv, vec3, vec4 } = TSL as any;
-import { bloomState, MODEL_SATURATION, OUTLINE_COLOR, RIM } from './materials';
+const { abs, add, atan, attribute, cos, dot, float, max, min, mix, mrt, normalize, normalMap, normalView, positionLocal, normalLocal, positionViewDirection, pow, saturation, sin, smoothstep, step, texture, uniform, uv, vec3, vec4 } = TSL as any;
+import { bloomState, MODEL_SATURATION, OUTLINE_COLOR, RIM, TEAM_RIM } from './materials';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -217,7 +217,7 @@ export interface ScanInstances {
  *  p2 = armL.pz, armR.pz (or head.pz recoil), tail.rx, tail.ry
  *  p3 = team (0 blue / 1 red), rotor angle, wiggle phase, wiggle amount
  */
-export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number; /** glow feeds the battle bloom pass (off for card pictures: no bloom target there) */ bloom?: boolean; /** add the cartoon outline shell */ outline?: boolean }): ScanInstances {
+export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number; /** rim light in team colour (blue / red) as on the cartoon troops; off = warm white (card pictures) */ teamRim?: boolean; /** glow feeds the battle bloom pass (off for card pictures: no bloom target there) */ bloom?: boolean; /** add the cartoon outline shell */ outline?: boolean }): ScanInstances {
   const poseArr = new Float32Array(capacity * POSE_FLOATS);
   // four vec4 views of ONE per-instance buffer (built directly: the TSL helper drops the instancing flag for vec4)
   const buffer = new THREE.InstancedInterleavedBuffer(poseArr, POSE_FLOATS, 1);
@@ -289,13 +289,18 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   col = mix(col, teamCol.mul(1.15), glowMask.mul(0.85));
   // Update D look: brighter, more saturated colours (the glowing parts are already pure)
   mat.colorNode = vec4(saturation(col, MODEL_SATURATION), 1);
-  // rim light so the models pop off the arena: a soft glow plus a crisp cartoon edge;
-  // glowing parts glow in team colour
+  // Ultra look (as on the cartoon troops): a rim light in team colour (cool blue / warm red) with a
+  // crisp cartoon edge, so each side's troops pop off the arena; glowing parts glow in team colour
   const facing = normalView.dot(positionViewDirection).clamp(0, 1);
   const edge = float(1).sub(facing);
-  const rimAmt = opts.rim ?? RIM * 0.8;
-  const rim = edge.pow(2.5).mul(rimAmt).add(smoothstep(0.7, 0.85, edge).mul(rimAmt * 0.2));
-  mat.emissiveNode = teamCol.mul(glowMask.mul(wyrm ? 1.6 : 0.85)).add(vec3(1, 0.96, 0.88).mul(rim).mul(lum.add(0.4)));
+  const rimAmt = opts.rim ?? RIM * 1.05;
+  const rim = edge.pow(2.6).mul(rimAmt).add(smoothstep(0.62, 0.8, edge).mul(rimAmt * 0.4));
+  const rimCol = opts.teamRim === false ? vec3(1, 0.96, 0.88) : mix(vec3(...TEAM_RIM[0]), vec3(...TEAM_RIM[1]), team);
+  // and the same crisp, painted-on highlight (warm sun from the upper left)
+  const L = normalize(vec3(-0.35, 0.85, 0.45));
+  const H = normalize(L.add(positionViewDirection));
+  const spec = smoothstep(0.6, 0.78, pow(max(dot(normalView, H), 0), 40)).mul(0.22);
+  mat.emissiveNode = teamCol.mul(glowMask.mul(wyrm ? 1.6 : 0.85)).add(rimCol.mul(rim).mul(lum.mul(0.6).add(0.5))).add(vec3(1.0, 0.98, 0.9).mul(spec));
   // kept surface detail (the Storm Wyrm's scales): normal map, roughness / metalness map
   if (scan.normalMap) mat.normalNode = normalMap(texture(scan.normalMap, uv()));
   if (scan.rmMap) { const rm = texture(scan.rmMap, uv()); mat.roughnessNode = rm.g.mul(0.9).add(0.08); mat.metalnessNode = rm.b.mul(0.6); }
