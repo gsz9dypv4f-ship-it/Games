@@ -618,18 +618,11 @@ function rhinoParts(k: Kit): PartSpec[] {
       }
       // side skirts with a gold trim
       for (const sx of [1, -1]) {
-        k.plate(0.62, 0.26, 0.06, T, [sx * 0.53, 1.06, -0.1], [0, sx * PI / 2, sx * 0.25], U.gold);
+        k.plate(0.62, 0.3, 0.06, TD, [sx * 0.53, 1.06, -0.1], [0, sx * PI / 2, sx * 0.25], U.gold);
         pbox(k, 0.64, 0.04, 0.07, U.gold, [sx * 0.51, 0.92, -0.1], [0, sx * PI / 2, sx * 0.25], 0.015);
       }
-      // lightning zig-zags along the flanks (team glow)
-      for (const sx of [1, -1]) {
-        const zz: V3[] = [[sx * 0.52, 1.24, 0.42], [sx * 0.56, 1.12, 0.3], [sx * 0.55, 1.18, 0.18], [sx * 0.58, 1.02, 0.06]];
-        for (let i = 0; i < zz.length - 1; i++) {
-          const [a, b] = [zz[i], zz[i + 1]];
-          const len = Math.hypot(b[1] - a[1], b[2] - a[2]);
-          k.light(0.035, len + 0.03, 0.05, G, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [Math.atan2(b[2] - a[2], -(b[1] - a[1])) * -1, 0, 0]);
-        }
-      }
+      // a glowing lightning bolt on each flank skirt (team glow)
+      for (const sx of [1, -1]) k.flat([[0.2, 0.1], [-0.02, 0.1], [0.04, 0.0], [-0.2, -0.12], [0.02, -0.03], [-0.05, -0.03]], 0.02, G, [sx * 0.585, 1.06, -0.1], [0, sx * PI / 2, sx * 0.25], true);
       // tesla rods on the back with glowing orbs
       for (const sx of [1, -1]) {
         k.cyl(0.035, 0.05, 0.34, U.steelD, [sx * 0.18, 1.6, -0.3], [0, 0, sx * -0.2], 8);
