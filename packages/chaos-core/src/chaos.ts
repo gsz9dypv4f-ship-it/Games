@@ -82,7 +82,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'after', name: 'Aftershock', description: 'A second blast hits the same spot 1 s later (45%)', icon: 'echo', effect: { echo: 1, echoFactor: 0.45 } },
     { key: 'mirror', name: 'Mirror Bomb', description: 'Also hits the same spot in the other lane (60%)', icon: 'mirror', effect: { mirror: 0.6 } },
     { key: 'field', name: 'Plasma Field', description: 'Leaves a burning field for 5 s', icon: 'zone', effect: { zone: { kind: 'burn', r: 1, s: 5, v: 100 } } },
-    { key: 'chain', name: 'Chain Reaction', description: 'Every troop it kills explodes, setting off more blasts', icon: 'blast', effect: { killBlast: 230, killBlastR: 1.8 } },
+    { key: 'chain', name: 'Chain Reaction', description: 'Every troop it kills explodes, setting off more blasts', icon: 'blast', effect: { killBlast: 420, killBlastR: 2.3, radiusMult: 1.25 } },
   ),
   freezePulse: four(
     { key: 'snow', name: 'Snowball', description: 'Also blasts enemies 1.2 tiles back', icon: 'knock', effect: { shockwave: 1.2 } },
@@ -245,5 +245,54 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'twin', name: 'Twin Flames', description: 'A second phoenix flies with it (50% HP)', icon: 'clone', effect: { clones: 1, cloneHp: 0.5 } },
     { key: 'storm', name: 'Firestorm', description: 'Its fall sets a huge area ablaze', icon: 'zone', effect: { deathZone: { kind: 'burn', r: 2.5, s: 5, v: 120 } } },
     { key: 'eternal', name: 'Eternal Flame', description: 'Is reborn every time it falls (break the egg!)', icon: 'revive', effect: { rebirthUnlimited: true } },
+  ),
+  // ---- Update F: the eight new cards ----
+  mushroomMob: four(
+    { key: 'toxic', name: 'Toxic Spores', description: 'Spore clouds also poison (60/s)', icon: 'zone', effect: { deathZone: { kind: 'burn', r: 1, s: 2.5, v: 60 } } },
+    { key: 'ring', name: 'Fairy Ring', description: 'Each mushroom that pops sprouts a new one (once)', icon: 'split', effect: { deathSpawn: 'mushroomMob', deathSpawnN: 1, splitGen: 1 } },
+    { key: 'giant', name: 'Giant Toadstool', description: 'A huge mushroom leads the mob (8x HP)', icon: 'giant', effect: { leader: 8 } },
+    { key: 'bloom', name: 'Spore Bloom', description: 'Every kill grows 2 more mushrooms', icon: 'spawn', effect: { killSpawn: 'mushroomMob', killSpawnN: 2 } },
+  ),
+  skyHarpoon: four(
+    { key: 'net', name: 'Sky Net', description: 'Harpooned flyers are frozen for 0.8 s', icon: 'freeze', effect: { freezeHit: 0.8 } },
+    { key: 'twin', name: 'Twin Harpoons', description: 'Fires two harpoons at once, at two flyers', icon: 'multi', effect: { multiShot: 2 } },
+    { key: 'ground', name: 'Groundbreaker', description: 'Full damage to ground troops too, and every hit splashes', icon: 'blast', effect: { groundDamageMult: 4, hitSplash: 1.3 } },
+    { key: 'whaler', name: 'Sky Whaler', description: 'Walks, and drags flyers all the way down - they land frozen', icon: 'pull', effect: { walk: 0.5, reel: 4, freezeHit: 0.8, groundDamageMult: 0.5 } },
+  ),
+  mirrorKnight: four(
+    { key: 'polish', name: 'Polished Plate', description: 'Reflects 60% of damage instead of a third', icon: 'reflect', effect: { reflect: 0.6 } },
+    { key: 'bash', name: 'Shield Bash', description: 'Every swing knocks enemies back and stuns them', icon: 'knock', effect: { knockback: 1.2, knockStun: 0.5 } },
+    { key: 'hall', name: 'Hall of Mirrors', description: 'Arrives with 2 mirror copies (40% HP)', icon: 'clone', effect: { clones: 2, cloneHp: 0.4 } },
+    { key: 'aegis', name: 'Aegis', description: 'Shields every friendly troop around it and reflects 50%', icon: 'shield', effect: { reflect: 0.5, aura: { kind: 'shield', r: 3, v: 220 } } },
+  ),
+  snowballRoller: four(
+    { key: 'pack', name: 'Packed Snow', description: 'Rolls over small troops on its way (50 damage)', icon: 'speed', effect: { trample: 50 } },
+    { key: 'avalanche', name: 'Avalanche', description: 'Bursts into a freezing snow blast when destroyed', icon: 'freeze', effect: { deathBlast: 260, deathBlastR: 2.2, freezeHit: 0.3 } },
+    { key: 'downhill', name: 'Downhill', description: 'Grows twice as fast, up to 2.5x', icon: 'grow', effect: { growPerSec: 0.1, growMax: 2.5 } },
+    { key: 'world', name: 'Snowball Earth', description: 'Grows with every kill too, flattens troops and leaps the river', icon: 'giant', effect: { growPerSec: 0.08, growPerKill: 0.3, growMax: 3, trample: 90, leap: true } },
+  ),
+  lanternGhost: four(
+    { key: 'haunt', name: 'Haunting', description: 'Hits scare enemies: slowed for 2 s', icon: 'stun', effect: { slowHit: 2 } },
+    { key: 'phase', name: 'Phase Shift', description: 'Blinks forward every 4 s, unseen for a moment', icon: 'blink', effect: { blinkEvery: 4, blinkDist: 3, killStealth: 2 } },
+    { key: 'possess', name: 'Possession', description: 'Every 6 s takes over an enemy troop for 4 s', icon: 'charm', effect: { charmEvery: 6, charmSeconds: 4, charmMaxHp: 1300 } },
+    { key: 'legion', name: 'Phantom Legion', description: 'Every kill raises a ghost on your side', icon: 'revive', effect: { killSpawn: 'lanternGhost', killSpawnN: 1 } },
+  ),
+  beehive: four(
+    { key: 'sting', name: 'Venom Stingers', description: 'Bees poison what they sting (slow + 30/s)', icon: 'zone', effect: { summonFx: { slowHit: 1.5, burnSeconds: 2, burnDps: 30 } } },
+    { key: 'swarm', name: 'Swarm Season', description: '3 bees every 4 s, up to 9', icon: 'summon', effect: { summonEvery: 4, summonCount: 3, summonCap: 9 } },
+    { key: 'honey', name: 'Honey Flood', description: 'Leaves healing honey around it for your troops', icon: 'lifesteal', effect: { aura: { kind: 'heal', r: 3, v: 40 } } },
+    { key: 'queen', name: 'Hive Queen', description: 'Walks to battle and pours out 3 bees every 7 s', icon: 'walk', effect: { walk: 0.45, summonEvery: 7, summonCount: 3, summonCap: 5 } },
+  ),
+  tarPit: four(
+    { key: 'sticky', name: 'Extra Sticky', description: 'Troops stuck in the tar are stopped for 1 s first', icon: 'stun', effect: { stunAdd: 1 } },
+    { key: 'burning', name: 'Burning Tar', description: 'The tar is on fire: 90 damage a second', icon: 'zone', effect: { zone: { kind: 'burn', r: 1, s: 5, v: 90 } } },
+    { key: 'twin', name: 'Twin Pits', description: 'A second pit splashes on the other lane (90%)', icon: 'mirror', effect: { mirror: 0.9 } },
+    { key: 'swamp', name: 'Swamp Monster', description: 'A tar monster climbs out of the pit and fights for you', icon: 'spawn', effect: { spellSpawn: 'smallGoo', spellSpawnN: 2, radiusMult: 1.3 } },
+  ),
+  healingRain: four(
+    { key: 'shower', name: 'Sun Shower', description: 'Rains 2 s longer and leaves a healing puddle behind', icon: 'zone', effect: { durationAdd: 2, zone: { kind: 'heal', r: 0.6, s: 6, v: 45 } } },
+    { key: 'storm', name: 'Thunder Shower', description: 'Lightning zaps enemies under the cloud', icon: 'chain', effect: { zone: { kind: 'burn', r: 1, s: 4, v: 70 } } },
+    { key: 'spring', name: 'Spring Tide', description: 'Also speeds your troops up 40% while they stand in it', icon: 'speed', effect: { zone: { kind: 'haste', r: 1, s: 4, v: 1.4 } } },
+    { key: 'monsoon', name: 'Monsoon', description: 'A huge 8 s storm that heals and speeds your troops up 60%', icon: 'zone', effect: { radiusMult: 1.6, durationAdd: 4, zone: { kind: 'haste', r: 1, s: 8, v: 1.6 } } },
   ),
 };

@@ -15,6 +15,7 @@ export function modelKind(e: Pick<Entity, 'card' | 'variant'>): UnitModelKind | 
   if (e.variant === 'smallGoo') return 'smallGoo';
   if (e.variant === 'smallWyrm') return 'smallWyrm';
   if (e.variant === 'raven') return 'raven';
+  if (e.variant === 'bee') return 'bee';
   if (e.variant === 'voidShard') return 'voidShard';
   if (e.variant === 'phoenixEgg') return 'phoenixEgg';
   // cards drawn from a model file (GOD scans etc.) have no code-built model
@@ -30,6 +31,7 @@ export const CARD_MODEL: Partial<Record<CardId, UnitModelKind>> = {
   voidColossus: 'voidColossus', ravenQueen: 'ravenQueen', mechaShark: 'mechaShark', graffitiKid: 'graffitiKid',
   skateGoblins: 'skateGoblins', bubbleCannon: 'bubbleCannon', fireflyDrones: 'fireflyDrones', pogoBot: 'pogoBot',
   sabreTooth: 'sabreTooth', ninjaFrog: 'ninjaFrog', boomBox: 'boomBox', jetpackChimp: 'jetpackChimp', woollyMammoth: 'woollyMammoth', thunderRhino: 'thunderRhino', phoenix: 'phoenix',
+  mushroomMob: 'mushroomMob', skyHarpoon: 'skyHarpoon', mirrorKnight: 'mirrorKnight', snowballRoller: 'snowballRoller', lanternGhost: 'lanternGhost', beehive: 'beehive',
 };
 
 const cache = new Map<string, BuiltPart[]>();

@@ -74,7 +74,7 @@ export const BOT_TIERS: BotTier[] = [
     end: s(26, 20, 9.3, 1.3, 0.34, 0.2, 0.4, 0.2, 0.15, 0.25, 0.25, 0, 0, 0.3),
   },
   {
-    arena: 'neon', label: 'decent', levels: [2, 4], levelAt: [0.2, 0.7], playerLevel: [3, 5], mythicChance: 0,
+    arena: 'neon', label: 'decent', levels: [2, 4], levelAt: [0.15, 0.65], playerLevel: [3, 5], mythicChance: 0,
     start: s(20, 15, 8.7, 1.0, 0.22, 0.1, 0.62, 0.45, 0.3, 0.45, 0.4, 0.1, 0, 0.5),
     end: s(15, 11, 8.3, 0.75, 0.14, 0.05, 0.78, 0.6, 0.5, 0.6, 0.55, 0.2, 0.05, 1),
   },
@@ -89,7 +89,7 @@ export const BOT_TIERS: BotTier[] = [
     end: s(7, 5, 7.2, 0.3, 0.02, 0, 1, 1, 1, 1, 1, 0.75, 0.5, 2),
   },
   {
-    arena: 'lab', label: 'expert', levels: [7, 10], levelAt: [0.25, 0.75], playerLevel: [11, 14], mythicChance: 0.6,
+    arena: 'lab', label: 'expert', levels: [7, 10], levelAt: [0.3, 0.8], playerLevel: [11, 14], mythicChance: 0.6,
     start: s(6, 4, 7, 0.25, 0, 0, 1, 1, 1, 1, 1, 0.85, 0.7, 2),
     end: s(5, 3, 6.8, 0.2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2.5),
   },

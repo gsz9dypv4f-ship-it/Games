@@ -6,6 +6,7 @@
 import { C, ease, type AnimFn, type Kit, type ModelDef, type PartSpec } from './kit';
 import { UNIT_MODELS_A } from './unitsA';
 import { UNIT_MODELS_C } from './unitsC';
+import { UNIT_MODELS_F } from './unitsF';
 
 const P = 'panel', G = 'glow';
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -935,5 +936,6 @@ export const UNIT_MODELS = {
   stormWyrm, smallWyrm: { ...stormWyrm, hover: 1.4 } as ModelDef,
   ...UNIT_MODELS_A,
   ...UNIT_MODELS_C,
+  ...UNIT_MODELS_F,
 };
 export type UnitModelKind = keyof typeof UNIT_MODELS;

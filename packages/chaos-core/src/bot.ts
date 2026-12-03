@@ -198,7 +198,7 @@ export class Bot {
     const laneX = ARENA.bridges[lane];
     const mine = sim.entities.filter((e) => e.alive && e.team === this.team && e.kind === 'unit');
     const pushing = mine.filter((e) => this.home(e.y) > 11);
-    const tank = pushing.find((e) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler' || e.card === 'woollyMammoth' || e.card === 'thunderRhino');
+    const tank = pushing.find((e) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler' || e.card === 'woollyMammoth' || e.card === 'thunderRhino' || e.card === 'mirrorKnight');
 
     // support a tank that's on its way
     if (tank && energy >= 3 && this.roll(sk.combo)) {
@@ -210,6 +210,13 @@ export class Bot {
       if (affordable.includes('portal') && this.home(tank.y) > 9 && this.home(tank.y) < 14 && sk.combo >= 0.5) {
         return { card: 'portal', x: tank.x, y: tank.y };
       }
+    }
+
+    // Update F: Healing Rain on our own push when it's taking damage near their towers
+    if (affordable.includes('healingRain') && sk.combo >= 0.3) {
+      const hurt = mine.filter((e) => this.home(e.y) > 14 && e.hp < e.maxHp * 0.7);
+      const c = this.bestCluster(sim, hurt, CARDS.healingRain.spell!.radius);
+      if (c && c.value >= 3.5) return { card: 'healingRain', x: c.x, y: c.y };
     }
 
     // portal a raptor (or any building-hunter) that's about to reach the bridge
@@ -226,12 +233,16 @@ export class Bot {
     // the Void Colossus costs 8: save up for it rather than spending on a smaller push
     if (me.hand.includes('voidColossus') && energy < 8.5 && !punishing) return null;
     // start a push from the back with a tank
-    const tankCard = this.pick(affordable.filter((c) => c !== 'voidColossus' || energy >= 8.5), ['voidColossus', 'mechTitan', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'gooMonster', 'streetBrawler']);
+    const tankCard = this.pick(affordable.filter((c) => c !== 'voidColossus' || energy >= 8.5), ['voidColossus', 'mechTitan', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'mirrorKnight', 'snowballRoller', 'gooMonster', 'streetBrawler']);
     // (the big ones wait for a near-full bar so there's energy left to back them up)
     const bigTank = tankCard === 'mechTitan' || tankCard === 'voidColossus';
     if (tankCard && (tankCard !== 'mechTitan' || energy >= (sk.combo >= 0.95 ? 9 : 8))) {
       const backY = bigTank ? 1.6 : 4;
       return this.at(sim, tankCard, laneX + (lane === 0 ? 1.5 : -1.5) + this.jit(), this.fromHome(backY));
+    }
+    // Update F: a Beehive at the back keeps sending bees into the push
+    if (affordable.includes('beehive') && energy >= 7) {
+      return this.at(sim, 'beehive', laneX + (lane === 0 ? 2 : -2) + this.jit(), this.fromHome(5));
     }
     // fast building attacker at the bridge
     if (affordable.includes('raptorRider') && energy >= 6) {
@@ -239,13 +250,20 @@ export class Bot {
     }
     // a punish with no tank: send the fastest threat in
     if (punishing) {
-      const fast = this.pick(affordable, ['raptorRider', 'alienSwarm', 'ratPack', 'scrapBot', 'streetBrawler', 'rocketKid']);
+      const fast = this.pick(affordable, ['raptorRider', 'alienSwarm', 'ratPack', 'mushroomMob', 'scrapBot', 'streetBrawler', 'rocketKid']);
       if (fast) return this.at(sim, fast, laneX + this.jit(), this.fromHome(13.5));
+    }
+    // Update F: situational cards shouldn't sit in hand forever: with a full bar, a Sky Harpoon
+    // goes up in front of our tower, and Healing Rain tops up whatever of ours is hurt
+    if (energy >= 9.5 && affordable.includes('skyHarpoon')) return this.at(sim, 'skyHarpoon', laneX + this.jit(), this.fromHome(6));
+    if (energy >= 9 && affordable.includes('healingRain')) {
+      const c = this.bestCluster(sim, mine.filter((e) => e.hp < e.maxHp * 0.85), CARDS.healingRain.spell!.radius);
+      if (c && c.value >= 1.5) return { card: 'healingRain', x: c.x, y: c.y };
     }
     // leaking energy: play something cheap at the back
     if (energy >= 9.5 || this.roll(sk.waste * 2)) {
       // (a short-range Boom Box at the back would never be reached: it's kept for defence)
-      const any = affordable.filter((c) => CARDS[c].kind !== 'spell' && c !== 'boomBox').sort((a, b) => CARDS[a].cost - CARDS[b].cost)[0];
+      const any = affordable.filter((c) => CARDS[c].kind !== 'spell' && c !== 'boomBox' && c !== 'skyHarpoon').sort((a, b) => CARDS[a].cost - CARDS[b].cost)[0];
       if (any) return this.at(sim, any, laneX + this.jit(), this.fromHome(3 + this.rng.next() * 2));
     }
     return null;
@@ -293,6 +311,11 @@ export class Bot {
       const c = this.bestCluster(sim, threats, CARDS.timeWarp.spell!.radius);
       if (c && c.value >= 4) return { card: 'timeWarp', x: c.x, y: c.y };
     }
+    // Update F: Tar Pit under a ground push to hold it in tower range
+    if (hand.includes('tarPit') && total - air >= 3 && this.home(front.y) < 12) {
+      const c = this.bestCluster(sim, threats.filter((t) => !t.flying), CARDS.tarPit.spell!.radius);
+      if (c && c.value >= 2.5) return { card: 'tarPit', ...this.lead(c, smart) };
+    }
     if (hand.includes('gravityWell') && total >= 5 && this.home(front.y) < 11) {
       const c = this.bestCluster(sim, threats, CARDS.gravityWell.spell!.radius);
       if (c && c.value >= 4) return { card: 'gravityWell', x: c.x, y: c.y };
@@ -304,12 +327,12 @@ export class Bot {
       const def = CARDS[c];
       if (def.kind === 'spell') continue;
       const u = def.unit!;
-      if (u.buildingsOnly) continue;
+      if (u.buildingsOnly || c === 'beehive') continue;
       const hitsAir = u.targets !== 'ground' || (c === 'turret' && sim.cardEffects(this.seat, 'turret').targetsAir);
       let s = 0;
       if (air > 0) s += hitsAir ? air * 1.6 : -air;
       const ground = total - air;
-      if (ground > 0 && u.targets !== 'air') {
+      if (ground > 0 && (u.targets !== 'air' || (c === 'skyHarpoon' && sim.cardEffects(this.seat, 'skyHarpoon').targetsGround))) {
         s += ground * 0.8;
         if (buildingHunters > 0 && (c === 'turret' || c === 'alienSwarm' || c === 'scrapBot')) s += buildingHunters * 0.9;
         if (swarm >= 3 && (u.count ?? 1) > 1) s -= 0.8; // swarms trade poorly with swarms
@@ -326,6 +349,7 @@ export class Bot {
     if (!myTower) return null;
     // Boom Box: right in the attackers' path, a little in front of them (its waves are short-range)
     if (best === 'boomBox') return this.at(sim, best, front.x + this.jit() * 0.5, this.fromHome(Math.max(2.5, Math.min(this.home(front.y) - 2.5, 12))));
+    if (best === 'skyHarpoon') return this.at(sim, best, (myTower.x + ARENA.mid) / 2 + this.jit(), this.fromHome(Math.min(this.home(front.y) - 4, 8)));
     if (best === 'turret') return this.at(sim, best, (myTower.x + ARENA.mid) / 2 + this.jit(), this.fromHome(Math.min(this.home(front.y) - 3, 9)));
     const yHome = Math.max(2, Math.min(this.home(front.y) - (CARDS[best].unit!.range > 2 ? 4 : 1.5), 13.5));
     const x = front.x + (ARENA.mid - front.x) * 0.15 + this.jit();

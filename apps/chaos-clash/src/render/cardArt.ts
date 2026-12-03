@@ -118,6 +118,68 @@ export function spellGroup(card: CardId): THREE.Group {
       r.position.y = 1;
       g.add(r);
     }
+  } else if (card === 'tarPit') {
+    // a wide, glossy pool of tar tipped towards you, bubbling, with a traffic cone stuck
+    // and sinking in it (reads as "sticky" at a glance, not as a drop of ink)
+    const tar = new THREE.MeshStandardMaterial({ color: '#2b1a0e', roughness: 0.15, metalness: 0.25, emissive: '#1a0c03', emissiveIntensity: 0.4 });
+    const pit = new THREE.Group();
+    pit.rotation.x = 0.55; pit.position.y = 0.55;
+    g.add(pit);
+    const pool = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.25, 0.18, 40), tar);
+    pit.add(pool);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.14, 10, 40), new THREE.MeshStandardMaterial({ color: '#8a5a2b', flatShading: true }));
+    rim.rotation.x = Math.PI / 2; rim.position.y = 0.06;
+    pit.add(rim);
+    // bubbles with warm highlights
+    for (let i = 0; i < 6; i++) {
+      const r = 0.1 + (i % 3) * 0.06;
+      const b = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), tar);
+      b.position.set(Math.cos(i * 1.7 + 0.4) * 0.75, 0.08, Math.sin(i * 1.7 + 0.4) * 0.6);
+      b.scale.y = 0.7;
+      pit.add(b);
+      const hl = new THREE.Mesh(new THREE.SphereGeometry(r * 0.3, 8, 6), glow('#ffb35c'));
+      hl.position.set(b.position.x - r * 0.35, 0.08 + r * 0.45, b.position.z + r * 0.3);
+      pit.add(hl);
+    }
+    // the sinking traffic cone, tilted, with a white stripe
+    const cone = new THREE.Group();
+    cone.position.set(0.15, 0.05, 0.1); cone.rotation.z = -0.3; cone.rotation.x = -0.45; cone.scale.setScalar(1.45);
+    pit.add(cone);
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.0, 20), new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.5 }));
+    body.position.y = 0.45;
+    cone.add(body);
+    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 0.14, 20), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 }));
+    stripe.position.y = 0.5;
+    cone.add(stripe);
+    // tar clinging to the bottom of the cone + a drip strand
+    const cling = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 12), tar);
+    cling.scale.set(1, 0.45, 1); cling.position.y = 0.02;
+    cone.add(cling);
+    const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.6, 8), tar);
+    strand.position.set(-0.55, 0.3, 0.2);
+    pit.add(strand);
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), tar);
+    drop.position.set(-0.55, 0.65, 0.2); drop.scale.y = 1.3;
+    pit.add(drop);
+  } else if (card === 'healingRain') {
+    // a fluffy cloud raining glowing green drops over a little heart
+    const cloud = new THREE.MeshStandardMaterial({ color: '#f4f8ff', roughness: 0.9 });
+    for (const [x, y, r] of [[0, 1.55, 0.42], [-0.45, 1.45, 0.32], [0.45, 1.45, 0.34], [-0.2, 1.75, 0.3], [0.25, 1.72, 0.28]] as const) {
+      const c = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), cloud);
+      c.position.set(x, y, 0);
+      g.add(c);
+    }
+    for (let i = 0; i < 7; i++) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), glow(i % 2 ? '#7dffb0' : '#8fe8ff'));
+      d.position.set(-0.6 + i * 0.2, 1.0 - (i % 3) * 0.22, 0.1);
+      d.scale.y = 1.8;
+      g.add(d);
+    }
+    const heart = new THREE.Shape();
+    heart.moveTo(0, -0.3); heart.bezierCurveTo(-0.6, 0.1, -0.3, 0.55, 0, 0.25); heart.bezierCurveTo(0.3, 0.55, 0.6, 0.1, 0, -0.3);
+    const h = new THREE.Mesh(new THREE.ExtrudeGeometry(heart, { depth: 0.16, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 3 }), glow('#5dff9a'));
+    h.position.set(0, 0.35, -0.05);
+    g.add(h);
   } else {
     for (let i = 0; i < 3; i++) {
       const r = new THREE.Mesh(new THREE.TorusGeometry(0.4 + i * 0.25, 0.07, 8, 40, Math.PI * 1.6), glow(i % 2 ? '#2ff3ff' : '#ff3df2'));
