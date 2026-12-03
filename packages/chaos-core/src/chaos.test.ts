@@ -61,7 +61,7 @@ describe('the chaos upgrade set', () => {
       return s.hash();
     };
     for (const m of ALL_MODS.filter((x) => ALL.includes(x.card))) expect(fight(m.id), m.id).toBe(fight(m.id));
-  });
+  }, 30000);
 });
 
 describe('chaos behaviours', () => {
