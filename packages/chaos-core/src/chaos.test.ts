@@ -128,11 +128,11 @@ describe('chaos behaviours', () => {
     expect(mine(t, 'ratPack').length).toBe(before + 1);
   });
 
-  it('Giant: Colossal Brawler is twice the size with 2.4x HP', () => {
+  it('Giant: Colossal Brawler is 1.8x the size with 1.8x HP', () => {
     const s = withMod('streetBrawler.colossal');
     const [b] = s.debugSpawn(0, 'streetBrawler', 14, 20);
-    expect(b.scale).toBe(2);
-    expect(b.maxHp).toBe(Math.round(CARDS.streetBrawler.unit!.hp * 2.4));
+    expect(b.scale).toBe(1.8);
+    expect(b.maxHp).toBe(Math.round(CARDS.streetBrawler.unit!.hp * 1.8));
     expect(b.radius).toBeGreaterThan(CARDS.streetBrawler.unit!.radius);
   });
 
@@ -227,11 +227,15 @@ describe('chaos behaviours', () => {
     expect(crowd.every((f) => !f.alive)).toBe(true);
     expect(evs(c, 'chaos', 'blast').length).toBeGreaterThan(0);
     const f = withMod('freezePulse.zero');
+    // Absolute Zero: every troop it freezes shatters, hurt or not; troops outside are safe
     const weak = foe(f, 'streetBrawler', 14, 30); weak.hp = Math.round(weak.maxHp * 0.3);
     const strong = foe(f, 'streetBrawler', 15, 30);
+    const far = foe(f, 'streetBrawler', 3, 38);
     f.debugSpawn(0, 'freezePulse', 14, 30);
     expect(weak.alive).toBe(false);
-    expect(strong.alive).toBe(true);
+    expect(strong.alive).toBe(false);
+    expect(far.alive).toBe(true);
+    expect(evs(f, 'chaos', 'shatter').length).toBeGreaterThanOrEqual(2);
   });
 
   it('Portal upgrades: Dimension Door moves every troop; Clone Gate leaves a copy', () => {
@@ -328,5 +332,5 @@ describe('chaos offers', () => {
     expect(avg(tierAt.mid)).toBeGreaterThan(avg(tierAt.early));
     expect(avg(tierAt.double)).toBeGreaterThan(avg(tierAt.mid));
     void DOUBLE_START; void MATCH_TICKS;
-  });
+  }, 30000);
 });

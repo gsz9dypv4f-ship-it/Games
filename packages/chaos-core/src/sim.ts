@@ -606,8 +606,10 @@ export class Simulation {
           this.kill(o, e.card);
         }
       }
-      if (fx.growPerSec && this.tick % 20 === e.id % 20) this.grow(e, fx.growPerSec);
-      if (fx.trail && e.kind === 'unit' && this.tick % 20 === e.id % 20 && (e.x !== e.px || e.y !== e.py || e.flying)) this.chaosZone(fx.trail, e.team, e.x, e.y, fx.trail.r, e.card ?? undefined);
+      // once a second (this block already runs every 10th tick)
+      const second = (this.tick + e.id) % 20 === 0;
+      if (fx.growPerSec && second) this.grow(e, fx.growPerSec);
+      if (fx.trail && e.kind === 'unit' && second && (e.x !== e.px || e.y !== e.py || e.flying)) this.chaosZone(fx.trail, e.team, e.x, e.y, fx.trail.r, e.card ?? undefined);
     }
   }
 

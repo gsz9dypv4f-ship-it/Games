@@ -213,7 +213,8 @@ export class Bot {
     }
 
     // portal a raptor (or any building-hunter) that's about to reach the bridge
-    if (affordable.includes('portal') && sk.combo >= 0.5) {
+    // (every bot uses its Portal on a runner, rather than leaving it stuck in hand)
+    if (affordable.includes('portal')) {
       const runner = mine.find((e) => e.buildingsOnly && this.home(e.y) > 10 && this.home(e.y) < 14.5);
       if (runner && energy >= 4) return { card: 'portal', x: runner.x, y: runner.y };
     }
@@ -222,10 +223,14 @@ export class Bot {
     if (!punishing && energy < pushAt && energy < 10) return null;
     if (punishing) this.trace?.push(`${sim.tick} punish lane ${lane} (they have ~${this.enemyEnergy.toFixed(1)})`);
 
+    // the Void Colossus costs 8: save up for it rather than spending on a smaller push
+    if (me.hand.includes('voidColossus') && energy < 8.5 && !punishing) return null;
     // start a push from the back with a tank
-    const tankCard = this.pick(affordable, ['mechTitan', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'gooMonster', 'streetBrawler']);
+    const tankCard = this.pick(affordable.filter((c) => c !== 'voidColossus' || energy >= 8.5), ['voidColossus', 'mechTitan', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'gooMonster', 'streetBrawler']);
+    // (the big ones wait for a near-full bar so there's energy left to back them up)
+    const bigTank = tankCard === 'mechTitan' || tankCard === 'voidColossus';
     if (tankCard && (tankCard !== 'mechTitan' || energy >= (sk.combo >= 0.95 ? 9 : 8))) {
-      const backY = tankCard === 'mechTitan' ? 1.6 : 4;
+      const backY = bigTank ? 1.6 : 4;
       return this.at(sim, tankCard, laneX + (lane === 0 ? 1.5 : -1.5) + this.jit(), this.fromHome(backY));
     }
     // fast building attacker at the bridge
@@ -270,6 +275,11 @@ export class Bot {
       const c = this.bestCluster(sim, threats, CARDS.plasmaBomb.spell!.radius);
       if (c && c.value >= (smart ? 4 : 6)) return { card: 'plasmaBomb', ...this.lead(c, smart) };
     }
+    // Absolute Zero shatters whatever it freezes: worth casting on any decent group
+    if (hand.includes('freezePulse') && sim.cardEffects(this.seat, 'freezePulse').execute && total >= 3.5 && this.home(front.y) < 12) {
+      const c = this.bestCluster(sim, threats, CARDS.freezePulse.spell!.radius * 1.3);
+      if (c && c.value >= 3.5) return { card: 'freezePulse', x: c.x, y: c.y };
+    }
     if (hand.includes('freezePulse') && total >= 7 && this.home(front.y) < 9) {
       return { card: 'freezePulse', x: front.x, y: front.y };
     }
@@ -279,7 +289,7 @@ export class Bot {
       if (c && c.value >= (smart ? 4.5 : 6.5)) { const l = this.lead(c, smart); return { card: 'meteorStrike', x: l.x, y: l.y + (l.y - c.y) * 0.6 }; }
     }
     // Time Warp on a push that has reached our side (slows it while the towers and troops work)
-    if (hand.includes('timeWarp') && total >= 6 && this.home(front.y) < 10) {
+    if (hand.includes('timeWarp') && total >= (sim.cardEffects(this.seat, 'timeWarp').warpFreeze ? 4 : 6) && this.home(front.y) < 10) {
       const c = this.bestCluster(sim, threats, CARDS.timeWarp.spell!.radius);
       if (c && c.value >= 4) return { card: 'timeWarp', x: c.x, y: c.y };
     }

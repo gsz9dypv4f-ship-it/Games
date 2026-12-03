@@ -52,7 +52,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'glitch', name: 'Glitch Shot', description: 'Hits slow enemies for 2 s', icon: 'stun', effect: { slowHit: 2 } },
     { key: 'backdoor', name: 'Backdoor', description: 'Every hit on a tower steals 0.4 elixir', icon: 'elixir', effect: { stealElixir: 0.4 } },
     { key: 'control', name: 'Mind Control', description: 'Every 6 s turns an enemy troop to your side for 5 s', icon: 'charm', effect: { charmEvery: 6, charmSeconds: 5, charmMaxHp: 1600 } },
-    { key: 'takeover', name: 'Total Takeover', description: 'Every 8 s takes over an enemy troop (up to 1400 HP) for good', icon: 'charm', effect: { charmEvery: 8, charmSeconds: 0, charmMaxHp: 1400 } },
+    { key: 'takeover', name: 'Total Takeover', description: 'Every 11 s takes over an enemy troop (up to 1100 HP) for good', icon: 'charm', effect: { charmEvery: 11, charmSeconds: 0, charmMaxHp: 1100 } },
   ),
   mechTitan: four(
     { key: 'fists', name: 'Rocket Fists', description: 'Punches launch enemies 1.6 tiles away', icon: 'knock', effect: { knockback: 1.6, knockStun: 0.5 } },
@@ -64,7 +64,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'pounce', name: 'Raptor Pounce', description: 'Pounces on enemies up to 4 tiles away', icon: 'leap', effect: { pounce: 4, firstHitMult: 1.8 } },
     { key: 'stampede', name: 'Stampede', description: 'Tramples through small troops in its way', icon: 'speed', effect: { trample: 70 } },
     { key: 'twins', name: 'Twin Raptors', description: 'A second raptor joins in (55% HP)', icon: 'clone', effect: { clones: 1, cloneHp: 0.55 } },
-    { key: 'apex', name: 'Apex Predator', description: 'Every kill: half heal and it grows stronger', icon: 'grow', effect: { growPerKill: 0.25, growMax: 1.9, killHeal: 0.5 } },
+    { key: 'apex', name: 'Apex Predator', description: 'Leaps the river, heals 40% of its damage and grows with every kill', icon: 'grow', effect: { leap: true, lifesteal: 0.4, damageMult: 1.2, growPerKill: 0.25, growMax: 1.9, killHeal: 0.5 } },
   ),
   gooMonster: four(
     { key: 'sticky', name: 'Sticky Fists', description: 'Hits slow enemies for 2 s', icon: 'stun', effect: { slowHit: 2 } },
@@ -76,7 +76,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'ricochet', name: 'Ricochet', description: 'Shots bounce on to another enemy', icon: 'chain', effect: { chainBounces: 1, chainFactor: 0.7 } },
     { key: 'walker', name: 'Walker Legs', description: 'Grows legs and walks towards enemies', icon: 'walk', effect: { walk: 0.7 } },
     { key: 'pair', name: 'Sentry Pair', description: 'A second turret appears beside it (60% HP)', icon: 'clone', effect: { clones: 1, cloneHp: 0.6 } },
-    { key: 'fortress', name: 'Mega Fortress', description: 'A giant walking fortress that shoots air and two targets', icon: 'giant', effect: { walk: 0.5, size: 1.6, hpMult: 1.5, damageMult: 1.1, targetsAir: true, multiShot: 2 } },
+    { key: 'fortress', name: 'Mega Fortress', description: 'A giant walking fortress that shoots air and two targets', icon: 'giant', effect: { walk: 0.5, size: 1.5, hpMult: 1.25, damageMult: 1, targetsAir: true, multiShot: 2 } },
   ),
   plasmaBomb: four(
     { key: 'after', name: 'Aftershock', description: 'A second blast hits the same spot 1 s later (45%)', icon: 'echo', effect: { echo: 1, echoFactor: 0.45 } },
@@ -88,13 +88,13 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'snow', name: 'Snowball', description: 'Also blasts enemies 1.2 tiles back', icon: 'knock', effect: { shockwave: 1.2 } },
     { key: 'perma', name: 'Permafrost', description: 'Leaves icy ground that slows for 5 s', icon: 'zone', effect: { zone: { kind: 'slow', r: 1, s: 5, v: 0.5 } } },
     { key: 'iceage', name: 'Ice Age', description: 'Freezes the area again 3 s later', icon: 'echo', effect: { echo: 3, echoFactor: 0.4 } },
-    { key: 'zero', name: 'Absolute Zero', description: 'Frozen troops under 40% HP shatter instantly', icon: 'freeze', effect: { execute: 0.4 } },
+    { key: 'zero', name: 'Absolute Zero', description: 'A bigger freeze that strikes twice; every troop it freezes shatters', icon: 'freeze', effect: { execute: 1, durationAdd: 2, radiusMult: 1.35, echo: 4 } },
   ),
   portal: four(
     { key: 'rift', name: 'Rift Blast', description: 'The exit explodes for 160 damage', icon: 'blast', effect: { portalBlast: 160 } },
     { key: 'haste', name: 'Haste Gate', description: 'Teleported troops are 50% faster for 5 s', icon: 'speed', effect: { portalHaste: 5 } },
     { key: 'clone', name: 'Clone Gate', description: 'A copy of the troop comes out too (50% HP)', icon: 'clone', effect: { portalClone: 0.5 } },
-    { key: 'door', name: 'Dimension Door', description: 'ALL your troops on the field jump 7 tiles forward', icon: 'portal', effect: { portalAll: true } },
+    { key: 'door', name: 'Dimension Door', description: 'ALL your troops jump forward, sped up, and the exit blows up (450)', icon: 'portal', effect: { portalAll: true, portalHaste: 8, portalBlast: 450 } },
   ),
   ratPack: four(
     { key: 'plague', name: 'Plague Rats', description: 'Fallen rats leave poison clouds', icon: 'zone', effect: { deathZone: { kind: 'burn', r: 0.9, s: 3, v: 40 } } },
@@ -124,7 +124,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'sling', name: 'Slingshot', description: 'When it ends, enemies are flung away', icon: 'knock', effect: { endShockwave: 2 } },
     { key: 'implode', name: 'Implosion', description: 'Collapses with a 320-damage blast', icon: 'blast', effect: { endBlast: 320 } },
     { key: 'haste', name: 'Warp Lane', description: 'Your troops inside move and attack 40% faster', icon: 'speed', effect: { zone: { kind: 'haste', r: 1, s: 3.5, v: 1.4 } } },
-    { key: 'hole', name: 'Black Hole', description: 'Swallows every troop under 550 HP it pulls in', icon: 'devour', effect: { devourSpell: 550 } },
+    { key: 'hole', name: 'Black Hole', description: 'Swallows every troop under 750 HP it pulls in', icon: 'devour', effect: { devourSpell: 750 } },
   ),
   cyberYeti: four(
     { key: 'breath', name: 'Frost Breath', description: 'Hits freeze the target for 0.6 s', icon: 'freeze', effect: { freezeHit: 0.6 } },
@@ -154,7 +154,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'steps', name: 'Gravity Steps', description: 'Every hit stuns troops around it', icon: 'stun', effect: { stompRadius: 1.6, stompStun: 0.6 } },
     { key: 'armor', name: 'Void Armor', description: 'Reflects 40% of damage back at attackers', icon: 'reflect', effect: { reflect: 0.4 } },
     { key: 'horizon', name: 'Event Horizon', description: 'Drags nearby enemies towards it', icon: 'pull', effect: { aura: { kind: 'pull', r: 3.5, v: 0.5 } } },
-    { key: 'eater', name: 'World Eater', description: 'Swallows any troop under 1200 HP that touches it', icon: 'devour', effect: { devour: 1200, growPerKill: 0.15, growMax: 1.8 } },
+    { key: 'eater', name: 'World Eater', description: 'Swallows any troop under 1100 HP that touches it, and grows', icon: 'devour', effect: { devour: 1100, growPerKill: 0.15, growMax: 1.6 } },
   ),
   ravenQueen: four(
     { key: 'night', name: 'Night Ravens', description: 'Ravens freeze what they hit', icon: 'freeze', effect: { summonFx: { freezeHit: 0.6 } } },
@@ -166,13 +166,13 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'sonar', name: 'Sonar Bite', description: 'The pop-up bite stuns for 1 s', icon: 'stun', effect: { biteStun: 1 } },
     { key: 'pack', name: 'Shark Pack', description: 'A second shark tunnels in too (50% HP)', icon: 'clone', effect: { clones: 1, cloneHp: 0.5 } },
     { key: 'mega', name: 'Megalodon', description: 'Bigger shark, bigger bite (400, wider)', icon: 'giant', effect: { size: 1.6, hpMult: 1.6, emergeBite: 400, biteRadius: 2.4 } },
-    { key: 'jaws', name: 'Jaws', description: 'Swallows whole any troop under 900 HP it bites', icon: 'devour', effect: { devour: 900 } },
+    { key: 'jaws', name: 'Jaws', description: 'Swallows whole any troop under 1100 HP it bites', icon: 'devour', effect: { devour: 1100, damageMult: 1.15 } },
   ),
   graffitiKid: four(
     { key: 'neon', name: 'Neon Trail', description: 'Leaves paint everywhere it walks', icon: 'trail', effect: { trail: { kind: 'paint', r: 1.2, s: 4, v: 0 } } },
     { key: 'mural', name: 'Healing Mural', description: 'Paint heals your troops standing on it', icon: 'zone', effect: { paintHeal: 70 } },
     { key: 'crew', name: 'Crew Colors', description: 'ALL your troops leave paint trails', icon: 'combo', effect: { grant: { to: 'unit', fx: { trail: { kind: 'paint', r: 1, s: 3, v: 0 } } } } },
-    { key: 'master', name: 'Masterpiece', description: 'Giant murals every 2.5 s; enemies on them fight for you', icon: 'charm', effect: { paintEvery: 2.5, paintRadius: 3.4, paintCharm: 1500 } },
+    { key: 'master', name: 'Masterpiece', description: 'Big murals every 3.5 s; small enemies on them fight for you', icon: 'charm', effect: { paintEvery: 3.5, paintRadius: 2.7, paintCharm: 800 } },
   ),
   skateGoblins: four(
     { key: 'ollie', name: 'Ollie Over', description: 'Jumps over the first enemy in its way', icon: 'leap', effect: { hops: 1 } },
@@ -190,7 +190,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'burst', name: 'Glow Burst', description: 'Each firefly pops in a small blast (35)', icon: 'blast', effect: { deathBlast: 35, deathBlastR: 1 } },
     { key: 'cloud', name: 'Firefly Cloud', description: 'Twice the fireflies (half HP each)', icon: 'clone', effect: { clones: 1, cloneHp: 0.5 } },
     { key: 'bugs', name: 'Lightning Bugs', description: 'Your buildings can shoot flyers too', icon: 'combo', effect: { grant: { to: 'building', fx: { targetsAir: true } } } },
-    { key: 'nova', name: 'Supernova Swarm', description: 'Every firefly makes a new one every 3 s', icon: 'summon', effect: { summonRef: 'fireflyDrones', summonEvery: 3, summonCount: 1, summonCap: 3 } },
+    { key: 'nova', name: 'Supernova Swarm', description: 'Each firefly sparks a twin every 5 s (one twin each)', icon: 'summon', effect: { summonRef: 'fireflyDrones', summonEvery: 5, summonCount: 1, summonCap: 1 } },
   ),
   pogoBot: four(
     { key: 'stomp', name: 'Spring Stomp', description: 'Landing after a hop deals 140 around it', icon: 'stun', effect: { hopStomp: 140 } },
@@ -208,19 +208,19 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'smoke', name: 'Smoke Bomb', description: 'Vanishes for 2 s after every kill', icon: 'stealth', effect: { killStealth: 2 } },
     { key: 'shadow', name: 'Shadow Clones', description: 'Arrives with 2 shadow clones (30% HP)', icon: 'clone', effect: { clones: 2, cloneHp: 0.3 } },
     { key: 'tongue', name: 'Long Tongue', description: 'Yanks every enemy it hits from 3 tiles away', icon: 'pull', effect: { tongue: 3, tongueAll: true } },
-    { key: 'shinobi', name: 'Shinobi Master', description: 'Teleports behind enemies every 2.5 s, often unseen', icon: 'blink', effect: { blinkEvery: 2.5, blinkDist: 4, killStealth: 3, stealth: 5 } },
+    { key: 'shinobi', name: 'Shinobi Master', description: 'Teleports behind enemies every 2.5 s, often unseen', icon: 'blink', effect: { blinkEvery: 2.5, blinkDist: 4, killStealth: 3, stealth: 5, damageMult: 1.3 } },
   ),
   boomBox: four(
     { key: 'bass', name: 'Bass Drop', description: 'Waves stun for 0.6 s', icon: 'stun', effect: { waveStun: 0.6 } },
     { key: 'dj', name: 'Mobile DJ', description: 'Rolls towards enemies on wheels', icon: 'walk', effect: { walk: 0.6 } },
     { key: 'floor', name: 'Dance Floor', description: 'Your troops near it move and attack faster', icon: 'aura', effect: { aura: { kind: 'haste', r: 3.5, v: 1.35 } } },
-    { key: 'sonic', name: 'Sonic Boom', description: 'Waves fling enemies 3.5 tiles; explodes when destroyed', icon: 'nuke', effect: { wave: 3.5, deathBlast: 500, deathBlastR: 3.5 } },
+    { key: 'sonic', name: 'Sonic Boom', description: 'Walks; waves fling enemies 3 tiles; explodes when destroyed', icon: 'walk', effect: { walk: 0.5, wave: 3, damageMult: 1.3, deathBlast: 500, deathBlastR: 3.5 } },
   ),
   jetpackChimp: four(
     { key: 'peel', name: 'Banana Peels', description: 'Bombs leave slippery peels that slow', icon: 'zone', effect: { peels: true } },
     { key: 'coco', name: 'Coconut Barrage', description: 'Throws at 3 targets at once', icon: 'multi', effect: { multiShot: 3 } },
     { key: 'monkey', name: 'Monkey Business', description: 'Bomb hits on towers steal 0.5 elixir', icon: 'elixir', effect: { stealElixir: 0.5 } },
-    { key: 'kong', name: 'King Chimp', description: 'Grows into a giant ape with huge banana blasts', icon: 'giant', effect: { size: 2, hpMult: 2.6, damageMult: 1.8, hitSplash: 2.4 } },
+    { key: 'kong', name: 'King Chimp', description: 'Grows into a giant ape with huge banana blasts', icon: 'giant', effect: { size: 1.7, hpMult: 1.8, damageMult: 1.35, hitSplash: 2 } },
   ),
   woollyMammoth: four(
     { key: 'toss', name: 'Tusk Toss', description: 'Tosses enemies 1.4 tiles aside', icon: 'knock', effect: { knockback: 1.4, knockStun: 0.4 } },
@@ -232,7 +232,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'rewind', name: 'Rewind', description: 'Your troops inside heal over time', icon: 'zone', effect: { zone: { kind: 'heal', r: 1, s: 5, v: 70 } } },
     { key: 'loop', name: 'Time Loop', description: 'When it ends, enemies inside are sent 3 tiles back', icon: 'knock', effect: { endShockwave: 3 } },
     { key: 'overclock', name: 'Overclock', description: 'Your other spells echo 1 s later (30%)', icon: 'combo', effect: { grant: { to: 'spell', fx: { echo: 1, echoFactor: 0.3 } } } },
-    { key: 'chrono', name: 'Chrono Break', description: 'Freezes enemies inside for 2.5 s, then lasts 3 s longer', icon: 'freeze', effect: { warpFreeze: 2.5, durationAdd: 3 } },
+    { key: 'chrono', name: 'Chrono Break', description: 'A 30% bigger bubble that freezes enemies 5 s and burns them', icon: 'freeze', effect: { warpFreeze: 5, durationAdd: 3, radiusMult: 1.3, zone: { kind: 'burn', r: 1, s: 6, v: 100 } } },
   ),
   thunderRhino: four(
     { key: 'static', name: 'Static Horn', description: 'Rams chain lightning to 2 more enemies', icon: 'chain', effect: { chainBounces: 2, chainFactor: 0.5 } },

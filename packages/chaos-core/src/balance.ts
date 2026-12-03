@@ -416,7 +416,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   laserDrone: {
     id: 'laserDrone', name: 'Laser Drone', cost: 3, kind: 'unit', rarity: 'common', icon: '🛸',
     description: 'Flying ranged attacker. Hits ground and air.',
-    unit: { hp: 360, damage: 75, hitSpeed: 1.0, speed: 1.5, range: 4.5, sight: 6, radius: 0.45, flying: true, targets: 'both' },
+    unit: { hp: 320, damage: 67, hitSpeed: 1.0, speed: 1.5, range: 4.5, sight: 6, radius: 0.45, flying: true, targets: 'both' },
   },
   streetBrawler: {
     id: 'streetBrawler', name: 'Street Brawler', cost: 3, kind: 'unit', rarity: 'common', icon: '🥊',
@@ -436,7 +436,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   mechTitan: {
     id: 'mechTitan', name: 'Mech Titan', cost: 7, kind: 'unit', rarity: 'legendary', icon: '🦾',
     description: 'Huge, slow tank. Only attacks buildings and towers.',
-    unit: { hp: 4150, damage: 210, hitSpeed: 1.6, speed: 0.6, range: 0.9, sight: 7, radius: 0.9, targets: 'ground', buildingsOnly: true },
+    unit: { hp: 4800, damage: 226, hitSpeed: 1.6, speed: 0.6, range: 0.9, sight: 7, radius: 0.9, targets: 'ground', buildingsOnly: true },
   },
   raptorRider: {
     id: 'raptorRider', name: 'Raptor Rider', cost: 4, kind: 'unit', rarity: 'rare', icon: '🦖',
@@ -465,15 +465,16 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   },
   portal: {
     id: 'portal', name: 'Portal', cost: 2, kind: 'spell', rarity: 'epic', icon: '🌀',
-    description: 'Drop it on one of your units to teleport it 7 tiles forward.',
-    spell: { radius: 2.5, damage: 0, towerFactor: 0, delay: 0, pickup: 3, jump: 7 }, // Update D: jump 6 -> 7, pickup 2.5 -> 3
+    description: 'Drop it on one of your units to teleport it 8 tiles forward: it lands with a small blast and a 3 s speed-up.',
+    spell: { radius: 2.5, damage: 0, towerFactor: 0, delay: 0, pickup: 3.8, jump: 8 },
+    traits: { portalHaste: 3, portalBlast: 160 }, // Update E: pickup 3.3, jump 7.5; Update D: jump 6 -> 7, pickup 2.5 -> 3
   },
 
   // ================= M3 cards (beta: tune freely) =================
   ratPack: {
     id: 'ratPack', name: 'Sewer Rats', cost: 2, kind: 'unit', rarity: 'common', icon: '', beta: true,
     description: 'Three fast street rats. Cheap pressure and great distractions.',
-    unit: { hp: 130, damage: 44, hitSpeed: 0.9, speed: 2.2, range: 0.5, sight: 5, radius: 0.3, targets: 'ground', count: 3 },
+    unit: { hp: 124, damage: 42, hitSpeed: 0.9, speed: 2.2, range: 0.5, sight: 5, radius: 0.3, targets: 'ground', count: 3 },
   },
   rocketKid: {
     id: 'rocketKid', name: 'Rocket Kid', cost: 3, kind: 'unit', rarity: 'common', icon: '', beta: true,
@@ -483,13 +484,13 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   teslaCoil: {
     id: 'teslaCoil', name: 'Tesla Coil', cost: 4, kind: 'building', rarity: 'rare', icon: '', beta: true,
     description: 'Defensive coil. Its zaps jump to a second enemy.',
-    unit: { hp: 1400, damage: 105, hitSpeed: 0.9, speed: 0, range: 5.5, sight: 5.5, radius: 0.7, targets: 'both', lifetime: 34, projectile: 'laser' }, // Update E chaos meta: hp 1040 -> 1400, dmg 88 -> 105, 30 -> 34 s; // bigger field: hp 950 -> 1040, dmg 80 -> 88
+    unit: { hp: 1700, damage: 124, hitSpeed: 0.9, speed: 0, range: 5.5, sight: 5.5, radius: 0.7, targets: 'both', lifetime: 34, projectile: 'laser' }, // Update E chaos meta: hp 1040 -> 1400, dmg 88 -> 105, 30 -> 34 s; // bigger field: hp 950 -> 1040, dmg 80 -> 88
     traits: { chainBounces: 1, chainFactor: 0.6 },
   },
   meteorStrike: {
     id: 'meteorStrike', name: 'Meteor Strike', cost: 4, kind: 'spell', rarity: 'rare', icon: '', beta: true,
     description: 'A meteor crashes down after a moment: big damage and a short stun.',
-    spell: { radius: 2.8, damage: 640, towerFactor: 0.4, delay: 1.2, stun: 1.5 }, // Update D: 500 -> 640 dmg, r 2.6 -> 2.8, stun 1 -> 1.5 s, 1.4 -> 1.2 s fall
+    spell: { radius: 2.8, damage: 680, towerFactor: 0.4, delay: 1.1, stun: 1.5 }, // Update D: 500 -> 640 dmg, r 2.6 -> 2.8, stun 1 -> 1.5 s, 1.4 -> 1.2 s fall
   },
   gravityWell: {
     id: 'gravityWell', name: 'Gravity Well', cost: 3, kind: 'spell', rarity: 'epic', icon: '', beta: true,
@@ -518,7 +519,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
     id: 'stormWyrm', name: 'Storm Wyrm', cost: 7, kind: 'unit', rarity: 'mythic', icon: '',
     description: 'A huge storm dragon. Flies. Lightning breath chains to 3 more enemies. Ability: Tempest Dive.',
     // big, slow, flying; hits air and ground; its breath arcs on to up to 3 nearby enemies
-    unit: { hp: 2300, damage: 128, hitSpeed: 1.8, speed: 0.72, range: 3.4, sight: 6.5, radius: 1.05, flying: true, targets: 'both', projectile: 'laser' },
+    unit: { hp: 2150, damage: 120, hitSpeed: 1.8, speed: 0.72, range: 3.4, sight: 6.5, radius: 1.05, flying: true, targets: 'both', projectile: 'laser' },
     traits: { chainBounces: 3, chainFactor: 0.55 },
     ability: {
       name: 'Tempest Dive', description: 'Soars out of reach, then dives on a spot: 280 damage, knock-back and a 3 s lightning storm', cost: 2, cooldown: 14,
@@ -528,7 +529,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   voidColossus: {
     id: 'voidColossus', name: 'Void Colossus', cost: 8, kind: 'unit', rarity: 'mythic', icon: '',
     description: 'A huge, slow cosmic stone giant that only attacks buildings. Ability: Black Hole.',
-    unit: { hp: 6700, damage: 460, hitSpeed: 1.9, speed: 0.9, range: 1.0, sight: 7, radius: 1.25, targets: 'ground', buildingsOnly: true },
+    unit: { hp: 4900, damage: 350, hitSpeed: 1.9, speed: 0.9, range: 1.0, sight: 7, radius: 1.25, targets: 'ground', buildingsOnly: true },
     ability: {
       name: 'Black Hole', description: 'Opens a black hole on a spot: pulls enemies in for 2.5 s (100 dmg/s), then collapses with a 480 damage blast', cost: 2, cooldown: 15,
       effect: { kind: 'blackhole', range: 10, radius: 3.0, seconds: 2.5, strength: 1.8, dps: 100, blast: 480, blastRadius: 2.6 },
@@ -537,13 +538,13 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   ravenQueen: {
     id: 'ravenQueen', name: 'Raven Queen', cost: 6, kind: 'unit', rarity: 'legendary', icon: '',
     description: 'A flying sorceress. Every 6 s a raven dives at an enemy; ravens that hit a tower steal elixir.',
-    unit: { hp: 950, damage: 82, hitSpeed: 1.4, speed: 0.95, range: 4.5, sight: 6.5, radius: 0.7, flying: true, targets: 'both', projectile: 'laser' },
+    unit: { hp: 810, damage: 71, hitSpeed: 1.4, speed: 0.95, range: 4.5, sight: 6.5, radius: 0.7, flying: true, targets: 'both', projectile: 'laser' },
     traits: { summonEvery: 6, summonCount: 1, stealElixir: 0.5 },
   },
   mechaShark: {
     id: 'mechaShark', name: 'Mecha Shark', cost: 5, kind: 'unit', rarity: 'epic', icon: '',
     description: 'Burrows underground and pops up anywhere you drop it with a big bite, then fights.',
-    unit: { hp: 1200, damage: 165, hitSpeed: 1.4, speed: 1.1, range: 0.8, sight: 6, radius: 0.75, targets: 'ground' },
+    unit: { hp: 1100, damage: 148, hitSpeed: 1.4, speed: 1.1, range: 0.8, sight: 6, radius: 0.75, targets: 'ground' },
     traits: { deployAnywhere: true, emergeBite: 150, biteRadius: 1.6 },
   },
   graffitiKid: {
@@ -561,7 +562,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   bubbleCannon: {
     id: 'bubbleCannon', name: 'Bubble Cannon', cost: 4, kind: 'building', rarity: 'rare', icon: '',
     description: 'A building that traps ground enemies in floating bubbles for 2.5 s.',
-    unit: { hp: 1700, damage: 175, hitSpeed: 1.4, speed: 0, range: 6, sight: 6, radius: 0.8, targets: 'ground', lifetime: 40, projectile: 'bolt' },
+    unit: { hp: 1850, damage: 185, hitSpeed: 1.4, speed: 0, range: 6, sight: 6, radius: 0.8, targets: 'ground', lifetime: 40, projectile: 'bolt' },
     traits: { bubbleSeconds: 2.5 },
   },
   fireflyDrones: {
@@ -591,7 +592,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   boomBox: {
     id: 'boomBox', name: 'Boom Box', cost: 4, kind: 'building', rarity: 'rare', icon: '',
     description: 'A building that blasts sound waves: damage and knock-back to every ground enemy nearby.',
-    unit: { hp: 1800, damage: 195, hitSpeed: 1.6, speed: 0, range: 4.2, sight: 4.2, radius: 0.85, targets: 'ground', lifetime: 40 },
+    unit: { hp: 1950, damage: 205, hitSpeed: 1.6, speed: 0, range: 4.2, sight: 4.2, radius: 0.85, targets: 'ground', lifetime: 40 },
     traits: { wave: 1.8 },
   },
   jetpackChimp: {
@@ -608,8 +609,8 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   },
   timeWarp: {
     id: 'timeWarp', name: 'Time Warp', cost: 2, kind: 'spell', rarity: 'epic', icon: '',
-    description: 'A 5 s time bubble: enemies inside move and attack at under half speed, your troops 50% faster.',
-    spell: { radius: 3.2, damage: 0, towerFactor: 0, delay: 0, warp: { seconds: 5, slow: 0.45, haste: 1.5 } }, // Update D: slow 0.5 -> 0.45, haste 1.45 -> 1.5
+    description: 'A 7 s time bubble: enemies inside move and attack at a third of their speed, your troops 70% faster.',
+    spell: { radius: 3.8, damage: 0, towerFactor: 0, delay: 0, warp: { seconds: 7, slow: 0.35, haste: 1.7 } }, // Update D: slow 0.5 -> 0.45, haste 1.45 -> 1.5
   },
   thunderRhino: {
     id: 'thunderRhino', name: 'Thunder Rhino', cost: 5, kind: 'unit', rarity: 'legendary', icon: '',
