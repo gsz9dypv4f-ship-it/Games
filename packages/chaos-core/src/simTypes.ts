@@ -29,7 +29,7 @@ export type Command =
   | { tick: number; team: Seat; type: 'ability'; card: CardId; x?: number; y?: number };
 
 export type EntityKind = 'unit' | 'building' | 'tower';
-export type Variant = 'normal' | 'miniBot' | 'smallGoo' | 'smallWyrm' | 'raven' | 'voidShard' | 'phoenixEgg';
+export type Variant = 'normal' | 'miniBot' | 'smallGoo' | 'smallWyrm' | 'raven' | 'voidShard' | 'phoenixEgg' | 'bee';
 
 export interface Entity {
   id: number;

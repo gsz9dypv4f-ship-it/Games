@@ -444,6 +444,39 @@ export class AudioEngine {
         else if (A) { this.s('metal_hit1', { gain: 0.8, rate: 0.7 }); this.s('wood_break', { gain: 0.4, rate: 0.9, delay: 0.05 }); this.thump(60, 0.3, 0.6); }
         else { this.s('boom_crunch_big', { gain: 0.8 }); this.s('metal_fall', { gain: 0.9, delay: 0.15 }); this.s('wood_break', { gain: 0.6, delay: 0.3 }); }
         break;
+      // ---- Update F cards ----
+      case 'mushroomMob':
+        if (D) { for (let i = 0; i < 5; i++) this.tone(520 + i * 60, 0.07, 'sine', 0.035, 300, i * 0.06); }
+        else if (A) { this.tone(260, 0.08, 'sine', 0.04, 140); this.s('cloth', { gain: 0.25, rate: 1.6, dur: 0.12 }); }
+        else { this.s('splash', { gain: 0.25, rate: 2.2, dur: 0.15 }); this.tone(700, 0.12, 'sine', 0.03, 1400); }
+        break;
+      case 'skyHarpoon':
+        if (D) { this.s('door_mech', { gain: 0.5, rate: 0.9 }); this.s('wood_break', { gain: 0.25, rate: 1.4, delay: 0.2 }); }
+        else if (A) { this.s('metal_click', { gain: 0.6, rate: 0.7 }); this.s('wind', { gain: 0.35, rate: 2.0, dur: 0.25, delay: 0.03 }); this.thump(90, 0.12, 0.35); }
+        else { this.s('wood_break', { gain: 0.7 }); this.s('metal_fall', { gain: 0.5, delay: 0.1 }); }
+        break;
+      case 'mirrorKnight':
+        if (D) { this.s('metal_hit1', { gain: 0.6, rate: 1.3 }); for (let i = 0; i < 3; i++) this.tone(1800 + i * 500, 0.3, 'sine', 0.03, 2600 + i * 500, 0.1 + i * 0.08); }
+        else if (A) { this.s('slice2', { gain: 0.6, rate: 0.85 }); this.s('metal_hit1', { gain: 0.45, rate: 1.1, delay: 0.05 }); }
+        else { this.s('ice2', { gain: 0.7, rate: 1.2 }); this.s('metal_fall', { gain: 0.6, delay: 0.1 }); }
+        break;
+      case 'snowballRoller':
+        if (D) { this.s('earth', { gain: 0.5, rate: 1.4, dur: 0.5 }); this.tone(500, 0.15, 'square', 0.03, 900, 0.2); }
+        else if (A) { this.s('punch_h1', { gain: 0.6, rate: 1.1 }); this.s('wind', { gain: 0.25, rate: 2.4, dur: 0.15 }); }
+        else { this.s('splash', { gain: 0.5, rate: 0.7, dur: 0.4 }); this.s('wind', { gain: 0.4, rate: 1.8, dur: 0.4 }); }
+        break;
+      case 'lanternGhost':
+        if (D) { this.tone(440, 0.7, 'sine', 0.05, 330, 0, 0.3); this.tone(660, 0.7, 'sine', 0.03, 495, 0.05, 0.3); }
+        else if (A) { this.s('zap', { gain: 0.2, rate: 1.3 }); this.tone(880, 0.12, 'sine', 0.03, 520); }
+        else { this.tone(600, 0.6, 'sine', 0.05, 150); this.s('wind', { gain: 0.4, rate: 1.2, dur: 0.5 }); }
+        break;
+      case 'beehive':
+        if (D) { this.s('wood_break', { gain: 0.3, rate: 1.2 }); this.tone(220, 0.8, 'sawtooth', 0.025, 240, 0.1, 0.2); }
+        else if (A) { this.tone(240, 0.4, 'sawtooth', 0.025, 260); this.tone(250, 0.4, 'sawtooth', 0.02, 230, 0.05); }
+        else { this.s('wood_break', { gain: 0.7 }); this.s('splash', { gain: 0.35, rate: 0.8, dur: 0.3 }); }
+        break;
+      case 'tarPit': this.s('slime2', { gain: 0.7, rate: 0.7, dur: 0.6 }); this.thump(60, 0.3, 0.5); this.tone(120, 0.5, 'sine', 0.04, 70, 0.1); break;
+      case 'healingRain': this.s('splash', { gain: 0.35, rate: 1.6, dur: 1.2 }); for (let i = 0; i < 4; i++) this.tone(660 + i * 220, 0.5, 'sine', 0.03, 880 + i * 220, i * 0.12, 0.2); break;
     }
   }
 

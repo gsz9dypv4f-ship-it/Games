@@ -447,7 +447,7 @@ export class Simulation {
       hitTicks: Math.max(1, ticks(s.hitSpeed * (fx.hitSpeedMult ?? 1))),
       range: s.range + (fx.rangeAdd ?? 0), sight: s.sight + (fx.rangeAdd ?? 0),
       speed: effectiveSpeed((s.speed || fx.walk || 0) * (fx.speedMult ?? 1)),
-      hitsGround: s.targets !== 'air', hitsAir: s.targets !== 'ground' || !!fx.targetsAir, buildingsOnly: !!s.buildingsOnly,
+      hitsGround: s.targets !== 'air' || !!fx.targetsGround, hitsAir: s.targets !== 'ground' || !!fx.targetsAir, buildingsOnly: !!s.buildingsOnly,
       lifetime: isBuilding ? ticks((s.lifetime ?? 30) + (fx.durationAdd ?? 0)) : -1,
       fx, mods, group, deployTicks: deploy,
     });
@@ -692,6 +692,10 @@ export class Simulation {
           if (dist2(e.x, e.y, x, y) <= (radius + e.radius) * (radius + e.radius)) e.frozen = Math.max(e.frozen, ticks(fx.warpFreeze));
         }
       }
+    } else if (sp.heal) {
+      // Healing Rain: a cloud that heals your troops and buildings under it
+      const secs = sp.heal.seconds + (fx.durationAdd ?? 0);
+      this.zones.push({ id: this.nextId++, team, kind: 'heal', card, x, y, radius, ticksLeft: ticks(secs), amount: Math.round((sp.heal.perSecond * lv * power) / 4), fx });
     } else if (sp.pull) {
       // gravity well: drags enemies to the centre for a few seconds
       const secs = sp.pull.seconds + (fx.durationAdd ?? 0);
@@ -993,7 +997,7 @@ export class Simulation {
           const r = z.radius + t.radius;
           if (dist2(t.x, t.y, z.x, z.y) > r * r) continue;
           this.damage(t, t.kind === 'tower' ? Math.round(z.amount * sp.towerFactor) : z.amount, z.team, card, z.fx);
-          if (sp.stun && t.alive && t.kind === 'unit') t.stunned = Math.max(t.stunned, ticks(sp.stun + (z.fx.stunAdd ?? 0)));
+          if ((sp.stun || z.fx.stunAdd) && t.alive && t.kind === 'unit') t.stunned = Math.max(t.stunned, ticks((sp.stun ?? 0) + (z.fx.stunAdd ?? 0)));
           if (z.fx.shockwave && t.alive && t.kind === 'unit') this.push(t, t.x - z.x, t.y - z.y, z.fx.shockwave);
         }
         if (z.fx.burnSeconds) {
@@ -1226,7 +1230,8 @@ export class Simulation {
     if (e.summonTimer > 0) return;
     const target = e.targetId >= 0 ? this.entity(e.targetId) : undefined;
     // only while there's something to fight nearby (not while walking to the towers)
-    if (!target || dist(e.x, e.y, target.x, target.y) > e.sight + 2) { e.summonTimer = 5; return; }
+    // (spawner buildings with no sight of their own, like the Beehive, always send out)
+    if (e.sight > 0 && (!target || dist(e.x, e.y, target.x, target.y) > e.sight + 2)) { e.summonTimer = 5; return; }
     const fx = e.fx;
     if (fx.summonRef) {
       e.summonTimer = ticks(fx.summonEvery ?? 4);
@@ -1236,6 +1241,8 @@ export class Simulation {
         const k = this.spawnRef(fx.summonRef, e.team, e.x + (i % 2 ? 0.6 : -0.6), e.y - forward(e.team) * 0.5, e, fx.summonFx ?? {}, ticks(0.3));
         if (k) { e.summonIds.push(k.id); this.chaos('spawn', k.x, k.y, e.team, k.id); }
       }
+    } else if (!target) {
+      e.summonTimer = 5;
     } else if (fx.summonEvery) {
       e.summonTimer = ticks(fx.summonEvery);
       const n = Math.max(1, fx.summonCount ?? 1);
@@ -1293,6 +1300,7 @@ export class Simulation {
     let dmg = e.damage;
     const targetIsBuilding = t.kind !== 'unit';
     if (targetIsBuilding && e.fx.buildingDamageMult) dmg = Math.round(dmg * e.fx.buildingDamageMult);
+    if (!t.flying && e.fx.groundDamageMult) dmg = Math.round(dmg * e.fx.groundDamageMult);
     // Nth-shot upgrades: every Nth attack is a big blast at the target
     if (e.fx.nthShot) {
       e.shots = (e.shots ?? 0) + 1;
@@ -1399,6 +1407,12 @@ export class Simulation {
       if (fx.stealElixir && t.kind === 'tower' && !src.kamikaze) this.steal(src, t, fx.stealElixir);
     }
     if (fx.freezeHit && t.alive && t.kind !== 'tower') { t.frozen = Math.max(t.frozen, ticks(fx.freezeHit)); this.chaos('freeze', t.x, t.y, team, t.id); }
+    // Sky Harpoon: the harpoon reels a flyer in towards the shooter
+    if (fx.reel && src && t.alive && t.flying && t.kind === 'unit') {
+      const d = Math.sqrt(dist2(t.x, t.y, src.x, src.y));
+      const step = Math.min(fx.reel, Math.max(0, d - src.radius - t.radius - 0.3));
+      if (step > 0) { t.x += ((src.x - t.x) / d) * step; t.y += ((src.y - t.y) / d) * step; this.events.push({ type: 'tongue', id: src.id, target: t.id }); }
+    }
     // Bubble Cannon: trapped in a floating bubble
     if (fx.bubbleSeconds && t.alive && t.kind === 'unit' && (!t.flying || fx.bubbleAir)) {
       t.stunned = Math.max(t.stunned, ticks(fx.bubbleSeconds));

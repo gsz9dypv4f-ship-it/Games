@@ -208,7 +208,7 @@ function scorchTexture(): THREE.Texture {
 }
 
 const COL = { white: new THREE.Color('#ffffff'), laser: new THREE.Color('#ff4a5a'), turret: new THREE.Color('#ffe14d'), hack: new THREE.Color('#4dff6a'),
-  burn: new THREE.Color('#ff5a1f'), storm: new THREE.Color('#1e5d8a'), bolt: new THREE.Color('#bff6ff'), pull: new THREE.Color('#5a2cc0'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), hole: new THREE.Color('#2a0a4a'), warp: new THREE.Color('#7a5cff'), heal: new THREE.Color('#5dff9a'), banana: new THREE.Color('#ffe14d'), fire: new THREE.Color('#ff8a1f'), paint: [new THREE.Color('#3df0e0'), new THREE.Color('#ff4fd8')], team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
+  burn: new THREE.Color('#ff5a1f'), storm: new THREE.Color('#1e5d8a'), bolt: new THREE.Color('#bff6ff'), pull: new THREE.Color('#5a2cc0'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), hole: new THREE.Color('#2a0a4a'), warp: new THREE.Color('#7a5cff'), heal: new THREE.Color('#5dff9a'), tar: new THREE.Color('#2a1a0e'), banana: new THREE.Color('#ffe14d'), fire: new THREE.Color('#ff8a1f'), paint: [new THREE.Color('#3df0e0'), new THREE.Color('#ff4fd8')], team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
 /** O(1) unordered remove without allocating (splice returns a new array) */
 function swapRemove<T>(a: T[], i: number) { a[i] = a[a.length - 1]; a.pop(); }
 const tmpEuler = new THREE.Euler(), tmpCol = new THREE.Color(), posV = new THREE.Vector3(), dirV = new THREE.Vector3(), srcV = new THREE.Vector3();
@@ -533,6 +533,21 @@ export class FxRenderer {
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#c8a0ff', ev.radius, ev.radius * 0.5, 1.2, 0.8, 4);
             this.burst('swirl', toWorld(ev.x, ev.y, 0.1), '#7a5cff', ev.radius * 0.6, ev.radius, 1.2, 0.7, -5);
             this.burst('ring', toWorld(ev.x, ev.y, 0.12), '#e0d0ff', 0.3, ev.radius, 0.5, 0.9);
+          } else if (ev.card === 'tarPit' && ev.phase === 'impact') {
+            // Update F: a heavy splat of sticky tar
+            this.burst('disc', toWorld(ev.x, ev.y, 0.05), '#1d140c', ev.radius * 0.5, ev.radius * 1.0, 1.2, 0.85);
+            this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#6b4a2a', ev.radius * 0.4, ev.radius * 1.2, 0.4, 0.8);
+            for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; this.add.emit(toWorld(ev.x, ev.y, 0.4), vv(Math.cos(a) * 3.2, 4, Math.sin(a) * 3.2), 0.6, 0.45, 0.3, i % 2 ? '#2a1a0e' : '#4a3018', 9, 0.4); }
+            this.shake = Math.max(this.shake, 0.3);
+          } else if (ev.card === 'tarPit') {
+            this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#4a3018', ev.radius, ev.radius, 0.4, 0.6);
+            for (let i = 0; i < 6; i++) this.add.emit(toWorld(ev.x, ev.y, 8 - i * 1.2), vv(0, -18, 0), 0.4, 0.9 - i * 0.05, 0.5, '#2a1a0e', 0, 0);
+          } else if (ev.card === 'healingRain') {
+            // Update F: a soft green dome, a cloud above and rain falling for the spell's life
+            this.burst('dome', toWorld(ev.x, ev.y, 0), '#7dffb0', ev.radius * 0.4, ev.radius, 0.7, 0.35);
+            this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#c8ffd8', 0.3, ev.radius, 0.6, 0.9);
+            this.puff(toWorld(ev.x, ev.y, 3.4), this.quality === 'high' ? 10 : 5, '#e8f6ff', ev.radius * 0.7, 2.2, 0.9);
+            for (let i = 0; i < 8; i++) this.add.emit(toWorld(ev.x + Math.cos(i) * ev.radius * 0.5, ev.y + Math.sin(i) * ev.radius * 0.5, 0.4), vv(0, 1.6, 0), 1.0, 0.35, 0.2, '#7dffb0', 0, 0, FRAME.spark, 1);
           } else if (ev.card === 'portal') {
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#ff3df2', 0.3, 1.6, 0.6, 0.9, 8);
             this.add.emit(toWorld(ev.x, ev.y, 0.9), this.v.set(0, 0, 0), 0.7, 0.6, 2.4, '#ffffff', 0, 0, FRAME.swirl, 1, 9);
@@ -826,10 +841,15 @@ export class FxRenderer {
     // zones: bombs-in-flight, burning ground, slime
     let nz = 0;
     for (const z of sim.zones) {
+      // Update F: Healing Rain keeps raining while its cloud lasts
+      if (z.kind === 'heal' && z.card === 'healingRain' && Math.random() < (this.quality === 'low' ? 0.25 : 0.7)) {
+        const a = Math.random() * 6.283, r = z.radius * Math.sqrt(Math.random());
+        this.add.emit(toWorld(z.x + Math.cos(a) * r, z.y + Math.sin(a) * r, 3.2), vv(0, -8, 0), 0.4, 0.13, 0.22, '#8fe8ff', 0, 0, FRAME.spark, 1);
+      }
       if (nz >= 60) break;
       const flicker = z.kind === 'burn' ? 0.9 + Math.random() * 0.15 : 1;
       this.zones.setMatrixAt(nz, this.m.compose(toWorldInto(posV, z.x, z.y, 0.03 + nz * 0.002), this.q.identity(), this.s.set(z.radius * flicker, 1, z.radius * flicker)));
-      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'storm' ? COL.storm : z.kind === 'slime' ? COL.slime : z.kind === 'pull' ? COL.pull : z.kind === 'blackhole' ? COL.hole : z.kind === 'paint' ? COL.paint[colorOf(z.team)] : z.kind === 'warp' ? COL.warp : z.kind === 'heal' ? COL.heal : COL.bomb);
+      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'storm' ? COL.storm : z.kind === 'slime' ? (z.card === 'tarPit' ? COL.tar : COL.slime) : z.kind === 'pull' ? COL.pull : z.kind === 'blackhole' ? COL.hole : z.kind === 'paint' ? COL.paint[colorOf(z.team)] : z.kind === 'warp' ? COL.warp : z.kind === 'heal' ? COL.heal : COL.bomb);
       // the black hole: violet sparks spiral into the centre
       if (z.kind === 'blackhole') for (let k = 0; k < (this.quality === 'high' ? 3 : 1); k++) {
         const a = Math.random() * Math.PI * 2, r = z.radius * (0.6 + Math.random() * 0.4);
