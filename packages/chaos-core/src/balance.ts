@@ -483,7 +483,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   teslaCoil: {
     id: 'teslaCoil', name: 'Tesla Coil', cost: 4, kind: 'building', rarity: 'rare', icon: '', beta: true,
     description: 'Defensive coil. Its zaps jump to a second enemy.',
-    unit: { hp: 1250, damage: 100, hitSpeed: 0.9, speed: 0, range: 5.5, sight: 5.5, radius: 0.7, targets: 'both', lifetime: 32, projectile: 'laser' }, // Update E chaos meta: hp 1040 -> 1250, dmg 88 -> 100, 30 -> 32 s; // bigger field: hp 950 -> 1040, dmg 80 -> 88
+    unit: { hp: 1400, damage: 105, hitSpeed: 0.9, speed: 0, range: 5.5, sight: 5.5, radius: 0.7, targets: 'both', lifetime: 34, projectile: 'laser' }, // Update E chaos meta: hp 1040 -> 1400, dmg 88 -> 105, 30 -> 34 s; // bigger field: hp 950 -> 1040, dmg 80 -> 88
     traits: { chainBounces: 1, chainFactor: 0.6 },
   },
   meteorStrike: {
@@ -579,7 +579,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   sabreTooth: {
     id: 'sabreTooth', name: 'Sabre-tooth', cost: 4, kind: 'unit', rarity: 'rare', icon: '',
     description: 'A fast ice-age cat. Pounces on the first enemy it sees for a double-damage bite.',
-    unit: { hp: 960, damage: 155, hitSpeed: 1.1, speed: 1.6, range: 0.7, sight: 6, radius: 0.55, targets: 'ground' },
+    unit: { hp: 960, damage: 145, hitSpeed: 1.1, speed: 1.6, range: 0.7, sight: 6, radius: 0.55, targets: 'ground' },
     traits: { pounce: 4.5, firstHitMult: 2 },
   },
   ninjaFrog: {

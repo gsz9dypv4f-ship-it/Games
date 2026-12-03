@@ -187,7 +187,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'prison', name: 'Bubble Prison', description: 'Traps 3 enemies at once for 5 s, flyers too', icon: 'multi', effect: { bubbleSeconds: 2.5, bubbleAir: true, multiShot: 3, targetsAir: true } },
   ),
   fireflyDrones: four(
-    { key: 'burst', name: 'Glow Burst', description: 'Each firefly pops in a small blast (60)', icon: 'blast', effect: { deathBlast: 60, deathBlastR: 1 } },
+    { key: 'burst', name: 'Glow Burst', description: 'Each firefly pops in a small blast (35)', icon: 'blast', effect: { deathBlast: 35, deathBlastR: 1 } },
     { key: 'cloud', name: 'Firefly Cloud', description: 'Twice the fireflies (half HP each)', icon: 'clone', effect: { clones: 1, cloneHp: 0.5 } },
     { key: 'bugs', name: 'Lightning Bugs', description: 'Your buildings can shoot flyers too', icon: 'combo', effect: { grant: { to: 'building', fx: { targetsAir: true } } } },
     { key: 'nova', name: 'Supernova Swarm', description: 'Every firefly makes a new one every 3 s', icon: 'summon', effect: { summonRef: 'fireflyDrones', summonEvery: 3, summonCount: 1, summonCap: 3 } },
@@ -199,8 +199,8 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'meteor', name: 'Meteor Pogo', description: 'Leaps 5 tiles every 3 s and lands with a 300 blast', icon: 'nuke', effect: { blinkEvery: 3, blinkDist: 5, blinkBlast: 300 } },
   ),
   sabreTooth: four(
-    { key: 'fangs', name: 'Frost Fangs', description: 'Bites freeze for 0.5 s', icon: 'freeze', effect: { freezeHit: 0.5 } },
-    { key: 'leader', name: 'Pack Leader', description: 'Your troops near it run and attack faster', icon: 'aura', effect: { aura: { kind: 'haste', r: 2.5, v: 1.3 } } },
+    { key: 'fangs', name: 'Frost Fangs', description: 'Bites freeze for 0.3 s', icon: 'freeze', effect: { freezeHit: 0.3 } },
+    { key: 'leader', name: 'Pack Leader', description: 'Your troops near it run and attack faster', icon: 'aura', effect: { aura: { kind: 'haste', r: 2.5, v: 1.2 } } },
     { key: 'twins', name: 'Sabre Twins', description: 'A second cat hunts with it (50% HP)', icon: 'clone', effect: { clones: 1, cloneHp: 0.5 } },
     { key: 'hunter', name: 'Ice Age Hunter', description: 'Pounces again after every kill, half healed', icon: 'leap', effect: { pounce: 7, repounce: true, killHeal: 0.5 } },
   ),
