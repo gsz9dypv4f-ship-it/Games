@@ -578,4 +578,112 @@ const woollyMammoth: ModelDef = {
   },
 };
 
-export const UNIT_MODELS_G4: Record<string, ModelDef> = { sabreTooth, ninjaFrog, jetpackChimp, woollyMammoth };
+// ------------------------------------------------------------------ Thunder Rhino (Legendary)
+// An armoured storm rhino: slate-blue hide, team barding plates down the back like an
+// armadillo's, a team chamfron, a huge steel horn with gold bands and a crackling team-glow
+// lightning line, tesla rods on its back and lightning zig-zags along its flanks.
+const HIDE = '#7d88aa', HIDE_D = '#545c7c', HIDE_L = '#b6bdd6', HORN = '#e6e8ef', NAILR = '#e9dfc8';
+const RHINO_RIG: Record<LegName, LegRig> = {
+  FL: { hip: [0.32, 0.9, 0.42], knee: [0.34, 0.46, 0.46], foot: [0.35, 0, 0.48] },
+  FR: { hip: [-0.32, 0.9, 0.42], knee: [-0.34, 0.46, 0.46], foot: [-0.35, 0, 0.48] },
+  BL: { hip: [0.3, 0.9, -0.58], knee: [0.32, 0.44, -0.66], foot: [0.33, 0, -0.6] },
+  BR: { hip: [-0.3, 0.9, -0.58], knee: [-0.32, 0.44, -0.66], foot: [-0.33, 0, -0.6] },
+};
+function rhinoLeg(k: Kit, n: LegName): PartSpec[] {
+  const sx = n[1] === 'L' ? 1 : -1;
+  return quadLeg(k, n, RHINO_RIG[n], (r) => {
+    k.sculpt(0.23, HIDE, [r.hip[0], r.hip[1] - 0.2, r.hip[2]], { scale: [0.95, 1.4, 1.05], taper: 0.8, seg: S(k, 12) });
+    // team knee guard
+    k.plate(0.2, 0.2, 0.06, T, [r.knee[0] + sx * 0.06, r.knee[1] + 0.06, r.knee[2] + 0.14], [-0.2, sx * 0.35, 0], U.gold);
+  }, (r) => {
+    k.limb([r.knee[0], r.knee[1] + 0.04, r.knee[2]], [r.foot[0], 0.16, r.foot[2]], 0.17, HIDE, 0.18);
+    k.cyl(0.19, 0.21, 0.16, HIDE_D, [r.foot[0], 0.08, r.foot[2]], undefined, 12);
+    for (const a of [-0.5, 0, 0.5]) dot(k, 0.055, NAILR, [r.foot[0] + sin(a) * 0.18, 0.06, r.foot[2] + cos(a) * 0.18], [1, 0.8, 0.7]);
+    k.detailOnly(() => { for (const y of [0.28, 0.34]) k.cyl(0.18, 0.18, 0.015, HIDE_D, [r.foot[0], y, r.foot[2]], undefined, 10); });
+  });
+}
+function rhinoParts(k: Kit): PartSpec[] {
+  return [
+    part(k, 'body', [0, 1.0, 0], () => {
+      // barrel body, big shoulder hump, pale belly
+      k.sculpt(0.58, HIDE, [0, 1.0, -0.16], { scale: [0.95, 0.85, 1.35] });
+      k.sculpt(0.5, HIDE, [0, 1.1, 0.3], { scale: [1.02, 0.95, 0.9], taper: 0.85, bulge: 0.1 });
+      k.sculpt(0.42, HIDE_L, [0, 0.8, -0.05], { scale: [1.0, 0.55, 1.5], seg: S(k, 12) });
+      // team barding: overlapping armour bands down the back (dark rims, gold rivets)
+      const bands: Array<[number, number, number]> = [[0.36, 1.5, 0.5], [0.06, 1.5, 0.54], [-0.24, 1.44, 0.52], [-0.52, 1.36, 0.46]];
+      for (const [z, y, w] of bands) {
+        k.sculpt(0.5, TD, [0, y - 0.24, z], { scale: [w * 2.1, 0.55, 0.36], seg: S(k, 14) });
+        k.sculpt(0.5, T, [0, y - 0.21, z + 0.02], { scale: [w * 2.0, 0.55, 0.32], seg: S(k, 14) });
+        k.detailOnly(() => k.bolts([w * 0.75, y - 0.06, z + 0.1], [-w * 0.75, y - 0.06, z + 0.1], 4, U.gold, 0.03));
+      }
+      // side skirts with a gold trim
+      for (const sx of [1, -1]) {
+        k.plate(0.62, 0.26, 0.06, T, [sx * 0.53, 1.06, -0.1], [0, sx * PI / 2, sx * 0.25], U.gold);
+        pbox(k, 0.64, 0.04, 0.07, U.gold, [sx * 0.51, 0.92, -0.1], [0, sx * PI / 2, sx * 0.25], 0.015);
+      }
+      // lightning zig-zags along the flanks (team glow)
+      for (const sx of [1, -1]) {
+        const zz: V3[] = [[sx * 0.52, 1.24, 0.42], [sx * 0.56, 1.12, 0.3], [sx * 0.55, 1.18, 0.18], [sx * 0.58, 1.02, 0.06]];
+        for (let i = 0; i < zz.length - 1; i++) {
+          const [a, b] = [zz[i], zz[i + 1]];
+          const len = Math.hypot(b[1] - a[1], b[2] - a[2]);
+          k.light(0.035, len + 0.03, 0.05, G, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [Math.atan2(b[2] - a[2], -(b[1] - a[1])) * -1, 0, 0]);
+        }
+      }
+      // tesla rods on the back with glowing orbs
+      for (const sx of [1, -1]) {
+        k.cyl(0.035, 0.05, 0.34, U.steelD, [sx * 0.18, 1.6, -0.3], [0, 0, sx * -0.2], 8);
+        k.detailOnly(() => { for (const y of [1.55, 1.65]) k.cyl(0.06, 0.06, 0.03, U.gold, [sx * 0.18 + sx * (y - 1.6) * 0.2, y, -0.3], [0, 0, sx * -0.2], 8); });
+        k.sphere(0.075, G, [sx * 0.22, 1.79, -0.3], undefined, true);
+      }
+      // tail with a dark tuft
+      taper(k, [[0, 1.1, -0.92], [0, 1.02, -1.04], [0, 0.86, -1.08]], 0.05, 0.035, HIDE_D, false);
+      k.tufts([0, 0.84, -1.08], 3, 0.04, 0.12, HIDE_D, [0, -1, -0.2], 0.5, 3);
+    }),
+    part(k, 'head', [0, 1.05, 0.68], () => {
+      // big wedge head, pale snout, nostrils, little ears, a grumpy mouth
+      k.sculpt(0.36, HIDE, [0, 1.02, 0.94], { scale: [0.92, 0.88, 1.25], taper: 1.12 });
+      k.sculpt(0.24, HIDE_L, [0, 0.9, 1.26], { scale: [1.05, 0.8, 0.9], seg: S(k, 12) });
+      for (const sx of [1, -1]) {
+        dot(k, 0.035, HIDE_D, [sx * 0.08, 0.94, 1.46], [1, 0.7, 0.5]);
+        k.sculpt(0.09, HIDE, [sx * 0.24, 1.32, 0.76], { scale: [0.6, 1.2, 0.6], rot: [0, 0, sx * -0.4], seg: S(k, 8) });
+        k.sculpt(0.055, '#e69aa8', [sx * 0.245, 1.32, 0.79], { scale: [0.5, 1.1, 0.4], rot: [0, 0, sx * -0.4], seg: S(k, 7) });
+      }
+      k.mouth([0, 0.8, 1.38], 0.2, 'frown', [0.2, 0, 0]);
+      k.eyes([0, 1.13, 1.17], 0.19, 0.085, { iris: '#ffd24a', angry: -0.9, brow: HIDE_D, browW: 0.17 });
+      // team chamfron down the face with a gold crest
+      k.plate(0.24, 0.36, 0.06, T, [0, 1.3, 1.0], [-1.0, 0, 0], U.gold);
+      k.sculpt(0.06, U.gold, [0, 1.38, 0.86], { scale: [0.6, 1, 1.4], seg: S(k, 8) });
+      // the great horn: steel, gold bands, a crackling glow line; a little second horn
+      taper(k, [[0, 1.12, 1.3], [0, 1.36, 1.44], [0, 1.6, 1.46], [0, 1.8, 1.36]], 0.14, 0.025, HORN);
+      k.cyl(0.13, 0.135, 0.05, U.gold, [0, 1.22, 1.37], [-0.55, 0, 0], 12);
+      k.cyl(0.11, 0.115, 0.04, U.gold, [0, 1.42, 1.45], [-0.2, 0, 0], 12);
+      k.light(0.03, 0.3, 0.03, G, [0, 1.57, 1.53], [0.1, 0, 0]);
+      taper(k, [[0, 1.3, 1.12], [0, 1.42, 1.2], [0, 1.5, 1.18]], 0.06, 0.015, HORN);
+    }),
+    ...rhinoLeg(k, 'FL'), ...rhinoLeg(k, 'FR'), ...rhinoLeg(k, 'BL'), ...rhinoLeg(k, 'BR'),
+  ];
+}
+const thunderRhino: ModelDef = {
+  gait: { legLen: 0.9, swing: 0.5 }, build: rhinoParts, height: 1.9, scale: 1.3, debris: [HIDE, T, HORN], death: 'shatter',
+  anim(s, o) {
+    const m = s.move, idle = 1 - m;
+    const breathe = sin(s.time * 2 + s.seed * 6);
+    const a = strike(s, 0.45);
+    if (s.special) {
+      // the charge: a pounding gallop, head down with the horn levelled
+      quadGait(s, o, RHINO_RIG, GALLOP, 0.7, 0.2, 1.0);
+      o.body = { rx: 0.08 + sin(s.phase) * 0.07, py: Math.abs(sin(s.phase)) * 0.1 };
+      o.head = { rx: 0.35 + sin(s.phase) * -0.06 };
+    } else {
+      quadGait(s, o, RHINO_RIG, TROT, 0.5, 0.12, 0.8);
+      o.body = { py: (Math.abs(cos(s.phase)) - 0.6) * 0.06 * m + breathe * 0.015 * idle, rz: sin(s.phase) * 0.03 * m, sy: 1 + breathe * 0.012 * idle };
+      // the gore: dip the head low, then hook the horn up and through
+      o.head = { rx: Math.max(0, -a) * 1.0 - Math.max(0, a) * 0.5 + sin(s.phase * 2) * 0.04 * m, ry: sin(s.time * 0.6 + s.seed * 9) * 0.15 * idle, pz: Math.max(0, a) * 0.15 };
+      punchBody(o, a, -0.06);
+    }
+    follow(o, 'head', [0, 1.05, 0.68], 'body', [0, 1.0, 0]);
+  },
+};
+
+export const UNIT_MODELS_G4: Record<string, ModelDef> = { sabreTooth, ninjaFrog, jetpackChimp, woollyMammoth, thunderRhino };
