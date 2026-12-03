@@ -96,6 +96,8 @@ const flinchQ = new THREE.Quaternion(), deathM = new THREE.Matrix4(), deathR = n
 export interface TowerView {
   group: THREE.Group; parts: Map<string, THREE.Object3D>; rubble: THREE.Object3D; destroyed: boolean; entityId: number;
   type: 'main' | 'side'; aim: number; recoil: number; lastShot: number;
+  /** when it fell (-1 = standing): drives the collapse */
+  fellAt: number;
   /** the scanned tower model (null = code-built parts) */
   scan: ScanInstances | null; team: 0 | 1;
 }
@@ -242,23 +244,35 @@ export class UnitRenderer {
         const inner = new THREE.Group();
         inner.position.copy(bp.pivot).multiplyScalar(-1);
         holder.add(inner);
-        if (bp.lit[colorOf(t.team)]) { const m = new THREE.Mesh(bp.lit[colorOf(t.team)]!, mats.lit); m.castShadow = shadowsOn; m.receiveShadow = shadowsOn; inner.add(m); }
+        if (bp.lit[colorOf(t.team)]) { const m = new THREE.Mesh(bp.lit[colorOf(t.team)]!, mats.lit); m.castShadow = shadowsOn && !/^(flag|crack)/.test(bp.name); m.receiveShadow = shadowsOn; inner.add(m); } // small flags / damage marks: no shadow pass
         if (bp.glow[colorOf(t.team)]) inner.add(new THREE.Mesh(bp.glow[colorOf(t.team)]!, mats.glow));
         if (bp.outline) inner.add(new THREE.Mesh(bp.outline, towerOutline(type, towerScale)));
         group.add(holder);
         parts.set(bp.name, holder);
+        if (bp.name.startsWith('crack')) holder.visible = false; // damage stages, shown as health drops
       }
-      // rubble pile shown once destroyed
+      // Ultra: what is left once destroyed: a broken stone stump, scattered blocks and a fallen roof shard
       const rubble = new THREE.Group();
-      const rmat = new THREE.MeshStandardMaterial({ color: '#4a4d57', flatShading: true, roughness: 1 });
-      for (let i = 0; i < 9; i++) {
-        const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + (i % 3) * 0.15, 0), i % 3 === 0 ? new THREE.MeshStandardMaterial({ color: TEAM_COLORS[colorOf(t.team)], flatShading: true }) : rmat);
-        const a = i * 2.1;
-        m.position.set(Math.sin(a) * (0.3 + (i % 4) * 0.25), 0.2 + (i % 2) * 0.15, Math.cos(a) * (0.3 + (i % 4) * 0.25));
-        m.rotation.set(a, a * 0.7, 0);
+      const stoneCols = ['#c9c2b2', '#b7af9d', '#8f8878', '#33353d'];
+      const rmats = stoneCols.map((c) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 1 }));
+      const big = type === 'main' ? 1.25 : 1.0;
+      const stump = new THREE.Mesh(new THREE.CylinderGeometry(big * 0.95, big * 1.2, 0.6, type === 'main' ? 8 : 6), rmats[2]);
+      stump.position.y = 0.3; stump.castShadow = shadowsOn; stump.receiveShadow = shadowsOn;
+      rubble.add(stump);
+      for (let i = 0; i < 14; i++) {
+        const a = i * 2.39996, r = big * (0.35 + ((i * 7) % 5) * 0.2);
+        const sz = 0.22 + ((i * 3) % 4) * 0.09;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(sz * 1.4, sz, sz), rmats[i % 4]);
+        m.position.set(Math.sin(a) * r, 0.6 + (i % 3) * 0.12 - (r > big ? 0.45 : 0), Math.cos(a) * r);
+        m.rotation.set(a * 0.7, a, a * 0.3);
         m.castShadow = shadowsOn;
         rubble.add(m);
       }
+      const shard = new THREE.Mesh(new THREE.ConeGeometry(big * 0.7, 0.5, type === 'main' ? 8 : 6, 1, false, 0, Math.PI * 1.2), new THREE.MeshStandardMaterial({ color: TEAM_COLORS[colorOf(t.team)], flatShading: true, side: THREE.DoubleSide }));
+      shard.position.set(big * 0.9, 0.35, -big * 0.3);
+      shard.rotation.set(0.9, 0.6, 1.2);
+      shard.castShadow = shadowsOn;
+      rubble.add(shard);
       rubble.visible = false;
       group.add(rubble);
       // tower skin: a pennant in the skin's colours on top of the player's towers
@@ -280,7 +294,7 @@ export class UnitRenderer {
       // blue faces the enemy (away from camera), red faces the camera
       group.rotation.y = t.team === 0 ? Math.PI : 0;
       scene.add(group);
-      this.towers.set(t.id, { group, parts, rubble, destroyed: false, entityId: t.id, type, aim: group.rotation.y, recoil: 0, lastShot: -9, scan: scanSi, team: colorOf(t.team) });
+      this.towers.set(t.id, { group, parts, rubble, destroyed: false, fellAt: -1, entityId: t.id, type, aim: group.rotation.y, recoil: 0, lastShot: -9, scan: scanSi, team: colorOf(t.team) });
     }
   }
 
@@ -566,13 +580,46 @@ export class UnitRenderer {
     const tv = this.towers.get(e.id);
     if (!tv) return;
     if (!e.alive) {
-      if (!tv.destroyed) {
-        tv.destroyed = true;
-        for (const p of tv.parts.values()) p.visible = false;
-        if (tv.scan) tv.scan.mesh.visible = false;
+      if (tv.fellAt < 0) {
+        // Ultra: the tower collapses (sinks, leans, the top tips over) before the rubble is left
+        tv.fellAt = time;
         tv.rubble.visible = true;
+        tv.rubble.scale.setScalar(0.01);
+      }
+      if (!tv.destroyed) {
+        const t = Math.min(1, (time - tv.fellAt) / 1.4);
+        const ease = t * t;
+        const lean = (e.id % 2 ? 1 : -1);
+        let i = 0;
+        for (const [name, p] of tv.parts) {
+          if (name.startsWith('crack')) { p.visible = true; continue; }
+          const k = 0.6 + (i++ % 3) * 0.25;
+          p.position.y = (p.userData.y0 ??= p.position.y) - ease * (p.userData.y0 * 0.75 + 1.2) * k;
+          p.rotation.z = lean * ease * 0.5 * k;
+          p.rotation.x = ease * 0.25 * (k - 0.8);
+        }
+        if (tv.scan) tv.scan.mesh.scale.set(1, 1 - ease * 0.85, 1);
+        tv.group.position.x = (tv.group.userData.x0 ??= tv.group.position.x) + Math.sin(time * 60) * 0.04 * (1 - t); // rumble
+        tv.rubble.scale.setScalar(Math.max(0.01, Math.min(1, (t - 0.3) / 0.6)));
+        if (t >= 1) {
+          tv.destroyed = true;
+          for (const p of tv.parts.values()) p.visible = false;
+          if (tv.scan) tv.scan.mesh.visible = false;
+          tv.rubble.scale.setScalar(1);
+          tv.group.position.x = tv.group.userData.x0 ?? tv.group.position.x;
+        }
       }
       return;
+    }
+    // damage stages: cracks at 2/3 and 1/3 health
+    const hpf = e.hp / e.maxHp;
+    const c1 = tv.parts.get('crack1'), c2 = tv.parts.get('crack2');
+    if (c1) c1.visible = hpf < 0.67;
+    if (c2) c2.visible = hpf < 0.34;
+    // team flags flutter
+    for (const n of ['flagL', 'flagR']) {
+      const f = tv.parts.get(n);
+      if (f) { f.rotation.y = Math.sin(time * 3.2 + e.id + n.length) * 0.22; f.rotation.z = Math.sin(time * 2.1 + e.id) * 0.03; }
     }
     const disabled = e.disabled > 0;
     const core = tv.parts.get('core');
@@ -582,7 +629,7 @@ export class UnitRenderer {
       core.visible = !disabled || Math.floor(time * 12) % 2 === 0;
     }
     const ring = tv.parts.get('ring');
-    if (ring) { ring.rotation.y = time * 0.9; ring.position.y = 4.1 + Math.sin(time * 2) * 0.05; }
+    if (ring) { ring.rotation.y = time * 0.9; ring.position.y = 4.45 + Math.sin(time * 2) * 0.05; }
     const dish = tv.parts.get('dish');
     if (dish) dish.rotation.y = Math.sin(time * 0.4 + e.id) * 0.7;
     // aim at the current target, recoil when firing

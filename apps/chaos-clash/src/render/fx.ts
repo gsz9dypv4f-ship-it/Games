@@ -761,6 +761,10 @@ export class FxRenderer {
           this.explosion(ev.x, ev.y, main ? 3.2 : 2.5, TEAM_COLORS[colorOf(ev.team)]);
           this.burst('ring', toWorld(ev.x, ev.y, 0.06), TEAM_COLORS[colorOf(ev.team)], 1, main ? 8 : 6, 0.8);
           this.chunks(p, ['#4a4d57', '#dfe2e8', '#ff8a1f', `#${TEAM_COLORS[colorOf(ev.team)].getHexString()}`], this.quality === 'high' ? 30 : 16, 8, 0.4);
+          // Ultra: the collapse throws up a dust cloud and a second spray of stone
+          this.burst('dome', toWorld(ev.x, ev.y, 0.2), new THREE.Color('#b9ad98'), 0.55, main ? 4.6 : 3.6, 1.4, 0.75);
+          this.burst('disc', toWorld(ev.x, ev.y, 0.05), new THREE.Color('#8f8676'), 0.9, main ? 5.5 : 4.2, 1.6, 0.6);
+          this.chunks(toWorld(ev.x, ev.y, 2.4), ['#c9c2b2', '#8f8878', '#33353d'], this.quality === 'high' ? 24 : 12, 6, 0.5);
           this.shake = Math.max(this.shake, main ? 1.0 : 0.6);
           break;
         }
