@@ -13,7 +13,11 @@ test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
   await page.goto(URL);
   await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
   await page.waitForFunction(() => (window.__chaos!.scansReady?.() ?? 0) >= 11, null, { timeout: 120_000 });
-  await page.getByRole('button', { name: 'Battle vs Bot' }).click({ force: true });
+  // starting a battle builds the arena and warms up every model, which can freeze a software-GPU test browser for
+  // several seconds right after the tap; Playwright's click then fails its own after-checks, so dispatch the tap
+  const battle = page.getByRole('button', { name: 'Battle vs Bot' });
+  await expect(battle).toBeVisible({ timeout: 60_000 });
+  await battle.dispatchEvent('click');
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');
   await page.evaluate((cards) => {
     const sim = window.__chaos!.match()!.sim;
