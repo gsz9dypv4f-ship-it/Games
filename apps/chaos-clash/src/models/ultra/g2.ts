@@ -94,7 +94,7 @@ function toonEyes(k: Kit, at: V3, spacing: number, r: number, o: { iris?: string
 }
 /** a glossy creature eye: big dark ball, glowing iris ring, pupil, white glints */
 function bugEye(k: Kit, at: V3, r: number, rim: string, ballC = '#0d2a14', dir = 0) {
-  ball(k, r, ballC, at, [1, 1.05, 0.8], false, 12);
+  ball(k, r, ballC, at, [1, 1.05, 0.8], false, 10);
   ball(k, r * 0.72, rim, [at[0] + dir * r * 0.05, at[1] - r * 0.06, at[2] + r * 0.46], [1, 1, 0.45], true, 9);
   ball(k, r * 0.34, '#06120a', [at[0] + dir * r * 0.05, at[1] - r * 0.06, at[2] + r * 0.68], [1, 1, 0.4], false, 7);
   ball(k, r * 0.2, '#ffffff', [at[0] + r * 0.3, at[1] + r * 0.36, at[2] + r * 0.6], [1, 1, 0.5], true, 5);
@@ -124,11 +124,11 @@ function alienParts(k: Kit): PartSpec[] {
   return [
     part(k, 'body', [0, 0.5, 0], () => {
       // carapace: a big round shell, pale ribbed belly
-      blobby(k, 0.56, AP, [0, 0.66, -0.12], { scale: [1.08, 0.82, 1.18], bulge: 0.05, taper: 0.8 }, 14);
+      blobby(k, 0.56, AP, [0, 0.66, -0.12], { scale: [1.08, 0.82, 1.18], bulge: 0.05, taper: 0.8 }, 12);
       blobby(k, 0.42, BELLY, [0, 0.42, -0.1], { scale: [1.05, 0.5, 1.15] }, 9);
       k.detailOnly(() => { for (const z of [0.1, -0.16]) rod(k, [-0.42, 0.36, z], [0.42, 0.36, z], 0.04, 0.04, '#c9bbdc', 5); });
       // head: wide, slightly pear-shaped, hanging in front
-      blobby(k, 0.38, AP, [0, 0.56, 0.36], { scale: [1.2, 0.95, 0.95], taper: 1.1, bulge: 0.15 }, 13);
+      blobby(k, 0.38, AP, [0, 0.56, 0.36], { scale: [1.2, 0.95, 0.95], taper: 1.1, bulge: 0.15 }, 11);
       blobby(k, 0.2, APD, [0, 0.4, 0.58], { scale: [1.35, 0.6, 0.8] }, 8); // jaw
       for (const sx of [1, -1]) bugEye(k, [sx * 0.2, 0.62, 0.6], 0.18, LIME, '#1d6b2c', -sx);
       // open fanged mouth
@@ -139,11 +139,11 @@ function alienParts(k: Kit): PartSpec[] {
         k.detailOnly(() => spike(k, [sx * 0.04, 0.33, 0.74], [sx * 0.04, 0.42, 0.76], 0.022, '#fff1c8', 4));
       }
       // team armour crest: brow plate + plates along the spine
-      k.chunk(0.26, 0.22, 0.12, T, [0, 0.84, 0.54], [-0.6, 0, 0]);
+      cbox(k, 0.28, 0.22, 0.12, T, [0, 0.84, 0.54], [-0.6, 0, 0]);
       k.flat([[-0.1, 0], [0.1, 0], [0, -0.13]], 0.05, TD, [0, 0.76, 0.62], [-0.55, 0, 0]);
-      k.chunk(0.34, 0.14, 0.34, T, [0, 1.02, 0.26], [-0.3, 0, 0]);
-      k.chunk(0.4, 0.14, 0.36, T, [0, 1.1, -0.08], [0.05, 0, 0]);
-      k.chunk(0.34, 0.14, 0.34, T, [0, 1.0, -0.44], [0.45, 0, 0]);
+      cbox(k, 0.42, 0.14, 0.34, T, [0, 1.02, 0.26], [-0.3, 0, 0]);
+      cbox(k, 0.5, 0.14, 0.38, T, [0, 1.1, -0.08], [0.05, 0, 0]);
+      cbox(k, 0.42, 0.14, 0.34, T, [0, 1.0, -0.44], [0.45, 0, 0]);
       spike(k, [0, 0.92, -0.58], [0, 0.66, -0.94], 0.14, TD, 5); // tail point of the crest
       // horns and back spikes
       for (const sx of [1, -1]) {
@@ -702,9 +702,10 @@ function graffitiParts(k: Kit): PartSpec[] {
       blobby(k, 0.075, U.skin, [sx * 0.33, 0.62, 0.08], { scale: [1, 1.1, 1] }, 8);
       if (sx < 0) {
         // spray can held forward, nozzle and a bit of paint mist
-        k.cyl(0.055, 0.055, 0.22, PINKP, [-0.33, 0.62, 0.18], [PI / 2, 0, 0], sg(k, 10));
-        k.cyl(0.035, 0.045, 0.05, U.white, [-0.33, 0.62, 0.31], [PI / 2, 0, 0], sg(k, 8));
-        k.detailOnly(() => ball(k, 0.06, PINKP, [-0.33, 0.62, 0.42], [1, 1, 1], true, 6));
+        // (held tipped down: it points forward when the arm comes up to spray)
+        k.cyl(0.055, 0.055, 0.22, PINKP, [-0.33, 0.55, 0.15], [PI / 2 + 0.9, 0, 0], sg(k, 10));
+        k.cyl(0.035, 0.045, 0.05, U.white, [-0.33, 0.46, 0.22], [PI / 2 + 0.9, 0, 0], sg(k, 8));
+        k.detailOnly(() => ball(k, 0.05, PINKP, [-0.33, 0.4, 0.27], [1, 1, 1], true, 6));
       }
     })),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'legL' : 'legR', [sx * 0.12, 0.48, 0], () => {

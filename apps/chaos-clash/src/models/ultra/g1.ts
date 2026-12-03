@@ -280,9 +280,10 @@ function hackerParts(k: Kit): PartSpec[] {
     }),
     part(k, 'head', [0, 1.7, 0], () => {
       // the hood: a big rounded cowl, team trim around the face, a team stripe over the top
-      k.sculpt(0.42, T, [0, 2.08, -0.06], { scale: [1.06, 1.08, 1.06], taper: 1.12 });
-      k.sculpt(0.2, T, [0, 2.38, -0.22], { scale: [1.0, 0.9, 1.4] }); // the hood's point
-      k.torus(0.43, 0.07, TL, [0, 2.08, -0.06], [0, PI / 2, 0], false, PI);
+      k.sculpt(0.42, T, [0, 2.1, -0.1], { scale: [1.22, 1.14, 1.12], taper: 1.12 });
+      k.sculpt(0.33, TL, [0, 2.38, -0.12], { scale: [1.3, 0.44, 1.25] }); // bright top of the hood
+      k.sculpt(0.22, T, [0, 2.42, -0.32], { scale: [1.0, 0.9, 1.4] }); // the hood's point
+      k.torus(0.49, 0.07, T, [0, 2.1, -0.1], [0, PI / 2, 0], false, PI);
       k.torus(0.3, 0.08, TL, [0, 2.06, 0.27], [-0.12, 0, -0.2 * PI], false, PI * 1.4); // the hood's rim
       k.sculpt(0.24, T, [0, 2.3, 0.26], { scale: [1.25, 0.5, 0.9], bulge: 0.2 }); // peak over the brow
       // the face in the shadow, goggles and a glowing mask
@@ -311,7 +312,8 @@ function hackerParts(k: Kit): PartSpec[] {
       }
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.38, 1.6, 0], () => {
-      k.plate(0.3, 0.14, 0.34, T, [sx * 0.42, 1.68, 0], [0, 0, -sx * 0.4]); // team shoulder armour
+      k.plate(0.38, 0.16, 0.42, T, [sx * 0.44, 1.7, 0], [0, 0, -sx * 0.4]); // team shoulder armour
+      k.chunk(0.28, 0.06, 0.34, TL, [sx * 0.42, 1.79, 0], [0, 0, -sx * 0.4]);
       k.sculpt(0.14, JACKET, [sx * 0.42, 1.56, 0], { scale: [1, 1.1, 1] });
       k.limb([sx * 0.44, 1.5, 0.0], [sx * 0.44, 1.26, 0.1], 0.1, JACKET);
       k.limb([sx * 0.44, 1.24, 0.1], [sx * 0.38, 1.2, 0.38], 0.09, JACKET);
@@ -570,7 +572,7 @@ const teslaCoil: ModelDef = {
 };
 
 // ------------------------------------------------------------------ Rocket Kid
-const HOODIE = '#ffb22e', HOODIE_D = '#d6801a';
+const HOODIE = '#ffb22e', HOODIE_D = '#d6801a', KID_SKIN = '#ffc79e', KID_SKIN_D = '#eba57c';
 function rocketKidParts(k: Kit): PartSpec[] {
   lean(k);
   return [
@@ -606,13 +608,13 @@ function rocketKidParts(k: Kit): PartSpec[] {
         k.detailOnly(() => k.flat([[0, 0], [0.07, -0.05], [0.07, -0.13], [0, -0.06]], 0.015, '#ffffff', [x, 1.02, -0.28], [0, x >= 0 ? 0 : PI, 0]));
       }
       // big head: freckles, wide eyes, cheeky grin
-      k.cyl(0.08, 0.09, 0.08, U.skinD, [0, 0.98, 0.02]);
-      k.sculpt(0.27, U.skin, [0, 1.2, 0.04], { scale: [1.04, 0.98, 0.95], taper: 1.1, bulge: 0.05 });
-      for (const sx of [1, -1]) k.sculpt(0.06, U.skin, [sx * 0.27, 1.18, 0.02], { scale: [0.5, 1, 0.8] });
+      k.cyl(0.08, 0.09, 0.08, KID_SKIN_D, [0, 0.98, 0.02]);
+      k.sculpt(0.27, KID_SKIN, [0, 1.2, 0.04], { scale: [1.04, 0.98, 0.95], taper: 1.1, bulge: 0.05 });
+      for (const sx of [1, -1]) k.sculpt(0.06, KID_SKIN, [sx * 0.27, 1.18, 0.02], { scale: [0.5, 1, 0.8] });
       k.eyes([0, 1.21, 0.255], 0.11, 0.09, { iris: '#3a7a3a', angry: 0.35, brow: U.hair, browW: 0.12 });
-      k.sculpt(0.04, U.skin, [0, 1.12, 0.3]);
+      k.sculpt(0.04, KID_SKIN, [0, 1.12, 0.3]);
       k.mouth([0.02, 1.04, 0.265], 0.15, 'open', [0.1, 0, 0]);
-      k.detailOnly(() => { for (const sx of [1, -1]) for (const d of [-0.03, 0.03]) k.sphere(0.012, '#c8643c', [sx * 0.16 + d, 1.12 + Math.abs(d) * 0.4, 0.24], [1, 1, 0.4]); });
+      k.detailOnly(() => { for (const sx of [1, -1]) for (const d of [-0.025, 0.025]) stud(k, 0.008, '#e9a07a', [sx * 0.16 + d, 1.13, 0.245]); });
       k.sculpt(0.18, U.hair, [0, 1.36, 0.14], { scale: [1.35, 0.45, 1.0], bulge: 0.2 }); // fringe
       k.tufts([0.0, 1.34, 0.26], 3, 0.05, 0.12, U.hair, [0.2, -0.8, 0.6], 0.8, 2);
       // team helmet with goggles pushed up
@@ -631,7 +633,7 @@ function rocketKidParts(k: Kit): PartSpec[] {
       k.sculpt(0.08, T, [sx * 0.25, 0.88, 0], {});
       k.limb([sx * 0.26, 0.86, 0], [sx * 0.34, 0.7, 0.12], 0.065, T);
       k.cyl(0.07, 0.07, 0.05, TL, [sx * 0.34, 0.69, 0.13], [0.7, 0, 0]);
-      k.fist([sx * 0.35, 0.64, 0.17], 0.12, U.skin, sx > 0 ? 1 : -1);
+      k.fist([sx * 0.35, 0.64, 0.17], 0.12, KID_SKIN, sx > 0 ? 1 : -1);
       if (sx > 0) { // a lit bottle rocket in the throwing hand
         k.cyl(0.035, 0.035, 0.26, '#e8382c', [0.35, 0.68, 0.24], [PI / 2 - 0.4, 0, 0], 8);
         k.cone(0.05, 0.09, '#ffe14d', [0.35, 0.73, 0.38], [PI / 2 - 0.4, 0, 0], 8);
