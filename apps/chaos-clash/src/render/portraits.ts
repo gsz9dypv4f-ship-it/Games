@@ -197,7 +197,7 @@ export function renderTurnaroundMain(renderer: THREE.WebGPURenderer, what: UnitM
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#ffffff');
   lights(scene);
-  const parts = what === 'mainTower' ? builtTower('main', 'high') : what === 'sideTower' ? builtTower('side', 'high') : builtUnit(what, 'high');
+  const parts = (what === 'mainTower' ? builtTower('main', 'high') : what === 'sideTower' ? builtTower('side', 'high') : builtUnit(what, 'high')).filter((p) => !p.name.startsWith('crack'));
   const model = nodeModel(parts, 0, mats);
   scene.add(model);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 60);

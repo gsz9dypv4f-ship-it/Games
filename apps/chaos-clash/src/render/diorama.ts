@@ -31,6 +31,7 @@ export class Diorama {
 
   private add(parts: BuiltPart[], team: 0 | 1, mats: ReturnType<typeof makeMaterials>, into: THREE.Object3D, keep = false) {
     for (const p of parts) {
+      if (p.name.startsWith('crack')) continue; // battle damage only
       const holder = new THREE.Group();
       holder.position.copy(p.pivot);
       const inner = new THREE.Group();
