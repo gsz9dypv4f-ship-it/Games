@@ -33,6 +33,8 @@ function follow(o: Poses, child: string, cp: V3, parent: string, pp: V3) {
 
 /** sculpt segment count by tier (explicit counts are for the high tier) */
 const S = (k: Kit, n: number) => (k.detail === 'high' ? n : Math.max(6, Math.round(n * 0.55)));
+/** fewer repeats on the low tier */
+const N = (k: Kit, n: number) => (k.detail === 'high' ? n : Math.ceil(n / 2));
 /** small cheap ball (few segments): dots, joints, studs */
 function dot(k: Kit, r: number, color: string, at: V3, scale?: V3) {
   return k.sculpt(r, color, at, { scale, seg: S(k, 7) });
@@ -461,4 +463,119 @@ const jetpackChimp: ModelDef = {
   },
 };
 
-export const UNIT_MODELS_G4: Record<string, ModelDef> = { sabreTooth, ninjaFrog, jetpackChimp };
+// ------------------------------------------------------------------ Woolly Mammoth (Epic)
+// A towering, shaggy war mammoth: layered fur skirts, a domed head with a bushy brow and huge
+// curling tusks with gold-and-team rings. On its back: a team blanket with gold fringe and a
+// howdah with a team canopy and a team banner (easy to see from behind and above).
+const WOOL = '#8a5430', WOOL_D = '#5e3519', WOOL_L = '#b47a48', TUSK = '#fff1d2', WOOD = '#9a6232', NAIL = '#efe0bd';
+const MAM_RIG: Record<LegName, LegRig> = {
+  FL: { hip: [0.44, 1.12, 0.42], knee: [0.46, 0.58, 0.46], foot: [0.46, 0, 0.48] },
+  FR: { hip: [-0.44, 1.12, 0.42], knee: [-0.46, 0.58, 0.46], foot: [-0.46, 0, 0.48] },
+  BL: { hip: [0.44, 1.12, -0.7], knee: [0.46, 0.56, -0.72], foot: [0.46, 0, -0.7] },
+  BR: { hip: [-0.44, 1.12, -0.7], knee: [-0.46, 0.56, -0.72], foot: [-0.46, 0, -0.7] },
+};
+function mammothLeg(k: Kit, n: LegName): PartSpec[] {
+  const sx = n[1] === 'L' ? 1 : -1;
+  return quadLeg(k, n, MAM_RIG[n], (r) => {
+    k.sculpt(0.3, WOOL, [r.hip[0], r.hip[1] - 0.24, r.hip[2]], { scale: [0.95, 1.35, 1.0], taper: 0.85, seg: S(k, 12) });
+    k.tufts([r.hip[0] + sx * 0.12, r.hip[1] - 0.42, r.hip[2]], N(k, 4), 0.11, 0.22, WOOL_D, [sx * 0.3, -1, 0], 0.6, 3 + sx);
+  }, (r) => {
+    k.limb([r.knee[0], r.knee[1] + 0.04, r.knee[2]], [r.foot[0], 0.2, r.foot[2]], 0.24, WOOL, 0.25);
+    k.tufts([r.knee[0], r.knee[1] - 0.02, r.knee[2]], N(k, 7), 0.11, 0.22, WOOL_L, [0, -1, 0], 0.85, 2);
+    // team leg wrap and a big round foot with toenails
+    k.cyl(0.27, 0.27, 0.1, T, [r.foot[0], 0.36, r.foot[2]], undefined, 12);
+    k.cyl(0.275, 0.275, 0.03, U.gold, [r.foot[0], 0.31, r.foot[2]], undefined, 12);
+    k.cyl(0.27, 0.3, 0.2, WOOL_D, [r.foot[0], 0.1, r.foot[2]], undefined, 12);
+    for (const a of [-0.55, 0, 0.55]) dot(k, 0.07, NAIL, [r.foot[0] + sin(a) * 0.24, 0.07, r.foot[2] + cos(a) * 0.24], [1, 0.8, 0.6]);
+  });
+}
+function mammothParts(k: Kit): PartSpec[] {
+  return [
+    part(k, 'body', [0, 1.3, 0], () => {
+      // huge woolly body and a high shoulder hump
+      k.sculpt(0.75, WOOL, [0, 1.45, -0.2], { scale: [1.0, 0.92, 1.25] });
+      k.sculpt(0.6, WOOL, [0, 1.75, 0.3], { scale: [1.02, 0.95, 0.9], taper: 0.9 });
+      // shaggy fur skirts hanging off the sides and belly
+      for (const sx of [1, -1]) for (let i = 0; i < 4; i++) k.tufts([sx * 0.62, 1.12 - (i % 2) * 0.06, -0.85 + i * 0.4], N(k, 4), 0.14, 0.32, i % 2 ? WOOL_D : WOOL_L, [sx * 0.25, -1, 0], 0.55, i + (sx > 0 ? 0 : 7));
+      k.tufts([0, 0.92, -0.2], 5, 0.1, 0.28, WOOL_D, [0, -1, 0], 0.9, 11);
+      k.tufts([0, 1.5, -1.1], 4, 0.08, 0.24, WOOL_D, [0, -0.6, -1], 0.6, 13); // rump fur
+      // team blanket draped over the back with a dark trim and gold fringe
+      k.shell(0.78, TD, [0, 1.47, -0.12], 0, PI * 2, PI * 0.36, [0.98, 0.92, 1.2]);
+      k.shell(0.79, T, [0, 1.5, -0.12], 0, PI * 2, PI * 0.31, [0.99, 0.92, 1.21]);
+      k.detailOnly(() => { for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; k.cone(0.035, 0.12, U.gold, [sin(a) * 0.73, 1.68, -0.12 + cos(a) * 0.9], [PI, 0, 0], 5); } });
+      for (const sx of [1, -1]) {
+        k.plate(0.42, 0.34, 0.06, TL, [sx * 0.56, 1.7, -0.12], [0, sx * PI / 2, sx * 0.55], U.gold);
+        dot(k, 0.09, U.gold, [sx * 0.6, 1.68, -0.12], [0.5, 1, 1]);
+      }
+      // the howdah: wooden deck, low rail, four posts, team canopy with a gold finial
+      k.chunk(0.9, 0.14, 0.9, WOOD, [0, 2.2, -0.12]);
+      k.chunk(0.96, 0.06, 0.96, U.leatherD, [0, 2.13, -0.12]);
+      for (const sx of [1, -1]) {
+        pbox(k, 0.06, 0.16, 0.86, WOOD, [sx * 0.42, 2.34, -0.12], undefined, 0.02);
+        pbox(k, 0.86, 0.16, 0.06, WOOD, [0, 2.34, -0.12 + sx * 0.42], undefined, 0.02);
+      }
+      for (const [x, z] of [[0.4, 0.3], [-0.4, 0.3], [0.4, -0.54], [-0.4, -0.54]]) k.cyl(0.035, 0.035, 0.62, WOOD, [x, 2.55, z], undefined, 6);
+      k.shell(0.62, T, [0, 2.78, -0.12], 0, PI * 2, PI * 0.5, [1.0, 0.55, 1.0]);
+      k.cyl(0.62, 0.64, 0.08, TD, [0, 2.8, -0.12], undefined, 16);
+      k.detailOnly(() => { for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2 + 0.4; k.cone(0.05, 0.12, TL, [sin(a) * 0.63, 2.71, -0.12 + cos(a) * 0.63], [PI, 0, 0], 5); } });
+      k.cyl(0.03, 0.03, 0.14, U.goldD, [0, 3.18, -0.12], undefined, 6);
+      dot(k, 0.07, U.gold, [0, 3.28, -0.12]);
+      // a short tail with a tuft
+      taper(k, [[0, 1.55, -1.12], [0, 1.4, -1.24], [0, 1.2, -1.26]], 0.07, 0.05, WOOL_D, false);
+      k.tufts([0, 1.18, -1.26], 4, 0.05, 0.16, WOOL_D, [0, -1, -0.2], 0.5, 9);
+    }),
+    // a team banner flying from the back of the howdah
+    part(k, 'banner', [-0.42, 2.3, -0.56], () => {
+      k.cyl(0.03, 0.03, 1.3, WOOD, [-0.42, 2.95, -0.56], undefined, 6);
+      dot(k, 0.05, U.gold, [-0.42, 3.62, -0.56]);
+      k.flat([[0, 0], [0, -0.5], [-0.5, -0.42], [-0.34, -0.25], [-0.52, -0.06]], 0.03, T, [-0.42, 3.56, -0.56]);
+      k.detailOnly(() => k.flat([[0, 0], [0, -0.06], [-0.46, -0.06], [-0.5, 0]], 0.035, TD, [-0.42, 3.56, -0.56]));
+      k.sculpt(0.08, U.gold, [-0.62, 3.32, -0.56], { scale: [1, 1, 0.5], seg: S(k, 8) }); // emblem
+    }),
+    part(k, 'head', [0, 1.75, 0.75], () => {
+      // domed head, wild hair tuft, bushy brow, ear flaps
+      k.sculpt(0.46, WOOL, [0, 1.92, 0.95], { scale: [0.95, 1.05, 0.85], taper: 1.12, bulge: 0.08 });
+      k.tufts([0, 2.32, 0.9], 6, 0.07, 0.26, WOOL_L, [0, 1, 0.3], 0.6, 4);
+      for (const sx of [1, -1]) k.sculpt(0.24, WOOL_D, [sx * 0.42, 1.82, 0.82], { scale: [0.35, 1.0, 0.8], rot: [0, 0, sx * -0.2], seg: S(k, 12) });
+      // team frontlet with a gold boss
+      k.plate(0.34, 0.24, 0.06, T, [0, 2.12, 1.3], [-0.45, 0, 0], U.gold);
+      dot(k, 0.06, U.gold, [0, 2.13, 1.34], [1, 1, 0.5]);
+      k.eyes([0, 1.92, 1.3], 0.2, 0.09, { iris: '#5a3218', angry: -0.6, brow: WOOL_D, browW: 0.2 });
+      k.detailOnly(() => { for (const sx of [1, -1]) k.tufts([sx * 0.2, 2.06, 1.24], 3, 0.04, 0.12, WOOL_D, [sx * 0.6, 0.6, 0.5], 0.4, 5 + sx); });
+      // huge curling tusks with gold and team rings
+      for (const sx of [1, -1]) {
+        taper(k, [[sx * 0.22, 1.62, 1.12], [sx * 0.36, 1.3, 1.4], [sx * 0.38, 1.08, 1.72], [sx * 0.28, 1.1, 2.0], [sx * 0.12, 1.32, 2.08]], 0.1, 0.03, TUSK);
+        k.cyl(0.105, 0.105, 0.06, U.gold, [sx * 0.29, 1.47, 1.26], [0.7, 0, sx * -0.35], 10);
+        k.cyl(0.098, 0.098, 0.08, T, [sx * 0.32, 1.38, 1.33], [0.7, 0, sx * -0.35], 10);
+        dot(k, 0.11, WOOL_D, [sx * 0.21, 1.64, 1.1], [1, 1, 0.8]);
+      }
+    }),
+    part(k, 'trunk', [0, 1.7, 1.25], () => {
+      taper(k, [[0, 1.78, 1.24], [0, 1.45, 1.42], [0, 1.1, 1.5], [0, 0.8, 1.52], [0, 0.6, 1.62], [0, 0.56, 1.76]], 0.15, 0.075, WOOL_L, false);
+      k.detailOnly(() => { for (const [y, z, r] of [[1.36, 1.45, 0.13], [1.18, 1.49, 0.12], [1.0, 1.51, 0.11], [0.84, 1.52, 0.1]] as V3[]) k.cyl(r + 0.012, r + 0.012, 0.03, WOOL_D, [0, y, z], [-0.15, 0, 0], 10); });
+      k.sculpt(0.085, WOOL_D, [0, 0.58, 1.8], { scale: [1, 0.8, 0.8], seg: S(k, 8) });
+    }),
+    ...mammothLeg(k, 'FL'), ...mammothLeg(k, 'FR'), ...mammothLeg(k, 'BL'), ...mammothLeg(k, 'BR'),
+  ];
+}
+const woollyMammoth: ModelDef = {
+  gait: { legLen: 1.12, swing: 0.3 }, build: mammothParts, height: 3.0, scale: 1.15, debris: [WOOL, WOOL_D, TUSK], death: 'poof',
+  anim(s, o) {
+    const m = s.move, idle = 1 - m;
+    const breathe = sin(s.time * 1.6 + s.seed * 6);
+    quadGait(s, o, MAM_RIG, WALK4, 0.3, 0.13, 0.55);
+    const a = strike(s, 0.55);
+    // heavy four-beat walk: the body rolls side to side and dips with each footfall
+    o.body = { rz: sin(s.phase) * 0.035 * m, py: (Math.abs(sin(s.phase * 2)) - 0.5) * 0.05 * m + breathe * 0.02 * idle, rx: -a * 0.06, sy: 1 + breathe * 0.012 * idle };
+    // the tusk swipe: rear the head back, then hook down and through
+    o.head = { rx: a * 0.4 + sin(s.phase * 2) * 0.03 * m + breathe * 0.03 * idle, ry: sin(s.time * 0.5 + s.seed * 9) * 0.12 * idle, rz: sin(s.phase) * 0.04 * m };
+    o.trunk = { rx: -Math.max(0, -a) * 2.0 - Math.max(0, a) * 0.5 + sin(s.time * 1.5 + s.seed) * 0.12 + sin(s.phase) * 0.15 * m, rz: sin(s.time * 1.1 + s.seed) * 0.12 };
+    o.banner = { ry: sin(s.time * 3.1 + s.seed * 4) * 0.3 + 0.35 * m, rz: sin(s.phase) * 0.04 * m };
+    const B: V3 = [0, 1.3, 0];
+    follow(o, 'head', [0, 1.75, 0.75], 'body', B);
+    follow(o, 'trunk', [0, 1.7, 1.25], 'head', [0, 1.75, 0.75]);
+    follow(o, 'banner', [-0.42, 2.3, -0.56], 'body', B);
+  },
+};
+
+export const UNIT_MODELS_G4: Record<string, ModelDef> = { sabreTooth, ninjaFrog, jetpackChimp, woollyMammoth };

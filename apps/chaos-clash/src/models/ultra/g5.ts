@@ -9,10 +9,10 @@ function lightEyes(k: Kit, at: V3, spacing: number, r: number, angry = 0.6, brow
   const [cx, cy, cz] = at;
   for (const sx of [1, -1]) {
     const x = cx + sx * spacing;
-    k.sculpt(r, '#ffffff', [x, cy, cz], { scale: [1, 1.12, 0.55], rot: [0, sx * 0.3, 0], seg: 8 });
+    k.sculpt(r, '#ffffff', [x, cy, cz], { scale: [1, 1.12, 0.55], seg: 8 });
     k.sculpt(r * 0.6, pupil, [x - sx * r * 0.1, cy - r * 0.1, cz + r * 0.45], { scale: [1, 1.15, 0.5], seg: 6 });
     k.detailOnly(() => k.sculpt(r * 0.18, '#ffffff', [x - sx * r * 0.1 + r * 0.2, cy + r * 0.2, cz + r * 0.62], { scale: [1, 1, 0.4], seg: 5 }));
-    if (angry !== 0) k.box(r * 2.2, r * 0.45, r * 0.5, brow, [x, cy + r * 1.35, cz + r * 0.25], [0, 0, sx * -angry * 0.45], false, k.detail === 'high' ? r * 0.15 : 0);
+    if (angry !== 0) k.box(r * 2.2, r * 0.45, r * 0.5, brow, [x, cy + r * 1.35, cz + r * 0.25], [0, 0, sx * angry * 0.45], false, k.detail === 'high' ? r * 0.15 : 0);
   }
 }
 
@@ -27,13 +27,14 @@ function onDome(c: V3, r: number, h: number, a: number, f: number): { at: V3; ro
 // ------------------------------------------------------------------ Mushroom Mob (Common swarm)
 // Seven grumpy toadstools: a big team-coloured spotted cap (that's what you see from above),
 // a chubby cream stem with a cross little face, stubby arms and booties. They waddle and headbutt.
-const STEM = '#f6e7c6', STEM_D = '#d9bf8f', GILL = '#c9a77a', GILL_D = '#7a5236', SPOT = '#fff8ea', BOOT = '#7a4a28';
+const STEM = '#f6e7c6', STEM_D = '#d9bf8f', GILL_D = '#5e3a22', SPOT = '#fff8ea', BOOT = '#7a4a28';
 function mushroomParts(k: Kit): PartSpec[] {
   return [
     part(k, 'body', [0, 0.3, 0], () => {
       const hi = k.detail === 'high';
       k.sculpt(0.21, STEM, [0, 0.31, 0], { scale: [1, 1.28, 0.95], taper: 1.3, bulge: 0.14, seg: hi ? 12 : 8 }); // pear stem
-      lightEyes(k, [0, 0.34, 0.235], 0.085, 0.06, 0.9);
+      lightEyes(k, [0, 0.34, 0.245], 0.082, 0.06, 0.9);
+      k.cyl(0.17, 0.18, 0.05, GILL_D, [0, 0.47, 0], undefined, hi ? 12 : 8); // shadow line under the cap
       k.sculpt(0.05, '#3a1018', [0, 0.215, 0.245], { scale: [1.3, 0.45, 0.4], rot: [0, 0, 0], seg: 6 }); // pouting mouth
       k.detailOnly(() => { for (const sx of [1, -1]) k.sculpt(0.035, '#ff9a86', [sx * 0.16, 0.26, 0.2], { scale: [1.2, 0.6, 0.5], seg: 6 }); });
     }),
@@ -191,7 +192,7 @@ const skyHarpoon: ModelDef = {
 // A towering champion in polished mirror plate (pale chrome with bright, glinting highlights):
 // a great helm with angry glowing eye slits and a huge team plume, a team tabard and cape,
 // a kite shield whose mirror face shines, and a long rune-lit sword.
-const MIRROR = '#e6f1ff', MIRROR_D = '#7486c4', MIRROR_L = '#ffffff', MIRROR_M = '#a9bbea', GOLD = '#ffc83a';
+const MIRROR = '#d3def2', MIRROR_D = '#6676b0', MIRROR_L = '#ffffff', MIRROR_M = '#8d9dcc', HELM = '#e8f0ff', VISOR = '#1a2140', GOLD = '#ffc83a';
 function knightParts(k: Kit): PartSpec[] {
   const hi = k.detail === 'high';
   return [
@@ -222,10 +223,10 @@ function knightParts(k: Kit): PartSpec[] {
     }),
     part(k, 'head', [0, 1.72, 0], () => {
       // great helm: barrel shape, angry glowing eye slits, gold crown band and crest ridge
-      k.sculpt(0.34, MIRROR, [0, 2.0, 0.02], { scale: [0.95, 1.1, 1.0], taper: 1.08, bulge: 0.12, seg: hi ? 18 : 9 });
+      k.sculpt(0.34, HELM, [0, 2.0, 0.02], { scale: [0.95, 1.1, 1.0], taper: 1.08, bulge: 0.12, seg: hi ? 18 : 9 });
       k.sculpt(0.14, MIRROR_L, [0.1, 2.14, 0.18], { scale: [1, 1, 0.6] });
-      k.chunk(0.5, 0.15, 0.1, U.black, [0, 2.0, 0.3], [0.05, 0, 0]); // visor band
-      for (const sx of [1, -1]) k.flat([[0, 0.025], [0.13, 0.06], [0.14, 0.0], [0.01, -0.03]], 0.04, G, [sx > 0 ? 0.02 : -0.02, 1.99, 0.355], [0, sx > 0 ? 0 : PI, 0], true);
+      k.chunk(0.62, 0.26, 0.16, VISOR, [0, 1.98, 0.28], [0.05, 0, 0]); // dark visor band
+      for (const sx of [1, -1]) k.flat([[0, 0.025], [0.13, 0.06], [0.14, 0.0], [0.01, -0.03]], 0.04, G, [sx > 0 ? 0.02 : -0.02, 1.99, 0.375], [0, sx > 0 ? 0 : PI, 0], true);
       k.box(0.07, 0.3, 0.06, MIRROR_D, [0, 1.86, 0.33], undefined, false, 0.02); // nose guard
       k.detailOnly(() => { for (const sx of [1, -1]) for (const dy of [0, 0.06]) k.cyl(0.015, 0.015, 0.03, U.black, [sx * 0.15, 1.82 + dy, 0.3], [PI / 2, 0, 0], 5); });
       k.torus(0.3, 0.035, GOLD, [0, 2.12, 0.02], [PI / 2, 0, 0]);
@@ -305,7 +306,7 @@ const mirrorKnight: ModelDef = {
 // ------------------------------------------------------------------ Snowball Roller (Epic)
 // A cheeky ice goblin in a team bobble hat, scarf, sweater and mittens, scrambling on top of a
 // huge lumpy snowball full of junk it has picked up. The ball grows as it rolls (the sim scales it).
-const SNOW = '#e9f4ff', SNOW_D = '#bcd4f6', SNOW_B = '#9dbcec', GOB = '#7ccad8', GOB_D = '#4b98b2', GOB_L = '#a8e4ee';
+const SNOW = '#deedff', SNOW_D = '#bcd4f6', SNOW_B = '#9dbcec', GOB = '#7ccad8', GOB_D = '#4b98b2', GOB_L = '#a8e4ee';
 function snowballParts(k: Kit): PartSpec[] {
   const hi = k.detail === 'high';
   return [
@@ -533,7 +534,7 @@ const beehive: ModelDef = {
 
 // a bee from the hive: a fat fuzzy body, a big head with goggle eyes, a team flying cap
 // and scarf, buzzing wings and a stinger
-const BEE = '#ffd23d', BEE_D = '#e8a21a', WING = '#d4efff';
+const BEE = '#ffd23d', BEE_D = '#e8a21a', WING = '#cfeaff', WING_D = '#a9d6f5';
 function beeParts(k: Kit): PartSpec[] {
   return [
     part(k, 'body', [0, 0.4, 0], () => {
@@ -556,15 +557,19 @@ function beeParts(k: Kit): PartSpec[] {
         k.detailOnly(() => k.limb([sx * 0.08, 0.28, 0.0], [sx * 0.11, 0.22, 0.06], 0.018, U.black));
       }
     }),
-    part(k, 'armL', [0.06, 0.54, -0.06], () => { k.sculpt(0.17, WING, [0.13, 0.64, -0.2], { scale: [0.55, 0.08, 1], rot: [0.55, 0.35, 0.45], seg: 12 }); }),
-    part(k, 'armR', [-0.06, 0.54, -0.06], () => { k.sculpt(0.17, WING, [-0.13, 0.64, -0.2], { scale: [0.55, 0.08, 1], rot: [0.55, -0.35, -0.45], seg: 12 }); }),
+    part(k, 'armL', [0.06, 0.54, -0.06], () => {
+      k.sculpt(0.15, WING, [0.19, 0.67, -0.16], { scale: [0.6, 0.08, 1], rot: [0.5, 0.5, 0.4], seg: 12 });
+      k.detailOnly(() => k.sculpt(0.09, WING_D, [0.2, 0.678, -0.17], { scale: [0.6, 0.06, 1], rot: [0.5, 0.5, 0.4], seg: 8 })); }),
+    part(k, 'armR', [-0.06, 0.54, -0.06], () => {
+      k.sculpt(0.15, WING, [-0.19, 0.67, -0.16], { scale: [0.6, 0.08, 1], rot: [0.5, -0.5, -0.4], seg: 12 });
+      k.detailOnly(() => k.sculpt(0.09, WING_D, [-0.2, 0.678, -0.17], { scale: [0.6, 0.06, 1], rot: [0.5, -0.5, -0.4], seg: 8 })); }),
   ];
 }
 const bee: ModelDef = {
   build: beeParts, height: 0.8, scale: 1.9, hover: 1.1, debris: [BEE, U.black], death: 'pop',
   anim(s, o) {
     const f = sin(s.time * 40 + s.seed * 9);
-    o.armL = { rz: 0.2 + f * 0.6 }; o.armR = { rz: -0.2 - f * 0.6 };
+    o.armL = { rz: 0.15 + f * 0.45 }; o.armR = { rz: -0.15 - f * 0.45 };
     const a = strike(s, 0.3);
     // bobs in the air, leans into its flight, jabs the stinger forward (tail swings under)
     o.body = { py: sin(s.time * 5 + s.seed * 4) * 0.05 - Math.max(0, a) * 0.05, pz: a * 0.18, rx: a * 0.6 + s.move * 0.25, rz: sin(s.time * 3 + s.seed) * 0.08 };

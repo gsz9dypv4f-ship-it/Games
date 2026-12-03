@@ -108,7 +108,7 @@ function octoTentacle(k: Kit, a: number, len = 1) {
   const pts: V3[] = [[x * 0.32, 1.08, z * 0.32], [x * 0.62, 0.72, z * 0.62], [x * 0.86, 0.3, z * 0.86], [x * 1.12 * len, 0.13, z * 1.12 * len], [x * 1.34 * len, 0.2, z * 1.34 * len], [x * 1.42 * len, 0.38, z * 1.38 * len]];
   taper(k, pts, 0.19, 0.035, OCT, false, hi(k) ? 14 : 7);
   k.detailOnly(() => {
-    for (const [px, py, pz] of along(pts, 5, 0.22, 0.86)) dot(k, 0.042, SUCK, [px - x * 0.02, py - 0.1, pz - z * 0.02], [1, 0.45, 1]);
+    for (const [px, py, pz] of along(pts, 4, 0.22, 0.84)) dot(k, 0.042, SUCK, [px - x * 0.02, py - 0.1, pz - z * 0.02], [1, 0.45, 1]);
   });
   // gold band near the root
   k.detailOnly(() => taper(k, along(pts, 3, 0.3, 0.36), 0.165, 0.16, GOLD, false, 2, 8));
@@ -132,9 +132,9 @@ function octoParts(k: Kit): PartSpec[] {
       k.torus(0.66, 0.035, GOLD, [0, 1.12, 0], [PI / 2, 0, 0]);
       // emperor's collar: a fan of tall team panels standing behind the mantle
       for (let i = -2; i <= 2; i++) {
-        const ang = PI + i * 0.46, R = 0.6, h = 1.3 - Math.abs(i) * 0.2;
+        const ang = PI + i * 0.46, R = 0.62, h = 1.45 - Math.abs(i) * 0.22;
         const at: V3 = [sin(ang) * R, 1.3, cos(ang) * R];
-        const panel: Array<[number, number]> = [[-0.2, 0], [0.2, 0], [0.27, h * 0.55], [0.1, h * 0.78], [0, h], [-0.1, h * 0.78], [-0.27, h * 0.55]];
+        const panel: Array<[number, number]> = [[-0.24, 0], [0.24, 0], [0.32, h * 0.55], [0.12, h * 0.78], [0, h], [-0.12, h * 0.78], [-0.32, h * 0.55]];
         k.flat(panel, 0.06, T, at, [-0.42, i * 0.46, 0]);
         const inner: Array<[number, number]> = panel.map(([px, py]) => [px * 0.62, py * 0.8 + 0.06]);
         k.flat(inner, 0.04, TD, [at[0] - sin(ang) * 0.04, at[1] + 0.02, at[2] - cos(ang) * 0.04], [-0.42, i * 0.46, 0]);
@@ -142,12 +142,13 @@ function octoParts(k: Kit): PartSpec[] {
         const tip: V3 = [at[0] + sin(ang) * sin(0.42) * h, at[1] + cos(0.42) * h, at[2] + cos(ang) * sin(0.42) * h];
         dot(k, 0.055, GOLD, tip);
       }
+      k.sculpt(0.5, T, [0, 1.3, -0.3], { scale: [1.3, 0.75, 0.75], flat: 0.3, seg: 12 }); // team cape over the back of the mantle
       k.torus(0.6, 0.05, GOLD, [0, 1.32, 0], [PI / 2, 0, -PI * 0.05], false, PI * 1.1); // gold collar band
       k.detailOnly(() => k.bolts([0.36, 1.37, -0.36], [-0.36, 1.37, -0.36], 4, GOLD_L, 0.03));
     }),
     part(k, 'head', [0, 1.98, 0], () => {
       // the exposed, glowing brain (two lobes and folds) in a gold crown
-      for (const sx of [1, -1]) k.sculpt(0.3, BRAIN, [sx * 0.15, 2.12, -0.04], { scale: [0.85, 0.82, 1.2], bulge: 0.1 });
+      for (const sx of [1, -1]) k.sculpt(0.3, BRAIN, [sx * 0.15, 2.12, -0.04], { scale: [0.85, 0.82, 1.2], bulge: 0.1, seg: 12 });
       k.box(0.03, 0.2, 0.62, BRAIN_D, [0, 2.3, -0.04], undefined, false, 0.01); // central groove
       k.detailOnly(() => { for (const sx of [1, -1]) for (const z of [-0.2, 0.15]) taper(k, [[sx * 0.08, 2.3, z - 0.1], [sx * 0.26, 2.22, z], [sx * 0.3, 2.06, z + 0.04]], 0.025, 0.02, BRAIN_D, false, 4, 4); });
       k.sphere(0.2, '#ffd0f0', [0, 2.16, -0.04], [1.4, 0.9, 1.8], true); // inner light between the lobes
@@ -248,11 +249,11 @@ function golemParts(k: Kit): PartSpec[] {
         k.cyl(0.08, 0.08, 0.05, MOLTEN, [sx * 0.46, 2.62, -0.63], [-0.2, 0, sx * -0.12], 10, true);
       }
       // the team banner on a rebar pole, rising over the back
-      k.cyl(0.035, 0.035, 1.6, IRON, [-0.25, 2.55, -0.82], [0.12, 0, 0.1], 6);
-      dot(k, 0.07, BRASS, [-0.33, 3.33, -0.92]);
-      const flag: Array<[number, number]> = [[0, 0], [0.62, 0.04], [0.55, -0.22], [0.66, -0.48], [0.38, -0.4], [0.2, -0.56], [0, -0.5]];
-      k.flat(flag, 0.04, T, [-0.3, 3.22, -0.9], [0.12, 0.25, 0.1]);
-      k.flat([[0, 0], [0.12, 0.12], [0, 0.24], [-0.12, 0.12]], 0.05, TL, [-0.02, 3.0, -0.84], [0.12, 0.25, 0.1]);
+      k.cyl(0.04, 0.04, 1.9, IRON, [-0.3, 2.65, -0.82], [0.12, 0, 0.1], 6);
+      dot(k, 0.08, BRASS, [-0.4, 3.6, -0.94]);
+      const flag: Array<[number, number]> = [[0, 0], [0.9, 0.06], [0.8, -0.32], [0.95, -0.7], [0.55, -0.58], [0.3, -0.8], [0, -0.72]];
+      k.flat(flag, 0.05, T, [-0.38, 3.48, -0.92], [0.12, 0.3, 0.1]);
+      k.flat([[0, 0], [0.16, 0.16], [0, 0.32], [-0.16, 0.16]], 0.06, TL, [0.02, 3.0, -0.86], [0.12, 0.3, 0.1]);
       // shoulder mound / neck
       k.sculpt(0.36, RUST_D, [0, 2.15, 0.02], { scale: [1.5, 0.7, 1.1] });
       k.detailOnly(() => {
@@ -355,7 +356,8 @@ function wyrmParts(k: Kit): PartSpec[] {
       taper(k, [[0, 1.0, 0.5], [0, 1.18, 0.75], [0, 1.38, 0.95]], 0.3, 0.2, SCALE);
       for (let i = 0; i < 3; i++) k.box(0.22, 0.05, 0.12, BELLY, [0, 1.0 + i * 0.13, 0.78 + i * 0.1], [-0.6, 0, 0], false, 0.02);
       // team war-armour: chest plate, saddle plate on the back with gold rivets
-      k.plate(0.62, 0.46, 0.08, T, [0, 0.9, 0.82], [-0.35, 0, 0], GOLD);
+      k.sculpt(0.3, T, [0, 0.98, 0.7], { scale: [1.25, 1.05, 0.55], rot: [-0.5, 0, 0] }); // team breastplate
+      k.light(0.1, 0.1, 0.05, G, [0, 1.0, 0.88], [-0.5, 0, PI / 4]);
       k.sculpt(0.5, TD, [0, 1.22, -0.08], { scale: [1.2, 0.36, 1.3] }); // saddle blanket
       k.sculpt(0.4, T, [0, 1.3, -0.06], { scale: [1.05, 0.38, 1.15], bulge: 0.1 }); // armoured saddle
       k.sculpt(0.16, GOLD, [0, 1.42, 0.3], { scale: [1.2, 0.8, 0.7] }); // pommel
@@ -403,7 +405,7 @@ function wyrmParts(k: Kit): PartSpec[] {
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.42, 1.18, 0.2], () => {
       // wing: arm bone, three finger spars and a team membrane with a scalloped trailing edge
-      const tilt = 0.4, sh: V3 = [sx * 0.42, 1.18, 0.2];
+      const tilt = 0.5, sh: V3 = [sx * 0.42, 1.18, 0.2];
       const wp = (px: number, pz: number, dy = 0): V3 => [sh[0] + sx * px * cos(tilt), sh[1] + px * sin(tilt) + dy, sh[2] + pz];
       const el = wp(0.62, -0.08), tip = wp(1.32, -0.22);
       const fingers = [wp(1.5, -0.62), wp(1.18, -0.9), wp(0.72, -0.82)];
@@ -499,15 +501,15 @@ function colossusParts(k: Kit): PartSpec[] {
     }),
     part(k, 'head', [0, 2.4, 0.12], () => {
       // small, heavy head sunk between the shoulders: brow ridge, glowing eyes, glowing mouth slit
-      rock(k, 0.3, ROCK_L, [0, 2.6, 0.24], [0.95, 0.9, 0.9], [0, 0.3, 0], 11);
-      rock(k, 0.2, ROCK_D, [0, 2.74, 0.42], [1.6, 0.45, 0.7], [0.2, 0, 0], 12);
-      rock(k, 0.2, ROCK_D, [0, 2.42, 0.36], [1.25, 0.55, 0.85], [0, 0.4, 0], 13); // jaw
-      for (const sx of [1, -1]) k.light(0.14, 0.07, 0.04, G, [sx * 0.12, 2.63, 0.5], [0, 0, sx * -0.25]);
-      k.light(0.22, 0.035, 0.03, VOID, [0, 2.5, 0.53]);
+      rock(k, 0.32, ROCK_L, [0, 2.66, 0.3], [0.95, 0.9, 0.9], [0, 0.3, 0], 11);
+      rock(k, 0.2, ROCK_D, [0, 2.8, 0.5], [1.6, 0.45, 0.7], [0.2, 0, 0], 12);
+      rock(k, 0.21, ROCK_D, [0, 2.46, 0.44], [1.25, 0.55, 0.85], [0, 0.4, 0], 13); // jaw
+      for (const sx of [1, -1]) k.light(0.15, 0.08, 0.05, G, [sx * 0.13, 2.69, 0.58], [0, 0, sx * -0.25]);
+      k.light(0.22, 0.04, 0.04, VOID, [0, 2.54, 0.62]);
       // crown of floating crystals (team) around a violet gem
-      for (let i = -2; i <= 2; i++) crystal(k, [i * 0.13, 2.92 + (2 - Math.abs(i)) * 0.04, 0.22], 0.065, 0.3 + (2 - Math.abs(i)) * 0.1, T, [0, 0, -i * 0.28]);
-      k.sphere(0.07, VOID_L, [0, 2.9, 0.38], undefined, true);
-      for (const sx of [1, -1]) k.cone(0.09, 0.32, ROCK_D, [sx * 0.3, 2.82, 0.2], [-0.2, 0, sx * -0.7], 5); // horns
+      for (let i = -2; i <= 2; i++) crystal(k, [i * 0.13, 2.98 + (2 - Math.abs(i)) * 0.04, 0.28], 0.065, 0.3 + (2 - Math.abs(i)) * 0.1, T, [0, 0, -i * 0.28]);
+      k.sphere(0.07, VOID_L, [0, 2.97, 0.46], undefined, true);
+      for (const sx of [1, -1]) k.cone(0.09, 0.34, ROCK_D, [sx * 0.32, 2.88, 0.26], [-0.2, 0, sx * -0.7], 5); // horns
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.85, 2.2, 0], () => {
       // huge shoulder boulder with a team crystal cluster
@@ -603,12 +605,13 @@ function phoenixParts(k: Kit): PartSpec[] {
     part(k, 'body', [0, 0.7, 0], () => {
       k.sculpt(0.3, FLAME, [0, 0.74, -0.04], { scale: [0.76, 0.86, 1.3], bulge: 0.15, taper: 0.8 }); // body
       k.sculpt(0.2, FLAME_L, [0, 0.7, 0.14], { scale: [0.85, 1.0, 0.8], bulge: 0.2 }); // breast
-      k.sphere(0.11, EMBER, [0, 0.7, 0.27], [1, 1.2, 0.5], true); // white-hot heart
-      k.sphere(0.06, '#ffffff', [0, 0.72, 0.31], [1, 1.2, 0.5], true);
+      k.flat(flamePts(0.22, 0.07), 0.04, EMBER, [0, 0.6, 0.29], [-0.15, 0, 0], true); // a flame emblem burning on the breast
       // team gorget with gold trim around the neck
       k.torus(0.18, 0.06, T, [0, 0.88, 0.18], [PI / 2 - 0.6, 0, 0]);
       k.torus(0.2, 0.02, GOLD, [0, 0.86, 0.2], [PI / 2 - 0.6, 0, 0]);
       k.light(0.08, 0.08, 0.05, G, [0, 0.82, 0.37], [0, 0, PI / 4]);
+      // flames rising off the back
+      for (let i = 0; i < 3; i++) k.flat(flamePts(0.42 - Math.abs(i - 1) * 0.1, 0.08), 0.04, i === 1 ? FLAME_L : FIRE, [(i - 1) * 0.1, 0.86, -0.12], [-0.5, (i - 1) * 0.5, -(i - 1) * 0.3], true);
       // team back mantle feathers
       for (let i = 0; i < 3; i++) feather(k, [(i - 1) * 0.1, 0.92, 0.06], 0.42, 0.12, i === 1 ? T : TD, PI + (i - 1) * 0.35, -0.25, 0.05);
       // legs tucked under with gold talons
@@ -665,14 +668,14 @@ const phoenix: ModelDef = {
 function eggParts(k: Kit): PartSpec[] {
   return [
     part(k, 'body', [0, 0.1, 0], () => {
-      k.sculpt(0.3, '#f6e6c4', [0, 0.44, 0], { scale: [0.88, 1.15, 0.88], taper: 1.12 });
+      k.sculpt(0.3, '#f0d6a4', [0, 0.44, 0], { scale: [0.88, 1.15, 0.88], taper: 1.12 });
       // flame pattern speckles and glowing cracks
       for (let i = 0; i < 5; i++) { const a = i * 1.26; k.sphere(0.05, i % 2 ? FLAME : FLAME_L, [sin(a) * 0.24, 0.32 + (i % 3) * 0.12, cos(a) * 0.24], [1, 1.3, 0.5]); }
       const egg = (a: number, ph: number): V3 => { const r = 0.275 * (1.04 - ph * 0.12); return [sin(a) * r * cos(ph), 0.44 + 0.35 * sin(ph), cos(a) * r * cos(ph)]; };
       for (let i = 0; i < 3; i++) {
         const a = i * 2.1 + 0.4;
-        k.tube([egg(a, 0.9), egg(a + 0.18, 0.55), egg(a - 0.12, 0.3), egg(a + 0.15, 0.0), egg(a - 0.05, -0.3)], 0.022, FLAME_L, true);
-        k.detailOnly(() => k.tube([egg(a - 0.12, 0.3), egg(a - 0.4, 0.2), egg(a - 0.5, 0.35)], 0.015, FIRE, true));
+        k.tube([egg(a, 0.9), egg(a + 0.18, 0.55), egg(a - 0.12, 0.3), egg(a + 0.15, 0.0), egg(a - 0.05, -0.3)], 0.03, FIRE, true);
+        k.detailOnly(() => k.tube([egg(a - 0.12, 0.3), egg(a - 0.4, 0.2), egg(a - 0.5, 0.35)], 0.02, FLAME_D, true));
       }
       k.sphere(0.06, EMBER, [0, 0.79, 0], [1, 0.5, 1], true); // light leaking from the top
       // nest of charred twigs with a team ribbon and glowing embers
@@ -713,7 +716,7 @@ function ravenQueenParts(k: Kit): PartSpec[] {
       k.lathe([[0.02, 0.16], [0.4, 0.18], [0.44, 0.3], [0.34, 0.55], [0.22, 0.85], [0.16, 1.05], [0.16, 1.16], [0.02, 1.2]], T, [0, 0, 0]);
       k.lathe([[0.41, 0.19], [0.45, 0.28], [0.43, 0.33]], GOLD, [0, 0, 0]);
       for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2; k.cone(0.08, 0.38 + (i % 2) * 0.1, i % 2 ? FEATH : FEATH_L, [sin(a) * 0.38, 0.1, cos(a) * 0.38], [PI - cos(a) * 0.35, 0, sin(a) * 0.35], 4); }
-      k.box(0.08, 0.7, 0.04, TL, [0, 0.62, 0.38], [-0.13, 0, 0], false, 0.02); // gown panel trim
+      k.detailOnly(() => { for (let i = 0; i < 4; i++) dot(k, 0.03, GOLD, [0, 0.95 - i * 0.18, 0.2 + i * 0.055]); }); // gold buttons
       // dark bodice with a gold belt and a team jewel
       k.sculpt(0.21, FEATH_L, [0, 1.12, 0.0], { scale: [1.1, 0.95, 0.85], taper: 0.75 });
       k.torus(0.17, 0.03, GOLD, [0, 0.98, 0], [PI / 2, 0, 0]);

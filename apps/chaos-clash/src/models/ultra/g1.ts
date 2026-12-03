@@ -6,7 +6,7 @@ import { C, type Kit, type ModelDef, type PartSpec } from '../kit';
 import { G, part, PI, punchBody, sin, cos, strike, T, TD, TL, U, walk, type Poses, type V3 } from './common';
 
 // ------------------------------------------------------------------ shared bits
-const RUST = '#d36a1e', RUST_D = '#8e4316', RUST_L = '#f0a04a', RUST_SPOT = '#6e3312';
+const RUST = '#d36a1e', RUST_SPOT = '#6e3312';
 const DARK = '#2c2e37', DARKER = '#1c1d24', STEEL = U.steel, STEEL_D = U.steelD, STEEL_L = U.steelL;
 const ORANGE = '#ff8a1f', HAZ = '#ffc51c', CABLE = '#d8333a', COPPER = '#d9783a', COPPER_D = '#9c4f22';
 const HOT = '#ff3a2a', EYE_CORE = '#eafcff';
@@ -64,8 +64,8 @@ function scrapBotParts(k: Kit): PartSpec[] {
   return [
     part(k, 'body', [0, 0.66, 0], () => {
       // barrel torso: rust, with a team chest plate (3 vents) and team shoulder pads
-      k.sculpt(0.4, RUST_D, [0, 0.98, 0], { scale: [1.18, 0.95, 0.88], taper: 0.78, bulge: 0.1 });
-      k.plate(0.56, 0.36, 0.12, T, [0, 1.06, 0.3], [-0.12, 0, 0]);
+      k.sculpt(0.4, TD, [0, 0.98, 0], { scale: [1.18, 0.95, 0.88], taper: 0.78, bulge: 0.1 });
+      k.plate(0.56, 0.36, 0.12, TL, [0, 1.06, 0.3], [-0.12, 0, 0]);
       for (const x of [-0.08, 0, 0.08]) k.box(0.04, 0.17, 0.04, DARKER, [x, 1.03, 0.37], [-0.12, 0, 0], false, 0.01);
       k.chunk(0.2, 0.1, 0.06, TD, [0, 1.25, 0.31], [-0.12, 0, 0]);
       // tool belt with pouches and a gear buckle
@@ -84,18 +84,18 @@ function scrapBotParts(k: Kit): PartSpec[] {
         k.chunk(0.36, 0.08, 0.4, TD, [sx * 0.6, 1.22, 0], [0, 0, -sx * 0.32]);
       }
       // back: an air tank with red cables up into the head
-      k.cyl(0.15, 0.15, 0.36, STEEL, [0, 1.04, -0.4], undefined, 0);
-      k.sphere(0.15, STEEL, [0, 1.22, -0.4], [1, 0.6, 1]);
+      k.cyl(0.15, 0.15, 0.36, RUST, [0, 1.04, -0.4], undefined, 0);
+      k.sphere(0.15, RUST, [0, 1.22, -0.4], [1, 0.6, 1]);
       k.cyl(0.05, 0.05, 0.1, STEEL_D, [0, 1.3, -0.4]);
-      k.torus(0.155, 0.03, T, [0, 1.0, -0.4], [PI / 2, 0, 0]);
+      k.torus(0.155, 0.03, STEEL, [0, 1.0, -0.4], [PI / 2, 0, 0]);
       for (const sx of [1, -1]) k.tube([[sx * 0.1, 0.92, -0.44], [sx * 0.28, 1.1, -0.48], [sx * 0.2, 1.32, -0.38], [sx * 0.08, 1.36, -0.26]], 0.04, CABLE);
       k.cyl(0.18, 0.22, 0.2, STEEL_D, [0, 1.38, 0]); // neck
     }),
     part(k, 'head', [0, 1.38, 0], () => {
       // big rusty dome, sun-bleached on top, rust spots
-      k.sculpt(0.6, RUST, [0, 1.84, 0], { scale: [1.02, 0.95, 0.98], taper: 1.08, bulge: 0.04 });
-      k.sculpt(0.46, RUST_L, [0.06, 2.08, 0.04], { scale: [1.0, 0.42, 0.95] });
-      k.torus(0.585, 0.035, RUST_D, [0, 1.6, 0], [PI / 2, 0, 0]); // panel seam
+      k.sculpt(0.6, T, [0, 1.84, 0], { scale: [1.02, 0.95, 0.98], taper: 1.08, bulge: 0.04 });
+      k.sculpt(0.46, TL, [0.06, 2.08, 0.04], { scale: [1.0, 0.42, 0.95] });
+      k.torus(0.585, 0.035, RUST, [0, 1.6, 0], [PI / 2, 0, 0]); // rusty panel seam
       k.detailOnly(() => {
         for (const [x, y, z, r] of [[0.4, 2.05, 0.3, 0.07], [-0.12, 2.3, 0.22, 0.05], [0.52, 1.72, -0.18, 0.08], [-0.45, 1.68, -0.32, 0.06], [0.1, 1.52, -0.54, 0.07], [-0.3, 2.12, -0.35, 0.06]] as const) {
           stud(k, r, RUST_SPOT, [x, y, z]);
@@ -103,12 +103,12 @@ function scrapBotParts(k: Kit): PartSpec[] {
       });
       // the giant eye + a grumpy steel brow (the expression)
       robotEye(k, [0, 1.8, 0.56], 0.3);
-      k.plate(0.64, 0.2, 0.16, STEEL_D, [0.03, 2.03, 0.6], [0.3, 0, -0.22]);
+      k.plate(0.64, 0.2, 0.16, RUST, [0.03, 2.03, 0.6], [0.3, 0, -0.22]);
       k.chunk(0.16, 0.08, 0.06, DARKER, [0, 1.42, 0.52], [-0.3, 0, 0]); // little mouth grille
       // team patch plates bolted over the dents
-      k.plate(0.34, 0.3, 0.08, T, [-0.44, 2.02, 0.3], [0.35, -0.8, 0.25]);
-      k.plate(0.28, 0.24, 0.08, T, [0.5, 1.62, 0.3], [-0.15, 0.95, 0.1]);
-      k.plate(0.36, 0.3, 0.08, T, [0.16, 2.3, -0.22], [-0.9, 0.2, 0]);
+      k.plate(0.34, 0.3, 0.08, RUST, [-0.44, 2.02, 0.3], [0.35, -0.8, 0.25]);
+      k.plate(0.28, 0.24, 0.08, STEEL, [0.5, 1.62, 0.3], [-0.15, 0.95, 0.1]);
+      k.plate(0.36, 0.3, 0.08, RUST, [0.16, 2.3, -0.22], [-0.9, 0.2, 0]);
       // ear discs
       for (const sx of [1, -1]) {
         k.cyl(0.18, 0.18, 0.12, STEEL, [sx * 0.6, 1.82, 0], [0, 0, PI / 2]);
@@ -122,8 +122,8 @@ function scrapBotParts(k: Kit): PartSpec[] {
       k.cyl(0.025, 0.03, 0.62, STEEL_D, [0.36, 2.42, -0.08], [0, 0, -0.22]);
       k.sphere(0.08, G, [0.43, 2.74, -0.08], undefined, true);
       // big team X of tape on the back of the head
-      k.box(0.62, 0.12, 0.05, T, [0, 1.98, -0.5], [0.55, 0, 0.75], false, 0.02);
-      k.box(0.62, 0.12, 0.05, T, [0, 1.98, -0.5], [0.55, 0, -0.75], false, 0.02);
+      k.box(0.62, 0.12, 0.05, STEEL_L, [0, 1.98, -0.5], [0.55, 0, 0.75], false, 0.02);
+      k.box(0.62, 0.12, 0.05, STEEL_L, [0, 1.98, -0.5], [0.55, 0, -0.75], false, 0.02);
     }),
     // robot's left (+x): a giant open-end wrench
     part(k, 'armL', [0.56, 1.2, 0], () => {
@@ -160,7 +160,7 @@ function scrapBotParts(k: Kit): PartSpec[] {
 }
 
 const scrapBot: ModelDef = {
-  gait: { legLen: 0.55, swing: 0.6 }, build: scrapBotParts, height: 2.6, scale: 1.25, debris: [RUST, STEEL, RUST_D, STEEL_D], death: 'shatter',
+  gait: { legLen: 0.55, swing: 0.6 }, build: scrapBotParts, height: 2.6, scale: 1.25, debris: [C.panel, RUST, STEEL, STEEL_D], death: 'shatter',
   anim(s, o) {
     walk(s, o, 0.6, 0.12, 0.1, 0.1); // stubby legs: short, bouncy steps
     const a = strike(s, 0.5);
@@ -232,7 +232,7 @@ function laserDroneParts(k: Kit): PartSpec[] {
 }
 
 const laserDrone: ModelDef = {
-  build: laserDroneParts, height: 1.0, scale: 1.35, hover: 1.6, debris: [DARK, C.panel, STEEL], death: 'shatter',
+  build: laserDroneParts, height: 1.3, scale: 1.35, hover: 1.6, debris: [DARK, C.panel, STEEL], death: 'shatter',
   anim(s, o) {
     const a = strike(s, 0.35);
     const bob = sin(s.time * 3 + s.seed * 7) * 0.08;
@@ -593,13 +593,13 @@ function rocketKidParts(k: Kit): PartSpec[] {
         k.boot([sx * 0.15, 0.17, 0.0], 0.26, T, '#f4f2ea', TL);
       }
       // hoodie with a big zip stripe and a pocket
-      k.sculpt(0.25, HOODIE, [0, 0.76, 0], { scale: [1.05, 1.08, 0.86], taper: 1.08, bulge: 0.12 });
-      k.box(0.05, 0.36, 0.04, '#ffffff', [0, 0.78, 0.22], [-0.08, 0, 0], false, 0.015);
-      k.box(0.26, 0.1, 0.06, HOODIE_D, [0, 0.66, 0.21], undefined, false, 0.03);
-      k.sculpt(0.17, HOODIE_D, [0, 0.98, -0.12], { scale: [1.3, 0.6, 0.9] }); // hood
+      k.sculpt(0.25, T, [0, 0.76, 0], { scale: [1.05, 1.08, 0.86], taper: 1.08, bulge: 0.12 });
+      k.box(0.05, 0.36, 0.04, TL, [0, 0.78, 0.22], [-0.08, 0, 0], false, 0.015);
+      k.box(0.26, 0.1, 0.06, TD, [0, 0.66, 0.21], undefined, false, 0.03);
+      k.sculpt(0.17, HOODIE, [0, 0.98, -0.12], { scale: [1.3, 0.6, 0.9] }); // hood (mustard lining)
       // backpack of bottle rockets
-      k.chunk(0.36, 0.38, 0.18, T, [0, 0.82, -0.25]);
-      k.chunk(0.38, 0.08, 0.2, TD, [0, 0.66, -0.25]);
+      k.chunk(0.36, 0.38, 0.18, TD, [0, 0.82, -0.25]);
+      k.chunk(0.38, 0.08, 0.2, HOODIE_D, [0, 0.66, -0.25]);
       for (const [x, h] of [[-0.12, 0.42], [0, 0.52], [0.12, 0.42]] as const) {
         k.cyl(0.045, 0.045, h, '#e8382c', [x, 0.9 + h / 2, -0.28], undefined, 8);
         k.cone(0.06, 0.12, '#ffe14d', [x, 0.96 + h, -0.28], undefined, 8);
@@ -624,12 +624,12 @@ function rocketKidParts(k: Kit): PartSpec[] {
         k.cyl(0.055, 0.055, 0.03, '#7fe4ff', [sx * 0.09, 1.44, 0.27], [PI / 2 - 0.6, 0, 0], 10, true);
       }
       // a team scarf flapping behind
-      k.torus(0.14, 0.05, TD, [0, 0.98, 0.0], [PI / 2, 0, 0]);
-      k.box(0.1, 0.04, 0.3, TD, [0.06, 0.98, -0.26], [0.3, 0.2, 0], false, 0.015);
+      k.torus(0.14, 0.05, HOODIE, [0, 0.98, 0.0], [PI / 2, 0, 0]);
+      k.box(0.1, 0.04, 0.3, HOODIE, [0.06, 0.98, -0.26], [0.3, 0.2, 0], false, 0.015);
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.24, 0.9, 0], () => {
-      k.sculpt(0.08, HOODIE, [sx * 0.25, 0.88, 0], {});
-      k.limb([sx * 0.26, 0.86, 0], [sx * 0.34, 0.7, 0.12], 0.065, HOODIE);
+      k.sculpt(0.08, T, [sx * 0.25, 0.88, 0], {});
+      k.limb([sx * 0.26, 0.86, 0], [sx * 0.34, 0.7, 0.12], 0.065, T);
       k.cyl(0.07, 0.07, 0.05, TL, [sx * 0.34, 0.69, 0.13], [0.7, 0, 0]);
       k.fist([sx * 0.35, 0.64, 0.17], 0.12, U.skin, sx > 0 ? 1 : -1);
       if (sx > 0) { // a lit bottle rocket in the throwing hand
@@ -642,7 +642,7 @@ function rocketKidParts(k: Kit): PartSpec[] {
 }
 
 const rocketKid: ModelDef = {
-  build: rocketKidParts, height: 1.5, scale: 1.5, hover: 0.35, debris: [HOODIE, DARK, '#e8382c'], death: 'poof',
+  build: rocketKidParts, height: 1.5, scale: 1.5, hover: 0.35, debris: [C.panel, HOODIE, DARK, '#e8382c'], death: 'poof',
   anim(s, o) {
     const bob = sin(s.time * 3 + s.seed * 7) * 0.06;
     const a = strike(s, 0.4);
@@ -702,7 +702,7 @@ const bubbleCannon: ModelDef = {
 // ------------------------------------------------------------------ Boom Box
 // A huge retro boombox with attitude: the two speakers are its eyes (with steel brows),
 // the cassette window its mouth; team end caps, a stage with hazard stripes.
-const BOX = '#30333f', BOX_L = '#4a4f66', CHROME = '#d4d8e0';
+const BOX = '#30333f', CHROME = '#d4d8e0';
 function boomBoxParts(k: Kit): PartSpec[] {
   lean(k);
   return [
@@ -714,17 +714,17 @@ function boomBoxParts(k: Kit): PartSpec[] {
       k.tube([[0.7, 0.28, -0.3], [0.85, 0.2, -0.5], [0.6, 0.06, -0.6]], 0.035, CABLE);
     }),
     part(k, 'box', [0, 0.75, 0], () => {
-      k.chunk(1.4, 0.84, 0.58, BOX, [0, 0.74, 0]);
+      k.chunk(1.4, 0.84, 0.58, T, [0, 0.74, 0]);
       for (const sx of [1, -1]) {
-        k.chunk(0.16, 0.92, 0.64, T, [sx * 0.74, 0.74, 0]); // team end caps
-        k.chunk(0.1, 0.6, 0.66, TD, [sx * 0.8, 0.74, 0]);
+        k.chunk(0.16, 0.92, 0.64, TD, [sx * 0.74, 0.74, 0]); // team end caps
+        k.chunk(0.1, 0.6, 0.66, BOX, [sx * 0.8, 0.74, 0]);
         k.chunk(0.1, 0.12, 0.2, DARKER, [sx * 0.6, 0.29, 0]); // feet
         // steel brows over the speaker eyes (the attitude)
         k.chunk(0.42, 0.09, 0.08, CHROME, [sx * 0.42, 1.06, 0.31], [0, 0, sx * 0.22]);
       }
-      k.chunk(1.3, 0.08, 0.5, BOX_L, [0, 1.17, 0]);
+      k.chunk(1.3, 0.08, 0.5, TL, [0, 1.17, 0]);
       k.tube([[-0.5, 1.18, 0], [-0.46, 1.44, 0], [0.46, 1.44, 0], [0.5, 1.18, 0]], 0.05, CHROME); // handle
-      k.cyl(0.075, 0.075, 0.24, T, [0, 1.44, 0], [0, 0, PI / 2]); // team grip
+      k.cyl(0.075, 0.075, 0.24, DARKER, [0, 1.44, 0], [0, 0, PI / 2]); // rubber grip
       // cassette window = the mouth: two reels behind
       k.chunk(0.36, 0.22, 0.06, DARKER, [0, 0.82, 0.29]);
       k.box(0.3, 0.14, 0.02, TL, [0, 0.82, 0.31], undefined, false, 0.01);
@@ -734,7 +734,7 @@ function boomBoxParts(k: Kit): PartSpec[] {
       for (let i = 0; i < 4; i++) k.chunk(0.07, 0.05, 0.06, btn[i], [-0.12 + i * 0.08, 1.22, 0.12]);
       k.cyl(0.015, 0.02, 0.5, CHROME, [0.55, 1.42, -0.16], [0, 0, -0.3]);
       k.sphere(0.03, CHROME, [0.63, 1.66, -0.16]);
-      k.chunk(0.9, 0.4, 0.06, BOX_L, [0, 0.74, -0.3]);
+      k.chunk(0.9, 0.4, 0.06, TD, [0, 0.74, -0.3]);
       for (const y of [0.66, 0.74, 0.82]) k.light(0.6, 0.03, 0.03, G, [0, y, -0.335]);
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'speakerL' : 'speakerR', [sx * 0.42, 0.72, 0.3], () => {
@@ -749,7 +749,7 @@ function boomBoxParts(k: Kit): PartSpec[] {
 }
 
 const boomBox: ModelDef = {
-  build: boomBoxParts, height: 1.5, scale: 1.3, debris: [BOX, CHROME, C.black], death: 'shatter',
+  build: boomBoxParts, height: 1.5, scale: 1.3, debris: [C.panel, BOX, CHROME, C.black], death: 'shatter',
   anim(s, o) {
     const beat = Math.max(0, sin(s.time * 8 + s.seed * 3)) * 0.04;
     const a = strike(s, 0.35);

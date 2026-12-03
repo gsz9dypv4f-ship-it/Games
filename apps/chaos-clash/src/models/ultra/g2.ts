@@ -77,7 +77,7 @@ function drop(k: Kit, r: number, len: number, color: string, at: V3) {
   rod(k, at, [at[0], at[1] - len, at[2]], r * 0.75, r * 0.5, color, 6);
   ball(k, r, color, [at[0], at[1] - len - r * 0.3, at[2]], [1, 1.2, 1], false, 7);
 }
-/** cartoon eyes (cheaper than k.eyes): white, iris, pupil, glint, angled brows */
+/** cartoon eyes (cheaper than k.eyes): white, iris, pupil, glint, brows (angry > 0: low in the middle) */
 function toonEyes(k: Kit, at: V3, spacing: number, r: number, o: { iris?: string; angry?: number; brow?: string; lid?: string } = {}) {
   for (const sx of [1, -1]) {
     const x = at[0] + sx * spacing, y = at[1], z = at[2];
@@ -88,7 +88,7 @@ function toonEyes(k: Kit, at: V3, spacing: number, r: number, o: { iris?: string
     if (o.lid) cap(k, r * 1.06, o.lid, [x, y, z], PI * 0.36, [1, 1.15, 0.66]);
     if (o.brow) {
       const a = (o.angry ?? 0) * 0.45;
-      k.box(r * 2.3, r * 0.5, r * 0.6, o.brow, [x, y + r * 1.3 - Math.abs(a) * r * 0.2, z + r * 0.2], [0, 0, sx * -a], false, hi(k) ? r * 0.15 : 0);
+      k.box(r * 2.3, r * 0.5, r * 0.6, o.brow, [x, y + r * 1.3 - Math.abs(a) * r * 0.2, z + r * 0.2], [0, 0, sx * a], false, hi(k) ? r * 0.15 : 0);
     }
   }
 }
@@ -227,8 +227,8 @@ function raptorParts(k: Kit): PartSpec[] {
       // goblin head: big ears, goggles, grin
       blobby(k, 0.25, GOB, [0, 2.08, 0.04], { scale: [1.12, 1.0, 1.0], taper: 1.15, bulge: 0.1 });
       blobby(k, 0.075, GOBD, [0, 2.04, 0.3], { scale: [0.9, 0.9, 1.4] }); // nose
-      toonEyes(k, [0, 2.1, 0.25], 0.095, 0.06, { iris: '#c8281e', angry: 0.8, brow: GOBD });
-      grin(k, [0, 1.97, 0.26], 0.2, [0.1, 0, 0]);
+      toonEyes(k, [0, 2.1, 0.28], 0.1, 0.062, { iris: '#c8281e', angry: 0.8, brow: GOBD });
+      grin(k, [0, 1.97, 0.28], 0.2, [0.1, 0, 0]);
       for (const sx of [1, -1]) {
         blobby(k, 0.11, GOB, [sx * 0.34, 2.12, 0.0], { scale: [1.6, 0.5, 0.8], rot: [0, 0, sx * 0.35] });
         spike(k, [sx * 0.44, 2.16, 0.0], [sx * 0.58, 2.25, -0.03], 0.06, GOB, 6);
@@ -417,7 +417,7 @@ const gooMonster: ModelDef = {
 // ================================================================== Sewer Rats
 // Chunky sewer rat: big head, huge pink ears, buck teeth, mean red eyes, a team bandana
 // tied on the head, a spiked team collar and a team stripe painted down its back.
-const RAT = '#8f8799', RATD = '#615a6e', RATL = '#b9b0c2', PINK = '#ff9fb0', PINKD = '#e0707f';
+const RAT = '#a89cae', RATD = '#6e6280', RATL = '#d8ccd8', PINK = '#ff9fb0', PINKD = '#e0707f';
 function ratParts(k: Kit): PartSpec[] {
   const leg = (sx: number, z: number, front: boolean) => {
     const hip: V3 = [sx * 0.2, 0.32, z];
@@ -443,7 +443,7 @@ function ratParts(k: Kit): PartSpec[] {
       blobby(k, 0.1, RATL, [0, 0.4, 0.58], { scale: [1.1, 0.6, 1.2] }, 8); // chin
       ball(k, 0.05, PINKD, [0, 0.5, 0.79], [1.2, 0.9, 0.9], false, 7); // nose
       for (const sx of [1, -1]) bx(k, 0.045, 0.07, 0.02, '#fffbe8', [sx * 0.026, 0.38, 0.71], [0.1, 0, 0], 0.01); // buck teeth
-      toonEyes(k, [0, 0.6, 0.55], 0.1, 0.055, { iris: '#ff2a2a', angry: 1, brow: RATD });
+      toonEyes(k, [0, 0.6, 0.57], 0.105, 0.064, { iris: '#ff2a2a', angry: 0.7, brow: RATD });
       for (const sx of [1, -1]) {
         // big round ears
         blobby(k, 0.15, RAT, [sx * 0.2, 0.78, 0.28], { scale: [1, 1, 0.32], rot: [0, sx * 0.4, sx * -0.3] }, 10);
@@ -624,24 +624,25 @@ function skateGoblinParts(k: Kit): PartSpec[] {
       k.detailOnly(() => { bx(k, 0.1, 0.1, 0.02, TL, [0, 0.66, -0.17], undefined, 0); });
       // big goblin head: long ears, big nose, grin, yellow eyes
       blobby(k, 0.2, GOB, [0, 0.95, 0.05], { scale: [1.12, 0.95, 1.0], taper: 1.15, bulge: 0.08 }, 11);
-      blobby(k, 0.06, GOBD, [0, 0.93, 0.26], { scale: [0.9, 0.9, 1.5] }, 7);
-      toonEyes(k, [0, 0.99, 0.2], 0.075, 0.048, { iris: '#e8c020', angry: 0.6, brow: GOBD });
-      grin(k, [0, 0.85, 0.2], 0.14, [0.15, 0, 0]);
+      blobby(k, 0.055, GOBD, [0, 0.93, 0.29], { scale: [0.9, 0.9, 1.4] }, 7);
+      toonEyes(k, [0, 0.99, 0.235], 0.078, 0.05, { iris: '#e8c020', angry: 0.6, brow: GOBD });
+      grin(k, [0, 0.865, 0.255], 0.15, [0.2, 0, 0]);
       for (const sx of [1, -1]) {
         spike(k, [sx * 0.18, 0.98, 0.02], [sx * 0.46, 1.06, -0.04], 0.07, GOB, 6);
         blobby(k, 0.035, '#e5a0a0', [sx * 0.26, 1.0, 0.01], { scale: [2, 0.6, 0.5] }, 6);
         k.detailOnly(() => ring(k, 0.025, 0.007, U.gold, [sx * 0.33, 1.01, 0.0], [0, PI / 2, 0]));
       }
       // team backwards cap
-      cap(k, 0.21, T, [0, 1.0, 0.04], PI * 0.42, [1.06, 0.95, 1.06]);
-      bx(k, 0.2, 0.03, 0.16, TD, [0, 1.04, -0.19], [-0.2, 0, 0], 0);
-      ball(k, 0.03, TL, [0, 1.19, 0.04], undefined, false, 6);
+      cap(k, 0.215, T, [0, 1.02, 0.0], PI * 0.4, [1.08, 0.9, 1.06], [-0.45, 0, 0]);
+      bx(k, 0.22, 0.03, 0.18, TD, [0, 1.06, -0.22], [-0.35, 0, 0], 0); // brim (backwards)
+      ball(k, 0.03, TL, [0, 1.21, -0.04], undefined, false, 6);
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.16, 0.7, 0], () => {
-      rod(k, [sx * 0.16, 0.7, 0], [sx * 0.3, 0.72, -0.02], 0.055, 0.05, T, 7); // hoodie sleeve
-      rod(k, [sx * 0.3, 0.72, -0.02], [sx * 0.42, 0.76, 0.02], 0.035, 0.03, GOB, 6);
-      blobby(k, 0.05, GOB, [sx * 0.45, 0.77, 0.03], { scale: [1.1, 0.9, 1] }, 7);
-      k.detailOnly(() => k.cyl(0.04, 0.04, 0.04, TL, [sx * 0.37, 0.74, 0.0], [0, 0, PI / 2], 8)); // wristband
+      // rest pose hangs down-out; the balance animation lifts it level
+      rod(k, [sx * 0.16, 0.7, 0], [sx * 0.27, 0.62, -0.02], 0.055, 0.05, T, 7); // hoodie sleeve
+      rod(k, [sx * 0.27, 0.62, -0.02], [sx * 0.37, 0.54, 0.02], 0.035, 0.03, GOB, 6);
+      blobby(k, 0.05, GOB, [sx * 0.395, 0.52, 0.03], { scale: [1.1, 0.9, 1] }, 7);
+      k.detailOnly(() => k.cyl(0.04, 0.04, 0.04, TL, [sx * 0.31, 0.585, 0.0], [0, 0, sx * 0.93], 8)); // wristband
     })),
   ];
 }
@@ -690,8 +691,9 @@ function graffitiParts(k: Kit): PartSpec[] {
       blobby(k, 0.19, '#2a2440', [0, 1.11, 0.12], { scale: [1.2, 0.55, 0.95] }, 10); // bandana mask
       k.detailOnly(() => { for (const [x, y] of [[0.08, 1.12], [-0.06, 1.08], [0.0, 1.15]]) ball(k, 0.018, U.white, [x, y, 0.29], [1, 1, 0.4], false, 4); });
       blobby(k, 0.07, '#2a2440', [0.08, 1.07, -0.17], { scale: [0.7, 1.3, 0.4] }, 6); // knot tail
-      cap(k, 0.29, T, [0, 1.22, -0.02], PI * 0.62, [1.02, 1.05, 1.08], [-0.35, 0, 0]);
-      ring(k, 0.22, 0.04, TL, [0, 1.26, 0.2], [0.35, 0, 0]);
+      cap(k, 0.28, T, [0, 1.22, -0.06], PI * 0.56, [1.02, 1.05, 1.0], [-0.6, 0, 0]);
+      blobby(k, 0.2, T, [0, 1.12, -0.18], { scale: [1.3, 0.9, 0.9] }, 10); // hood bunched at the neck
+      k.detailOnly(() => ring(k, 0.235, 0.025, TD, [0, 1.28, 0.08], [0.95, 0, 0]));
       k.detailOnly(() => { for (const sx of [1, -1]) ball(k, 0.035, U.hair, [sx * 0.15, 1.36, 0.22], [1.3, 0.6, 0.6], false, 5); }); // hair poking out
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.26, 0.98, 0], () => {
@@ -797,15 +799,16 @@ function fireflyParts(k: Kit): PartSpec[] {
         k.detailOnly(() => { for (const z of [0.1, 0.0]) rod(k, [sx * 0.08, 0.28, z], [sx * 0.13, 0.2, z + 0.02], 0.008, 0.006, U.steelD, 3); });
       }
       // team wing cases split down the middle
-      for (const sx of [1, -1]) blobby(k, 0.12, T, [sx * 0.06, 0.4, -0.02], { scale: [0.7, 0.5, 1.35], rot: [0.15, 0, sx * -0.15] }, 9);
+      for (const sx of [1, -1]) blobby(k, 0.15, T, [sx * 0.09, 0.44, -0.06], { scale: [0.75, 0.45, 1.4], rot: [0.2, sx * 0.25, sx * -0.35] }, 10);
+      k.detailOnly(() => { for (const sx of [1, -1]) bx(k, 0.03, 0.02, 0.3, TD, [sx * 0.03, 0.5, -0.04], [0.2, 0, 0], 0); });
       k.detailOnly(() => { for (const sx of [1, -1]) ball(k, 0.025, TL, [sx * 0.07, 0.46, 0.06], [1, 0.5, 1], false, 5); });
       // glowing lantern abdomen with dark bands
       ball(k, 0.14, LANTERN, [0, 0.28, -0.16], [1, 0.9, 1.2], true, 10);
       for (const z of [-0.1, -0.2]) ring(k, 0.13 - Math.abs(z + 0.1) * 0.4, 0.018, U.iron, [0, 0.28, z], [0, 0, 0]);
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.05, 0.42, 0], () => {
-      blobby(k, 0.1, WING, [sx * 0.17, 0.45, -0.02], { scale: [1.7, 0.12, 0.8], rot: [0, sx * 0.3, 0] }, 9);
-      blobby(k, 0.07, WING, [sx * 0.14, 0.44, -0.12], { scale: [1.5, 0.12, 0.8], rot: [0, sx * -0.3, 0] }, 7);
+      blobby(k, 0.1, WING, [sx * 0.24, 0.42, 0.0], { scale: [1.7, 0.1, 0.8], rot: [0, sx * 0.3, 0] }, 9);
+      blobby(k, 0.07, WING, [sx * 0.21, 0.41, -0.12], { scale: [1.5, 0.1, 0.8], rot: [0, sx * -0.3, 0] }, 7);
       k.detailOnly(() => rod(k, [sx * 0.06, 0.455, 0], [sx * 0.3, 0.46, -0.04], 0.006, 0.004, T, 3));
     })),
   ];
