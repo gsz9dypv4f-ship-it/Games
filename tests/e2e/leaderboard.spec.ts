@@ -47,11 +47,11 @@ test('only server-checked battles count on the leaderboard; it shows the top and
 
   await battle(page, false);
   await page.waitForFunction(() => typeof window.__chaos!.profile().account!.vtrophies === 'number', null, { timeout: 30_000 });
+  // the real battle is part of the server's copy of the progress
+  // (read the numbers once the server has finished with it: a long overtime battle takes a moment to check)
+  await page.waitForFunction(() => (window.__chaos!.syncInfo!() as { status: string }).status === 'synced', null, { timeout: 30_000 });
   const a1 = await account(page);
   expect(a1.vtrophies).toBeGreaterThanOrEqual(0);
-
-  // the real battle is part of the server's copy of the progress
-  await page.waitForFunction(() => (window.__chaos!.syncInfo!() as { status: string }).status === 'synced', null, { timeout: 30_000 });
   expect(await page.evaluate(() => window.__chaos!.profile().stats.battles)).toBe(1);
 
   // back to the menu, then a doctored battle: the phone shows a win for a moment, the server

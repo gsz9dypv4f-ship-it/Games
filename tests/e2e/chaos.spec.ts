@@ -160,7 +160,8 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', { tag: '@
   await page.evaluate(() => window.__chaos!.fastForward(40));
   await page.waitForTimeout(1500);
   await shot(page, info.project.name, '5-battle');
-  // (no draws: overtime goes on until a main tower falls)
+  // (no draws: overtime goes on until a main tower falls - the bot is switched off above, so our side plays itself to a win)
+  await page.evaluate(() => window.__chaos!.autopilot!('strong'));
   for (let i = 0; i < 20 && (await page.evaluate(() => window.__chaos!.screen())) === 'match'; i++) await page.evaluate(() => window.__chaos!.fastForward(60));
   await expect(page.locator('.cc-results h2')).toHaveText(/Victory|Defeat|Draw/, { timeout: 20_000 });
   await expect(page.getByRole('button', { name: /Play again/ })).toBeVisible();
