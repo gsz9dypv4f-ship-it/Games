@@ -589,33 +589,27 @@ const voidShard: ModelDef = {
 // tail plumes with glowing eye-spots.
 const FLAME = '#ff7a1a', FLAME_L = '#ffd23d', FLAME_D = '#d8361a', EMBER = '#fff0a8', FIRE = '#ff9a2a';
 function phoenixWing(k: Kit, sx: 1 | -1) {
-  // primaries: long glowing-tipped feathers fanning out and back
-  for (let i = 0; i < 6; i++) {
-    const t = i / 5, yaw = sx * (PI / 2 - 0.15 - t * 1.05);
-    const base: V3 = [sx * (0.62 - t * 0.12), 0.88 - t * 0.02, 0.02 - t * 0.22];
-    feather(k, base, 0.66 - t * 0.1, 0.13, i % 2 ? FLAME_D : FLAME, yaw, 0.32, 0.05);
-    k.detailOnly(() => feather(k, [base[0] + sin(yaw) * 0.36, base[1] + 0.13, base[2] + cos(yaw) * 0.36], 0.32, 0.08, FLAME_L, yaw, 0.32, 0.06, true));
-  }
-  // secondaries
-  for (let i = 0; i < 5; i++) {
-    const t = i / 4;
-    feather(k, [sx * (0.3 + t * 0.06), 0.92, -0.02 - t * 0.12], 0.54, 0.13, FLAME, sx * (PI / 2 + 0.25 - t * 0.9), 0.28, 0.06);
-  }
-  // team coverts on top (big and readable from above)
-  for (let i = 0; i < 4; i++) {
-    const t = i / 3;
-    feather(k, [sx * 0.2, 0.97, 0.06 - t * 0.12], 0.48 - t * 0.04, 0.15, i % 2 ? TD : T, sx * (PI / 2 + 0.2 - t * 0.7), 0.24, 0.07);
-  }
-  k.sculpt(0.1, FLAME_D, [sx * 0.24, 0.92, 0.04], { scale: [1.6, 0.8, 1] }); // wing root
-  // flames licking off the wingtip
-  k.flat(flamePts(0.5, 0.11), 0.04, FLAME_L, [sx * 1.0, 1.15, -0.3], [-0.2, 0, sx * -0.8], true);
+  // three clean tiers of broad rounded feathers fanning out in an arc from the wing root:
+  // long glowing yellow tips underneath, orange flight feathers, team coverts on top
+  const fan = (n: number, len: number, w: number, color: string, y: number, out: number, glow: boolean, from = 0.1, to = 1.25) => {
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), yaw = sx * (PI / 2 - from + t * (to + from) - 0.0);
+      const root: V3 = [sx * (0.26 + out * (1 - t * 0.5)), y - t * 0.02, 0.04 - t * 0.08];
+      rfeather(k, root, len * (1 - t * 0.28), w, color, yaw, 0.3 - t * 0.1, 0.06, glow);
+    }
+  };
+  fan(5, 0.98, 0.17, FLAME_L, 0.88, 0.16, true);
+  fan(5, 0.72, 0.17, FLAME, 0.93, 0.1, false);
+  fan(4, 0.44, 0.16, T, 0.98, 0.02, false, 0.05, 1.1);
+  k.detailOnly(() => fan(4, 0.3, 0.1, TD, 1.01, 0.0, false, 0.0, 0.9));
+  k.sculpt(0.12, FLAME, [sx * 0.26, 0.94, 0.02], { scale: [1.6, 0.8, 1] }); // wing root
 }
 function phoenixParts(k: Kit): PartSpec[] {
   return [
     part(k, 'body', [0, 0.7, 0], () => {
-      k.sculpt(0.3, FLAME, [0, 0.74, -0.04], { scale: [0.76, 0.86, 1.3], bulge: 0.15, taper: 0.8 }); // body
-      k.sculpt(0.2, FLAME_L, [0, 0.7, 0.14], { scale: [0.85, 1.0, 0.8], bulge: 0.2 }); // breast
-      k.flat(flamePts(0.22, 0.07), 0.04, EMBER, [0, 0.6, 0.29], [-0.15, 0, 0], true); // a flame emblem burning on the breast
+      k.sculpt(0.34, FLAME, [0, 0.74, -0.04], { scale: [0.8, 0.9, 1.25], bulge: 0.15, taper: 0.8 }); // body
+      k.sculpt(0.23, FLAME_L, [0, 0.7, 0.16], { scale: [0.85, 1.0, 0.8], bulge: 0.2 }); // breast
+      k.flat(flamePts(0.24, 0.08), 0.04, EMBER, [0, 0.6, 0.34], [-0.15, 0, 0], true); // a flame emblem burning on the breast
       // team gorget with gold trim around the neck
       k.torus(0.18, 0.06, T, [0, 0.88, 0.18], [PI / 2 - 0.6, 0, 0]);
       k.torus(0.2, 0.02, GOLD, [0, 0.86, 0.2], [PI / 2 - 0.6, 0, 0]);
@@ -630,21 +624,25 @@ function phoenixParts(k: Kit): PartSpec[] {
         for (const dx of [-0.03, 0.03]) k.cone(0.02, 0.08, GOLD, [sx * 0.12 + dx, 0.28, -0.2], [-1.5, 0, 0], 4);
       }
     }),
-    part(k, 'head', [0, 0.92, 0.28], () => {
-      k.sculpt(0.19, FLAME, [0, 1.06, 0.34], { scale: [1, 1, 1.1], bulge: 0.1 });
-      k.sculpt(0.12, FLAME_L, [0, 1.0, 0.44], { scale: [1.1, 0.8, 0.8] }); // cheeks
+    part(k, 'head', [0, 0.94, 0.28], () => {
+      k.sculpt(0.23, FLAME, [0, 1.1, 0.34], { scale: [1, 0.98, 1.05], bulge: 0.1 });
+      k.sculpt(0.1, FLAME_L, [0, 1.0, 0.5], { scale: [1.3, 0.7, 0.8] }); // pale throat
       // hooked gold beak
-      k.cone(0.075, 0.22, GOLD, [0, 1.02, 0.6], [PI / 2 + 0.25, 0, 0], 8);
-      k.sculpt(0.07, GOLD_D, [0, 0.97, 0.54], { scale: [0.9, 0.6, 1.2] });
-      k.eyes([0, 1.1, 0.52], 0.095, 0.07, { iris: '#ff3a1a' });
-      brows(k, [0, 1.19, 0.55], 0.095, 0.12, FLAME_D, 0.45, 0.2);
+      k.cone(0.08, 0.22, GOLD, [0, 1.05, 0.68], [PI / 2 + 0.25, 0, 0], 8);
+      k.sculpt(0.075, GOLD_D, [0, 1.0, 0.6], { scale: [0.9, 0.6, 1.2] });
+      // fierce glossy eyes (no whites), a glint each, and angled brows
+      for (const sx of [1, -1]) {
+        k.sphere(0.058, '#2a0c08', [sx * 0.105, 1.14, 0.55], [0.85, 1.15, 0.5]);
+        dot(k, 0.02, '#ffffff', [sx * 0.105 + 0.015, 1.165, 0.585], undefined, true);
+      }
+      brows(k, [0, 1.215, 0.56], 0.1, 0.12, FLAME_D, 0.5, 0.2);
       // gold crown with a team gem, and a crest of flame feathers rising through it
-      k.torus(0.13, 0.03, GOLD, [0, 1.22, 0.3], [PI / 2 + 0.2, 0, 0]);
-      for (let i = 0; i < 5; i++) { const a = (i / 5) * PI * 2; k.cone(0.03, 0.12, GOLD, [sin(a) * 0.13, 1.28, cos(a) * 0.13 + 0.3], [cos(a) * 0.3, 0, -sin(a) * 0.3], 4); }
-      k.light(0.07, 0.07, 0.04, G, [0, 1.23, 0.44], [0.2, 0, PI / 4]);
+      k.torus(0.14, 0.032, GOLD, [0, 1.3, 0.28], [PI / 2 + 0.2, 0, 0]);
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * PI * 2; k.cone(0.032, 0.13, GOLD, [sin(a) * 0.14, 1.36, cos(a) * 0.14 + 0.28], [cos(a) * 0.3, 0, -sin(a) * 0.3], 4); }
+      k.light(0.08, 0.08, 0.04, G, [0, 1.31, 0.43], [0.2, 0, PI / 4]);
       for (let i = 0; i < 5; i++) {
         const c = i % 2 ? FLAME_L : FLAME_D;
-        k.flat(flamePts(0.5 - Math.abs(i - 2) * 0.08, 0.06), 0.04, c, [(i - 2) * 0.05, 1.2, 0.28 - Math.abs(i - 2) * 0.02], [-0.6 - Math.abs(i - 2) * 0.15, 0, -(i - 2) * 0.3], i % 2 === 1);
+        k.flat(flamePts(0.52 - Math.abs(i - 2) * 0.08, 0.065), 0.04, c, [(i - 2) * 0.05, 1.28, 0.26 - Math.abs(i - 2) * 0.02], [-0.6 - Math.abs(i - 2) * 0.15, 0, -(i - 2) * 0.3], i % 2 === 1);
       }
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.2, 0.88, 0.04], () => phoenixWing(k, sx as 1 | -1))),
