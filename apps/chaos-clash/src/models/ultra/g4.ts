@@ -622,7 +622,7 @@ function rhinoParts(k: Kit): PartSpec[] {
         pbox(k, 0.64, 0.04, 0.07, U.gold, [sx * 0.51, 0.92, -0.1], [0, sx * PI / 2, sx * 0.25], 0.015);
       }
       // a glowing lightning bolt on each flank skirt (team glow)
-      for (const sx of [1, -1]) k.flat([[0.2, 0.1], [-0.02, 0.1], [0.04, 0.0], [-0.2, -0.12], [0.02, -0.03], [-0.05, -0.03]], 0.02, G, [sx * 0.585, 1.06, -0.1], [0, sx * PI / 2, sx * 0.25], true);
+      for (const sx of [1, -1]) k.flat(([[-0.02, 0.14], [0.1, 0.14], [0.03, 0.03], [0.09, 0.03], [-0.08, -0.16], [-0.01, -0.02], [-0.07, -0.02]] as Array<[number, number]>).map(([x, y]): [number, number] => [x * sx * 1.4, y * 1.4]), 0.02, G, [sx * 0.585, 1.06, -0.1], [0, sx * PI / 2, sx * 0.25], true);
       // tesla rods on the back with glowing orbs
       for (const sx of [1, -1]) {
         k.cyl(0.035, 0.05, 0.34, U.steelD, [sx * 0.18, 1.6, -0.3], [0, 0, sx * -0.2], 8);
@@ -665,7 +665,7 @@ const thunderRhino: ModelDef = {
     const a = strike(s, 0.45);
     if (s.special) {
       // the charge: a pounding gallop, head down with the horn levelled
-      quadGait(s, o, RHINO_RIG, GALLOP, 0.7, 0.2, 1.0);
+      quadGait(s, o, RHINO_RIG, GALLOP, 0.65, 0.18, 0.7);
       o.body = { rx: 0.08 + sin(s.phase) * 0.07, py: Math.abs(sin(s.phase)) * 0.1 };
       o.head = { rx: 0.35 + sin(s.phase) * -0.06 };
     } else {

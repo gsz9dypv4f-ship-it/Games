@@ -81,6 +81,12 @@ const leafPts = (len: number, w: number): Array<[number, number]> =>
 function feather(k: Kit, at: V3, len: number, w: number, color: string, yaw: number, pitch = 0, depth = 0.04, glow = false) {
   return k.flat(leafPts(len, w), depth, color, at, [PI / 2 - pitch, yaw, 0], glow);
 }
+/** broad feather with a rounded tip, along +y */
+const roundPts = (len: number, w: number): Array<[number, number]> =>
+  [[0, 0], [w * 0.6, len * 0.1], [w * 0.95, len * 0.35], [w, len * 0.6], [w * 0.85, len * 0.8], [w * 0.5, len * 0.95], [0, len], [-w * 0.5, len * 0.95], [-w * 0.85, len * 0.8], [-w, len * 0.6], [-w * 0.95, len * 0.35], [-w * 0.6, len * 0.1]];
+function rfeather(k: Kit, at: V3, len: number, w: number, color: string, yaw: number, pitch = 0, depth = 0.05, glow = false) {
+  return k.flat(roundPts(len, w), depth, color, at, [PI / 2 - pitch, yaw, 0], glow);
+}
 /** flame tongue outline (wavy, pointed) along +y */
 const flamePts = (len: number, w: number): Array<[number, number]> =>
   [[-w, 0], [w, 0], [w * 1.05, len * 0.3], [w * 0.45, len * 0.55], [w * 0.7, len * 0.7], [0.0, len], [-w * 0.35, len * 0.62], [-w * 0.8, len * 0.45], [-w * 0.6, len * 0.25]];
@@ -344,17 +350,19 @@ const junkGolem: ModelDef = {
 // A storm dragon: slate-blue scales with glowing veins and runes, a horned head with a crown of
 // lightning, team-coloured war-armour and huge team-coloured wing membranes, a lightning tail.
 // Same parts/pivots as before (the scanned model uses the same poses).
-const SCALE = '#2e4a6b', SCALE_D = '#1d3049', SCALE_L = '#4a6e96', BELLY = '#8fb8d8', HORN = '#e6f4ff', BOLT = '#9ff6ff';
+const SCALE = '#2d4f86', SCALE_D = '#1d3049', SCALE_M = '#3a64a6', SCALE_L = '#5f8fd0', BELLY = '#8fb4e0', HORN = '#e6f4ff', BOLT = '#9ff6ff';
 function wyrmParts(k: Kit): PartSpec[] {
   return [
     part(k, 'body', [0, 0.85, 0], () => {
       k.sculpt(0.6, SCALE, [0, 0.92, 0.0], { scale: [0.95, 0.8, 1.45], bulge: 0.1 }); // chest + barrel
-      k.sculpt(0.4, SCALE_D, [0, 0.86, -0.55], { scale: [0.9, 0.8, 1.2], taper: 0.8 }); // haunches
+      k.sculpt(0.4, SCALE, [0, 0.86, -0.55], { scale: [0.9, 0.8, 1.2], taper: 0.8 }); // haunches
+      k.sculpt(0.36, BELLY, [0, 0.72, 0.3], { scale: [0.95, 0.7, 1.4] }); // pale underbelly
       // pale belly bands
       for (let i = 0; i < 6; i++) k.box(0.5 - i * 0.04, 0.06, 0.18, BELLY, [0, 0.5 + i * 0.015, 0.55 - i * 0.2], [0.18 - i * 0.06, 0, 0], false, 0.025);
       // neck (tapering into the head)
       taper(k, [[0, 1.0, 0.5], [0, 1.18, 0.75], [0, 1.38, 0.95]], 0.3, 0.2, SCALE);
-      for (let i = 0; i < 3; i++) k.box(0.22, 0.05, 0.12, BELLY, [0, 1.0 + i * 0.13, 0.78 + i * 0.1], [-0.6, 0, 0], false, 0.02);
+      taper(k, [[0, 0.98, 0.62], [0, 1.14, 0.86], [0, 1.3, 1.04]], 0.2, 0.15, BELLY, false, 6, 6); // pale throat
+      for (let i = 0; i < 3; i++) k.box(0.24, 0.05, 0.12, '#b8d4f4', [0, 1.02 + i * 0.13, 0.86 + i * 0.1], [-0.6, 0, 0], false, 0.02);
       // team war-armour: chest plate, saddle plate on the back with gold rivets
       k.sculpt(0.3, T, [0, 0.98, 0.7], { scale: [1.25, 1.05, 0.55], rot: [-0.5, 0, 0] }); // team breastplate
       k.light(0.1, 0.1, 0.05, G, [0, 1.0, 0.88], [-0.5, 0, PI / 4]);
@@ -369,14 +377,16 @@ function wyrmParts(k: Kit): PartSpec[] {
       for (let i = 0; i < 2; i++) k.cone(0.06, 0.22, HORN, [0, 1.32 + i * 0.05, 0.5 + i * 0.16], [-0.6, 0, 0], 5);
       // glowing veins and runes over the flanks
       for (const sx of [1, -1]) {
-        k.tube([[sx * 0.55, 1.0, 0.35], [sx * 0.6, 0.85, 0.0], [sx * 0.5, 0.78, -0.4], [sx * 0.42, 0.82, -0.7]], 0.025, G, true);
-        k.tube([[sx * 0.48, 1.12, 0.1], [sx * 0.58, 0.95, -0.2]], 0.02, G, true);
-        k.detailOnly(() => rune(k, [sx * 0.6, 0.8, 0.25], 0.08, BOLT, sx * PI / 2));
+        k.tube([[sx * 0.55, 1.02, 0.38], [sx * 0.6, 0.86, 0.0], [sx * 0.5, 0.78, -0.4], [sx * 0.42, 0.84, -0.75]], 0.042, G, true);
+        k.tube([[sx * 0.49, 1.14, 0.12], [sx * 0.59, 0.96, -0.2], [sx * 0.54, 0.98, -0.42]], 0.034, BOLT, true);
+        k.tube([[sx * 0.2, 1.22, 0.62], [sx * 0.26, 1.12, 0.78], [sx * 0.2, 1.28, 0.92]], 0.03, G, true); // neck vein
+        rune(k, [sx * 0.6, 0.82, 0.22], 0.12, BOLT, sx * PI / 2);
+        k.detailOnly(() => rune(k, [sx * 0.52, 0.84, -0.6], 0.09, G, sx * PI / 2));
       }
       // folded legs with white talons
       for (const [sx, z] of [[1, 0.42], [-1, 0.42], [1, -0.5], [-1, -0.5]] as const) {
-        k.sculpt(0.2, SCALE_D, [sx * 0.42, 0.62, z], { scale: [0.85, 1.2, 1.05] });
-        taper(k, [[sx * 0.44, 0.5, z], [sx * 0.46, 0.26, z + 0.1], [sx * 0.44, 0.14, z + 0.24]], 0.1, 0.07, SCALE_D, false, 5);
+        k.sculpt(0.2, SCALE_M, [sx * 0.42, 0.62, z], { scale: [0.85, 1.2, 1.05] });
+        taper(k, [[sx * 0.44, 0.5, z], [sx * 0.46, 0.26, z + 0.1], [sx * 0.44, 0.14, z + 0.24]], 0.1, 0.07, SCALE, false, 5);
         k.detailOnly(() => k.plate(0.16, 0.16, 0.05, T, [sx * 0.52, 0.65, z + 0.05], [0, sx * PI / 2, 0], GOLD));
         for (const dx of [-0.06, 0, 0.06]) k.cone(0.03, 0.12, HORN, [sx * 0.44 + dx, 0.11, z + 0.34], [1.5, 0, 0], 4);
       }
@@ -385,13 +395,13 @@ function wyrmParts(k: Kit): PartSpec[] {
       // skull, long snout with nostrils, underjaw with fangs
       k.sculpt(0.27, SCALE, [0, 1.5, 1.1], { scale: [1.05, 0.88, 1.2], taper: 0.85 });
       k.sculpt(0.2, SCALE, [0, 1.44, 1.42], { scale: [0.85, 0.6, 1.5], bulge: 0.1, taper: 1.05 });
-      k.sculpt(0.16, SCALE_D, [0, 1.32, 1.38], { scale: [0.85, 0.42, 1.5] }); // jaw
+      k.sculpt(0.16, SCALE_M, [0, 1.32, 1.38], { scale: [0.85, 0.42, 1.5] }); // jaw
       k.sculpt(0.1, BELLY, [0, 1.31, 1.42], { scale: [0.8, 0.35, 1.4] }); // pale chin
       for (const sx of [1, -1]) {
         k.cone(0.03, 0.1, HORN, [sx * 0.1, 1.36, 1.64], [PI, 0, 0], 4); // fangs
         dot(k, 0.03, SCALE_D, [sx * 0.07, 1.5, 1.71], [1, 0.6, 0.6]); // nostrils
         // glowing angry eyes under a horned brow
-        k.box(0.15, 0.06, 0.08, G, [sx * 0.15, 1.56, 1.3], [0, sx * 0.5, sx * -0.25], true, 0.02);
+        k.box(0.17, 0.075, 0.08, BOLT, [sx * 0.15, 1.56, 1.3], [0, sx * 0.5, sx * -0.25], true, 0.02);
         k.box(0.2, 0.07, 0.2, SCALE_D, [sx * 0.15, 1.63, 1.25], [0.2, sx * 0.35, sx * -0.35], false, 0.03);
         // big swept-back horns
         taper(k, [[sx * 0.14, 1.62, 1.08], [sx * 0.24, 1.8, 0.92], [sx * 0.3, 1.9, 0.72], [sx * 0.28, 2.04, 0.58]], 0.08, 0.015, HORN);
@@ -413,12 +423,12 @@ function wyrmParts(k: Kit): PartSpec[] {
       k.flat(mem.map(([px, pz]) => [sx * px, pz] as [number, number]), 0.05, T, sh, [PI / 2, 0, sx * tilt]);
       const memIn: Array<[number, number]> = [[0.12, -0.02], [0.62, -0.1], [1.2, -0.28], [1.3, -0.5], [1.12, -0.6], [0.9, -0.66], [0.66, -0.66], [0.4, -0.5], [0.16, -0.4]];
       k.flat(memIn.map(([px, pz]) => [sx * px, pz] as [number, number]), 0.03, TD, [sh[0], sh[1] - 0.035, sh[2]], [PI / 2, 0, sx * tilt]);
-      taper(k, [sh, el, tip], 0.1, 0.04, SCALE_D);
-      for (const f of fingers) taper(k, [el, f], 0.05, 0.015, SCALE_D, false, 4);
-      k.sphere(0.08, SCALE_D, el);
+      taper(k, [sh, el, tip], 0.1, 0.04, SCALE_M);
+      for (const f of fingers) taper(k, [el, f], 0.05, 0.015, SCALE_M, false, 4);
+      k.sphere(0.08, SCALE_M, el);
       // glowing veins in the membrane
-      k.tube([wp(0.7, -0.2, 0.03), wp(1.0, -0.4, 0.03), wp(1.12, -0.62, 0.03)], 0.018, G, true);
-      k.tube([wp(0.5, -0.15, 0.03), wp(0.62, -0.45, 0.03), wp(0.58, -0.62, 0.03)], 0.016, G, true);
+      k.tube([wp(0.7, -0.2, 0.03), wp(1.0, -0.4, 0.03), wp(1.12, -0.62, 0.03)], 0.03, BOLT, true);
+      k.tube([wp(0.5, -0.15, 0.03), wp(0.62, -0.45, 0.03), wp(0.58, -0.62, 0.03)], 0.026, G, true);
       k.cone(0.05, 0.2, HORN, [tip[0] + sx * 0.06, tip[1] + 0.06, tip[2]], [0, 0, sx * -0.9], 5); // wing claw
       k.cone(0.04, 0.14, HORN, [el[0], el[1] + 0.08, el[2]], [0, 0, sx * -0.4], 4);
     })),
@@ -429,7 +439,7 @@ function wyrmParts(k: Kit): PartSpec[] {
       // a team fin and the glowing lightning-bolt tip
       k.flat([[0, 0], [0.22, -0.1], [0.3, -0.34], [0, -0.22], [-0.3, -0.34], [-0.22, -0.1]], 0.04, TD, [0, 0.93, -1.95], [PI / 2 - 0.3, 0, 0]);
       k.flat(boltPts(0.55, 0.14), 0.05, BOLT, [0, 0.95, -2.02], [-0.9, 0, 0.2], true);
-      k.detailOnly(() => k.tube([[0, 0.8, -1.2], [0.05, 0.84, -1.5], [0, 0.88, -1.8]], 0.015, G, true));
+      for (const sx of [1, -1]) k.tube([[sx * 0.14, 0.84, -0.8], [sx * 0.12, 0.76, -1.2], [sx * 0.08, 0.8, -1.55], [sx * 0.04, 0.9, -1.85]], 0.03, G, true);
     }),
   ];
 }
