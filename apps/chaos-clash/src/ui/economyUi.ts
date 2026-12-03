@@ -91,7 +91,25 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
   const titleEl = el('div', 'title outline', kind ? CHESTS[kind].name : title ?? '');
   const counter = el('div', 'left');
   stage.append(titleEl, chest, hint, counter);
+  // Ultra: a spotlight with slowly turning god rays behind the chest
+  root.append(el('div', 'rays'), el('div', 'spot'));
   root.appendChild(stage);
+  /** a burst of sparks flying out from the chest (CSS only) */
+  const burst = (n: number, colors: string[], power = 1) => {
+    const b = chest.getBoundingClientRect(), r = root.getBoundingClientRect();
+    const cx = b.left + b.width / 2 - r.left, cy = b.top + b.height * 0.35 - r.top;
+    for (let k = 0; k < n; k++) {
+      const sp = el('div', 'spark');
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5, d = (90 + Math.random() * 170) * power;
+      sp.style.left = `${cx}px`; sp.style.top = `${cy}px`;
+      sp.style.setProperty('--dx', `${Math.cos(a) * d}px`); sp.style.setProperty('--dy', `${Math.sin(a) * d}px`);
+      sp.style.setProperty('--c', colors[k % colors.length]);
+      sp.style.animationDelay = `${Math.random() * 0.08}s`;
+      root.appendChild(sp);
+      setTimeout(() => sp.remove(), 1100);
+    }
+  };
+  const RCOL: Record<string, string[]> = { common: ['#9fd8ff', '#ffffff'], rare: ['#ffb347', '#ffe08a'], epic: ['#d27bff', '#ffffff'], legendary: ['#6ffff0', '#ffe066'], mythic: ['#ff7ae8', '#ffe066'], god: ['#ffe066', '#ffffff'] };
   parent.appendChild(root);
   type Item = { html: string; cls: string; label: string; sub?: string; rarity?: string };
   const items: Item[] = [];
@@ -123,7 +141,10 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
     i++;
     if (i >= items.length) { showSummary(); return; }
     const it = items[i];
-    const card = el('div', `reveal ${it.cls}`, `${it.html}<div class="lb outline">${it.label}</div>${it.sub ? `<div class="sub">${it.sub}</div>` : ''}`);
+    root.dataset.rarity = it.rarity ?? it.cls;
+    burst(it.rarity === 'legendary' || it.rarity === 'mythic' || it.rarity === 'god' ? 28 : 12, RCOL[it.rarity ?? ''] ?? ['#ffe066', '#ffffff'], it.rarity === 'legendary' || it.rarity === 'mythic' || it.rarity === 'god' ? 1.3 : 0.8);
+    chest.classList.remove('bump'); void chest.offsetWidth; chest.classList.add('bump');
+    const card = el('div', `reveal ${it.cls}`, `<div class="glow"></div>${it.html}<div class="lb outline">${it.label}</div>${it.sub ? `<div class="sub">${it.sub}</div>` : ''}`);
     stage.querySelector('.reveal')?.remove();
     stage.appendChild(card);
     counter.textContent = items.length - i - 1 > 0 ? `${items.length - i - 1} more` : '';
@@ -144,6 +165,7 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
       chest.classList.add('pop');
       hint.remove();
       stage.appendChild(el('div', 'flash'));
+      burst(30, ['#fff6c8', '#ffe066', '#ffffff', '#9fe8ff'], 1.4);
       sound('offer');
       setTimeout(next, 380);
       return;
