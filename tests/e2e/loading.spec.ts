@@ -16,12 +16,12 @@ test.describe('loading screen + offline cache', () => {
     await expect(boot.locator('.logo')).toContainText('CHAOS');
     await expect(boot.locator('.bar b')).toHaveText(/\d+%/);
     await expect(boot.locator('.tip span')).not.toBeEmpty();
-    // it stays up until the models, scenery, card pictures and sounds are all in
+    // it stays up until the scenery, card pictures and sounds are all in
     await page.waitForFunction(() => !document.getElementById('cc-boot'), null, { timeout: 300_000 });
-    const st = await page.evaluate(() => ({ scans: window.__chaos.scansReady(), art: window.__chaos.artReady(), portraits: window.__chaos.scanPortraits() }));
-    expect(st.scans).toBeGreaterThan(0);
+    const st = await page.evaluate(() => ({ scans: window.__chaos.scansReady(), art: window.__chaos.artReady() }));
     expect(st.art).toBe(true);
-    expect(st.portraits).toBe(true);
+    // the cartoon troops are the default: the big scanned-model files are not downloaded
+    expect(st.scans).toBe(0);
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 30_000 });
 
     // second start: every game file comes from the offline cache; only the page itself is asked

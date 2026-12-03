@@ -299,7 +299,10 @@ async function main() {
       if ((s.models !== 'classic') !== scanStore.enabled) {
         // detailed <-> classic units: next battle uses them; redraw the card pictures now
         scanStore.enabled = s.models !== 'classic';
-        void renderPortraits(view.renderer).then((a) => { setCardArt(a); menus.refreshArt(); }).catch(() => undefined);
+        const scansReady = scanStore.enabled && !scanStore.scans?.size
+          ? loadScans(worldQuality === 'high' ? 'high' : 'low').then((m) => { scanStore.scans = m; scanStore.level = worldQuality === 'high' ? 'high' : 'low'; }).catch(() => undefined)
+          : Promise.resolve();
+        void scansReady.then(() => renderPortraits(view.renderer)).then((a) => { setCardArt(a); menus.refreshArt(); }).catch(() => undefined);
       }
       if (s.music && s.sound) audio.startMusic();
       const q = quality();
@@ -504,8 +507,9 @@ async function main() {
   // the rest keeps loading in the background, as before.
   const bootParams = new URLSearchParams(location.search);
   const scanLevel: 'high' | 'low' = worldQuality === 'high' ? 'high' : 'low';
-  const wantScans = bootParams.get('models') !== 'classic';
-  scanStore.enabled = settings.models !== 'classic';
+  // the scanned troops are only downloaded when the player picked them (Settings > Units > Scanned)
+  const wantScans = bootParams.get('models') !== 'classic' && settings.models !== 'classic';
+  scanStore.enabled = wantScans;
   const once = <T,>(f: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= f()); };
   const artOnce = once(loadArt);
   const propsOnce = once(() => loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; }));
