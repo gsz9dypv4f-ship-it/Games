@@ -15,7 +15,8 @@ export const ticks = (seconds: number) => Math.round(seconds * TICK_RATE);
 
 export const MATCH_TICKS = ticks(RULES.matchSeconds);
 export const DOUBLE_START = ticks(RULES.matchSeconds - RULES.doubleEnergyLastSeconds);
-export const OVERTIME_TICKS = ticks(RULES.overtimeSeconds);
+/** safety limit for replays and simulated matches (see RULES.maxMatchSeconds) */
+export const MAX_MATCH_TICKS = ticks(RULES.maxMatchSeconds);
 export const MOD_INTERVAL = ticks(RULES.modifierEverySeconds);
 export const MOD_CHOICE_TICKS = ticks(RULES.modifierChoiceSeconds);
 /** energy is stored as integer "ticks of regen": 1 energy = ENERGY_UNIT */

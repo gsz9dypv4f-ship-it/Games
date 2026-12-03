@@ -6,7 +6,7 @@ import { CARDS, CARD_IDS, type CardId } from './balance';
 import { Bot, botController } from './bot';
 import type { BotPreset } from './botTiers';
 import { Rng } from './rng';
-import { MATCH_TICKS, OVERTIME_TICKS, Simulation } from './sim';
+import { MAX_MATCH_TICKS, Simulation } from './sim';
 import type { Team } from './arena';
 
 describe('bot vs bot', () => {
@@ -34,7 +34,7 @@ describe('bot vs bot', () => {
       });
       // sanity
       expect(r).not.toBeNull();
-      expect(r.tick).toBeLessThanOrEqual(MATCH_TICKS + OVERTIME_TICKS);
+      expect(r.tick).toBeLessThanOrEqual(MAX_MATCH_TICKS);
       for (const p of sim.players) {
         expect(p.energy).toBeGreaterThanOrEqual(0);
         expect(p.hand.length).toBe(4);

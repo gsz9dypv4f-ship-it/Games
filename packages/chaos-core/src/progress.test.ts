@@ -8,7 +8,7 @@ import {
 } from './progress';
 import { Bot } from './bot';
 import { BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, type BotMatchRecord } from './botmatch';
-import { MATCH_TICKS, OVERTIME_TICKS, Simulation } from './sim';
+import { MAX_MATCH_TICKS, Simulation } from './sim';
 import { deckLevels, newProfile, towerLevel, type Profile } from './economy';
 import { sanitize } from './save';
 
@@ -23,7 +23,7 @@ function playBattle(p: Profile, seed: number, botTrophies = p.trophies): BotMatc
   const sim = new Simulation(options);
   const enemy = new Bot(1, bot.skill, botBrainSeed(seed));
   const me = new Bot(0, 'strong', seed ^ 0x55);
-  while (!sim.result && sim.tick < MATCH_TICKS + OVERTIME_TICKS + 5) {
+  while (!sim.result && sim.tick < MAX_MATCH_TICKS) {
     for (const c of me.think(sim)) sim.queue(c);
     for (const c of enemy.think(sim)) sim.queue(c);
     sim.step();

@@ -25,7 +25,8 @@ async function botBattle(page: Page) {
   await page.getByRole('button', { name: 'Battle vs Bot' }).click();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match' && !!window.__chaos!.match(), null, { timeout: 30_000 });
   await page.evaluate(() => window.__chaos!.autopilot!('strong'));
-  for (let i = 0; i < 40 && (await page.evaluate(() => window.__chaos!.screen())) === 'match'; i++) await page.evaluate(() => window.__chaos!.fastForward(10));
+  // (no draws: a match goes on in overtime until a main tower falls, so allow up to 20 minutes)
+  for (let i = 0; i < 120 && (await page.evaluate(() => window.__chaos!.screen())) === 'match'; i++) await page.evaluate(() => window.__chaos!.fastForward(10));
   await page.waitForFunction(() => window.__chaos!.screen() === 'results', null, { timeout: 120_000 });
   await page.getByRole('button', { name: 'OK', exact: true }).click();
 }

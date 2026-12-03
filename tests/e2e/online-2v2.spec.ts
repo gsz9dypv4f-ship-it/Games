@@ -8,7 +8,7 @@ test.beforeEach(() => { test.skip(test.info().project.name !== 'desktop', 'deskt
 // seconds of play in lockstep; whole 4-player matches with every replay verified by the server
 // are covered by apps/chaos-relay/test/twovtwo.test.ts)
 test('2v2: four players (Chromium + WebKit) in lockstep, teammate pings', { tag: ['@online'] }, async () => {
-  test.setTimeout(900_000);
+  test.setTimeout(1_200_000); // full matches in real time (no draws: overtime until a main tower falls)
   const cb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const wb = await webkit.launch({ args: [] });
   const ps = [

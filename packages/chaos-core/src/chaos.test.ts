@@ -302,12 +302,13 @@ describe('chaos offers', () => {
     }
   });
 
-  it('tiers escalate by phase, and about 1 offer in 10 over a full battle has an UNSTOPPABLE', () => {
+  it('tiers escalate by phase: about 1 offer in 10 in regular time has an UNSTOPPABLE, more in overtime', () => {
     expect(CHAOS_ODDS.early.unstoppable).toBe(0);
     expect(CHAOS_ODDS.overtime.unstoppable).toBeGreaterThan(CHAOS_ODDS.double.unstoppable);
     expect(CHAOS_ODDS.double.legendary).toBeGreaterThan(CHAOS_ODDS.mid.legendary);
     // bot battles: count offers with an UNSTOPPABLE
-    let offers = 0, withU = 0;
+    // (regular time is what the odds are tuned for; overtime has no end now, so it's counted on its own)
+    let offers = 0, withU = 0, otOffers = 0, otWithU = 0;
     const tierAt: Record<string, number[]> = {};
     for (let m = 0; m < 60; m++) {
       const rng = new Rng(100 + m);
@@ -317,17 +318,21 @@ describe('chaos offers', () => {
       s.runToEnd((sm) => {
         ctrl(sm);
         for (const e of sm.events) if (e.type === 'offer') {
-          offers++;
           const tiers = e.offer.options.map((id) => MOD_BY_ID[id].rarity);
-          if (tiers.includes('unstoppable')) withU++;
+          const u = tiers.includes('unstoppable');
+          if (sm.overtime) { otOffers++; if (u) otWithU++; } else { offers++; if (u) withU++; }
           const ph = sm.chaosPhase();
           (tierAt[ph] ??= []).push(...tiers.map((t) => ['rare', 'epic', 'legendary', 'unstoppable'].indexOf(t)));
         }
       });
     }
     const share = withU / offers;
-    expect(share).toBeGreaterThan(0.05);
+    expect(share).toBeGreaterThan(0.02);
     expect(share).toBeLessThan(0.17);
+    const otShare = otWithU / Math.max(1, otOffers);
+    expect(otOffers).toBeGreaterThan(0);
+    expect(otShare).toBeGreaterThan(share);
+    expect(otShare).toBeLessThan(0.5);
     const avg = (a: number[] = []) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
     expect(avg(tierAt.mid)).toBeGreaterThan(avg(tierAt.early));
     expect(avg(tierAt.double)).toBeGreaterThan(avg(tierAt.mid));

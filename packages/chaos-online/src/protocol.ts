@@ -15,7 +15,7 @@
 // late or out-of-order delivery can't change the outcome.
 import type { CardId, Command, Seat, SimOptions, Team } from '@games/chaos-core';
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** a move as the phone sends it (the server adds the team) */
 export type NetCommand =

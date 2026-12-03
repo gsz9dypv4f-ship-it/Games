@@ -6,7 +6,7 @@
 // Re-running the simulation with the same inputs gives the identical match,
 // on any device. Checkpoint hashes every CHECKPOINT ticks let a viewer (or an
 // online peer / server) spot the exact moment two copies stop agreeing.
-import { MATCH_TICKS, OVERTIME_TICKS, Simulation, type Command, type MatchResult, type SimOptions } from './sim';
+import { MAX_MATCH_TICKS, Simulation, type Command, type MatchResult, type SimOptions } from './sim';
 
 export const REPLAY_VERSION = 1;
 export const CHECKPOINT = 100; // ticks (5 s)
@@ -58,7 +58,7 @@ export class ReplayRunner {
     this.sim = new Simulation(cloneOptions(replay.options));
     for (const c of replay.commands) this.sim.queue({ ...c });
     this.want = new Map(replay.checkpoints.map((c) => [c.tick, c.hash]));
-    this.limit = Math.max(replay.ticks, 0) || MATCH_TICKS + OVERTIME_TICKS + 5;
+    this.limit = Math.max(replay.ticks, 0) || MAX_MATCH_TICKS;
   }
   /** advance up to maxTicks; returns the verdict when finished, else null */
   run(maxTicks = Infinity): ReplayCheck | null {
