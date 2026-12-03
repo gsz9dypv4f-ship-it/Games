@@ -53,7 +53,7 @@ export function openSettings(m: Menus) {
   slider('Volume', () => m.s.volume, (v) => { m.s.volume = v; });
   seg('Music', [['on', 'On'], ['off', 'Off']], () => (m.s.music ? 'on' : 'off'), (v) => { m.s.music = v === 'on'; });
   slider('Music volume', () => m.s.musicVolume, (v) => { m.s.musicVolume = v; });
-  seg('Graphics', [['auto', 'Auto'], ['low', 'Low'], ['high', 'High']], () => m.s.quality, (v) => { m.s.quality = v as Settings['quality']; });
+  seg('Graphics', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], () => m.s.quality, (v) => { m.s.quality = v as Settings['quality']; });
   seg('Units', [['scans', 'Detailed'], ['classic', 'Classic']], () => m.s.models, (v) => { m.s.models = v as Settings['models']; });
   // cosmetics from the trophy road
   for (const kind of ['towerSkin', 'cardBack'] as const) {

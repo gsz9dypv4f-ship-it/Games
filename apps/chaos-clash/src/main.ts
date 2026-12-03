@@ -14,6 +14,7 @@ import { useChests3d } from './ui/economyUi';
 import type { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
 import { View, type Quality } from './render/view';
+import { autoStartTier, tierBelow } from './render/tiers';
 import { toWorld, viewer, type World } from './render/coords';
 import { primeFootprintsWhenIdle } from './render/unitSize';
 import { loadScans, scanStore } from './render/scans';
@@ -51,6 +52,7 @@ declare global {
       autopilot?: (preset: BotPreset) => void;
       backend: () => string;
       quality: () => Quality;
+      scene?: () => import('three/webgpu').Scene;
       artReady: () => boolean;
       backendInfo?: () => { backend: string; note: string; stored: unknown };
       profile?: () => Profile;
@@ -173,7 +175,17 @@ async function main() {
   };
   lockForGame(() => inBattle);
   const caps = detectCapabilities();
-  const quality = (): Quality => (settings.quality === 'auto' ? (caps.lowPower ? 'low' : 'high') : settings.quality);
+  // Auto: Chromebooks and weak machines start on Low, phones and tablets on Medium, other
+  // computers on High; in battle Auto then drops a tier if the frame rate keeps dipping
+  // (remembered on this device) - see view.onTierDown below
+  const AUTO_KEY = 'chaos-clash.autoTier.v1';
+  const autoStart = (): Quality => {
+    let stored: string | null = null;
+    try { stored = localStorage.getItem(AUTO_KEY); } catch { /* private mode */ }
+    return autoStartTier({ stored, userAgent: navigator.userAgent, isMobile: caps.isMobile, lowPower: caps.lowPower });
+  };
+  const quality = (): Quality => (settings.quality === 'auto' ? autoStart() : settings.quality);
+  const worldOf = (q: Quality): 'low' | 'high' => (q === 'low' ? 'low' : 'high');
   audio.setSound(settings.sound);
   audio.setMusic(settings.music);
   audio.setVolume(settings.volume);
@@ -186,6 +198,12 @@ async function main() {
   let backendNote = forced ? `forced by ?backend=${forced}` : remembered ? `remembered: ${remembered.reason}` : 'not benchmarked yet';
   progress(0.3, 'Starting the 3D engine...');
   const view = new View(quality());
+  view.onTierDown = () => {
+    if (settings.quality !== 'auto' || view.quality === 'low') return;
+    const next = tierBelow(view.quality);
+    try { localStorage.setItem(AUTO_KEY, next); } catch { /* private mode */ }
+    view.setQuality(next); // the arena's own detail follows on the next rebuild
+  };
   await view.init(phone, (forced ?? remembered?.choice) === 'webgl');
   if (!forced && !remembered && view.backend !== 'webgpu') { backendNote = 'no WebGPU in this browser'; saveBackend({ choice: 'webgl', reason: 'no WebGPU in this browser' }); }
   // if iOS drops the main graphics context, say so and offer a clean reload
@@ -213,7 +231,7 @@ async function main() {
   watchDevice();
   progress(0.5, 'Building the arena...');
   phone.appendChild(ui);
-  let worldQuality = quality();
+  let worldQuality = worldOf(quality());
   // the battle arena is only needed once a battle starts: built right after the menu shows
   let world: World | null = null;
   let worldArena = '';
@@ -285,10 +303,10 @@ async function main() {
       if (s.music && s.sound) audio.startMusic();
       const q = quality();
       view.setQuality(q);
-      if (q !== worldQuality && !match) {
+      if (worldOf(q) !== worldQuality && !match) {
         // rebuild the arena for the new graphics tier
         world?.group.removeFromParent();
-        worldQuality = q;
+        worldQuality = worldOf(q);
         world = null;
         ensureWorld();
       }
@@ -668,7 +686,9 @@ async function main() {
         return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
       },
       backend: () => view.backend,
-      quality: () => worldQuality,
+      // TEST HOOK: the 3D scene (draw-call breakdowns in the graphics measurements)
+      scene: () => view.scene,
+      quality: () => view.quality,
       artReady: () => artReady && hasAllArt(CARD_IDS),
       backendInfo: () => ({ backend: view.backend, note: backendNote, stored: benchInfo }),
       // progress: read / change the live profile, then redraw (tests and screenshots)

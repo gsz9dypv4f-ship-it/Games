@@ -1168,3 +1168,7 @@ svg[data-3d] image { image-rendering: auto; }
   .cc-opp .nm { font-size: 15px; max-width: 31vw; }
   .cc-opp .cl, .cc-opp .cc-enemymods { max-width: 31vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
+
+/* hit-stop flash on the heaviest impacts */
+.cc-hitflash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 45%, rgba(255, 250, 225, 0.55), rgba(255, 245, 210, 0.18) 60%, rgba(255, 240, 200, 0) 85%); animation: cc-hitflash 0.25s ease-out forwards; z-index: 5; }
+@keyframes cc-hitflash { from { opacity: 1; } to { opacity: 0; } }

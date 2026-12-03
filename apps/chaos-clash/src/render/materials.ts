@@ -112,3 +112,6 @@ export function makeScanLookMaterial(): THREE.MeshStandardNodeMaterial {
   lit.emissiveNode = vec3(1, 0.96, 0.88).mul(float(1).sub(facing).pow(2.5).mul(0.3));
   return lit;
 }
+
+/** the current render tier (View.setQuality keeps it up to date; the arena reads it for its shadow map) */
+export const gfx: { tier: 'low' | 'medium' | 'high' } = { tier: 'high' };

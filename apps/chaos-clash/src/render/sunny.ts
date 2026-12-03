@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import { ARENA, towerSpots } from '@games/chaos-core';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bloomOn } from './materials';
+import { bloomOn, gfx } from './materials';
 import { abs, color, float, mix, mx_noise_float, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
 
 /** shared clock for the water shader (updated by the world's update) */
@@ -179,7 +179,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   sun.target.position.set(0, 0, 0);
   sun.castShadow = shadows;
   if (shadows) {
-    const size = quality === 'high' ? 4096 : 1024;
+    const size = quality === 'high' && gfx.tier === 'high' ? 2048 : 1024; // research budget: 2048 on High, 1024 on Medium
     sun.shadow.mapSize.set(size, size);
     const sc = sun.shadow.camera as THREE.OrthographicCamera;
     sc.left = -(ARENA.width / 2 + 1.5); sc.right = ARENA.width / 2 + 1.5; sc.top = ARENA.height / 2 + 0.5; sc.bottom = -(ARENA.height / 2 + 0.5); sc.near = 5; sc.far = 70;

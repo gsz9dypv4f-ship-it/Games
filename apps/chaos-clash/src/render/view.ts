@@ -11,10 +11,14 @@ import { ARENA, towerSpots } from '@games/chaos-core';
 import { createRenderer } from '@games/engine';
 import { float, length, mrt, output, pass, saturation, screenUV, smoothstep, vec3, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { bloomState } from './materials';
+import { bloomState, gfx } from './materials';
 import { fromWorld } from './coords';
 
-export type Quality = 'low' | 'high';
+/** Overnight update: three render tiers (plus Auto in the settings).
+ *  low: no post-processing, no sun shadows, pixel ratio up to 1.25 (fast on Chromebooks);
+ *  medium: one output pass (colour grade + vignette), 1024 sun shadows, pixel ratio up to 1.5;
+ *  high: medium + selective bloom on glowing parts, 2048 shadows, pixel ratio up to 2. */
+export type Quality = 'low' | 'medium' | 'high';
 
 /** Update D colour grading (High only; it rides on the bloom pass, so Low pays nothing):
  *  a little more saturation and contrast, warm highlights and a soft dark vignette. */
@@ -151,17 +155,18 @@ export class View {
 
   setQuality(q: Quality) {
     this.quality = q;
+    gfx.tier = q;
     const dpr = window.devicePixelRatio || 1;
     // start: up to 2x on high, 1.5x on low (phones); low may climb to 2x when the
     // device keeps a steady 60 fps; never below 85% of the start value
-    this.basePixelRatio = Math.min(dpr, q === 'low' ? 1.5 : 2);
-    this.prMax = Math.min(dpr, 2);
+    this.basePixelRatio = Math.min(dpr, q === 'low' ? 1.25 : q === 'medium' ? 1.5 : 2);
+    this.prMax = Math.min(dpr, q === 'low' ? 1.5 : 2);
     this.prMin = Math.max(Math.min(dpr, 1), this.basePixelRatio * 0.85);
     this.pixelRatio = this.basePixelRatio;
-    Object.assign(this.adaptive, { level: 0, bloom: q === 'high', shadows: true, steps: 0 });
+    Object.assign(this.adaptive, { level: 0, bloom: q === 'high', shadows: q !== 'low', steps: 0 });
     this.goodFor = 0;
     this.setupBloom(q === 'high');
-    this.setShadows?.(true);
+    this.setShadows?.(q !== 'low');
     this.applySize();
   }
 
@@ -170,7 +175,19 @@ export class View {
     this.pipeline?.dispose();
     this.pipeline = null;
     bloomState.active = false;
-    if (!on || !this.renderer) return;
+    if (!this.renderer) return;
+    if (!on) {
+      // Medium (and High with bloom dropped): no bloom, but still one cheap output pass for
+      // the colour grade and vignette; Low draws straight to the screen
+      if (this.quality === 'low') return;
+      try {
+        const scenePass = pass(this.scene, this.camera, { samples: 4 });
+        const pipe = new THREE.RenderPipeline(this.renderer);
+        pipe.outputNode = grade(scenePass.getTextureNode('output'));
+        this.pipeline = pipe;
+      } catch (err) { console.warn('grade pass unavailable', err); this.pipeline = null; }
+      return;
+    }
     try {
       const scenePass = pass(this.scene, this.camera, { samples: 4 });
       scenePass.setMRT(mrt({ output, bloomIntensity: float(0) }));
@@ -387,13 +404,14 @@ export class View {
       if (a.bloom && this.pipeline) { this.setupBloom(false); a.bloom = false; }
       else if (this.pixelRatio > this.prMin + 0.01) { this.pixelRatio = Math.max(this.prMin, this.pixelRatio - 0.25); this.applySize(); }
       else if (a.shadows) { a.shadows = false; this.setShadows?.(false); }
-      else return;
+      else { this.slowAtBottom++; if (this.slowAtBottom >= 2 && this.onTierDown) { this.slowAtBottom = 0; this.onTierDown(); } return; }
       a.level++; a.steps++;
     } else if (fps >= 57) {
+      this.slowAtBottom = 0;
       this.goodFor += 2;
       if (this.goodFor < 6) return;
       this.goodFor = 0;
-      if (!a.shadows) { a.shadows = true; this.setShadows?.(true); }
+      if (!a.shadows && this.quality !== 'low') { a.shadows = true; this.setShadows?.(true); }
       else if (this.pixelRatio < this.basePixelRatio - 0.01) { this.pixelRatio = Math.min(this.basePixelRatio, this.pixelRatio + 0.25); this.applySize(); }
       else if (this.quality === 'high' && !a.bloom) { this.setupBloom(true); a.bloom = !!this.pipeline; }
       else if (this.pixelRatio < this.prMax - 0.01) { this.pixelRatio = Math.min(this.prMax, this.pixelRatio + 0.25); this.applySize(); }
@@ -401,6 +419,10 @@ export class View {
       a.level = Math.max(0, a.level - 1); a.steps++;
     } else this.goodFor = 0;
   }
+
+  /** Auto quality: called when this tier is already at its lightest and still under ~50 fps */
+  onTierDown: (() => void) | null = null;
+  private slowAtBottom = 0;
 
   /** last frame's draw calls / triangles (all passes: shadows, scene, bloom) */
   readonly stats = { drawCalls: 0, triangles: 0 };

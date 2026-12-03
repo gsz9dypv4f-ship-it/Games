@@ -348,6 +348,14 @@ export class Hud {
     setTimeout(() => b.remove(), 2000);
   }
 
+  /** a short white screen flash on the heaviest impacts (High; respects reduced motion) */
+  flash() {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const f = el('div', 'cc-hitflash');
+    this.root.appendChild(f);
+    setTimeout(() => f.remove(), 260);
+  }
+
   /** Small notice under the top bar. */
   note(text: string, ms = 1600) {
     this.noteEl.textContent = text;
