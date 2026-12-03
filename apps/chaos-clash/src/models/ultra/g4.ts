@@ -3,8 +3,8 @@
 // Every beast wears team gear (blankets, howdah, barding, bandanas, banners, war paint) so blue
 // and red read apart from behind. Quadrupeds have two-part legs (upper + shin) with a real gait:
 // diagonal trot, four-beat walk or gallop, with the shin folding back while the foot swings.
-import { C, type Kit, type ModelDef, type PartPose, type PartSpec } from '../kit';
-import { cos, G, part, PI, punchBody, sin, strike, T, TD, TL, U, walk, type Poses, type V3 } from './common';
+import type { Kit, ModelDef, PartPose, PartSpec } from '../kit';
+import { cos, G, part, PI, punchBody, sin, strike, T, TD, TL, U, type Poses, type V3 } from './common';
 
 // ------------------------------------------------------------------ shared helpers
 /** rotate a vector by a part pose (same Euler order as the renderer: YXZ) */
