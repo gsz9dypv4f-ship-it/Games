@@ -582,7 +582,7 @@ const woollyMammoth: ModelDef = {
 // An armoured storm rhino: slate-blue hide, team barding plates down the back like an
 // armadillo's, a team chamfron, a huge steel horn with gold bands and a crackling team-glow
 // lightning line, tesla rods on its back and lightning zig-zags along its flanks.
-const HIDE = '#7d88aa', HIDE_D = '#545c7c', HIDE_L = '#b6bdd6', HORN = '#e6e8ef', NAILR = '#e9dfc8';
+const HIDE = '#8c76ad', HIDE_D = '#5c4a7e', HIDE_L = '#d2c2e0', HORN = '#e6e8ef', NAILR = '#e9dfc8';
 const RHINO_RIG: Record<LegName, LegRig> = {
   FL: { hip: [0.32, 0.9, 0.42], knee: [0.34, 0.46, 0.46], foot: [0.35, 0, 0.48] },
   FR: { hip: [-0.32, 0.9, 0.42], knee: [-0.34, 0.46, 0.46], foot: [-0.35, 0, 0.48] },
@@ -609,12 +609,12 @@ function rhinoParts(k: Kit): PartSpec[] {
       k.sculpt(0.58, HIDE, [0, 1.0, -0.16], { scale: [0.95, 0.85, 1.35] });
       k.sculpt(0.5, HIDE, [0, 1.1, 0.3], { scale: [1.02, 0.95, 0.9], taper: 0.85, bulge: 0.1 });
       k.sculpt(0.42, HIDE_L, [0, 0.8, -0.05], { scale: [1.0, 0.55, 1.5], seg: S(k, 12) });
-      // team barding: overlapping armour bands down the back (dark rims, gold rivets)
-      const bands: Array<[number, number, number]> = [[0.36, 1.5, 0.5], [0.06, 1.5, 0.54], [-0.24, 1.44, 0.52], [-0.52, 1.36, 0.46]];
-      for (const [z, y, w] of bands) {
-        k.sculpt(0.5, TD, [0, y - 0.24, z], { scale: [w * 2.1, 0.55, 0.36], seg: S(k, 14) });
-        k.sculpt(0.5, T, [0, y - 0.21, z + 0.02], { scale: [w * 2.0, 0.55, 0.32], seg: S(k, 14) });
-        k.detailOnly(() => k.bolts([w * 0.75, y - 0.06, z + 0.1], [-w * 0.75, y - 0.06, z + 0.1], 4, U.gold, 0.03));
+      // team barding: a team caparison over the back with raised dark armour ridges and gold rivets
+      k.shell(0.6, TD, [0, 1.0, -0.06], 0, PI * 2, PI * 0.4, [0.99, 0.9, 1.5]);
+      k.shell(0.605, T, [0, 1.02, -0.06], 0, PI * 2, PI * 0.34, [1.0, 0.9, 1.51]);
+      for (const [z, y, w] of [[0.36, 1.53, 0.4], [0.02, 1.56, 0.44], [-0.34, 1.53, 0.42]] as V3[]) {
+        k.sculpt(0.5, TD, [0, y - 0.2, z], { scale: [w * 2.0, 0.45, 0.24], seg: S(k, 12) });
+        k.detailOnly(() => k.bolts([w * 0.7, y - 0.04, z + 0.08], [-w * 0.7, y - 0.04, z + 0.08], 3, U.gold, 0.03));
       }
       // side skirts with a gold trim
       for (const sx of [1, -1]) {
@@ -650,7 +650,7 @@ function rhinoParts(k: Kit): PartSpec[] {
         k.sculpt(0.055, '#e69aa8', [sx * 0.245, 1.32, 0.79], { scale: [0.5, 1.1, 0.4], rot: [0, 0, sx * -0.4], seg: S(k, 7) });
       }
       k.mouth([0, 0.8, 1.38], 0.2, 'frown', [0.2, 0, 0]);
-      k.eyes([0, 1.13, 1.17], 0.19, 0.085, { iris: '#ffd24a', angry: -0.9, brow: HIDE_D, browW: 0.17 });
+      k.eyes([0, 1.1, 1.25], 0.2, 0.09, { iris: '#ffd24a', angry: -0.9, brow: HIDE_D, browW: 0.17 });
       // team chamfron down the face with a gold crest
       k.plate(0.24, 0.36, 0.06, T, [0, 1.3, 1.0], [-1.0, 0, 0], U.gold);
       k.sculpt(0.06, U.gold, [0, 1.38, 0.86], { scale: [0.6, 1, 1.4], seg: S(k, 8) });

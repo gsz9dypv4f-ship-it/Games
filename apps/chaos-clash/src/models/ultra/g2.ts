@@ -114,12 +114,12 @@ function alienParts(k: Kit): PartSpec[] {
     const knee: V3 = [sx * 0.78, 0.72, z + spread * 0.5];
     const ank: V3 = [sx * 0.94, 0.34, z + spread * 0.75];
     const foot: V3 = [sx * 0.98, 0.0, z + spread * 0.85];
-    rod(k, hip, knee, 0.1, 0.085, AP, 7);
-    ball(k, 0.1, APD, knee, undefined, false, 7);
-    rod(k, knee, ank, 0.115, 0.1, T, 7); // armoured sleeve (team)
+    rod(k, hip, knee, 0.1, 0.085, AP, 6);
+    ball(k, 0.1, APD, knee, undefined, false, 6);
+    rod(k, knee, ank, 0.115, 0.1, T, 6); // armoured sleeve (team)
     k.cyl(0.12, 0.12, 0.05, TL, [ank[0], ank[1] + 0.02, ank[2]], undefined, sg(k, 7));
     k.detailOnly(() => ball(k, 0.04, LIME, [knee[0] * 0.5 + ank[0] * 0.5 + sx * 0.09, knee[1] * 0.5 + ank[1] * 0.5, knee[2] * 0.5 + ank[2] * 0.5 + 0.02], [0.7, 1.5, 0.7], true, 5));
-    spike(k, [ank[0], ank[1] + 0.02, ank[2]], foot, 0.1, CLAW, 7); // big dark claw
+    spike(k, [ank[0], ank[1] + 0.02, ank[2]], foot, 0.1, CLAW, 6); // big dark claw
   };
   return [
     part(k, 'body', [0, 0.5, 0], () => {
@@ -154,7 +154,7 @@ function alienParts(k: Kit): PartSpec[] {
       }
       // glowing lime spots on the shell
       for (const [x, y, z, r] of [[0.3, 0.95, 0.1, 0.09], [-0.3, 0.95, 0.1, 0.09], [0.44, 0.82, -0.26, 0.08], [-0.44, 0.82, -0.26, 0.08], [0.24, 0.92, -0.56, 0.065], [-0.24, 0.92, -0.56, 0.065], [0.5, 0.66, 0.08, 0.06], [-0.5, 0.66, 0.08, 0.06]] as Array<[number, number, number, number]>) {
-        ball(k, r, LIME, [x, y, z], [1, 0.45, 1], true, 7);
+        ball(k, r, LIME, [x, y, z], [1, 0.45, 1], true, 6);
       }
     }),
     part(k, 'legsA', [0, 0.45, 0], () => { leg(1, 0); leg(-1, 1); leg(1, 2); }),
