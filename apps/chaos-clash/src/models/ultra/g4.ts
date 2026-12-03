@@ -176,7 +176,7 @@ function sabreParts(k: Kit): PartSpec[] {
       k.sculpt(0.065, NOSE, [0, 1.1, 1.21], { scale: [1.3, 0.75, 0.8], taper: 0.6 });
       k.detailOnly(() => { for (const sx of [1, -1]) for (const [dx, dy] of [[0.07, 0.02], [0.11, -0.01], [0.09, -0.04]]) k.cone(0.014, 0.02, STRIPE, [sx * dx, 1.04 + dy, 1.2], [PI / 2, 0, 0], 4); });
       // fierce yellow eyes with a heavy brow
-      k.eyes([0, 1.21, 1.13], 0.14, 0.1, { iris: '#ffbe1a', angry: -0.85, brow: STRIPE, browW: 0.18 });
+      k.eyes([0, 1.21, 1.13], 0.14, 0.1, { iris: '#ffbe1a', angry: 0.85, brow: STRIPE, browW: 0.18 });
       // team war paint on the forehead (seen from above and behind)
       pbox(k, 0.08, 0.04, 0.4, T, [0, 1.43, 0.84], [-0.18, 0, 0], 0.02);
       for (const sx of [1, -1]) pbox(k, 0.06, 0.04, 0.26, T, [sx * 0.14, 1.4, 0.8], [-0.1, sx * 0.3, sx * -0.35], 0.02);
@@ -281,7 +281,7 @@ function frogParts(k: Kit): PartSpec[] {
         dot(k, 0.05, NINJA, [sx * 0.3, 0.87, -0.73], [0.7, 0.4, 1.4]);
       }
       // big determined eyes
-      k.eyes([0, 1.02, 0.3], 0.2, 0.11, { iris: '#ffb21a', angry: -0.7, brow: NINJA, browW: 0.2 });
+      k.eyes([0, 1.02, 0.3], 0.2, 0.11, { iris: '#ffb21a', angry: 0.7, brow: NINJA, browW: 0.2 });
       // cocky smirk, nostrils, blush
       k.tube([-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3].map((x): V3 => {
         const y = 0.745 + (x * x) * 0.5 + x * 0.06; // a lopsided smirk
@@ -391,7 +391,7 @@ function chimpParts(k: Kit): PartSpec[] {
         k.sculpt(0.11, CHIMP, [sx * 0.29, 1.1, -0.02], { scale: [0.45, 1, 0.9], seg: S(k, 9) });
         k.sculpt(0.07, CHIMP_L, [sx * 0.31, 1.1, 0.0], { scale: [0.4, 1, 0.8], seg: S(k, 7) });
       }
-      k.eyes([0, 1.14, 0.25], 0.085, 0.075, { iris: '#6a3a1a', angry: -0.4, brow: CHIMP_D, browW: 0.11 });
+      k.eyes([0, 1.14, 0.25], 0.085, 0.075, { iris: '#6a3a1a', angry: 0.4, brow: CHIMP_D, browW: 0.11 });
       k.detailOnly(() => { for (const sx of [1, -1]) dot(k, 0.016, CHIMP_D, [sx * 0.035, 1.03, 0.32]); });
       k.mouth([0.02, 0.95, 0.3], 0.2, 'grin', [0, 0, -0.12]);
       // leather flying cap with ear flaps, goggles pushed up on the forehead, a hair tuft
@@ -541,7 +541,7 @@ function mammothParts(k: Kit): PartSpec[] {
       // team frontlet with a gold boss
       k.plate(0.34, 0.24, 0.06, T, [0, 2.12, 1.3], [-0.45, 0, 0], U.gold);
       dot(k, 0.06, U.gold, [0, 2.13, 1.34], [1, 1, 0.5]);
-      k.eyes([0, 1.92, 1.3], 0.2, 0.09, { iris: '#5a3218', angry: -0.6, brow: WOOL_D, browW: 0.2 });
+      k.eyes([0, 1.92, 1.3], 0.2, 0.09, { iris: '#5a3218', angry: 0.6, brow: WOOL_D, browW: 0.2 });
       k.detailOnly(() => { for (const sx of [1, -1]) k.tufts([sx * 0.2, 2.06, 1.24], 3, 0.04, 0.12, WOOL_D, [sx * 0.6, 0.6, 0.5], 0.4, 5 + sx); });
       // huge curling tusks with gold and team rings
       for (const sx of [1, -1]) {
@@ -644,7 +644,7 @@ function rhinoParts(k: Kit): PartSpec[] {
         k.sculpt(0.055, '#e69aa8', [sx * 0.245, 1.32, 0.79], { scale: [0.5, 1.1, 0.4], rot: [0, 0, sx * -0.4], seg: S(k, 7) });
       }
       k.mouth([0, 0.8, 1.38], 0.2, 'frown', [0.2, 0, 0]);
-      k.eyes([0, 1.1, 1.25], 0.2, 0.09, { iris: '#ffd24a', angry: -0.9, brow: HIDE_D, browW: 0.17 });
+      k.eyes([0, 1.1, 1.25], 0.2, 0.09, { iris: '#ffd24a', angry: 0.9, brow: HIDE_D, browW: 0.17 });
       // team chamfron down the face with a gold crest
       k.plate(0.24, 0.36, 0.06, T, [0, 1.3, 1.0], [-1.0, 0, 0], U.gold);
       k.sculpt(0.06, U.gold, [0, 1.38, 0.86], { scale: [0.6, 1, 1.4], seg: S(k, 8) });
@@ -713,7 +713,7 @@ function sharkParts(k: Kit): PartSpec[] {
       k.tube([-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3].map((x): V3 => [x, 0.54 + x * x * 0.6, hullZ(x, 0.56) + 0.02]), 0.05, MOUTH);
       for (const x of [-0.24, -0.16, -0.08, 0, 0.08, 0.16, 0.24]) k.cone(0.03, 0.08, U.white, [x, 0.53 + x * x * 0.6, hullZ(x, 0.56) + 0.04], [PI, 0, 0], 4);
       // angry eyes with heavy steel visor brows
-      k.eyes([0, 0.86, hullZ(0.22, 0.86) + 0.02], 0.22, 0.09, { iris: '#ffcf2a', angry: -0.7, brow: HULL_D, browW: 0.17 });
+      k.eyes([0, 0.86, hullZ(0.22, 0.86) + 0.02], 0.22, 0.09, { iris: '#ffcf2a', angry: 0.7, brow: HULL_D, browW: 0.17 });
       // rivets, hatch and twin exhausts on the back
       k.detailOnly(() => { for (const sx of [1, -1]) k.bolts([sx * 0.3, 0.8, 0.5], [sx * 0.34, 0.8, -0.5], 5, U.steelL, 0.025); });
       k.cyl(0.13, 0.13, 0.04, HULL_D, [0, 1.0, 0.36], [-0.12, 0, 0], 12);

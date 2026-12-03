@@ -221,7 +221,7 @@ export class Kit {
       if (o.lidColor) this.shell(r * 1.06, o.lidColor, [x, cy, cz], 0, Math.PI * 2, Math.PI * (0.32 + (o.squint ?? 0) * 0.25), [1, 1.18, 0.66]);
       if (o.brow !== undefined || o.angry !== undefined) {
         const a = (o.angry ?? 0) * 0.45;
-        this.box((o.browW ?? r * 2.3), r * 0.5, r * 0.6, o.brow ?? '#3a2418', [x, cy + r * 1.35 - Math.abs(a) * r * 0.2, cz + r * 0.2], [0, 0, sx * -a], false, r * 0.2);
+        this.box((o.browW ?? r * 2.3), r * 0.5, r * 0.6, o.brow ?? '#3a2418', [x, cy + r * 1.35 - Math.abs(a) * r * 0.2, cz + r * 0.2], [0, 0, sx * a], false, r * 0.2); // positive = angry (inner ends low)
       }
     }
     return this;
