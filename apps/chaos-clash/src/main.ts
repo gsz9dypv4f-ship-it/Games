@@ -53,6 +53,7 @@ declare global {
       backend: () => string;
       quality: () => Quality;
       scene?: () => import('three/webgpu').Scene;
+      closeup?: (x: number | null, y?: number, dist?: number) => void;
       artReady: () => boolean;
       backendInfo?: () => { backend: string; note: string; stored: unknown };
       profile?: () => Profile;
@@ -298,7 +299,10 @@ async function main() {
       if ((s.models !== 'classic') !== scanStore.enabled) {
         // detailed <-> classic units: next battle uses them; redraw the card pictures now
         scanStore.enabled = s.models !== 'classic';
-        void renderPortraits(view.renderer).then((a) => { setCardArt(a); menus.refreshArt(); }).catch(() => undefined);
+        const scansReady = scanStore.enabled && !scanStore.scans?.size
+          ? loadScans(worldQuality === 'high' ? 'high' : 'low').then((m) => { scanStore.scans = m; scanStore.level = worldQuality === 'high' ? 'high' : 'low'; }).catch(() => undefined)
+          : Promise.resolve();
+        void scansReady.then(() => renderPortraits(view.renderer)).then((a) => { setCardArt(a); menus.refreshArt(); }).catch(() => undefined);
       }
       if (s.music && s.sound) audio.startMusic();
       const q = quality();
@@ -503,8 +507,9 @@ async function main() {
   // the rest keeps loading in the background, as before.
   const bootParams = new URLSearchParams(location.search);
   const scanLevel: 'high' | 'low' = worldQuality === 'high' ? 'high' : 'low';
-  const wantScans = bootParams.get('models') !== 'classic';
-  scanStore.enabled = settings.models !== 'classic';
+  // the scanned troops are only downloaded when the player picked them (Settings > Units > Scanned)
+  const wantScans = bootParams.get('models') !== 'classic' && settings.models !== 'classic';
+  scanStore.enabled = wantScans;
   const once = <T,>(f: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= f()); };
   const artOnce = once(loadArt);
   const propsOnce = once(() => loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; }));
@@ -688,6 +693,8 @@ async function main() {
       backend: () => view.backend,
       // TEST HOOK: the 3D scene (draw-call breakdowns in the graphics measurements)
       scene: () => view.scene,
+      // TEST HOOK: close-up camera on an arena point (troop close-up screenshots)
+      closeup: (x: number | null, y = 0, dist = 14) => view.closeup(x === null ? null : toWorld(x, y, 0), dist),
       quality: () => view.quality,
       artReady: () => artReady && hasAllArt(CARD_IDS),
       backendInfo: () => ({ backend: view.backend, note: backendNote, stored: benchInfo }),

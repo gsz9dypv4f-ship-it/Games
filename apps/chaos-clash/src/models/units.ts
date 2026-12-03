@@ -7,6 +7,7 @@ import { C, ease, type AnimFn, type Kit, type ModelDef, type PartSpec } from './
 import { UNIT_MODELS_A } from './unitsA';
 import { UNIT_MODELS_C } from './unitsC';
 import { UNIT_MODELS_F } from './unitsF';
+import { UNIT_MODELS_U } from './ultra';
 
 const P = 'panel', G = 'glow';
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -927,7 +928,7 @@ const stormWyrm: ModelDef = {
   },
 };
 
-export const UNIT_MODELS = {
+const UNIT_MODELS_OLD = {
   scrapBot, miniBot: { ...scrapBot, scale: scrapBot.scale * 1.15 } as ModelDef,
   laserDrone, streetBrawler, alienSwarm, hacker, mechTitan, raptorRider,
   gooMonster, smallGoo: { ...gooMonster, scale: gooMonster.scale * 1.15 } as ModelDef,
@@ -938,4 +939,6 @@ export const UNIT_MODELS = {
   ...UNIT_MODELS_C,
   ...UNIT_MODELS_F,
 };
+// Ultra graphics update: the rebuilt models replace the older ones of the same name
+export const UNIT_MODELS: typeof UNIT_MODELS_OLD = { ...UNIT_MODELS_OLD, ...UNIT_MODELS_U } as typeof UNIT_MODELS_OLD;
 export type UnitModelKind = keyof typeof UNIT_MODELS;
