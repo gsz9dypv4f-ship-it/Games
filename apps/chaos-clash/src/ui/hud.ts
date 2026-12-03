@@ -18,13 +18,14 @@ import type { PlacementView } from '../render/placement';
 import type { View } from '../render/view';
 import { toWorld } from '../render/coords';
 import { cardArt } from './art';
-import { cardGlyph, ICON, RARITY_GLYPH } from './icons';
+import { cardGlyph, ICON } from './icons';
+import { chaosIcon, TIER_COLOR, TIER_GLYPH, TIER_RANK } from './chaosIcons';
 import { DEFAULT_EMOTES, emoteById } from './emotes';
 import { el } from './dom';
 
 const escHtml = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-const RANK = { common: 1, rare: 2, epic: 3 } as const;
+const RANK = TIER_RANK;
 /** fallback level shown where no player data is at hand */
 export const CARD_LEVEL = 1;
 
@@ -45,7 +46,7 @@ export function cardEl(card: CardId, mods: string[] = [], bottomCost = false): H
   const r = bestRarity(mods);
   if (r) {
     d.classList.add(`mod-${r}`);
-    const b = el('span', `modbadge ${r}`, RARITY_GLYPH[r]);
+    const b = el('span', `modbadge ${r}`, TIER_GLYPH[r]);
     b.title = mods.map((m) => MOD_BY_ID[m].name).join(', ');
     d.appendChild(b);
   }
@@ -56,10 +57,10 @@ export function cardEl(card: CardId, mods: string[] = [], bottomCost = false): H
 
 export interface HudCallbacks {
   play(card: CardId, x: number, y: number): void;
-  pick(choice: 0 | 1): void;
+  pick(choice: 0 | 1 | 2): void;
   quit(): void;
   toggleMute(): boolean;
-  sound(name: 'click' | 'deny' | 'offer' | 'draw1' | 'elixirFull'): void;
+  sound(name: 'click' | 'deny' | 'offer' | 'draw1' | 'elixirFull' | 'unstoppable'): void;
   /** Mythic card ability button */
   /** x/y: the aimed spot (Tempest Dive); missing = the ability picks its own */
   ability(card: CardId, x?: number, y?: number): void;
@@ -589,7 +590,7 @@ export class Hud {
       if (!kind && !modelH) continue;
       const x = e.px + (e.x - e.px) * alpha, y = e.py + (e.y - e.py) * alpha;
       let top = modelH + 0.3;
-      if (kind) top = hoverOf(kind) + unitHeight(kind, e.radius) + 0.15;
+      if (kind) top = hoverOf(kind) + unitHeight(kind, e.baseRadius ?? e.radius) * (e.scale ?? 1) + 0.15;
       let ub = this.unitBars[n];
       if (!ub) {
         const root = el('div', 'cc-ubar');
@@ -642,6 +643,15 @@ export class Hud {
     }
   }
 
+  /** an UNSTOPPABLE was picked (by you or the opponent): a full-screen moment both players see */
+  unstoppablePicked(name: string, card: string, mine: boolean) {
+    const d = el('div', `cc-ustpick ${mine ? 'mine' : 'theirs'}`);
+    d.innerHTML = `<small>${mine ? 'You unleashed' : 'Enemy unleashed'}</small><b>${escHtml(name)}</b><span>${escHtml(card)} is UNSTOPPABLE</span>`;
+    this.root.appendChild(d);
+    this.cb.sound('unstoppable');
+    setTimeout(() => d.remove(), 2200);
+  }
+
   private updateOffer(sim: Simulation) {
     const offer = sim.players[this.seat].offer;
     const okey = offer ? `${offer.id}` : '';
@@ -649,15 +659,30 @@ export class Hud {
       this.offerKey = okey;
       this.offerBox.hidden = !offer;
       if (offer) {
-        this.cb.sound('offer');
-        this.offerBox.innerHTML = '<h3>Chaos upgrade! Pick one</h3>';
+        const tiers = offer.options.map((id) => MOD_BY_ID[id].rarity);
+        const wild = tiers.includes('unstoppable');
+        this.cb.sound(wild ? 'unstoppable' : 'offer');
+        this.offerBox.classList.toggle('wild', wild);
+        this.offerBox.innerHTML = `<h3>${wild ? '<span class="ust">UNSTOPPABLE</span> upgrade!' : 'Chaos upgrade! Pick one'}</h3>`;
+        // an UNSTOPPABLE in the offer: a big reveal first, then the cards fly in
+        if (wild) {
+          const flash = el('div', 'cc-ustflash');
+          flash.innerHTML = '<b>UNSTOPPABLE</b><small>is on offer</small>';
+          this.root.appendChild(flash);
+          setTimeout(() => flash.remove(), 1500);
+        }
         const opts = el('div', 'opts');
         offer.options.forEach((id, i) => {
           const m = MOD_BY_ID[id];
+          const t = TIER_COLOR[m.rarity];
           const b = el('button', `cc-opt ${m.rarity}`);
+          b.style.setProperty('--tc', t.c); b.style.setProperty('--tl', t.light); b.style.setProperty('--td', t.dark);
+          b.style.animationDelay = `${(wild ? 0.55 : 0) + i * 0.08}s`;
           const art = cardArt(m.card);
-          b.innerHTML = `${art ? `<img src="${art}" alt="">` : `<span class="ph">${cardGlyph(m.card)}</span>`}<div><div class="r">${m.rarity}</div><div class="n">${m.name}</div><div class="d"><b>${CARDS[m.card].name}:</b> ${m.description}</div></div>`;
-          b.addEventListener('click', () => { this.cb.pick(i as 0 | 1); this.offerBox.hidden = true; });
+          b.innerHTML = `<div class="ic">${chaosIcon(m)}</div><div class="r">${t.label}</div><div class="n">${m.name}</div>`
+            + `<div class="who">${art ? `<img src="${art}" alt="">` : `<span class="ph">${cardGlyph(m.card)}</span>`}<span>${CARDS[m.card].name}</span></div><div class="d">${m.description}</div>`;
+          b.setAttribute('aria-label', `${t.label}: ${m.name} for ${CARDS[m.card].name}. ${m.description}`);
+          b.addEventListener('click', () => { this.cb.pick(i as 0 | 1 | 2); this.offerBox.hidden = true; if (m.rarity === 'unstoppable') this.unstoppablePicked(m.name, CARDS[m.card].name, true); });
           opts.appendChild(b);
         });
         const timer = el('div', 'timer');

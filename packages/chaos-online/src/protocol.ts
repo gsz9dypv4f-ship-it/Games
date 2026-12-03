@@ -20,13 +20,13 @@ export const PROTOCOL_VERSION = 1;
 /** a move as the phone sends it (the server adds the team) */
 export type NetCommand =
   | { tick: number; type: 'play'; card: CardId; x: number; y: number }
-  | { tick: number; type: 'pickMod'; offerId: number; choice: 0 | 1 }
+  | { tick: number; type: 'pickMod'; offerId: number; choice: 0 | 1 | 2 }
   | { tick: number; type: 'ability'; card: CardId; x?: number; y?: number };
 
 /** a move without a tick yet (the lockstep client stamps it) */
 export type MoveRequest =
   | { type: 'play'; card: CardId; x: number; y: number }
-  | { type: 'pickMod'; offerId: number; choice: 0 | 1 }
+  | { type: 'pickMod'; offerId: number; choice: 0 | 1 | 2 }
   | { type: 'ability'; card: CardId; x?: number; y?: number };
 
 export interface Hello {

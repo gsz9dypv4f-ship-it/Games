@@ -24,7 +24,7 @@ test('card info page: model, stats + next level, upgrades, ability, found in; fr
   await expect(dlg.locator('.st i.up').first()).toBeVisible(); // next-level preview
   await expect(dlg.getByText('Air & ground')).toBeVisible();
   await expect(dlg.locator('.ci-ability')).toContainText('Tempest Dive');
-  await expect(dlg.locator('.ci-mods .md')).toHaveCount(3);
+  await expect(dlg.locator('.ci-mods .md')).toHaveCount(4);
   await expect(dlg.locator('.ci-found')).toContainText('Alien World');
   await expect(dlg.getByRole('button', { name: /Upgrade Storm Wyrm/ })).toBeVisible();
   // the model turns (frames rendered with the game's own 3D engine)

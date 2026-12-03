@@ -9,7 +9,7 @@
 // and brightens for Double Elixir and again for Overtime (with a stinger).
 import type { CardId } from '@games/chaos-core';
 
-export type Sfx = 'click' | 'tab' | 'deny' | 'offer' | 'pick' | 'win' | 'lose' | 'draw' | 'towerHit' | 'towerShot' | 'towerFall' | 'crown'
+export type Sfx = 'click' | 'tab' | 'deny' | 'offer' | 'unstoppable' | 'pick' | 'win' | 'lose' | 'draw' | 'towerHit' | 'towerShot' | 'towerFall' | 'crown'
   | 'double' | 'overtime' | 'stomp' | 'boomFall' | 'boom' | 'freeze' | 'portal' | 'hack' | 'zap' | 'draw1' | 'place' | 'elixirFull';
 export type UnitSound = 'deploy' | 'attack' | 'death';
 /** unit sound sets (miniBot / smallGoo reuse their parent's, pitched up) */
@@ -207,6 +207,8 @@ export class AudioEngine {
       case 'place': this.s('ui_drop', { gain: 0.8 }); this.thump(110, 0.16, 0.35); this.s('cloth', { gain: 0.35, rate: 1.3 }); break;
       case 'elixirFull': this.s('ui_glass', { gain: 0.6, rate: 1.2 }); this.sparkle(0.035, 0.02, 3); break;
       case 'offer': this.s('j_offer', { gain: 0.75, vary: 0 }); this.sparkle(0.03, 0.1); break;
+      // Update E: an UNSTOPPABLE upgrade - a rising brass stab, a low boom and a shower of sparkles
+      case 'unstoppable': this.s('j_overtime', { gain: 0.8, vary: 0, rate: 1.12 }); this.s('boom_low', { gain: 0.55, delay: 0.08 }); this.thump(70, 0.5, 0.45, 0.08); this.brass([294, 370, 440, 587], 0.9, 0.05, 1.1); this.sparkle(0.08, 0.25, 10); break;
       case 'pick': this.s('j_pick', { gain: 0.9, vary: 0 }); this.thump(160, 0.2, 0.3); this.sparkle(0.05, 0.15, 6); break;
       case 'crown': this.s('j_crown', { gain: 0.9, vary: 0 }); this.sparkle(0.06, 0.05, 6); break;
       case 'towerHit': this.s('metal_hit1', { gain: 0.45, rate: 1.1, vary: 0.1 }); this.thump(130, 0.1, 0.12); break;

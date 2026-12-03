@@ -208,7 +208,7 @@ function scorchTexture(): THREE.Texture {
 }
 
 const COL = { white: new THREE.Color('#ffffff'), laser: new THREE.Color('#ff4a5a'), turret: new THREE.Color('#ffe14d'), hack: new THREE.Color('#4dff6a'),
-  burn: new THREE.Color('#ff5a1f'), storm: new THREE.Color('#1e5d8a'), bolt: new THREE.Color('#bff6ff'), pull: new THREE.Color('#5a2cc0'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), hole: new THREE.Color('#2a0a4a'), warp: new THREE.Color('#7a5cff'), banana: new THREE.Color('#ffe14d'), fire: new THREE.Color('#ff8a1f'), paint: [new THREE.Color('#3df0e0'), new THREE.Color('#ff4fd8')], team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
+  burn: new THREE.Color('#ff5a1f'), storm: new THREE.Color('#1e5d8a'), bolt: new THREE.Color('#bff6ff'), pull: new THREE.Color('#5a2cc0'), slime: new THREE.Color('#7be02a'), bomb: new THREE.Color('#ffb13d'), hole: new THREE.Color('#2a0a4a'), warp: new THREE.Color('#7a5cff'), heal: new THREE.Color('#5dff9a'), banana: new THREE.Color('#ffe14d'), fire: new THREE.Color('#ff8a1f'), paint: [new THREE.Color('#3df0e0'), new THREE.Color('#ff4fd8')], team: [new THREE.Color('#2f9bff').multiplyScalar(1.6), new THREE.Color('#ff2f5f').multiplyScalar(1.6)] };
 /** O(1) unordered remove without allocating (splice returns a new array) */
 function swapRemove<T>(a: T[], i: number) { a[i] = a[a.length - 1]; a.pop(); }
 const tmpEuler = new THREE.Euler(), tmpCol = new THREE.Color(), posV = new THREE.Vector3(), dirV = new THREE.Vector3(), srcV = new THREE.Vector3();
@@ -584,6 +584,32 @@ export class FxRenderer {
           this.puff(toWorld(ev.x, ev.y, 0.1), 6, '#cdb894', 1.0, 0.6, 0.7);
           this.shake = Math.max(this.shake, 0.35);
           break;
+        // Update E: chaos upgrade moments
+        case 'chaos': {
+          const p = toWorld(ev.x, ev.y, 0.6);
+          const g = toWorld(ev.x, ev.y, 0.06);
+          const hi = this.quality === 'high';
+          switch (ev.fx) {
+            case 'split': this.puff(p, hi ? 6 : 3, '#e8f4ff', 0.7, 0.6, 0.5); this.burst('ring', g, '#ffffff', 0.3, 1.6, 0.35, 0.8); this.sparks(p, 10, '#bfe6ff', 4, 0.2, 0.4); break;
+            case 'clone': this.burst('swirl', g, '#7fe0ff', 1.3, 0.2, 0.5, 0.8, 6); this.sparks(p, 8, '#bff6ff', 3, 0.18, 0.5, 0); break;
+            case 'blast': this.explosion(ev.x, ev.y, Math.max(0.6, (ev.r ?? 1.5) * 0.7), '#ff8a3d'); this.shake = Math.max(this.shake, 0.3); break;
+            case 'nuke': this.explosion(ev.x, ev.y, (ev.r ?? 2) * 0.95, '#ffe066'); this.burst('flash', toWorld(ev.x, ev.y, 1.5), '#fff6c2', 0.4, (ev.r ?? 2) * 1.3, 0.3, 1); this.puff(toWorld(ev.x, ev.y, 2.2), hi ? 10 : 5, '#5a4a40', 1.6, 2.2, 1.5); this.shake = Math.max(this.shake, 0.7); break;
+            case 'charm': this.burst('ring', g, '#ff6ad5', 0.3, 1.8, 0.5, 0.9); this.sparks(toWorld(ev.x, ev.y, 1.4), 14, '#ff8ce0', 2.5, 0.22, 0.8, -1); break;
+            case 'uncharm': this.puff(p, 3, '#c8c0d8', 0.5, 0.6, 0.5); break;
+            case 'devour': this.burst('swirl', g, '#5a1a8a', 1.6, 0.1, 0.6, 0.9, -9); this.chunks(p, ['#3a1a5a', '#7a3cc0', '#ffffff'], hi ? 10 : 5, 4, 0.2); break;
+            case 'blink': this.burst('flash', p, '#e0f4ff', 0.2, 1.4, 0.25, 0.9); this.burst('ring', g, '#9fe8ff', 0.2, 1.4, 0.35, 0.8); break;
+            case 'grow': this.burst('ring', g, '#ffd34a', 0.4, 2.2, 0.6, 0.9); this.sparks(toWorld(ev.x, ev.y, 1.2), 12, '#ffe066', 3, 0.22, 0.6, -2); break;
+            case 'reflect': this.sparks(p, 6, '#ffffff', 4, 0.16, 0.25); break;
+            case 'freeze': this.sparks(p, 5, '#dff8ff', 2, 0.16, 0.4); break;
+            case 'spawn': case 'killspawn': this.puff(g, hi ? 5 : 3, ev.fx === 'killspawn' ? '#8fe66a' : '#d8c8a8', 0.7, 0.6, 0.6); this.burst('ring', g, ev.fx === 'killspawn' ? '#8fe66a' : '#ffffff', 0.2, 1.2, 0.35, 0.7); break;
+            case 'echo': this.burst('ring', g, '#ffffff', (ev.r ?? 2) * 0.3, ev.r ?? 2, 0.45, 0.8); break;
+            case 'zone': this.burst('ring', g, '#ffffff', 0.2, ev.r ?? 1.5, 0.4, 0.45); break;
+            case 'shatter': this.chunks(p, ['#dff8ff', '#9fe8ff', '#ffffff'], hi ? 12 : 6, 5, 0.22); this.burst('flash', p, '#e8fbff', 0.2, 1.2, 0.2, 0.9); break;
+            case 'portal': this.burst('swirl', g, '#ff3df2', (ev.r ?? 3), 0.3, 0.8, 0.9, 10); this.burst('flash', toWorld(ev.x, ev.y, 1), '#ffb0fa', 0.3, 2.5, 0.3, 0.8); this.shake = Math.max(this.shake, 0.3); break;
+            default: break;
+          }
+          break;
+        }
         case 'hack': {
           const e = sim.entity(ev.id);
           if (e) {
@@ -803,7 +829,7 @@ export class FxRenderer {
       if (nz >= 60) break;
       const flicker = z.kind === 'burn' ? 0.9 + Math.random() * 0.15 : 1;
       this.zones.setMatrixAt(nz, this.m.compose(toWorldInto(posV, z.x, z.y, 0.03 + nz * 0.002), this.q.identity(), this.s.set(z.radius * flicker, 1, z.radius * flicker)));
-      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'storm' ? COL.storm : z.kind === 'slime' ? COL.slime : z.kind === 'pull' ? COL.pull : z.kind === 'blackhole' ? COL.hole : z.kind === 'paint' ? COL.paint[colorOf(z.team)] : z.kind === 'warp' ? COL.warp : COL.bomb);
+      this.zones.setColorAt(nz++, z.kind === 'burn' ? COL.burn : z.kind === 'storm' ? COL.storm : z.kind === 'slime' ? COL.slime : z.kind === 'pull' ? COL.pull : z.kind === 'blackhole' ? COL.hole : z.kind === 'paint' ? COL.paint[colorOf(z.team)] : z.kind === 'warp' ? COL.warp : z.kind === 'heal' ? COL.heal : COL.bomb);
       // the black hole: violet sparks spiral into the centre
       if (z.kind === 'blackhole') for (let k = 0; k < (this.quality === 'high' ? 3 : 1); k++) {
         const a = Math.random() * Math.PI * 2, r = z.radius * (0.6 + Math.random() * 0.4);

@@ -93,9 +93,9 @@ describe('deck rules', () => {
     unit: { hp: 1000, damage: 100, hitSpeed: 1, speed: 1, range: 0.8, sight: 6, radius: 0.5, targets: 'ground' },
     ability: { name: 'Rally', description: 'heal', cost: 2, cooldown: 8, effect: { kind: 'heal', fraction: 0.5 } },
     modifiers: [
-      { id: 'testMythic.a', card: 'testMythic' as CardId, rarity: 'common', name: 'a', description: 'a', effect: { hpMult: 1.1 } },
-      { id: 'testMythic.b', card: 'testMythic' as CardId, rarity: 'rare', name: 'b', description: 'b', effect: { hpMult: 1.1 } },
-      { id: 'testMythic.c', card: 'testMythic' as CardId, rarity: 'epic', name: 'c', description: 'c', effect: { hpMult: 1.1 } },
+      { id: 'testMythic.a', card: 'testMythic' as CardId, rarity: 'rare', name: 'a', description: 'a', effect: { hpMult: 1.1 } },
+      { id: 'testMythic.b', card: 'testMythic' as CardId, rarity: 'epic', name: 'b', description: 'b', effect: { hpMult: 1.1 } },
+      { id: 'testMythic.c', card: 'testMythic' as CardId, rarity: 'legendary', name: 'c', description: 'c', effect: { hpMult: 1.1 } },
     ],
   };
   registerCard(mythic);

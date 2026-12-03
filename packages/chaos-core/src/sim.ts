@@ -2,11 +2,11 @@
 // state only changes in step(), driven by timestamped commands.
 // Same seed + same commands = identical match, which is what online play needs.
 import { ARENA, clamp, dist, dist2, forward, inRiver, laneOf, onBridge, sideOf, towerSpots, type Team } from './arena';
-import { CARDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type CardId, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
+import { CARDS, CHAOS_MID_SECONDS, CHAOS_ODDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type CardId, type ChaosAura, type ChaosZone, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
 import { Rng } from './rng';
 
 export * from './simTypes';
-import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, OVERTIME_TICKS, TICK_RATE, ticks, type Command, type Entity, type MatchResult, type PlayerState, type Projectile, type SimEvent, type SimOptions, type Variant, type Zone, type Seat, seatTeam } from './simTypes';
+import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, OVERTIME_TICKS, TICK_RATE, ticks, type Command, type Entity, type MatchResult, type PlayerState, type Projectile, type SimEvent, type SimOptions, type Variant, type Zone, type Seat, seatTeam, type ChaosFxKind } from './simTypes';
 
 /** The field grew twice (see arena.ts, now 29 x 52): everyone walks 25% faster than the card says, so a crossing
  *  takes only a little longer than on the first field and matches stay lively. */
@@ -26,8 +26,12 @@ export function mergeEffects(list: ModEffect[]): ModEffect {
   for (const e of list) {
     for (const [k, v] of Object.entries(e) as [keyof ModEffect, number | boolean][]) {
       const cur = out[k] as number | boolean | undefined;
+      if (Array.isArray(v)) { (out as Record<string, unknown>)[k] = [...((cur as unknown as unknown[]) ?? []), ...v]; continue; }
+      if (typeof v === 'object' || typeof v === 'string') { (out as Record<string, unknown>)[k] = v; continue; }
       if (typeof v === 'boolean') (out as Record<string, unknown>)[k] = v || !!cur;
       else if (k.endsWith('Mult')) (out as Record<string, unknown>)[k] = (typeof cur === 'number' ? cur : 1) * v;
+      // "every N seconds" timings: the faster one wins (an upgrade speeds up a card's trait)
+      else if (k.endsWith('Every')) (out as Record<string, unknown>)[k] = typeof cur === 'number' ? Math.min(cur, v) : v;
       else if (k.endsWith('Add') || ADDITIVE.has(k)) (out as Record<string, unknown>)[k] = (typeof cur === 'number' ? cur : 0) + v;
       else (out as Record<string, unknown>)[k] = Math.max(typeof cur === 'number' ? cur : 0, v);
     }
@@ -123,7 +127,14 @@ export class Simulation {
   cardEffects(seat: Seat, card: CardId): ModEffect {
     // a card's built-in traits (M3 cards) + its chaos modifiers
     const t = CARDS[card].traits;
-    const mods = (this.players[seat].mods[card] ?? []).map((id) => MOD_BY_ID[id].effect);
+    const p = this.players[seat];
+    const mods = (p.mods[card] ?? []).map((id) => MOD_BY_ID[id].effect);
+    // combos: upgrades on your other cards that grant something to this kind of card
+    const kind = CARDS[card].kind;
+    for (const [other, ids] of Object.entries(p.mods)) {
+      if (other === card) continue;
+      for (const id of ids ?? []) { const g = MOD_BY_ID[id]?.effect.grant; if (g && (g.to === 'all' || g.to === kind)) mods.push(g.fx); }
+    }
     return mergeEffects(t ? [t, ...mods] : mods);
   }
 
@@ -400,10 +411,10 @@ export class Simulation {
     this.events.push({ type: 'ability', team, seat, card, ids: own.map((e) => e.id) });
   }
 
-  private pickMod(seat: Seat, offerId: number, choice: 0 | 1, auto: boolean) {
+  private pickMod(seat: Seat, offerId: number, choice: number, auto: boolean) {
     const p = this.players[seat];
     if (!p.offer || p.offer.id !== offerId) return;
-    const modId = p.offer.options[choice];
+    const modId = p.offer.options[Math.min(choice, p.offer.options.length - 1)];
     const card = MOD_BY_ID[modId].card;
     (p.mods[card] ??= []).push(modId);
     p.offer = null;
@@ -435,7 +446,7 @@ export class Simulation {
       damage: Math.round(s.damage * (fx.damageMult ?? 1)),
       hitTicks: Math.max(1, ticks(s.hitSpeed * (fx.hitSpeedMult ?? 1))),
       range: s.range + (fx.rangeAdd ?? 0), sight: s.sight + (fx.rangeAdd ?? 0),
-      speed: effectiveSpeed(s.speed * (fx.speedMult ?? 1)),
+      speed: effectiveSpeed((s.speed || fx.walk || 0) * (fx.speedMult ?? 1)),
       hitsGround: s.targets !== 'air', hitsAir: s.targets !== 'ground' || !!fx.targetsAir, buildingsOnly: !!s.buildingsOnly,
       lifetime: isBuilding ? ticks((s.lifetime ?? 30) + (fx.durationAdd ?? 0)) : -1,
       fx, mods, group, deployTicks: deploy,
@@ -444,6 +455,11 @@ export class Simulation {
     if (fx.firstHitMult) e.firstHit = true;
     if (fx.summonEvery || fx.paintEvery) e.summonTimer = ticks(1.5);
     if (fx.stealth) e.hidden = deploy + ticks(fx.stealth);
+    e.baseRadius = s.radius;
+    if (fx.size && fx.size !== 1) { e.radius *= Math.min(fx.size, 1.6); e.scale = fx.size; }
+    if (fx.split) e.splitsLeft = fx.splitGen ?? 1;
+    if (fx.summonRef) e.summonTimer = ticks(1.5);
+    if (fx.blinkEvery) e.blinkCd = deploy + ticks(fx.blinkEvery);
     this.events.push({ type: 'spawn', id: e.id, card, team, x: e.x, y: e.y });
     return e;
   }
@@ -460,20 +476,195 @@ export class Simulation {
       const trip = home ? dist(home.x, home.y, x, y) : 10;
       deploy = ticks((0.6 + trip / 9) * (fx.tunnelMult ?? 1));
     }
+    let first = true;
     for (const [ox, oy] of offsets) {
-      const e = this.spawnUnit(team, card, 'normal', s, x + ox, y + oy * forward(team), fx, mods, group, deploy);
+      // Rat King: one of the group is a king
+      const kfx = first && fx.leader ? { ...fx, hpMult: (fx.hpMult ?? 1) * fx.leader, damageMult: (fx.damageMult ?? 1) * 1.5, size: 1.6 } : fx;
+      first = false;
+      const e = this.spawnUnit(team, card, 'normal', s, x + ox, y + oy * forward(team), kfx, mods, group, deploy);
       if (fx.deployAnywhere) e.tunnelling = true;
+      // clones / holograms / twins arrive beside it
+      for (let c = 0; c < (fx.clones ?? 0); c++) {
+        const share = fx.cloneHp ?? 0.5;
+        const side = (c % 2 === 0 ? 1 : -1) * (0.7 + 0.4 * Math.floor(c / 2) + s.radius);
+        const cfx: ModEffect = { ...fx, clones: 0, leader: 0, hpMult: (fx.hpMult ?? 1) * share, damageMult: (fx.damageMult ?? 1) * share };
+        const k = this.spawnUnit(team, card, 'normal', s, x + ox + side, y + oy * forward(team) - forward(team) * 0.4, cfx, mods, group, deploy);
+        k.clone = true;
+        if (fx.deployAnywhere) k.tunnelling = true;
+        this.chaos('clone', k.x, k.y, team, k.id);
+      }
     }
+  }
+
+  // ------------------------------------------------------------------ Update E: chaos behaviours
+
+  private chaos(kind: ChaosFxKind, x: number, y: number, team: Team, id?: number, r?: number) {
+    this.events.push({ type: 'chaos', fx: kind, x, y, team, id, r });
+  }
+
+  /** a unit named by an upgrade: a card id (its unit) or a TOKENS key; `card` = the card it belongs to */
+  private spawnRef(ref: string, team: Team, x: number, y: number, from: Entity | null, fx: ModEffect = {}, deploy = ticks(0.3)): Entity | null {
+    const token = (TOKENS as Record<string, UnitStats>)[ref];
+    const asCard = !token && (CARDS as Record<string, { unit?: UnitStats }>)[ref]?.unit ? (ref as CardId) : null;
+    if (!token && !asCard) return null;
+    const stats = token ?? CARDS[asCard!].unit!;
+    const e = this.spawnUnit(team, asCard ?? from?.card ?? null, token ? (ref as Variant) : 'normal', stats, clamp(x, 0.5, ARENA.width - 0.5), y, fx, [], from?.group ?? this.nextGroup++, deploy);
+    if (from) { e.owner = from.owner; e.summoner = from.id; }
+    if (!e.flying && inRiver(e.y) && !onBridge(e.x)) e.y = e.y < ARENA.riverCenter ? ARENA.riverMin - 0.3 : ARENA.riverMax + 0.3;
+    return e;
+  }
+
+  /** grow: HP, damage and size up by `share` (capped at fx.growMax times) */
+  private grow(e: Entity, share: number) {
+    const max = e.fx.growMax ?? 2;
+    const g = e.growth ?? 1;
+    const next = Math.min(max, g + share);
+    if (next <= g) return;
+    const k = next / g;
+    e.growth = next;
+    e.maxHp = Math.round(e.maxHp * k); e.hp = Math.round(e.hp * k);
+    e.damage = Math.round(e.damage * k);
+    e.scale = (e.scale ?? 1) * Math.sqrt(k);
+    e.radius = Math.min(e.radius * Math.sqrt(k), 1.4);
+    this.chaos('grow', e.x, e.y, e.team, e.id);
+  }
+
+  /** turn an enemy troop to `team` for `secs` seconds (0 = for good) */
+  private charm(t: Entity, team: Team, secs: number, by: Entity | null) {
+    if (t.kind !== 'unit' || t.team === team || !t.alive) return;
+    if (secs > 0) { t.charmHome ??= t.team; t.charmTicks = ticks(secs); }
+    else { t.charmHome = undefined; t.charmTicks = undefined; }
+    t.team = team;
+    t.targetId = -1;
+    t.dirY = forward(team);
+    if (by) t.owner = by.owner;
+    this.events.push({ type: 'hack', id: t.id, team });
+    this.chaos('charm', t.x, t.y, team, t.id);
+  }
+
+  /** a zone left by an upgrade (r = radius in tiles) */
+  private chaosZone(z: ChaosZone, team: Team, x: number, y: number, r: number, card?: CardId) {
+    const t = ticks(z.s);
+    if (z.kind === 'burn') this.zones.push({ id: this.nextId++, team, kind: 'burn', card, x, y, radius: r, ticksLeft: t, amount: Math.round(z.v / 4), fx: {} });
+    else if (z.kind === 'slow') this.zones.push({ id: this.nextId++, team, kind: 'slime', card, x, y, radius: r, ticksLeft: t, amount: 0, fx: {} });
+    else if (z.kind === 'haste') this.zones.push({ id: this.nextId++, team, kind: 'warp', card, x, y, radius: r, ticksLeft: t, amount: 0, fx: {}, slow: 1, haste: z.v, power: -1 });
+    else if (z.kind === 'heal') this.zones.push({ id: this.nextId++, team, kind: 'heal', card, x, y, radius: r, ticksLeft: t, amount: Math.round(z.v / 4), fx: {} });
+    else if (z.kind === 'paint') this.zones.push({ id: this.nextId++, team, kind: 'paint', card: 'graffitiKid', x, y, radius: r, ticksLeft: t, amount: 0, fx: {} });
+    this.chaos('zone', x, y, team, undefined, r);
+  }
+
+  /** an explosion from an upgrade (towers take a third) */
+  private chaosBlast(team: Team, x: number, y: number, r: number, amount: number, card: CardId | null, fx: ModEffect = {}) {
+    this.chaos('blast', x, y, team, undefined, r);
+    for (const t of this.entities) {
+      if (!t.alive || t.team === team) continue;
+      const rr = r + t.radius;
+      if (dist2(t.x, t.y, x, y) > rr * rr) continue;
+      this.damage(t, t.kind === 'tower' ? Math.round(amount * 0.35) : amount, team, card, fx);
+    }
+  }
+
+  private applyAura(e: Entity, a: ChaosAura) {
+    for (const o of this.entities) {
+      if (!o.alive || o === e || o.kind === 'tower') continue;
+      const r = a.r + o.radius;
+      const d2 = dist2(o.x, o.y, e.x, e.y);
+      if (d2 > r * r) continue;
+      const ally = o.team === e.team;
+      if (a.kind === 'slow' && !ally && o.kind === 'unit') o.slowed = Math.max(o.slowed, 12);
+      else if (a.kind === 'haste' && ally && o.kind === 'unit') { if (o.boost <= 12) { o.boost = 12; o.boostSpeed = a.v; o.boostHit = 1 / a.v; } }
+      else if (a.kind === 'heal' && ally) o.hp = Math.min(o.maxHp, o.hp + Math.round(a.v / 2));
+      else if (a.kind === 'shield' && ally && o.kind === 'unit') o.shield = Math.max(o.shield, a.v);
+      else if (a.kind === 'pull' && !ally && o.kind === 'unit') {
+        const d = Math.sqrt(d2);
+        if (d > e.radius + o.radius + 0.2) { const step = Math.min(a.v * 0.5, d - e.radius - o.radius - 0.2); o.x += ((e.x - o.x) / d) * step; o.y += ((e.y - o.y) / d) * step; if (!o.flying) this.keepOutOfRiver(o); }
+      }
+    }
+  }
+
+  /** per-tick chaos upgrade behaviours of one living entity (before the frozen / stunned check) */
+  private chaosTick(e: Entity) {
+    const fx = e.fx;
+    // charmed troops go home when the charm runs out
+    if (e.charmTicks !== undefined && --e.charmTicks <= 0) {
+      e.team = e.charmHome ?? e.team; e.charmHome = undefined; e.charmTicks = undefined;
+      e.targetId = -1; e.dirY = forward(e.team); e.owner = e.team;
+      this.chaos('uncharm', e.x, e.y, e.team, e.id);
+    }
+    if (e.charmCd && e.charmCd > 0) e.charmCd--;
+    // twice a second: auras, devouring, growth, trails
+    if ((this.tick + e.id) % 10 === 0) {
+      if (fx.aura) this.applyAura(e, fx.aura);
+      if (fx.auras) for (const a of fx.auras) this.applyAura(e, a);
+      if (fx.devour && e.kind === 'unit') {
+        for (const o of this.entities) {
+          if (!o.alive || o.team === e.team || o.kind !== 'unit' || o.flying !== e.flying || o.hp > fx.devour) continue;
+          const r = e.radius + o.radius + 0.25;
+          if (dist2(o.x, o.y, e.x, e.y) > r * r) continue;
+          this.chaos('devour', o.x, o.y, e.team, o.id);
+          o.lastAttacker = e.id;
+          this.kill(o, e.card);
+        }
+      }
+      if (fx.growPerSec && this.tick % 20 === e.id % 20) this.grow(e, fx.growPerSec);
+      if (fx.trail && e.kind === 'unit' && this.tick % 20 === e.id % 20 && (e.x !== e.px || e.y !== e.py || e.flying)) this.chaosZone(fx.trail, e.team, e.x, e.y, fx.trail.r, e.card ?? undefined);
+    }
+  }
+
+  /** Blink: jump towards the target (ground troops never land in the river) */
+  private blink(e: Entity, t: Entity) {
+    const fx = e.fx;
+    const d = dist(e.x, e.y, t.x, t.y);
+    const step = Math.min(fx.blinkDist ?? 3, Math.max(0, d - e.radius - t.radius - e.range * 0.5));
+    if (step < 0.8) return false;
+    const fromX = e.x, fromY = e.y;
+    e.x = clamp(e.x + ((t.x - e.x) / d) * step, 0.4, ARENA.width - 0.4);
+    e.y = clamp(e.y + ((t.y - e.y) / d) * step, 0.4, ARENA.height - 0.4);
+    if (!e.flying && inRiver(e.y) && !onBridge(e.x)) e.y = fromY < ARENA.riverCenter ? ARENA.riverMax + 0.3 : ARENA.riverMin - 0.3;
+    e.px = e.x; e.py = e.y;
+    this.events.push({ type: 'teleport', id: e.id, fromX, fromY, x: e.x, y: e.y, team: e.team });
+    this.chaos('blink', e.x, e.y, e.team, e.id);
+    if (fx.blinkBlast) this.chaosBlast(e.team, e.x, e.y, 1.8, Math.round(fx.blinkBlast * (fx.damageMult ?? 1)), e.card, {});
+    return true;
+  }
+
+  /** elixir taken from the enemy across from `src`'s owner */
+  private steal(src: Entity, t: Entity, amount: number) {
+    const enemy = this.players[this.players.length > 2 ? src.owner ^ 1 : t.team], mine = this.players[src.owner];
+    if (!enemy || !mine || enemy === mine) return;
+    const amt = Math.min(enemy.energy, Math.round(amount * ENERGY_UNIT));
+    enemy.energy -= amt;
+    mine.energy = Math.min(RULES.energyMax * ENERGY_UNIT, mine.energy + amt);
+    if (amt > 0) this.events.push({ type: 'steal', team: src.team, amount: amt / ENERGY_UNIT, x: t.x, y: t.y });
   }
 
   // ------------------------------------------------------------------ spells
 
-  private castSpell(team: Team, card: CardId, x: number, y: number, fx: ModEffect, lv = 1) {
+  private castSpell(team: Team, card: CardId, x: number, y: number, fx: ModEffect, lv = 1, power = 1) {
     const base = CARDS[card].spell!;
-    // spell damage scales with the card level (1 at level 1)
-    const sp = lv === 1 ? base : { ...base, damage: Math.round(base.damage * lv) };
+    // spell damage scales with the card level (1 at level 1); echoes / mirrors hit at a share (power)
+    const sp = lv === 1 && power === 1 && !fx.delayAdd ? base : { ...base, damage: Math.round(base.damage * lv * power), delay: base.delay + (fx.delayAdd ?? 0) };
     const radius = sp.radius * (fx.radiusMult ?? 1);
     this.events.push({ type: 'spell', card, team, x, y, radius, phase: 'cast' });
+    // ---- Update E: spell upgrades ----
+    if (power === 1) {
+      // echoes: cast again later (spread around the spot when there are several)
+      if (fx.echo) {
+        const n = fx.echoCount ?? 1;
+        for (let i = 0; i < n; i++) {
+          const a = n === 1 ? 0 : (i / n) * 6.2831853 + 0.7;
+          const sx = n === 1 ? x : x + (fx.echoSpread ?? 2) * (i % 2 ? 1 : -1) * 0.9, sy = n === 1 ? y : y + (fx.echoSpread ?? 2) * (i < n / 2 ? 0.5 : -0.5);
+          void a;
+          this.zones.push({ id: this.nextId++, team, kind: 'echo', card, x: clamp(sx, 0.5, ARENA.width - 0.5), y: clamp(sy, 0.5, ARENA.height - 0.5), radius, ticksLeft: ticks(fx.echo) + i * 4, amount: 0, fx, power: fx.echoFactor ?? 0.5 });
+        }
+      }
+      if (fx.mirror) { this.chaos('echo', ARENA.width - x, y, team, undefined, radius); this.castSpell(team, card, ARENA.width - x, y, fx, lv, fx.mirror); }
+      if (fx.spellSpawn) {
+        for (const [ox, oy] of formation(fx.spellSpawnN ?? 1, 0.5)) this.spawnRef(fx.spellSpawn, team, x + ox, y + oy, null, {}, ticks(Math.max(0.4, sp.delay + 0.3)));
+        this.chaos('spawn', x, y, team, undefined, radius);
+      }
+      if (fx.zone && card !== 'plasmaBomb' && card !== 'meteorStrike') this.chaosZone(fx.zone, team, x, y, radius * fx.zone.r, card);
+    }
     if (card === 'plasmaBomb') {
       this.zones.push({ id: this.nextId++, team, kind: 'bomb', x, y, radius, ticksLeft: ticks(sp.delay), amount: sp.damage, fx });
     } else if (card === 'freezePulse') {
@@ -485,6 +676,9 @@ export class Simulation {
         // Update D: everything caught freezes (troops, buildings and towers stop attacking)
         this.damage(e, e.kind === 'tower' ? Math.round(sp.damage * sp.towerFactor) : sp.damage, team, card, fx);
         e.frozen = Math.max(e.frozen, ticks(secs));
+        if (fx.shockwave && e.alive && e.kind === 'unit') this.push(e, e.x - x, e.y - y, fx.shockwave);
+        // Absolute Zero: frozen troops low on HP shatter
+        if (fx.execute && e.alive && e.kind === 'unit' && e.hp < e.maxHp * fx.execute) { this.chaos('shatter', e.x, e.y, team, e.id); this.kill(e, card); }
       }
     } else if (sp.warp) {
       // Time Warp: a bubble that slows enemies and speeds up your troops
@@ -504,7 +698,10 @@ export class Simulation {
       // any other damage spell (Meteor Strike): lands after a delay, may stun
       this.zones.push({ id: this.nextId++, team, kind: 'bomb', card, x, y, radius, ticksLeft: ticks(sp.delay), amount: sp.damage, fx });
     } else if (card === 'portal') {
-      const units = this.portalCandidates(team, x, y).slice(0, fx.portalUnits ?? 1);
+      const units = fx.portalAll
+        ? this.entities.filter((u) => u.alive && u.kind === 'unit' && u.team === team && u.deployTicks <= 0 && !u.diving)
+        : this.portalCandidates(team, x, y).slice(0, fx.portalUnits ?? 1);
+      if (fx.portalAll) this.chaos('portal', x, y, team, undefined, 3);
       const jump = (sp.jump ?? 5) + (fx.jumpAdd ?? 0);
       for (const u of units) {
         const fromX = u.x, fromY = u.y;
@@ -524,6 +721,16 @@ export class Simulation {
         u.targetId = -1;
         u.chargeDist = 0;
         this.events.push({ type: 'teleport', id: u.id, fromX, fromY, x: u.x, y: u.y, team });
+        if (fx.portalBlast) this.chaosBlast(team, u.x, u.y, 1.8, fx.portalBlast, card, {});
+        if (fx.portalHaste) { u.boost = ticks(fx.portalHaste); u.boostSpeed = 1.5; u.boostHit = 0.67; }
+        if (fx.portalClone && u.card && !u.clone) {
+          const st = u.variant === 'normal' ? CARDS[u.card].unit : (TOKENS as Record<string, UnitStats>)[u.variant];
+          if (st) {
+            const k = this.spawnUnit(team, u.card, u.variant, st, fromX, fromY, { ...u.fx, clones: 0, hpMult: (u.fx.hpMult ?? 1) * fx.portalClone, damageMult: (u.fx.damageMult ?? 1) * fx.portalClone }, u.mods, u.group, ticks(0.3));
+            k.clone = true; k.owner = u.owner;
+            this.chaos('clone', k.x, k.y, team, k.id);
+          }
+        }
       }
     }
   }
@@ -545,7 +752,44 @@ export class Simulation {
     target.hp -= amount;
     target.lastHit = 0;
     this.events.push({ type: 'hit', id: target.id, amount, x: target.x, y: target.y, team: target.team });
-    if (target.hp <= 0) this.kill(target, sourceCard);
+    if (target.hp <= 0) {
+      this.kill(target, sourceCard);
+      // Chain Reaction: troops killed by the spell explode, and those blasts can set off more
+      if (_fx.killBlast && target.kind === 'unit') this.chaosBlast(fromTeam, target.x, target.y, _fx.killBlastR ?? 1.6, _fx.killBlast, sourceCard, _fx);
+      return;
+    }
+    // Split: the first time it drops below half HP it splits into copies sharing its HP
+    if (target.fx.split && !target.split && target.kind === 'unit' && target.hp < target.maxHp / 2 && (target.splitsLeft ?? 1) > 0) this.splitUnit(target);
+  }
+
+  private splitUnit(e: Entity) {
+    e.split = true;
+    const n = Math.max(2, e.fx.split ?? 2);
+    const hp = Math.max(1, Math.round(e.hp / n));
+    e.hp = hp;
+    e.maxHp = Math.max(hp, Math.round(e.maxHp / n));
+    e.scale = (e.scale ?? 1) * 0.82;
+    this.chaos('split', e.x, e.y, e.team, e.id);
+    for (let i = 1; i < n; i++) {
+      const a = (i / n) * 6.2831853;
+      const fx: ModEffect = { ...e.fx };
+      const c = this.addEntity({
+        team: e.team, kind: 'unit', card: e.card, variant: e.variant, towerType: null, lane: e.lane,
+        x: clamp(e.x + 0.6 * (i % 2 ? 1 : -1), 0.4, ARENA.width - 0.4), y: e.y - forward(e.team) * 0.3 * i, radius: e.radius, flying: e.flying,
+        hp, maxHp: e.maxHp, shield: 0, damage: e.damage, hitTicks: e.hitTicks, range: e.range, sight: e.sight, speed: e.speed,
+        hitsGround: e.hitsGround, hitsAir: e.hitsAir, buildingsOnly: e.buildingsOnly, lifetime: -1, fx, mods: e.mods, group: e.group, deployTicks: 0,
+      });
+      void a;
+      c.owner = e.owner;
+      c.scale = e.scale;
+      c.baseRadius = e.baseRadius;
+      c.clone = e.clone;
+      // Mitosis: the halves can split again (one generation fewer)
+      c.splitsLeft = (e.splitsLeft ?? 1) - 1;
+      c.split = c.splitsLeft <= 0;
+    }
+    e.splitsLeft = (e.splitsLeft ?? 1) - 1;
+    e.split = e.splitsLeft <= 0;
   }
 
   private kill(e: Entity, _by: CardId | null) {
@@ -568,6 +812,27 @@ export class Simulation {
       return;
     }
     const fx = e.fx;
+    // ---- Update E: credit the killer (grow, heal, kill-spawns, stealth, re-pounce / re-charge) ----
+    const killer = e.lastAttacker !== undefined ? this.entity(e.lastAttacker) : undefined;
+    if (killer && killer.alive && killer.team !== e.team && e.kind === 'unit') {
+      const kfx = killer.fx;
+      if (kfx.growPerKill) this.grow(killer, kfx.growPerKill);
+      if (kfx.killHeal) killer.hp = Math.min(killer.maxHp, killer.hp + Math.round(killer.maxHp * kfx.killHeal));
+      if (kfx.killStealth) { killer.hidden = ticks(kfx.killStealth); this.chaos('blink', killer.x, killer.y, killer.team, killer.id); }
+      if (kfx.repounce) killer.pounced = false;
+      if (kfx.killRecharge) { killer.charging = false; killer.chargeDist = 0; }
+      if (kfx.killSpawn && !e.clone) {
+        this.chaos('killspawn', e.x, e.y, killer.team, e.id);
+        for (let i = 0; i < (kfx.killSpawnN ?? 1); i++) this.spawnRef(kfx.killSpawn, killer.team, e.x + (i - 0.5) * 0.5, e.y, killer, {}, ticks(0.4));
+      }
+    }
+    // ---- Update E: death upgrades ----
+    if (fx.deathBlast) this.chaosBlast(e.team, e.x, e.y, fx.deathBlastR ?? 1.5, Math.round(fx.deathBlast * (fx.damageMult ?? 1) / (e.clone ? 2 : 1)), e.card, {});
+    if (fx.deathZone && e.kind === 'unit') this.chaosZone(fx.deathZone, e.team, e.x, e.y, fx.deathZone.r, e.card ?? undefined);
+    if (fx.deathSpawn && !e.clone) {
+      this.chaos('spawn', e.x, e.y, e.team, e.id);
+      for (const [ox, oy] of formation(fx.deathSpawnN ?? 1, 0.4)) this.spawnRef(fx.deathSpawn, e.team, e.x + ox, e.y + oy, e, {}, ticks(0.4));
+    }
     // ---- death effects ----
     if (e.card === 'gooMonster' && e.variant === 'normal') {
       const n = fx.splitCount ?? 2;
@@ -579,7 +844,7 @@ export class Simulation {
     if (e.card === 'voidColossus' && e.variant === 'normal' && fx.shards) {
       for (const [ox, oy] of formation(fx.shards, 0.6)) this.spawnUnit(e.team, 'voidColossus', 'voidShard', TOKENS.voidShard, e.x + ox, e.y + oy, {}, e.mods, e.group, ticks(0.4));
     }
-    if (e.card === 'phoenix' && e.variant === 'normal' && fx.rebirth && !e.reborn) {
+    if (e.card === 'phoenix' && e.variant === 'normal' && fx.rebirth && (!e.reborn || fx.rebirthUnlimited)) {
       // falls as an egg on the ground below; hatches back unless the egg is broken first
       const egg = this.spawnUnit(e.team, 'phoenix', 'phoenixEgg', TOKENS.phoenixEgg, e.x, inRiver(e.y) && !onBridge(e.x) ? (e.y < ARENA.riverCenter ? ARENA.riverMin - 0.3 : ARENA.riverMax + 0.3) : e.y, fx, e.mods, e.group, 0);
       egg.owner = e.owner;
@@ -655,7 +920,7 @@ export class Simulation {
     if (t > 0 && t % MOD_INTERVAL === 0) {
       for (const p of this.players) {
         // an unanswered offer is auto-picked before the new one arrives
-        if (p.offer) this.pickMod(p.seat, p.offer.id, (this.rng.int(2) as 0 | 1), true);
+        if (p.offer) this.pickMod(p.seat, p.offer.id, this.rng.int(p.offer.options.length), true);
         const options = this.rollOffer(p);
         if (options) {
           p.offer = { id: this.nextOfferId++, options, expiresTick: t + MOD_CHOICE_TICKS };
@@ -664,30 +929,43 @@ export class Simulation {
       }
     }
     for (const p of this.players) {
-      if (p.offer && t >= p.offer.expiresTick) this.pickMod(p.team, p.offer.id, this.rng.int(2) as 0 | 1, true);
+      if (p.offer && t >= p.offer.expiresTick) this.pickMod(p.seat, p.offer.id, this.rng.int(p.offer.options.length), true);
     }
   }
 
-  /** Two different modifiers for cards in this player's deck that they don't own yet. */
-  private rollOffer(p: PlayerState): [string, string] | null {
+  /** The battle phase for chaos offer odds (CHAOS_ODDS in balance.ts). */
+  chaosPhase(tick = this.tick): keyof typeof CHAOS_ODDS {
+    if (this.overtime || tick >= MATCH_TICKS) return 'overtime';
+    if (tick >= DOUBLE_START) return 'double';
+    if (tick >= ticks(CHAOS_MID_SECONDS)) return 'mid';
+    return 'early';
+  }
+
+  /** Up to three upgrades (RULES.offerChoices) for different cards in this player's deck that they
+   *  don't own yet. Each option's tier is rolled with the phase's odds, then a card with that tier. */
+  private rollOffer(p: PlayerState): string[] | null {
     const owned = new Set(Object.values(p.mods).flat());
     const pool: ModDef[] = p.deck.flatMap((c) => CARDS[c].modifiers).filter((m) => !owned.has(m.id));
-    if (pool.length < 2) return null;
-    const pickOne = (exclude: string | null, excludeCard: CardId | null): ModDef => {
-      const w = RULES.rarityWeights;
-      const candidates = pool.filter((m) => m.id !== exclude && m.card !== excludeCard);
-      const list = candidates.length ? candidates : pool.filter((m) => m.id !== exclude);
-      // roll rarity first, then a card with that rarity
-      const total = w.common + w.rare + w.epic;
+    if (!pool.length) return null;
+    const w = CHAOS_ODDS[this.chaosPhase()];
+    const order: Rarity[] = ['rare', 'epic', 'legendary', 'unstoppable'];
+    const total = order.reduce((a, k) => a + w[k], 0);
+    const out: ModDef[] = [];
+    for (let n = 0; n < RULES.offerChoices; n++) {
+      // never two upgrades for the same card in one offer
+      const list = pool.filter((m) => !out.some((o) => o.card === m.card));
+      if (!list.length) break;
       let r = this.rng.next() * total;
-      let rarity: Rarity = 'common';
-      for (const k of ['common', 'rare', 'epic'] as Rarity[]) { if (r < w[k]) { rarity = k; break; } r -= w[k]; }
-      const ofRarity = list.filter((m) => m.rarity === rarity);
-      return this.rng.pick(ofRarity.length ? ofRarity : list);
-    };
-    const a = pickOne(null, null);
-    const b = pickOne(a.id, a.card);
-    return [a.id, b.id];
+      let tier: Rarity = 'rare';
+      for (const k of order) { if (r < w[k]) { tier = k; break; } r -= w[k]; }
+      // the rolled tier if there is one; otherwise the nearest tier below, then above
+      const idx = order.indexOf(tier);
+      const tries = [idx, ...[1, 2, 3].flatMap((d) => [idx - d, idx + d])].filter((i) => i >= 0 && i < order.length);
+      let pick: ModDef | null = null;
+      for (const ti of tries) { const of = list.filter((m) => m.rarity === order[ti]); if (of.length) { pick = this.rng.pick(of); break; } }
+      out.push(pick ?? this.rng.pick(list));
+    }
+    return out.map((m) => m.id);
   }
 
   private checkClock() {
@@ -713,12 +991,13 @@ export class Simulation {
           const r = z.radius + t.radius;
           if (dist2(t.x, t.y, z.x, z.y) > r * r) continue;
           this.damage(t, t.kind === 'tower' ? Math.round(z.amount * sp.towerFactor) : z.amount, z.team, card, z.fx);
-          if (sp.stun && t.alive && t.kind === 'unit') t.stunned = Math.max(t.stunned, ticks(sp.stun));
+          if (sp.stun && t.alive && t.kind === 'unit') t.stunned = Math.max(t.stunned, ticks(sp.stun + (z.fx.stunAdd ?? 0)));
           if (z.fx.shockwave && t.alive && t.kind === 'unit') this.push(t, t.x - z.x, t.y - z.y, z.fx.shockwave);
         }
         if (z.fx.burnSeconds) {
           this.zones.push({ id: this.nextId++, team: z.team, kind: 'burn', x: z.x, y: z.y, radius: z.radius, ticksLeft: ticks(z.fx.burnSeconds), amount: Math.round((z.fx.burnDps ?? 60) / 4), fx: {} });
         }
+        if (z.fx.zone && (z.power ?? 1) >= 1) this.chaosZone(z.fx.zone, z.team, z.x, z.y, z.radius * z.fx.zone.r, card);
       } else if (z.kind === 'storm' && z.ticksLeft % 5 === 0) {
         // Tempest Dive's lightning storm: strikes 4 times a second, ground and air
         this.splash(z.team, z.x, z.y, z.radius, z.amount, 'stormWyrm', true, 0.35);
@@ -737,6 +1016,17 @@ export class Simulation {
           if (d > 0.3) { t.x += ((z.x - t.x) / d) * Math.min(step, d - 0.3); t.y += ((z.y - t.y) / d) * Math.min(step, d - 0.3); if (!t.flying) this.keepOutOfRiver(t); }
           t.slowed = Math.max(t.slowed, 3);
           if (z.ticksLeft % 5 === 0 && z.amount > 0) this.damage(t, z.amount, z.team, z.card!, {});
+          // Black Hole: small troops pulled to the middle are swallowed
+          if (z.fx.devourSpell && t.alive && t.hp <= z.fx.devourSpell && d < 0.9) { this.chaos('devour', t.x, t.y, z.team, t.id); this.kill(t, z.card ?? null); }
+        }
+        if (z.ticksLeft <= 0) this.zoneEnd(z);
+      } else if (z.kind === 'echo') {
+        if (z.ticksLeft <= 0 && z.card) { this.chaos('echo', z.x, z.y, z.team, undefined, z.radius); this.castSpell(z.team, z.card, z.x, z.y, z.fx, 1, z.power ?? 0.5); }
+      } else if (z.kind === 'heal') {
+        if (z.ticksLeft % 5 === 0) for (const t of this.entities) {
+          if (!t.alive || t.team !== z.team || t.kind === 'tower') continue;
+          const r = z.radius + t.radius;
+          if (dist2(t.x, t.y, z.x, z.y) <= r * r) t.hp = Math.min(t.maxHp, t.hp + z.amount);
         }
       } else if (z.kind === 'paint') {
         // Graffiti Kid: allies on the paint speed up, enemies slow down (and toxic paint hurts)
@@ -744,10 +1034,14 @@ export class Simulation {
           if (!t.alive || t.kind !== 'unit' || t.flying) continue;
           const r = z.radius + t.radius;
           if (dist2(t.x, t.y, z.x, z.y) > r * r) continue;
-          if (t.team === z.team) { if (t.boost <= 3) { t.boost = 3; t.boostSpeed = 1.35; t.boostHit = 1; } }
-          else {
+          if (t.team === z.team) {
+            if (t.boost <= 3) { t.boost = 3; t.boostSpeed = 1.35; t.boostHit = 1; }
+            if (z.fx.paintHeal && z.ticksLeft % 5 === 0) t.hp = Math.min(t.maxHp, t.hp + Math.round(z.fx.paintHeal / 4));
+          } else {
             t.slowed = Math.max(t.slowed, 3);
             if (z.amount > 0 && z.ticksLeft % 5 === 0) this.damage(t, z.amount, z.team, 'graffitiKid', {});
+            // Masterpiece: enemies standing on the mural fight for you
+            if (z.fx.paintCharm && t.maxHp <= z.fx.paintCharm && t.charmTicks === undefined && z.ticksLeft % 10 === 0) this.charm(t, z.team, 2, null);
           }
         }
       } else if (z.kind === 'blackhole') {
@@ -773,8 +1067,9 @@ export class Simulation {
           const r = z.radius + t.radius;
           if (dist2(t.x, t.y, z.x, z.y) > r * r) continue;
           if (t.team === z.team) { if (t.boost <= 3) { t.boost = 3; t.boostSpeed = z.haste ?? 1.35; t.boostHit = 1 / (z.haste ?? 1.35); } }
-          else t.warped = Math.max(t.warped ?? 0, 3);
+          else if (z.power !== -1) t.warped = Math.max(t.warped ?? 0, 3);
         }
+        if (z.ticksLeft <= 0) this.zoneEnd(z);
       } else if (z.kind === 'slime') {
         for (const t of this.entities) {
           if (!t.alive || t.team === z.team || t.kind !== 'unit' || t.flying) continue;
@@ -784,6 +1079,22 @@ export class Simulation {
       }
     }
     if (this.zones.some((z) => z.ticksLeft <= 0)) this.zones = this.zones.filter((z) => z.ticksLeft > 0);
+  }
+
+  /** Slingshot / Time Loop / Implosion: when a pull or warp zone ends */
+  private zoneEnd(z: Zone) {
+    if (z.fx.endBlast) this.chaosBlast(z.team, z.x, z.y, z.radius, z.fx.endBlast, z.card ?? null, {});
+    if (z.fx.endShockwave) {
+      this.chaos('blast', z.x, z.y, z.team, undefined, z.radius);
+      for (const t of this.entities) {
+        if (!t.alive || t.team === z.team || t.kind !== 'unit') continue;
+        const r = z.radius + t.radius;
+        if (dist2(t.x, t.y, z.x, z.y) > r * r) continue;
+        // Time Loop sends them back towards their own side; Slingshot flings them out
+        if (z.kind === 'warp') this.push(t, 0, -forward(z.team), z.fx.endShockwave);
+        else this.push(t, t.x - z.x || 0.01, t.y - z.y, z.fx.endShockwave);
+      }
+    }
   }
 
   private push(e: Entity, dx: number, dy: number, amount: number) {
@@ -813,7 +1124,8 @@ export class Simulation {
   private findTarget(a: Entity): Entity | null {
     let best: Entity | null = null;
     let bestD = Infinity;
-    const sight = a.kind === 'unit' ? a.sight : a.range;
+    const mobile = a.kind === 'unit' || !!a.fx.walk;
+    const sight = a.kind === 'unit' ? a.sight : a.fx.walk ? a.range + 3 : a.range;
     for (const t of this.entities) {
       if (!this.canTarget(a, t)) continue;
       const d = dist(a.x, a.y, t.x, t.y) - t.radius;
@@ -821,7 +1133,7 @@ export class Simulation {
       if (d > limit) continue;
       if (d < bestD || (d === bestD && best && t.id < best.id)) { best = t; bestD = d; }
     }
-    if (best || a.kind !== 'unit') return best;
+    if (best || !mobile) return best;
     // nothing nearby: head for the enemy towers (own lane's side tower first, then main)
     // (same result as towers(enemy) + find, without allocating an array every call)
     const enemy = a.team === 0 ? 1 : 0;
@@ -850,6 +1162,8 @@ export class Simulation {
       if (e.hidden && e.hidden > 0 && --e.hidden === 0) this.events.push({ type: 'reveal', id: e.id });
       if (e.warped && e.warped > 0) e.warped--;
       if (e.deployTicks > 0) { e.deployTicks--; if (e.deployTicks === 0 && e.tunnelling) this.emerge(e); continue; }
+      this.chaosTick(e);
+      if (!e.alive) continue;
       if (e.frenzyTicks && e.frenzyTicks > 0) e.frenzyTicks--;
       if (e.lifetime > 0 && --e.lifetime === 0) { if (e.variant === 'phoenixEgg') this.hatch(e); else this.kill(e, null); continue; }
       if (e.variant === 'phoenixEgg') continue; // an egg just sits there
@@ -860,13 +1174,14 @@ export class Simulation {
         this.zones.push({ id: this.nextId++, team: e.team, kind: 'slime', x: e.x, y: e.y, radius: 1.2, ticksLeft: ticks(4), amount: 0, fx: {} });
       }
       if (e.cooldown > 0) e.cooldown--;
-      if (e.summonTimer !== undefined && e.variant === 'normal') this.summonTick(e);
+      if (e.blinkCd !== undefined && e.blinkCd > 0) e.blinkCd--;
+      if (e.summonTimer !== undefined && (e.variant === 'normal' || e.fx.summonRef) && e.summoner === undefined) this.summonTick(e);
 
       // (re)acquire target every 5 ticks or when the current one is gone
       let target = e.targetId >= 0 ? this.entity(e.targetId) : undefined;
       if (target && !this.canTarget(e, target)) target = undefined;
       if (target && target.kind === 'unit' && e.kind === 'unit' && dist(e.x, e.y, target.x, target.y) > e.sight + 1.5) target = undefined;
-      if (e.kind !== 'unit' && target && dist(e.x, e.y, target.x, target.y) - target.radius > e.range) target = undefined;
+      if (e.kind !== 'unit' && !e.fx.walk && target && dist(e.x, e.y, target.x, target.y) - target.radius > e.range) target = undefined;
       if (!target || (this.tick + e.id) % 5 === 0) {
         const t = this.findTarget(e);
         // keep attacking the current target if we're already in range of it (no flip-flopping)
@@ -882,7 +1197,9 @@ export class Simulation {
       }
       if (this.inRange(e, target)) {
         if (e.cooldown <= 0) this.attack(e, target);
-      } else if (e.kind === 'unit') {
+      } else if (e.kind === 'unit' || e.fx.walk) {
+        // Blink upgrades jump ahead every few seconds
+        if (e.fx.blinkEvery && e.blinkCd !== undefined && e.blinkCd <= 0) { e.blinkCd = ticks(e.fx.blinkEvery); if (this.blink(e, target)) continue; }
         this.moveTowards(e, target);
       }
     }
@@ -893,6 +1210,11 @@ export class Simulation {
     e.tunnelling = false;
     this.events.push({ type: 'emerge', id: e.id, x: e.x, y: e.y, team: e.team });
     if (e.fx.emergeBite) this.splash(e.team, e.x, e.y, e.fx.biteRadius ?? 1.5, Math.round(e.fx.emergeBite * (e.fx.damageMult ?? 1)), e.card ?? 'mechaShark', false, 0.5);
+    if (e.fx.biteStun) for (const o of this.entities) {
+      if (!o.alive || o.team === e.team || o.kind !== 'unit') continue;
+      const r = (e.fx.biteRadius ?? 1.5) + o.radius;
+      if (dist2(o.x, o.y, e.x, e.y) <= r * r) o.stunned = Math.max(o.stunned, ticks(e.fx.biteStun));
+    }
     if (e.fx.frenzy) e.frenzyTicks = ticks(4);
   }
 
@@ -904,11 +1226,19 @@ export class Simulation {
     // only while there's something to fight nearby (not while walking to the towers)
     if (!target || dist(e.x, e.y, target.x, target.y) > e.sight + 2) { e.summonTimer = 5; return; }
     const fx = e.fx;
-    if (fx.summonEvery) {
+    if (fx.summonRef) {
+      e.summonTimer = ticks(fx.summonEvery ?? 4);
+      e.summonIds = (e.summonIds ?? []).filter((id) => this.entity(id)?.alive);
+      const cap = fx.summonCap ?? 6;
+      for (let i = 0; i < Math.max(1, fx.summonCount ?? 1) && e.summonIds.length < cap; i++) {
+        const k = this.spawnRef(fx.summonRef, e.team, e.x + (i % 2 ? 0.6 : -0.6), e.y - forward(e.team) * 0.5, e, fx.summonFx ?? {}, ticks(0.3));
+        if (k) { e.summonIds.push(k.id); this.chaos('spawn', k.x, k.y, e.team, k.id); }
+      }
+    } else if (fx.summonEvery) {
       e.summonTimer = ticks(fx.summonEvery);
       const n = Math.max(1, fx.summonCount ?? 1);
       for (const [ox, oy] of formation(n, 0.3)) {
-        const r = this.spawnUnit(e.team, e.card, 'raven', TOKENS.raven, e.x + ox, e.y + oy, { stealElixir: fx.stealElixir ?? 0 }, e.mods, e.group, ticks(0.15));
+        const r = this.spawnUnit(e.team, e.card, 'raven', TOKENS.raven, e.x + ox, e.y + oy, { stealElixir: fx.stealElixir ?? 0, ...(fx.summonFx ?? {}) }, e.mods, e.group, ticks(0.15));
         r.kamikaze = true;
         r.targetId = target.id;
       }
@@ -917,7 +1247,7 @@ export class Simulation {
       // the paint lands between the kid and its target, nearer the target
       const px = e.x + (target.x - e.x) * 0.7, py = e.y + (target.y - e.y) * 0.7;
       const radius = (fx.paintRadius ?? 2);
-      this.zones.push({ id: this.nextId++, team: e.team, kind: 'paint', card: 'graffitiKid', x: px, y: py, radius, ticksLeft: ticks(fx.paintSeconds ?? 5), amount: Math.round((fx.paintDps ?? 0) / 4), fx: {} });
+      this.zones.push({ id: this.nextId++, team: e.team, kind: 'paint', card: 'graffitiKid', x: px, y: py, radius, ticksLeft: ticks(fx.paintSeconds ?? 5), amount: Math.round((fx.paintDps ?? 0) / 4), fx: { paintHeal: fx.paintHeal, paintCharm: fx.paintCharm } });
       this.events.push({ type: 'paint', x: px, y: py, radius, team: e.team, id: e.id });
     }
   }
@@ -960,7 +1290,15 @@ export class Simulation {
     this.events.push({ type: 'attack', id: e.id, target: t.id });
     let dmg = e.damage;
     const targetIsBuilding = t.kind !== 'unit';
-    if (e.card === 'hacker' && targetIsBuilding && e.fx.buildingDamageMult) dmg = Math.round(dmg * e.fx.buildingDamageMult);
+    if (targetIsBuilding && e.fx.buildingDamageMult) dmg = Math.round(dmg * e.fx.buildingDamageMult);
+    // Nth-shot upgrades: every Nth attack is a big blast at the target
+    if (e.fx.nthShot) {
+      e.shots = (e.shots ?? 0) + 1;
+      if (e.shots % e.fx.nthShot === 0) {
+        this.chaos('nuke', t.x, t.y, e.team, t.id, e.fx.nthRadius ?? 2);
+        this.chaosBlast(e.team, t.x, t.y, e.fx.nthRadius ?? 2, Math.round((e.fx.nthDamage ?? 300) * (e.fx.damageMult ?? 1)), e.card, {});
+      }
+    }
     if (e.card === 'raptorRider' && e.charging) { dmg *= 2; e.charging = false; e.chargeDist = 0; }
     else if (e.fx.rhinoCharge && e.charging) { dmg *= 2; this.slam(e, t); }
     else if (e.card === 'raptorRider') e.chargeDist = 0;
@@ -968,14 +1306,8 @@ export class Simulation {
     // a raven dives into its target and is gone (ravens that hit a tower steal elixir)
     if (e.kamikaze) {
       this.applyHit(e, t, dmg);
-      if (t.kind === 'tower' && e.fx.stealElixir) {
-        // (2v2: from the enemy across from the raven's owner)
-        const enemy = this.players[this.players.length > 2 ? e.owner ^ 1 : t.team], mine = this.players[e.owner];
-        const amt = Math.min(enemy.energy, Math.round(e.fx.stealElixir * ENERGY_UNIT));
-        enemy.energy -= amt;
-        mine.energy = Math.min(RULES.energyMax * ENERGY_UNIT, mine.energy + amt);
-        if (amt > 0) this.events.push({ type: 'steal', team: e.team, amount: amt / ENERGY_UNIT, x: t.x, y: t.y });
-      }
+      // (2v2: from the enemy across from the raven's owner)
+      if (t.kind === 'tower' && e.fx.stealElixir) this.steal(e, t, e.fx.stealElixir);
       this.kill(e, null);
       return;
     }
@@ -1044,9 +1376,29 @@ export class Simulation {
   private applyHit(src: Entity | null, t: Entity, dmg: number, fx: ModEffect = src?.fx ?? {}, card: CardId | null = src?.card ?? null, team: Team = src?.team ?? 0) {
     if (!t.alive) return;
     const sx = src?.x ?? t.x, sy = src?.y ?? t.y;
+    if (src) t.lastAttacker = src.id;
+    const hpBefore = t.hp + t.shield;
     this.damage(t, dmg, team, card, fx);
+    // ---- Update E: on-hit upgrades ----
+    if (src && src.alive) {
+      const dealt = Math.max(0, hpBefore - Math.max(0, t.hp) - t.shield);
+      if (fx.lifesteal && dealt > 0) src.hp = Math.min(src.maxHp, src.hp + Math.round(dealt * fx.lifesteal));
+      // Reflect: the target sends part of the damage back
+      if (t.fx.reflect && dealt > 0 && src.kind !== 'tower' && !src.kamikaze) {
+        const back = Math.round(dealt * t.fx.reflect);
+        if (back > 0) { this.chaos('reflect', src.x, src.y, t.team, src.id); this.damage(src, back, t.team, t.card, {}); }
+      }
+      // Charm: turn the target to our side for a while
+      if (fx.charmEvery && (src.charmCd ?? 0) <= 0 && t.alive && t.kind === 'unit' && t.maxHp <= (fx.charmMaxHp ?? 1000)) {
+        this.charm(t, src.team, fx.charmSeconds ?? 4, src);
+        src.charmCd = ticks(fx.charmEvery);
+        src.targetId = -1;
+      }
+      if (fx.stealElixir && t.kind === 'tower' && !src.kamikaze) this.steal(src, t, fx.stealElixir);
+    }
+    if (fx.freezeHit && t.alive && t.kind !== 'tower') { t.frozen = Math.max(t.frozen, ticks(fx.freezeHit)); this.chaos('freeze', t.x, t.y, team, t.id); }
     // Bubble Cannon: trapped in a floating bubble
-    if (fx.bubbleSeconds && t.alive && t.kind === 'unit' && !t.flying) {
+    if (fx.bubbleSeconds && t.alive && t.kind === 'unit' && (!t.flying || fx.bubbleAir)) {
       t.stunned = Math.max(t.stunned, ticks(fx.bubbleSeconds));
       this.events.push({ type: 'bubble', id: t.id, seconds: fx.bubbleSeconds });
     }

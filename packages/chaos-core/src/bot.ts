@@ -128,18 +128,31 @@ export class Bot {
     return towers[0] ? { x: towers[0].x, y: towers[0].y } : c ? { x: c.x, y: c.y } : null;
   }
 
-  private chooseMod(sim: Simulation, options: [string, string]): 0 | 1 {
-    if (!this.roll(this.profile.mods)) return this.rng.int(2) as 0 | 1;
+  /** Update E: pick one of up to three upgrades. A good bot prefers higher tiers, cards it
+   *  plays often, and combos with the rest of its deck (grants, spawns of cards it holds,
+   *  Portal with big troops, Time Warp's Overclock with other spells). */
+  private chooseMod(sim: Simulation, options: string[]): 0 | 1 | 2 {
+    if (!this.roll(this.profile.mods)) return this.rng.int(options.length) as 0 | 1 | 2;
+    const me = sim.players[this.seat];
+    const TIER = { rare: 1, epic: 2.2, legendary: 3.6, unstoppable: 5.5 } as const;
     const score = (id: string) => {
       const m = MOD_BY_ID[id];
-      const r = m.rarity === 'epic' ? 3 : m.rarity === 'rare' ? 2 : 1;
+      let v = TIER[m.rarity] ?? 1;
       // prefer upgrading cards it plays a lot (cheap cards cycle more often)
-      const cycle = 1 + (5 - Math.min(5, CARDS[m.card].cost)) * 0.1;
-      // a sharp bot knows some modifiers are only good with others in the deck
-      const synergy = this.profile.mods >= 0.95 && m.card === 'portal' && sim.players[this.seat].deck.includes('mechTitan') ? 0.5 : 0;
-      return r * cycle + synergy;
+      v *= 1 + (5 - Math.min(5, CARDS[m.card].cost)) * 0.08;
+      if (this.profile.mods >= 0.9) {
+        const fx = m.effect;
+        const deck = me.deck;
+        if (fx.grant) v += deck.filter((c) => c !== m.card && (fx.grant!.to === 'all' || CARDS[c].kind === fx.grant!.to)).length * 0.35;
+        if (m.card === 'portal' && deck.some((c) => ['mechTitan', 'woollyMammoth', 'voidColossus', 'junkGolem'].includes(c))) v += 0.6;
+        // an upgrade on a card already upgraded stacks into something scary
+        if ((me.mods[m.card] ?? []).length) v += 0.4;
+      }
+      return v;
     };
-    return score(options[1]) > score(options[0]) ? 1 : 0;
+    let best = 0;
+    for (let i = 1; i < options.length; i++) if (score(options[i]) > score(options[best])) best = i;
+    return best as 0 | 1 | 2;
   }
 
   private decide(sim: Simulation): { card: CardId; x: number; y: number } | null {

@@ -1,3 +1,4 @@
+import { CHAOS, type ChaosIcon, type Tier } from './chaos';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  CHAOS CLASH - BALANCE DATA                                          ║
 // ║  Every card's stats and every chaos modifier lives in this file.     ║
@@ -19,7 +20,8 @@ export type CardId =
   // Update C: eight more
   | 'sabreTooth' | 'ninjaFrog' | 'boomBox' | 'jetpackChimp' | 'woollyMammoth' | 'timeWarp' | 'thunderRhino' | 'phoenix';
 
-export type Rarity = 'common' | 'rare' | 'epic';
+/** chaos upgrade tiers (Update E) */
+export type Rarity = Tier;
 /** card rarity (decides frame, drop rate, upgrade costs). Data-driven: add a card
  *  with any rarity and the economy / deck rules pick it up. */
 export type CardRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic' | 'god';
@@ -240,12 +242,127 @@ export interface ModEffect {
   hatchBlast?: number;
   /** Time Warp: enemies start frozen for this long */
   warpFreeze?: number;
+  // ---- Update E: chaos upgrade behaviours (each implemented once in sim.ts) ----
+  /** splits into this many copies the first time it drops below half HP */
+  split?: number;
+  /** how many times copies split again (Mitosis) */
+  splitGen?: number;
+  /** arrives with this many extra copies at `cloneHp` of its HP and damage */
+  clones?: number;
+  cloneHp?: number;
+  /** leaves a zone where it dies */
+  deathZone?: ChaosZone;
+  /** explodes when it dies */
+  deathBlast?: number;
+  deathBlastR?: number;
+  /** falls apart into units of this card / token when it dies */
+  deathSpawn?: string;
+  deathSpawnN?: number;
+  /** grows (HP, damage, size) by this share per kill, up to growMax times */
+  growPerKill?: number;
+  growMax?: number;
+  /** grows by this share every second it's alive */
+  growPerSec?: number;
+  /** heals this share of its max HP per kill */
+  killHeal?: number;
+  /** drawn and collides this many times bigger */
+  size?: number;
+  /** sends this share of damage taken back to the attacker */
+  reflect?: number;
+  /** heals this share of the damage it deals */
+  lifesteal?: number;
+  /** an aura around it (or several) */
+  aura?: ChaosAura;
+  auras?: ChaosAura[];
+  /** swallows enemy troops it touches with up to this much HP */
+  devour?: number;
+  /** turns an enemy troop (up to charmMaxHp) to its side every charmEvery s for charmSeconds (0 = for good) */
+  charmEvery?: number;
+  charmSeconds?: number;
+  charmMaxHp?: number;
+  /** a building that walks at this speed */
+  walk?: number;
+  /** spells: cast again `echo` s later at `echoFactor` strength (echoCount copies spread echoSpread tiles) */
+  echo?: number;
+  echoFactor?: number;
+  echoCount?: number;
+  echoSpread?: number;
+  /** spells: also cast on the mirrored spot in the other lane at this strength */
+  mirror?: number;
+  /** spells: units that climb out where it lands */
+  spellSpawn?: string;
+  spellSpawnN?: number;
+  /** spells: a zone left where it lands (r = share of the spell's radius) */
+  zone?: ChaosZone;
+  /** spells: troops it kills explode */
+  killBlast?: number;
+  killBlastR?: number;
+  /** Freeze: frozen troops under this share of HP shatter */
+  execute?: number;
+  /** Meteor: extra stun seconds / later landing */
+  stunAdd?: number;
+  delayAdd?: number;
+  /** zone spells: when it ends, push enemies away / blast them */
+  endShockwave?: number;
+  endBlast?: number;
+  /** Gravity Well: swallows troops under this HP */
+  devourSpell?: number;
+  /** Portal: exit blast / haste seconds / a copy at this HP share / every troop on the field */
+  portalBlast?: number;
+  portalHaste?: number;
+  portalClone?: number;
+  portalAll?: boolean;
+  /** jumps blinkDist tiles towards the enemy every blinkEvery s (landing blast blinkBlast) */
+  blinkEvery?: number;
+  blinkDist?: number;
+  blinkBlast?: number;
+  /** hits freeze the target this many seconds */
+  freezeHit?: number;
+  /** every enemy it kills becomes this card / token on its side */
+  killSpawn?: string;
+  killSpawnN?: number;
+  /** summons this card / token (instead of ravens); at most summonCap alive per unit; summoned units get summonFx */
+  summonRef?: string;
+  summonCap?: number;
+  summonFx?: ModEffect;
+  /** every Nth attack is a big blast */
+  nthShot?: number;
+  nthDamage?: number;
+  nthRadius?: number;
+  /** one unit of the group is a king with this many times the HP */
+  leader?: number;
+  /** leaves a zone behind as it moves (every second) */
+  trail?: ChaosZone;
+  /** vanishes for this many seconds after each kill */
+  killStealth?: number;
+  /** pounces again after each kill */
+  repounce?: boolean;
+  /** charges again after each kill */
+  killRecharge?: boolean;
+  /** Phoenix: reborn every time */
+  rebirthUnlimited?: boolean;
+  /** Mecha Shark: the pop-up bite stuns */
+  biteStun?: number;
+  /** Graffiti Kid: paint heals allies (HP per second) / charms enemies up to this HP */
+  paintHeal?: number;
+  paintCharm?: number;
+  /** Bubble Cannon: bubbles catch flyers too */
+  bubbleAir?: boolean;
+  /** gives this effect to your other cards of a kind (combos) */
+  grant?: { to: 'unit' | 'spell' | 'building' | 'all'; fx: ModEffect };
 }
+
+/** a zone left behind by an upgrade: kind, radius (tiles), seconds, value (damage/heal per second, slow or haste factor) */
+export interface ChaosZone { kind: 'burn' | 'slow' | 'haste' | 'heal' | 'paint'; r: number; s: number; v: number }
+/** an aura: slow (enemies), haste / heal / shield (allies), pull (drags enemies in) */
+export interface ChaosAura { kind: 'slow' | 'haste' | 'heal' | 'shield' | 'pull'; r: number; v: number }
 
 export interface ModDef {
   id: string;
   card: CardId;
   rarity: Rarity;
+  /** the upgrade's picture (chaos.ts ChaosIcon) */
+  icon?: ChaosIcon;
   name: string;
   description: string;
   effect: ModEffect;
@@ -280,132 +397,76 @@ export interface CardDef {
   icon: string;
   unit?: UnitStats;
   spell?: SpellStats;
-  modifiers: [ModDef, ModDef, ModDef];
+  /** the four chaos upgrades (Rare, Epic, Legendary, UNSTOPPABLE; filled from chaos.ts) */
+  modifiers: ModDef[];
 }
 
-const mods = (card: CardId, list: Array<Omit<ModDef, 'card' | 'id'> & { key: string }>): [ModDef, ModDef, ModDef] =>
-  list.map(({ key, ...m }) => ({ ...m, card, id: `${card}.${key}` })) as [ModDef, ModDef, ModDef];
+/** a card's four chaos upgrades, from chaos.ts */
+const chaosMods = (card: CardId): ModDef[] =>
+  (CHAOS[card] ?? []).map(({ key, tier, ...m }) => ({ ...m, rarity: tier, card, id: `${card}.${key}` }));
+const withChaos = (cards: Record<CardId, Omit<CardDef, 'modifiers'>>): Record<CardId, CardDef> =>
+  Object.fromEntries(Object.entries(cards).map(([id, c]) => [id, { ...c, modifiers: chaosMods(id as CardId) }])) as Record<CardId, CardDef>;
 
-export const CARDS: Record<CardId, CardDef> = {
+export const CARDS: Record<CardId, CardDef> = withChaos({
   scrapBot: {
     id: 'scrapBot', name: 'Scrap Bot', cost: 2, kind: 'unit', rarity: 'common', icon: '🤖',
     description: 'Cheap melee robot. Great for distracting and finishing.',
-    unit: { hp: 330, damage: 85, hitSpeed: 1.0, speed: 1.3, range: 0.6, sight: 5.5, radius: 0.4, targets: 'ground' },
-    modifiers: mods('scrapBot', [
-      { key: 'plating', rarity: 'common', name: 'Reinforced Plating', description: '+25% HP', effect: { hpMult: 1.25 } },
-      { key: 'twin', rarity: 'rare', name: 'Twin Pack', description: 'Deploys 2 bots', effect: { countAdd: 1 } },
-      { key: 'burst', rarity: 'epic', name: 'Scrap Burst', description: 'Explodes into 3 mini-bots when destroyed', effect: { deathBurst: 3 } },
-    ]),
+    unit: { hp: 360, damage: 85, hitSpeed: 1.0, speed: 1.3, range: 0.6, sight: 5.5, radius: 0.4, targets: 'ground' },
   },
   laserDrone: {
     id: 'laserDrone', name: 'Laser Drone', cost: 3, kind: 'unit', rarity: 'common', icon: '🛸',
     description: 'Flying ranged attacker. Hits ground and air.',
     unit: { hp: 360, damage: 75, hitSpeed: 1.0, speed: 1.5, range: 4.5, sight: 6, radius: 0.45, flying: true, targets: 'both' },
-    modifiers: mods('laserDrone', [
-      { key: 'lens', rarity: 'common', name: 'Overclocked Lens', description: '+20% damage', effect: { damageMult: 1.2 } },
-      { key: 'shield', rarity: 'rare', name: 'Shield Matrix', description: 'Absorbs the first 250 damage', effect: { shield: 250 } },
-      { key: 'chain', rarity: 'epic', name: 'Chain Laser', description: 'Lasers bounce to 2 more enemies (60% damage)', effect: { chainBounces: 2, chainFactor: 0.6 } },
-    ]),
   },
   streetBrawler: {
     id: 'streetBrawler', name: 'Street Brawler', cost: 3, kind: 'unit', rarity: 'common', icon: '🥊',
     description: 'Tough melee fighter. Soaks damage for your push.',
     unit: { hp: 950, damage: 115, hitSpeed: 1.4, speed: 1.0, range: 0.7, sight: 5.5, radius: 0.5, targets: 'ground' },
-    modifiers: mods('streetBrawler', [
-      { key: 'skin', rarity: 'common', name: 'Thick Skin', description: '+20% HP', effect: { hpMult: 1.2 } },
-      { key: 'rage', rarity: 'rare', name: 'Rage Mode', description: 'Attacks 50% faster below half HP', effect: { rageBelowHalf: 1.5 } },
-      { key: 'haymaker', rarity: 'epic', name: 'Haymaker', description: 'Hits knock enemies flying and stun them', effect: { knockback: 2.2, knockStun: 0.6 } },
-    ]),
   },
   alienSwarm: {
     id: 'alienSwarm', name: 'Alien Swarm', cost: 3, kind: 'unit', rarity: 'common', icon: '👾',
     description: '6 tiny, fast aliens. Shreds single targets, weak to splash.',
     unit: { hp: 68, damage: 40, hitSpeed: 1.0, speed: 2.0, range: 0.5, sight: 5.5, radius: 0.25, targets: 'ground', count: 6 }, // bigger field: hp 72 -> 68
-    modifiers: mods('alienSwarm', [
-      { key: 'hyper', rarity: 'common', name: 'Hyperspeed', description: '+20% speed', effect: { speedMult: 1.2 } },
-      { key: 'acid', rarity: 'rare', name: 'Acid Blood', description: 'Each alien splashes 40 damage when it dies', effect: { acidSplash: 40 } },
-      { key: 'hive', rarity: 'epic', name: 'Hive Mind', description: 'Each death spawns a new alien (up to 8 per card)', effect: { hiveMindCap: 8 } },
-    ]),
   },
   hacker: {
     id: 'hacker', name: 'Hacker', cost: 4, kind: 'unit', rarity: 'epic', icon: '💻',
     description: 'Ranged. Hits briefly disable enemy buildings and towers.',
     unit: { hp: 480, damage: 95, hitSpeed: 1.2, speed: 1.0, range: 5, sight: 6, radius: 0.45, targets: 'both' },
-    modifiers: mods('hacker', [
-      { key: 'uplink', rarity: 'common', name: 'Faster Uplink', description: 'Disables buildings 60% longer', effect: { disableMult: 1.6 } },
-      { key: 'breach', rarity: 'rare', name: 'Firewall Breach', description: 'Double damage to buildings and towers', effect: { buildingDamageMult: 2 } },
-      { key: 'mind', rarity: 'epic', name: 'Mind Hack', description: 'Takes control of an enemy unit (up to 1600 HP) every 8 s', effect: { mindHackMaxHp: 1600, mindHackCooldown: 8 } },
-    ]),
   },
   mechTitan: {
     id: 'mechTitan', name: 'Mech Titan', cost: 7, kind: 'unit', rarity: 'legendary', icon: '🦾',
     description: 'Huge, slow tank. Only attacks buildings and towers.',
-    unit: { hp: 3800, damage: 210, hitSpeed: 1.6, speed: 0.6, range: 0.9, sight: 7, radius: 0.9, targets: 'ground', buildingsOnly: true },
-    modifiers: mods('mechTitan', [
-      { key: 'armor', rarity: 'common', name: 'Heavy Armor', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'rockets', rarity: 'rare', name: 'Rocket Fists', description: 'Punches from 3 tiles away', effect: { rangeAdd: 2.5 } },
-      { key: 'stomp', rarity: 'epic', name: 'Seismic Stomp', description: 'Every hit shakes the arena and stuns nearby enemies', effect: { stompRadius: 3, stompStun: 0.7 } },
-    ]),
+    unit: { hp: 4150, damage: 210, hitSpeed: 1.6, speed: 0.6, range: 0.9, sight: 7, radius: 0.9, targets: 'ground', buildingsOnly: true },
   },
   raptorRider: {
     id: 'raptorRider', name: 'Raptor Rider', cost: 4, kind: 'unit', rarity: 'rare', icon: '🦖',
     description: 'Fast. Charges buildings: after a run-up its first hit does double damage.',
     unit: { hp: 1150, damage: 165, hitSpeed: 1.5, speed: 2.0, range: 0.7, sight: 7, radius: 0.6, targets: 'ground', buildingsOnly: true },
-    modifiers: mods('raptorRider', [
-      { key: 'claws', rarity: 'common', name: 'Sharper Claws', description: '+20% damage', effect: { damageMult: 1.2 } },
-      { key: 'sprint', rarity: 'rare', name: 'Sprint', description: 'Charges 40% faster', effect: { chargeSpeedMult: 2.1 } },
-      { key: 'leap', rarity: 'epic', name: 'River Leap', description: 'Leaps over the gap anywhere - no bridge needed', effect: { leap: true } },
-    ]),
   },
   gooMonster: {
     id: 'gooMonster', name: 'Goo Monster', cost: 5, kind: 'unit', rarity: 'epic', icon: '🟢',
     description: 'Sturdy blob. Splits into 2 smaller goos when killed.',
     unit: { hp: 1300, damage: 118, hitSpeed: 1.4, speed: 1.0, range: 0.8, sight: 5.5, radius: 0.75, targets: 'ground' }, // bigger field: hp 1450 -> 1300, dmg 125 -> 118
-    modifiers: mods('gooMonster', [
-      { key: 'extra', rarity: 'common', name: 'Extra Goo', description: '+20% HP', effect: { hpMult: 1.2 } },
-      { key: 'triple', rarity: 'rare', name: 'Triple Split', description: 'Splits into 3 goos', effect: { splitCount: 3 } },
-      { key: 'slime', rarity: 'epic', name: 'Sticky Slime', description: 'Leaves slime that slows enemies', effect: { slimeTrail: true } },
-    ]),
   },
   turret: {
     id: 'turret', name: 'Turret', cost: 3, kind: 'building', rarity: 'rare', icon: '🗼',
     description: 'Defensive building. Shoots ground units. Lasts 35 s.',
     unit: { hp: 1300, damage: 112, hitSpeed: 0.8, speed: 0, range: 6.5, sight: 6.5, radius: 0.8, targets: 'ground', lifetime: 35 }, // big-sample balance (1200 matches): 35% win rate -> cost 4 -> 3, hp 1060 -> 1300, dmg 94 -> 112, range 5.5 -> 6.5, 30 -> 35 s
-    modifiers: mods('turret', [
-      { key: 'battery', rarity: 'common', name: 'Extended Battery', description: 'Lasts 10 s longer', effect: { durationAdd: 10 } },
-      { key: 'aa', rarity: 'rare', name: 'Anti-Air Rounds', description: 'Can also shoot flying units', effect: { targetsAir: true } },
-      { key: 'omni', rarity: 'epic', name: 'Omni Barrage', description: 'Fires in all directions: hits up to 4 enemies per shot', effect: { multiShot: 4 } },
-    ]),
   },
   plasmaBomb: {
     id: 'plasmaBomb', name: 'Plasma Bomb', cost: 4, kind: 'spell', rarity: 'rare', icon: '💣',
     description: 'Area damage anywhere. Towers take reduced damage.',
     spell: { radius: 2.8, damage: 720, towerFactor: 0.4, delay: 0.5 }, // Update D: 500 -> 720 dmg, r 2.5 -> 2.8, lands faster (0.7 -> 0.5 s), towers 35% -> 40%
-    modifiers: mods('plasmaBomb', [
-      { key: 'bigger', rarity: 'common', name: 'Bigger Blast', description: '+25% radius', effect: { radiusMult: 1.25 } },
-      { key: 'shock', rarity: 'rare', name: 'Shockwave', description: 'Blasts survivors 1.5 tiles away', effect: { shockwave: 1.5 } },
-      { key: 'inferno', rarity: 'epic', name: 'Inferno', description: 'Leaves a burning zone for 4 s', effect: { burnSeconds: 4, burnDps: 70 } },
-    ]),
   },
   freezePulse: {
     id: 'freezePulse', name: 'Freeze Pulse', cost: 3, kind: 'spell', rarity: 'rare', icon: '❄️',
     description: 'Freezes enemy troops, buildings and towers in an area: they stop moving and attacking.',
     spell: { radius: 2.5, damage: 90, towerFactor: 0.35, delay: 0, freeze: 3 }, // Update D: freezes towers too; 70 -> 90 dmg
-    modifiers: mods('freezePulse', [
-      { key: 'deep', rarity: 'common', name: 'Deep Freeze', description: '+1 s freeze', effect: { durationAdd: 1 } },
-      { key: 'shatter', rarity: 'rare', name: 'Shatter', description: 'Frozen enemies take 30% more damage', effect: { shatter: 1.3 } },
-      { key: 'zero', rarity: 'epic', name: 'Absolute Zero', description: '+30% radius', effect: { radiusMult: 1.3 } },
-    ]),
   },
   portal: {
     id: 'portal', name: 'Portal', cost: 2, kind: 'spell', rarity: 'epic', icon: '🌀',
     description: 'Drop it on one of your units to teleport it 7 tiles forward.',
     spell: { radius: 2.5, damage: 0, towerFactor: 0, delay: 0, pickup: 3, jump: 7 }, // Update D: jump 6 -> 7, pickup 2.5 -> 3
-    modifiers: mods('portal', [
-      { key: 'long', rarity: 'common', name: 'Long Jump', description: 'Teleports 2 tiles further', effect: { jumpAdd: 2 } },
-      { key: 'twin', rarity: 'rare', name: 'Twin Gate', description: 'Teleports up to 2 units', effect: { portalUnits: 2 } },
-      { key: 'deep', rarity: 'epic', name: 'Deep Strike', description: 'Sends the unit right next to the nearest enemy tower', effect: { deepStrike: true } },
-    ]),
   },
 
   // ================= M3 cards (beta: tune freely) =================
@@ -413,85 +474,45 @@ export const CARDS: Record<CardId, CardDef> = {
     id: 'ratPack', name: 'Sewer Rats', cost: 2, kind: 'unit', rarity: 'common', icon: '', beta: true,
     description: 'Three fast street rats. Cheap pressure and great distractions.',
     unit: { hp: 130, damage: 44, hitSpeed: 0.9, speed: 2.2, range: 0.5, sight: 5, radius: 0.3, targets: 'ground', count: 3 },
-    modifiers: mods('ratPack', [
-      { key: 'big', rarity: 'common', name: 'Big Rats', description: '+25% HP', effect: { hpMult: 1.25 } },
-      { key: 'king', rarity: 'rare', name: 'Rat King', description: 'Deploys 4 rats', effect: { countAdd: 1 } },
-      { key: 'plague', rarity: 'epic', name: 'Plague', description: 'Each rat splashes 70 damage when it dies', effect: { acidSplash: 70 } },
-    ]),
   },
   rocketKid: {
     id: 'rocketKid', name: 'Rocket Kid', cost: 3, kind: 'unit', rarity: 'common', icon: '', beta: true,
     description: 'A kid on a hoverboard with bottle rockets. Ranged, hits air and ground.',
     unit: { hp: 320, damage: 92, hitSpeed: 1.3, speed: 1.2, range: 5.5, sight: 6.5, radius: 0.4, targets: 'both', projectile: 'rocket' },
-    modifiers: mods('rocketKid', [
-      { key: 'fuel', rarity: 'common', name: 'Extra Fuel', description: '+20% damage', effect: { damageMult: 1.2 } },
-      { key: 'scope', rarity: 'rare', name: 'Long Fuse', description: '+1.5 range', effect: { rangeAdd: 1.5 } },
-      { key: 'cluster', rarity: 'epic', name: 'Cluster Rockets', description: 'Rockets split to 2 more enemies (50% damage)', effect: { chainBounces: 2, chainFactor: 0.5 } },
-    ]),
   },
   teslaCoil: {
     id: 'teslaCoil', name: 'Tesla Coil', cost: 4, kind: 'building', rarity: 'rare', icon: '', beta: true,
     description: 'Defensive coil. Its zaps jump to a second enemy.',
-    unit: { hp: 1040, damage: 88, hitSpeed: 0.9, speed: 0, range: 5.5, sight: 5.5, radius: 0.7, targets: 'both', lifetime: 30, projectile: 'laser' }, // bigger field: hp 950 -> 1040, dmg 80 -> 88
+    unit: { hp: 1250, damage: 100, hitSpeed: 0.9, speed: 0, range: 5.5, sight: 5.5, radius: 0.7, targets: 'both', lifetime: 32, projectile: 'laser' }, // Update E chaos meta: hp 1040 -> 1250, dmg 88 -> 100, 30 -> 32 s; // bigger field: hp 950 -> 1040, dmg 80 -> 88
     traits: { chainBounces: 1, chainFactor: 0.6 },
-    modifiers: mods('teslaCoil', [
-      { key: 'battery', rarity: 'common', name: 'Big Battery', description: 'Lasts 10 s longer', effect: { durationAdd: 10 } },
-      { key: 'over', rarity: 'rare', name: 'Overcharge', description: '+30% damage', effect: { damageMult: 1.3 } },
-      { key: 'storm', rarity: 'epic', name: 'Storm Coil', description: 'Zaps jump to 2 more enemies', effect: { chainBounces: 2 } },
-    ]),
   },
   meteorStrike: {
     id: 'meteorStrike', name: 'Meteor Strike', cost: 4, kind: 'spell', rarity: 'rare', icon: '', beta: true,
     description: 'A meteor crashes down after a moment: big damage and a short stun.',
     spell: { radius: 2.8, damage: 640, towerFactor: 0.4, delay: 1.2, stun: 1.5 }, // Update D: 500 -> 640 dmg, r 2.6 -> 2.8, stun 1 -> 1.5 s, 1.4 -> 1.2 s fall
-    modifiers: mods('meteorStrike', [
-      { key: 'wide', rarity: 'common', name: 'Wide Impact', description: '+20% radius', effect: { radiusMult: 1.2 } },
-      { key: 'quake', rarity: 'rare', name: 'Quake', description: 'Knocks units back', effect: { shockwave: 1.6 } },
-      { key: 'lava', rarity: 'epic', name: 'Lava Crater', description: 'Leaves lava for 4 s (80 dmg/s)', effect: { burnSeconds: 4, burnDps: 80 } },
-    ]),
   },
   gravityWell: {
     id: 'gravityWell', name: 'Gravity Well', cost: 3, kind: 'spell', rarity: 'epic', icon: '', beta: true,
     description: 'A tiny black hole: drags enemies to the middle and crushes them for 3.5 s.',
     spell: { radius: 3.0, damage: 0, towerFactor: 0, delay: 0, pull: { seconds: 3.5, strength: 1.5, dps: 120 } }, // Update D: 3 -> 3.5 s, pull 1.3 -> 1.5, 60 -> 120 dmg/s
-    modifiers: mods('gravityWell', [
-      { key: 'long', rarity: 'common', name: 'Event Horizon', description: 'Lasts 1 s longer', effect: { durationAdd: 1 } },
-      { key: 'wide', rarity: 'rare', name: 'Wide Well', description: '+25% radius', effect: { radiusMult: 1.25 } },
-      { key: 'crush', rarity: 'epic', name: 'Crush', description: 'Pulled enemies take 120 dmg/s', effect: { burnDps: 120 } },
-    ]),
   },
   cyberYeti: {
     id: 'cyberYeti', name: 'Cyber Yeti', cost: 6, kind: 'unit', rarity: 'legendary', icon: '', beta: true,
     description: 'A cybernetic yeti. Freezing punches slow whatever it hits.',
     unit: { hp: 2600, damage: 175, hitSpeed: 1.5, speed: 0.85, range: 0.9, sight: 6, radius: 0.85, targets: 'ground' },
     traits: { slowHit: 1.5 },
-    modifiers: mods('cyberYeti', [
-      { key: 'fur', rarity: 'common', name: 'Thick Fur', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'stomp', rarity: 'rare', name: 'Avalanche Stomp', description: 'Hits stun nearby enemies', effect: { stompRadius: 2.5, stompStun: 0.5 } },
-      { key: 'fists', rarity: 'epic', name: 'Blizzard Fists', description: 'Hits knock enemies back and stun them', effect: { knockback: 1.6, knockStun: 0.6 } },
-    ]),
   },
   octoOverlord: {
     id: 'octoOverlord', name: 'Octo Overlord', cost: 5, kind: 'unit', rarity: 'mythic', icon: '', beta: true,
     description: 'A brainy alien octopus. Ranged. Ability: Ink Storm blasts nearby enemies away.',
     unit: { hp: 1520, damage: 140, hitSpeed: 1.2, speed: 0.9, range: 5, sight: 6.5, radius: 0.7, targets: 'both' }, // bigger field: hp 1450 -> 1520, dmg 135 -> 140
     ability: { name: 'Ink Storm', description: '260 damage around it and knocks enemies back', cost: 2, cooldown: 10, effect: { kind: 'shockwave', radius: 3, damage: 260, push: 2.2 } },
-    modifiers: mods('octoOverlord', [
-      { key: 'brain', rarity: 'common', name: 'Big Brain', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'arcs', rarity: 'rare', name: 'Psychic Arcs', description: 'Shots jump to 1 more enemy', effect: { chainBounces: 1, chainFactor: 0.5 } },
-      { key: 'ink', rarity: 'epic', name: 'Ink Bomb', description: 'Explodes for 250 damage when it dies', effect: { acidSplash: 250 } },
-    ]),
   },
   junkGolem: {
     id: 'junkGolem', name: 'Junk Golem', cost: 6, kind: 'unit', rarity: 'mythic', icon: '', beta: true,
     description: 'A walking scrap heap. Ability: Scrap Armor gives it a 1250 shield.',
     unit: { hp: 2450, damage: 158, hitSpeed: 1.6, speed: 0.7, range: 0.9, sight: 6, radius: 0.9, targets: 'ground' }, // bigger field: hp 2700 -> 2450, dmg 170 -> 158
     ability: { name: 'Scrap Armor', description: 'Absorbs the next 1250 damage', cost: 2, cooldown: 12, effect: { kind: 'shield', amount: 1250 } }, // bigger field: 1500 -> 1250
-    modifiers: mods('junkGolem', [
-      { key: 'plate', rarity: 'common', name: 'Extra Plating', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'swing', rarity: 'rare', name: 'Wrecking Swing', description: 'Hits knock enemies back', effect: { knockback: 1.6, knockStun: 0.5 } },
-      { key: 'quake', rarity: 'epic', name: 'Junk Quake', description: 'Hits stun nearby enemies', effect: { stompRadius: 3, stompStun: 0.7 } },
-    ]),
   },
   stormWyrm: {
     id: 'stormWyrm', name: 'Storm Wyrm', cost: 7, kind: 'unit', rarity: 'mythic', icon: '',
@@ -503,11 +524,6 @@ export const CARDS: Record<CardId, CardDef> = {
       name: 'Tempest Dive', description: 'Soars out of reach, then dives on a spot: 280 damage, knock-back and a 3 s lightning storm', cost: 2, cooldown: 14,
       effect: { kind: 'dive', range: 9, airSeconds: 1.1, radius: 2.8, damage: 280, push: 2.0, stormSeconds: 3, stormDps: 90 },
     },
-    modifiers: mods('stormWyrm', [
-      { key: 'scales', rarity: 'common', name: 'Storm Scales', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'crackle', rarity: 'rare', name: 'Crackling Breath', description: 'The breath leaves crackling ground (60 dmg/s for 2 s)', effect: { groundBurnSeconds: 2, groundBurnDps: 60 } },
-      { key: 'brood', rarity: 'epic', name: 'Twin Brood', description: 'Splits into 2 smaller wyrms when destroyed', effect: { splitWyrms: 2 } },
-    ]),
   },
   voidColossus: {
     id: 'voidColossus', name: 'Void Colossus', cost: 8, kind: 'unit', rarity: 'mythic', icon: '',
@@ -517,87 +533,47 @@ export const CARDS: Record<CardId, CardDef> = {
       name: 'Black Hole', description: 'Opens a black hole on a spot: pulls enemies in for 2.5 s (100 dmg/s), then collapses with a 480 damage blast', cost: 2, cooldown: 15,
       effect: { kind: 'blackhole', range: 10, radius: 3.0, seconds: 2.5, strength: 1.8, dps: 100, blast: 480, blastRadius: 2.6 },
     },
-    modifiers: mods('voidColossus', [
-      { key: 'core', rarity: 'common', name: 'Dense Core', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'horizon', rarity: 'rare', name: 'Event Horizon', description: 'Black Hole 25% bigger', effect: { radiusMult: 1.25 } },
-      { key: 'shell', rarity: 'epic', name: 'Shattered Shell', description: 'Breaks into 3 void shards when destroyed', effect: { shards: 3 } },
-    ]),
   },
   ravenQueen: {
     id: 'ravenQueen', name: 'Raven Queen', cost: 6, kind: 'unit', rarity: 'legendary', icon: '',
     description: 'A flying sorceress. Every 5 s a raven dives at an enemy; ravens that hit a tower steal elixir.',
     unit: { hp: 1150, damage: 100, hitSpeed: 1.4, speed: 0.95, range: 4.5, sight: 6.5, radius: 0.7, flying: true, targets: 'both', projectile: 'laser' },
     traits: { summonEvery: 5, summonCount: 1, stealElixir: 0.5 },
-    modifiers: mods('ravenQueen', [
-      { key: 'plumage', rarity: 'common', name: 'Thick Plumage', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'murder', rarity: 'rare', name: 'Murder of Crows', description: 'Sends 2 ravens at a time', effect: { summonCount: 1 } },
-      { key: 'thief', rarity: 'epic', name: 'Elixir Thief', description: 'Ravens steal twice as much elixir', effect: { stealElixir: 0.5 } },
-    ]),
   },
   mechaShark: {
     id: 'mechaShark', name: 'Mecha Shark', cost: 5, kind: 'unit', rarity: 'epic', icon: '',
     description: 'Burrows underground and pops up anywhere you drop it with a big bite, then fights.',
     unit: { hp: 1200, damage: 165, hitSpeed: 1.4, speed: 1.1, range: 0.8, sight: 6, radius: 0.75, targets: 'ground' },
     traits: { deployAnywhere: true, emergeBite: 150, biteRadius: 1.6 },
-    modifiers: mods('mechaShark', [
-      { key: 'hull', rarity: 'common', name: 'Armored Hull', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'deep', rarity: 'rare', name: 'Deep Dive', description: 'Tunnels 40% faster', effect: { tunnelMult: 0.6 } },
-      { key: 'frenzy', rarity: 'epic', name: 'Feeding Frenzy', description: 'Attacks 40% faster for 4 s after it pops up', effect: { frenzy: 0.6 } },
-    ]),
   },
   graffitiKid: {
     id: 'graffitiKid', name: 'Graffiti Kid', cost: 4, kind: 'unit', rarity: 'epic', icon: '',
     description: 'Sprays paint every 4 s: your troops on it speed up, enemies slow down.',
     unit: { hp: 720, damage: 85, hitSpeed: 1.1, speed: 1.2, range: 4, sight: 6, radius: 0.45, targets: 'both', projectile: 'bolt' },
     traits: { paintEvery: 4, paintRadius: 2.0, paintSeconds: 5 },
-    modifiers: mods('graffitiKid', [
-      { key: 'hoodie', rarity: 'common', name: 'Padded Hoodie', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'bigcan', rarity: 'rare', name: 'Big Can', description: 'Paint 30% bigger', effect: { paintRadius: 0.6 } },
-      { key: 'toxic', rarity: 'epic', name: 'Toxic Paint', description: 'Paint hurts enemies (45 dmg/s)', effect: { paintDps: 45 } },
-    ]),
   },
   skateGoblins: {
     id: 'skateGoblins', name: 'Skate Goblins', cost: 3, kind: 'unit', rarity: 'rare', icon: '',
     description: 'Two speedy skaters that kickflip over the river and rush the towers.',
     unit: { hp: 400, damage: 92, hitSpeed: 1.0, speed: 2.0, range: 0.6, sight: 5.5, radius: 0.4, targets: 'ground', buildingsOnly: true, count: 2 },
     traits: { leap: true },
-    modifiers: mods('skateGoblins', [
-      { key: 'pads', rarity: 'common', name: 'Knee Pads', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'third', rarity: 'rare', name: 'Third Skater', description: '+1 skater', effect: { countAdd: 1 } },
-      { key: 'grind', rarity: 'epic', name: 'Grind Rail', description: 'First hit does triple damage', effect: { firstHitMult: 3 } },
-    ]),
   },
   bubbleCannon: {
     id: 'bubbleCannon', name: 'Bubble Cannon', cost: 4, kind: 'building', rarity: 'rare', icon: '',
     description: 'A building that traps ground enemies in floating bubbles for 2.5 s.',
     unit: { hp: 1700, damage: 175, hitSpeed: 1.4, speed: 0, range: 6, sight: 6, radius: 0.8, targets: 'ground', lifetime: 40, projectile: 'bolt' },
     traits: { bubbleSeconds: 2.5 },
-    modifiers: mods('bubbleCannon', [
-      { key: 'tank', rarity: 'common', name: 'Bigger Tank', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'long', rarity: 'rare', name: 'Long Bubbles', description: 'Bubbles last 1 s longer', effect: { bubbleSeconds: 1 } },
-      { key: 'double', rarity: 'epic', name: 'Double Barrel', description: 'Bubbles 2 enemies per shot', effect: { multiShot: 2 } },
-    ]),
   },
   fireflyDrones: {
     id: 'fireflyDrones', name: 'Firefly Drones', cost: 2, kind: 'unit', rarity: 'common', icon: '',
     description: 'Four tiny glowing flyers. Cheap and great against air.',
     unit: { hp: 64, damage: 22, hitSpeed: 1.0, speed: 1.5, range: 2.2, sight: 5.5, radius: 0.3, flying: true, targets: 'both', count: 4, projectile: 'laser' },
-    modifiers: mods('fireflyDrones', [
-      { key: 'glow', rarity: 'common', name: 'Brighter Glow', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'fifth', rarity: 'rare', name: 'Fifth Firefly', description: '+1 firefly', effect: { countAdd: 1 } },
-      { key: 'burst', rarity: 'epic', name: 'Glow Burst', description: 'Each pops for 70 damage when destroyed', effect: { acidSplash: 70 } },
-    ]),
   },
   pogoBot: {
     id: 'pogoBot', name: 'Pogo Bot', cost: 3, kind: 'unit', rarity: 'common', icon: '',
     description: 'Bounces over the first enemy that gets in its way and heads for the towers.',
     unit: { hp: 1160, damage: 195, hitSpeed: 1.2, speed: 1.45, range: 0.7, sight: 5.5, radius: 0.45, targets: 'ground', buildingsOnly: true },
     traits: { hops: 1 },
-    modifiers: mods('pogoBot', [
-      { key: 'spring', rarity: 'common', name: 'Steel Spring', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'super', rarity: 'rare', name: 'Super Spring', description: 'Bounces over 2 enemies', effect: { hops: 1 } },
-      { key: 'stomp', rarity: 'epic', name: 'Pogo Stomp', description: 'Landings hit nearby enemies for 120', effect: { hopStomp: 120 } },
-    ]),
   },
   // ---- Update C ----
   sabreTooth: {
@@ -605,76 +581,41 @@ export const CARDS: Record<CardId, CardDef> = {
     description: 'A fast ice-age cat. Pounces on the first enemy it sees for a double-damage bite.',
     unit: { hp: 960, damage: 155, hitSpeed: 1.1, speed: 1.6, range: 0.7, sight: 6, radius: 0.55, targets: 'ground' },
     traits: { pounce: 4.5, firstHitMult: 2 },
-    modifiers: mods('sabreTooth', [
-      { key: 'fur', rarity: 'common', name: 'Thick Fur', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'leap', rarity: 'rare', name: 'Long Leap', description: 'Pounces from 2 tiles further away', effect: { pounce: 6.5 } },
-      { key: 'maul', rarity: 'epic', name: 'Mauling Pounce', description: 'Landing stuns enemies around it for 1 s', effect: { pounceStun: 1 } },
-    ]),
   },
   ninjaFrog: {
     id: 'ninjaFrog', name: 'Ninja Frog', cost: 3, kind: 'unit', rarity: 'rare', icon: '',
     description: 'Unseen for 3 s after it lands. Its tongue yanks the first enemy it hits towards it.',
     unit: { hp: 560, damage: 120, hitSpeed: 1.0, speed: 1.4, range: 1.6, sight: 6, radius: 0.42, targets: 'ground' },
     traits: { stealth: 3, tongue: 1.4 },
-    modifiers: mods('ninjaFrog', [
-      { key: 'gi', rarity: 'common', name: 'Silk Gi', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'smoke', rarity: 'rare', name: 'Smoke Bomb', description: 'Stays unseen 2 s longer', effect: { stealth: 5 } },
-      { key: 'sticky', rarity: 'epic', name: 'Sticky Tongue', description: 'Every hit yanks, and slows for 1 s', effect: { tongueAll: true, slowHit: 1 } },
-    ]),
   },
   boomBox: {
     id: 'boomBox', name: 'Boom Box', cost: 4, kind: 'building', rarity: 'rare', icon: '',
     description: 'A building that blasts sound waves: damage and knock-back to every ground enemy nearby.',
     unit: { hp: 1800, damage: 195, hitSpeed: 1.6, speed: 0, range: 4.2, sight: 4.2, radius: 0.85, targets: 'ground', lifetime: 40 },
     traits: { wave: 1.8 },
-    modifiers: mods('boomBox', [
-      { key: 'case', rarity: 'common', name: 'Steel Case', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'bass', rarity: 'rare', name: 'Bass Boost', description: 'Waves reach 1 tile further', effect: { rangeAdd: 1 } },
-      { key: 'drop', rarity: 'epic', name: 'Drop the Beat', description: 'Waves stun for 0.8 s', effect: { waveStun: 0.8 } },
-    ]),
   },
   jetpackChimp: {
     id: 'jetpackChimp', name: 'Jetpack Chimp', cost: 4, kind: 'unit', rarity: 'rare', icon: '',
     description: 'Flies over everything and lobs banana bombs that burst on the ground below.',
     unit: { hp: 640, damage: 135, hitSpeed: 1.6, speed: 1.3, range: 2.6, sight: 6, radius: 0.5, flying: true, targets: 'ground', projectile: 'banana' },
     traits: { hitSplash: 1.3 },
-    modifiers: mods('jetpackChimp', [
-      { key: 'tank', rarity: 'common', name: 'Bigger Tank', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'bunch', rarity: 'rare', name: 'Whole Bunch', description: 'Bursts 40% bigger', effect: { hitSplash: 1.8 } },
-      { key: 'peels', rarity: 'epic', name: 'Slippery Peels', description: 'Bursts leave peels that slow enemies for 3 s', effect: { peels: true } },
-    ]),
   },
   woollyMammoth: {
     id: 'woollyMammoth', name: 'Woolly Mammoth', cost: 6, kind: 'unit', rarity: 'epic', icon: '',
     description: 'A huge mammoth that goes for buildings and tramples through troops in its way.',
     unit: { hp: 3100, damage: 195, hitSpeed: 1.8, speed: 0.9, range: 1.0, sight: 7, radius: 1.05, targets: 'ground', buildingsOnly: true },
     traits: { trample: 60 },
-    modifiers: mods('woollyMammoth', [
-      { key: 'coat', rarity: 'common', name: 'Winter Coat', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'tusks', rarity: 'rare', name: 'Iron Tusks', description: '+25% damage', effect: { damageMult: 1.25 } },
-      { key: 'stampede', rarity: 'epic', name: 'Stampede', description: 'Trampled troops are stunned for 0.5 s', effect: { trampleStun: 0.5 } },
-    ]),
   },
   timeWarp: {
     id: 'timeWarp', name: 'Time Warp', cost: 2, kind: 'spell', rarity: 'epic', icon: '',
     description: 'A 5 s time bubble: enemies inside move and attack at under half speed, your troops 50% faster.',
     spell: { radius: 3.2, damage: 0, towerFactor: 0, delay: 0, warp: { seconds: 5, slow: 0.45, haste: 1.5 } }, // Update D: slow 0.5 -> 0.45, haste 1.45 -> 1.5
-    modifiers: mods('timeWarp', [
-      { key: 'long', rarity: 'common', name: 'Long Warp', description: 'Lasts 1.5 s longer', effect: { durationAdd: 1.5 } },
-      { key: 'wide', rarity: 'rare', name: 'Wide Warp', description: '20% bigger', effect: { radiusMult: 1.2 } },
-      { key: 'stop', rarity: 'epic', name: 'Time Stop', description: 'Enemies inside freeze for 1 s first', effect: { warpFreeze: 1 } },
-    ]),
   },
   thunderRhino: {
     id: 'thunderRhino', name: 'Thunder Rhino', cost: 5, kind: 'unit', rarity: 'legendary', icon: '',
     description: 'After a short run it charges in a straight line: whatever it rams is stunned and takes double damage.',
     unit: { hp: 1350, damage: 165, hitSpeed: 1.6, speed: 1.1, range: 0.8, sight: 6, radius: 0.85, targets: 'ground' },
     traits: { rhinoCharge: 3, chargeStun: 0.7 },
-    modifiers: mods('thunderRhino', [
-      { key: 'plates', rarity: 'common', name: 'Storm Plates', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'quick', rarity: 'rare', name: 'Quick Start', description: 'Starts charging after half the run', effect: { rhinoChargeMult: 0.5 } },
-      { key: 'clap', rarity: 'epic', name: 'Thunderclap', description: 'The slam also hits everything around it for 220', effect: { chargeBlast: 220 } },
-    ]),
   },
   phoenix: {
     id: 'phoenix', name: 'Phoenix', cost: 6, kind: 'unit', rarity: 'mythic', icon: '',
@@ -685,18 +626,17 @@ export const CARDS: Record<CardId, CardDef> = {
       name: 'Rebirth Flare', description: 'A fire nova around the Phoenix (and its egg): 220 damage to enemies, heals your troops for 300', cost: 2, cooldown: 12,
       effect: { kind: 'nova', radius: 3.2, damage: 220, heal: 300 },
     },
-    modifiers: mods('phoenix', [
-      { key: 'plume', rarity: 'common', name: 'Blazing Plume', description: '+15% HP', effect: { hpMult: 1.15 } },
-      { key: 'warm', rarity: 'rare', name: 'Warm Egg', description: 'The egg hatches 1 s sooner', effect: { rebirthMult: 0.66 } },
-      { key: 'ashes', rarity: 'epic', name: 'From the Ashes', description: 'Hatching bursts for 220 damage around the egg', effect: { hatchBlast: 220 } },
-    ]),
   },
-};
+});
 
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
 
 /** Add a card from data (new Mythic / GOD cards, test cards). Its modifiers join MOD_BY_ID. */
+/** upgrades written with the old tier names (GOD card data, dev cards) move up one tier */
+const LEGACY_TIER: Record<string, Rarity> = { common: 'rare', rare: 'epic', epic: 'legendary' };
+
 export function registerCard(def: CardDef) {
+  def = { ...def, modifiers: def.modifiers.map((m) => (m.rarity in LEGACY_TIER && !CHAOS[def.id] ? { ...m, rarity: LEGACY_TIER[m.rarity] } : m)) };
   (CARDS as Record<string, CardDef>)[def.id] = def;
   if (!CARD_IDS.includes(def.id)) CARD_IDS.push(def.id);
   for (const m of def.modifiers) { MOD_BY_ID[m.id] = m; if (!ALL_MODS.includes(m)) ALL_MODS.push(m); }
@@ -744,6 +684,20 @@ export const TOWERS = {
   side: { hp: 2050, damage: 62, hitSpeed: 0.8, range: 7.0, radius: 1.2 },
 };
 
+/** Update E: chaos offer odds per battle phase - the weight of each tier for every offered
+ *  option. Early (before 1:30) mostly Rare with some Epic; mid (until double elixir) more Epic and
+ *  Legendary; double elixir: Legendary common, UNSTOPPABLE more likely; overtime: the wildest.
+ *  Tuned so that about 1 offer in 10 over a full battle contains an UNSTOPPABLE
+ *  (chaosOdds.test.ts measures it). */
+export const CHAOS_ODDS: Record<'early' | 'mid' | 'double' | 'overtime', Record<Rarity, number>> = {
+  early: { rare: 70, epic: 27, legendary: 3, unstoppable: 0 },
+  mid: { rare: 42, epic: 38, legendary: 19, unstoppable: 1 },
+  double: { rare: 20, epic: 35, legendary: 40, unstoppable: 5 },
+  overtime: { rare: 8, epic: 27, legendary: 47, unstoppable: 18 },
+};
+/** seconds into the battle when the "mid" offer phase starts (double elixir and overtime come from the clock) */
+export const CHAOS_MID_SECONDS = 80;
+
 /** Energy (the play currency) and match timing. */
 export const RULES = {
   energyStart: 5,
@@ -758,8 +712,8 @@ export const RULES = {
   modifierEverySeconds: 45,
   /** auto-pick after N seconds */
   modifierChoiceSeconds: 8,
-  /** chance weights for each rarity in a modifier offer */
-  rarityWeights: { common: 60, rare: 30, epic: 10 } as Record<Rarity, number>,
+  /** how many upgrades each chaos offer shows (pick one) */
+  offerChoices: 3,
   /** seconds a unit spends deploying before it moves/attacks */
   deploySeconds: 1,
   /** projectile speed for ranged attacks (tiles/s) */

@@ -180,7 +180,7 @@ export function cleanCommand(c: unknown): NetCommand | null {
       if (isNum(o.x) && isNum(o.y) && Math.abs(o.x) <= 100 && Math.abs(o.y) <= 100) return { tick: o.tick, type: 'ability', card: o.card, x: Math.round(o.x * 100) / 100, y: Math.round(o.y * 100) / 100 };
       return { tick: o.tick, type: 'ability', card: o.card };
     case 'pickMod':
-      return isInt(o.offerId) && (o.choice === 0 || o.choice === 1) ? { tick: o.tick, type: 'pickMod', offerId: o.offerId, choice: o.choice } : null;
+      return isInt(o.offerId) && (o.choice === 0 || o.choice === 1 || o.choice === 2) ? { tick: o.tick, type: 'pickMod', offerId: o.offerId, choice: o.choice } : null;
     default:
       return null;
   }

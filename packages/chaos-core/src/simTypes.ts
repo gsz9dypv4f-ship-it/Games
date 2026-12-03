@@ -24,7 +24,7 @@ export const ENERGY_UNIT = ticks(RULES.energySeconds);
 export type Command =
   // `team` is the player's seat (= the team in 1v1; 0..3 in 2v2)
   | { tick: number; team: Seat; type: 'play'; card: CardId; x: number; y: number }
-  | { tick: number; team: Seat; type: 'pickMod'; offerId: number; choice: 0 | 1 }
+  | { tick: number; team: Seat; type: 'pickMod'; offerId: number; choice: 0 | 1 | 2 }
   /** Mythic cards: trigger the card's ability (costs elixir, then cools down) */
   | { tick: number; team: Seat; type: 'ability'; card: CardId; x?: number; y?: number };
 
@@ -108,6 +108,33 @@ export interface Entity {
   chargeY?: number;
   /** Phoenix: already came back from its egg once */
   reborn?: boolean;
+  // ---- Update E: chaos upgrade state ----
+  /** drawn / collides this many times its normal size (grow, giant upgrades) */
+  scale?: number;
+  /** its collision radius before any size upgrade (the renderer sizes the model from it) */
+  baseRadius?: number;
+  /** a clone / hologram / decoy (drawn see-through) */
+  clone?: boolean;
+  /** splits left (Mitosis) and whether this one already split */
+  splitsLeft?: number;
+  split?: boolean;
+  /** the last enemy that hit it (kill credit for grow / kill-spawn upgrades) */
+  lastAttacker?: number;
+  /** charmed: ticks left on the other side, and the team it goes back to */
+  charmTicks?: number;
+  charmHome?: Team;
+  /** ticks until it can charm again */
+  charmCd?: number;
+  /** attacks made (Nth-shot upgrades) */
+  shots?: number;
+  /** ticks until the next blink */
+  blinkCd?: number;
+  /** how much it has grown (1 = not at all) */
+  growth?: number;
+  /** units it summoned that are still alive (caps summons) */
+  summonIds?: number[];
+  /** who summoned / split it (its summons don't summon) */
+  summoner?: number;
 }
 
 export interface Projectile {
@@ -128,7 +155,7 @@ export interface Projectile {
 export interface Zone {
   id: number;
   team: Team;
-  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm' | 'paint' | 'blackhole' | 'warp';
+  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm' | 'paint' | 'blackhole' | 'warp' | 'heal' | 'echo';
   /** the spell that made it (bombs from new damage spells, pull zones) */
   card?: CardId;
   x: number; y: number; radius: number;
@@ -143,11 +170,19 @@ export interface Zone {
   /** Time Warp: enemies' speed factor and your troops' haste */
   slow?: number;
   haste?: number;
+  /** echo: the spell to cast again, at this strength (a share of the original) */
+  power?: number;
+  /** the seat that cast it (echoes) */
+  seat?: Seat;
 }
+
+/** what a chaos upgrade just did, for the renderer */
+export type ChaosFxKind = 'split' | 'clone' | 'blast' | 'charm' | 'uncharm' | 'devour' | 'blink' | 'nuke' | 'grow' | 'reflect' | 'freeze' | 'spawn' | 'echo' | 'zone' | 'killspawn' | 'shatter' | 'steal' | 'walk' | 'portal';
 
 export interface ModOffer {
   id: number;
-  options: [string, string];
+  /** 1-3 upgrade ids (Update E: three choices) */
+  options: string[];
   expiresTick: number;
 }
 
@@ -222,6 +257,8 @@ export type SimEvent =
   | { type: 'collapse'; x: number; y: number; radius: number; team: Team }
   /** (team = the seat the offer is for) */
   | { type: 'offer'; team: Seat; offer: ModOffer }
+  /** Update E: a chaos upgrade did something visible (the renderer draws it) */
+  | { type: 'chaos'; fx: ChaosFxKind; x: number; y: number; team: Team; id?: number; r?: number; tier?: string }
   | { type: 'modPicked'; team: Seat; modId: string; auto: boolean }
   | { type: 'played'; team: Team; seat: Seat; card: CardId; x: number; y: number }
   /** (team = the seat whose move was refused) */
