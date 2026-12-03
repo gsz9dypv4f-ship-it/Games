@@ -502,7 +502,7 @@ function turretParts(k: Kit): PartSpec[] {
 }
 
 const turret: ModelDef = {
-  build: turretParts, height: 2.6, scale: 0.95, debris: [C.panel, DARK], death: 'shatter',
+  build: turretParts, height: 2.0, scale: 0.95, debris: [C.panel, DARK], death: 'shatter',
   anim(s, o) {
     const a = Math.max(0, strike(s, 0.25));
     o.head = { pz: -a * 0.2, ry: 0, sz: 1 - a * 0.06, py: sin(s.time * 2 + s.seed * 5) * 0.015 };
@@ -693,7 +693,7 @@ function bubbleCannonParts(k: Kit): PartSpec[] {
 }
 
 const bubbleCannon: ModelDef = {
-  build: bubbleCannonParts, height: 2.2, scale: 1.45, debris: [AQUA, DARK, '#ffffff'], death: 'shatter',
+  build: bubbleCannonParts, height: 1.3, scale: 1.45, debris: [AQUA, DARK, '#ffffff'], death: 'shatter',
   anim(s, o) {
     const a = strike(s, 0.4);
     o.head = { rx: -a * 0.15, pz: -Math.max(0, a) * 0.08, sy: 1 + a * 0.08 + sin(s.time * 2.4 + s.seed) * 0.015, sx: 1 - a * 0.04, rz: sin(s.time * 1.3 + s.seed * 3) * 0.04 };
@@ -751,7 +751,7 @@ function boomBoxParts(k: Kit): PartSpec[] {
 }
 
 const boomBox: ModelDef = {
-  build: boomBoxParts, height: 2.3, scale: 1.3, debris: [C.panel, BOX, CHROME, C.black], death: 'shatter',
+  build: boomBoxParts, height: 1.5, scale: 1.3, debris: [C.panel, BOX, CHROME, C.black], death: 'shatter',
   anim(s, o) {
     const beat = Math.max(0, sin(s.time * 8 + s.seed * 3)) * 0.04;
     const a = strike(s, 0.35);
