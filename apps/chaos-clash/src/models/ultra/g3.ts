@@ -87,6 +87,23 @@ const roundPts = (len: number, w: number): Array<[number, number]> =>
 function rfeather(k: Kit, at: V3, len: number, w: number, color: string, yaw: number, pitch = 0, depth = 0.05, glow = false) {
   return k.flat(roundPts(len, w), depth, color, at, [PI / 2 - pitch, yaw, 0], glow);
 }
+/** rounded teardrop with real thickness (plumes, feathers, flame licks): narrow at the base,
+ *  round at the tip; base at `at`, pointing along yaw (0 = +z) and pitched up by `pitch` */
+function teardrop(k: Kit, at: V3, len: number, w: number, thick: number, color: string, yaw: number, pitch = 0, glow = false) {
+  const g = new THREE.SphereGeometry(1, hi(k) ? 10 : 7, hi(k) ? 7 : 5);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const u = (z + 1) / 2; // 0 base .. 1 tip
+    const f = 0.35 + 0.65 * Math.sqrt(u);
+    pos.setXYZ(i, x * w * f, y * thick * f, u * len);
+  }
+  g.deleteAttribute('normal');
+  g.computeVertexNormals();
+  return (k as unknown as { add: AddFn }).add.call(k, g, color, at, [-pitch, yaw, 0], undefined, glow);
+}
+/** a point `d` along a teardrop direction */
+const dirPt = (at: V3, yaw: number, pitch: number, d: number, up = 0): V3 => [at[0] + sin(yaw) * cos(pitch) * d, at[1] + sin(pitch) * d + up, at[2] + cos(yaw) * cos(pitch) * d];
 /** flame tongue outline (wavy, pointed) along +y */
 const flamePts = (len: number, w: number): Array<[number, number]> =>
   [[-w, 0], [w, 0], [w * 1.05, len * 0.3], [w * 0.45, len * 0.55], [w * 0.7, len * 0.7], [0.0, len], [-w * 0.35, len * 0.62], [-w * 0.8, len * 0.45], [-w * 0.6, len * 0.25]];
@@ -595,7 +612,7 @@ function phoenixWing(k: Kit, sx: 1 | -1) {
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1), yaw = sx * (PI / 2 - from + t * (to + from) - 0.0);
       const root: V3 = [sx * (0.26 + out * (1 - t * 0.5)), y - t * 0.02, 0.04 - t * 0.08];
-      rfeather(k, root, len * (1 - t * 0.28), w, color, yaw, 0.45 - t * 0.15, 0.06, glow);
+      teardrop(k, root, len * (1 - t * 0.28), w, 0.035, color, yaw, 0.45 - t * 0.15, glow);
     }
   };
   fan(5, 0.98, 0.17, FLAME_L, 0.88, 0.16, true);
@@ -615,7 +632,7 @@ function phoenixParts(k: Kit): PartSpec[] {
       k.torus(0.2, 0.02, GOLD, [0, 0.86, 0.2], [PI / 2 - 0.6, 0, 0]);
       k.light(0.08, 0.08, 0.05, G, [0, 0.82, 0.37], [0, 0, PI / 4]);
       // flames rising off the back
-      for (let i = 0; i < 3; i++) k.flat(flamePts(0.42 - Math.abs(i - 1) * 0.1, 0.08), 0.04, i === 1 ? FLAME_L : FIRE, [(i - 1) * 0.1, 0.86, -0.12], [-0.5, (i - 1) * 0.5, -(i - 1) * 0.3], true);
+      for (let i = 0; i < 3; i++) teardrop(k, [(i - 1) * 0.12, 0.9, -0.14], 0.36 - Math.abs(i - 1) * 0.08, 0.07, 0.06, i === 1 ? FLAME_L : FIRE, PI + (i - 1) * 0.4, 1.0, true);
       // team back mantle feathers
       for (let i = 0; i < 3; i++) feather(k, [(i - 1) * 0.1, 0.92, 0.06], 0.42, 0.12, i === 1 ? T : TD, PI + (i - 1) * 0.35, -0.25, 0.05);
       // legs tucked under with gold talons
@@ -640,21 +657,23 @@ function phoenixParts(k: Kit): PartSpec[] {
       k.torus(0.14, 0.032, GOLD, [0, 1.3, 0.28], [PI / 2 + 0.2, 0, 0]);
       for (let i = 0; i < 5; i++) { const a = (i / 5) * PI * 2; k.cone(0.032, 0.13, GOLD, [sin(a) * 0.14, 1.36, cos(a) * 0.14 + 0.28], [cos(a) * 0.3, 0, -sin(a) * 0.3], 4); }
       k.light(0.08, 0.08, 0.04, G, [0, 1.31, 0.43], [0.2, 0, PI / 4]);
-      for (let i = 0; i < 5; i++) {
-        const c = i % 2 ? FLAME_L : FLAME_D;
-        k.flat(flamePts(0.52 - Math.abs(i - 2) * 0.08, 0.065), 0.04, c, [(i - 2) * 0.05, 1.28, 0.26 - Math.abs(i - 2) * 0.02], [-0.6 - Math.abs(i - 2) * 0.15, 0, -(i - 2) * 0.3], i % 2 === 1);
+      // crest: chunky flame teardrops rising, each curling back into a smaller lick
+      for (let i = 0; i < 4; i++) {
+        const o = i - 1.5, base: V3 = [o * 0.07, 1.3, 0.3 - Math.abs(o) * 0.03], yaw = PI + o * 0.3, len = 0.32 - Math.abs(o) * 0.06;
+        teardrop(k, base, len, 0.075, 0.065, i % 2 ? FLAME_L : FLAME_D, yaw, 1.15, i % 2 === 1);
+        teardrop(k, dirPt(base, yaw, 1.15, len * 0.85), len * 0.6, 0.05, 0.045, i % 2 ? FLAME_D : FLAME_L, yaw, 0.35, i % 2 === 0);
       }
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.2, 0.88, 0.04], () => phoenixWing(k, sx as 1 | -1))),
     part(k, 'tail', [0, 0.68, -0.3], () => {
-      // long plumes with glowing eye-spots, and flame streamers
+      // long rounded plumes with glowing eye-spots
       for (const [x, l, yaw] of [[0, 1.05, PI], [0.1, 0.9, PI - 0.28], [-0.1, 0.9, PI + 0.28], [0.18, 0.7, PI - 0.55], [-0.18, 0.7, PI + 0.55]] as Array<[number, number, number]>) {
-        feather(k, [x, 0.7, -0.3], l, 0.1, Math.abs(x) > 0.15 ? FLAME_D : FLAME, yaw, -0.2, 0.04);
-        const e: V3 = [x + sin(yaw) * l * 0.82, 0.7 - sin(0.2) * l * 0.82 + 0.03, -0.3 + cos(yaw) * l * 0.82];
-        k.sphere(0.06, FLAME_L, e, [1, 0.4, 1.3], true);
-        k.detailOnly(() => k.sphere(0.03, G, [e[0], e[1] + 0.02, e[2]], [1, 0.5, 1.3], true));
+        const base: V3 = [x, 0.7, -0.3];
+        teardrop(k, base, l, 0.13, 0.05, Math.abs(x) > 0.15 ? FLAME_D : FLAME, yaw, -0.2);
+        const e = dirPt(base, yaw, -0.2, l * 0.78, 0.04);
+        k.sphere(0.065, FLAME_L, e, [1, 0.5, 1.3], true);
+        k.detailOnly(() => k.sphere(0.032, G, [e[0], e[1] + 0.025, e[2]], [1, 0.5, 1.3], true));
       }
-      k.detailOnly(() => { for (const sx of [1, -1]) taper(k, [[sx * 0.05, 0.68, -0.32], [sx * 0.15, 0.6, -0.7], [sx * 0.08, 0.55, -1.1], [sx * 0.2, 0.5, -1.4]], 0.035, 0.005, FIRE, true, 8, 4); });
     }),
   ];
 }
@@ -750,10 +769,14 @@ function ravenQueenParts(k: Kit): PartSpec[] {
       k.mouth([0, 1.38, 0.22], 0.07, 'smile');
       k.detailOnly(() => { for (const sx of [1, -1]) dot(k, 0.035, SKIN_QD, [sx * 0.13, 1.43, 0.19], [1, 0.6, 0.4]); });
       // big swept dark-violet hair: volume on top and behind, a swept fringe, long locks
-      k.sculpt(0.25, HAIR_Q, [0, 1.58, -0.1], { scale: [1.18, 0.95, 1.05] });
+      k.sculpt(0.25, HAIR_Q, [0, 1.6, -0.1], { scale: [1.12, 1.15, 1.05], taper: 1.1 });
+      // tall swept-back crest ending in a bun and a point
+      taper(k, [[0, 1.7, -0.02], [0, 1.86, -0.14], [0, 1.92, -0.3], [0, 1.86, -0.46]], 0.2, 0.03, HAIR_Q, false, 10, 8);
+      k.sculpt(0.13, HAIR_QL, [0, 1.84, -0.3], { scale: [1.0, 0.95, 1.1] }); // bun
+      k.torus(0.1, 0.022, GOLD, [0, 1.84, -0.22], [0.3, 0, 0]); // gold bun ring
       k.sculpt(0.13, HAIR_QL, [-0.06, 1.69, 0.1], { scale: [1.7, 0.55, 1.0], rot: [0.2, 0, 0.3] }); // swept fringe
       k.sculpt(0.24, HAIR_Q, [0, 1.36, -0.2], { scale: [1.2, 1.5, 0.75] }); // falls down the back
-      k.tufts([0.04, 1.74, -0.16], 4, 0.07, 0.3, HAIR_Q, [0.2, 0.6, -1], 0.6, 5); // swept peak behind
+      k.tufts([0, 1.84, -0.4], 3, 0.06, 0.28, HAIR_Q, [0, 0.3, -1], 0.5, 5); // swept points behind the bun
       for (const sx of [1, -1]) taper(k, [[sx * 0.18, 1.58, 0.0], [sx * 0.26, 1.4, 0.0], [sx * 0.24, 1.18, -0.02], [sx * 0.3, 1.04, -0.06]], 0.09, 0.025, HAIR_Q, false, 6, 6);
       // crown: gold diadem with a violet gem, rising black and team feathers
       k.torus(0.21, 0.026, GOLD, [0, 1.66, -0.02], [PI / 2 + 0.25, 0, 0]);

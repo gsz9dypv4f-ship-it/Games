@@ -110,6 +110,7 @@ function sabreLeg(k: Kit, n: LegName): PartSpec[] {
     // muscular upper leg (forearm / thigh)
     if (front) {
       k.sculpt(0.2, FUR, [r.hip[0], (r.hip[1] + r.knee[1]) / 2 + 0.06, (r.hip[2] + r.knee[2]) / 2], { scale: [0.85, 1.45, 0.95], taper: 0.75 });
+      k.tufts([r.knee[0], r.knee[1] + 0.1, r.knee[2] - 0.12], N(k, 3), 0.05, 0.14, FUR_L, [0, -0.4, -1], 0.5, 5);
       k.detailOnly(() => k.box(0.05, 0.2, 0.05, STRIPE, [r.hip[0] + sx * 0.15, r.hip[1] - 0.12, r.hip[2] - 0.02], [0, 0, sx * 0.2], false, 0));
     } else {
       k.sculpt(0.24, FUR, [r.hip[0], r.hip[1] - 0.12, r.hip[2] - 0.04], { scale: [0.8, 1.25, 1.05], taper: 0.7 });
@@ -303,7 +304,7 @@ function frogParts(k: Kit): PartSpec[] {
       for (const a of [-0.5, 0, 0.5]) {
         const x = sx * 0.42 + sin(a) * 0.16, z = 0.26 + cos(a) * 0.15;
         k.sculpt(0.09, FROG_D, [(sx * 0.42 + x) / 2, 0.04, (0.24 + z) / 2], { scale: [0.35, 0.3, 1.0], rot: [0, a * sx, 0], seg: S(k, 7) });
-        dot(k, 0.042, '#8fe05a', [x, 0.045, z], [1, 0.6, 1]);
+        dot(k, 0.045, FROG, [x, 0.045, z], [1.1, 0.6, 1]);
       }
       k.cyl(0.1, 0.11, 0.08, TD, [sx * 0.42, 0.17, 0.05], [-0.3, 0, 0], 10); // team ankle wrap
     })),
@@ -312,7 +313,7 @@ function frogParts(k: Kit): PartSpec[] {
       k.limb([sx * 0.32, 0.5, 0.14], [sx * 0.4, 0.22, 0.3], 0.065, FROG);
       k.cyl(0.075, 0.075, 0.07, T, [sx * 0.39, 0.26, 0.28], [0.5, 0, 0], 10);
       k.sculpt(0.08, FROG, [sx * 0.4, 0.12, 0.34], { scale: [1.2, 0.5, 1.1], seg: S(k, 8) });
-      for (const a of [-0.5, 0, 0.5]) dot(k, 0.035, '#8fe05a', [sx * 0.4 + sin(a) * 0.09, 0.09, 0.34 + cos(a) * 0.09], [1, 0.7, 1]);
+      for (const a of [-0.5, 0, 0.5]) k.sculpt(0.045, FROG, [sx * 0.4 + sin(a) * 0.09, 0.09, 0.34 + cos(a) * 0.09], { scale: [1, 0.7, 1.2], rot: [0, a, 0], seg: S(k, 7) });
     })),
   ];
 }
