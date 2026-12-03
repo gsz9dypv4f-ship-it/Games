@@ -44,7 +44,11 @@ function mushroomParts(k: Kit): PartSpec[] {
       k.cyl(R * 0.97, 0.12, 0.08, GILL_D, [0, 0.5, 0], undefined, hi ? 16 : 10); // gills underneath
       k.cyl(R * 1.0, R * 0.97, 0.06, TD, [0, 0.53, 0], undefined, hi ? 18 : 10); // rim band
       const spots: Array<[number, number, number]> = [[0.9, 0.22, 0.068], [0.5, 0.62, 0.085], [2.4, 0.6, 0.085], [4.4, 0.64, 0.08], [1.5, 0.84, 0.06], [3.4, 0.82, 0.065], [5.5, 0.84, 0.06], [3.6, 0.3, 0.06]];
-      for (const [a, f, r] of spots) { const d = onDome(c, R, H, a, f); k.sculpt(r, SPOT, d.at, { scale: [1, 0.35, 1], rot: d.rot, seg: hi ? 8 : 6 }); }
+      for (const [a, f, r] of spots) {
+        const d = onDome(c, R, H, a, f);
+        k.sculpt(r, SPOT, d.at, { scale: [1, 0.14, 1], rot: d.rot, seg: hi ? 8 : 6 });
+        k.pieces[k.pieces.length - 1].thin = true; // flush disc: no outline ring
+      }
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.17, 0.33, 0], () => {
       k.sculpt(0.055, STEM_D, [sx * 0.22, 0.27, 0.02], { scale: [0.9, 1.3, 0.9], rot: [0, 0, sx * 0.5], seg: 7 });
@@ -557,12 +561,14 @@ function beeParts(k: Kit): PartSpec[] {
         k.detailOnly(() => k.limb([sx * 0.08, 0.28, 0.0], [sx * 0.11, 0.22, 0.06], 0.018, U.black));
       }
     }),
-    part(k, 'armL', [0.06, 0.54, -0.06], () => {
-      k.sculpt(0.15, WING, [0.19, 0.67, -0.16], { scale: [0.6, 0.08, 1], rot: [0.5, 0.5, 0.4], seg: 12 });
-      k.detailOnly(() => k.sculpt(0.09, WING_D, [0.2, 0.678, -0.17], { scale: [0.6, 0.06, 1], rot: [0.5, 0.5, 0.4], seg: 8 })); }),
-    part(k, 'armR', [-0.06, 0.54, -0.06], () => {
-      k.sculpt(0.15, WING, [-0.19, 0.67, -0.16], { scale: [0.6, 0.08, 1], rot: [0.5, -0.5, -0.4], seg: 12 });
-      k.detailOnly(() => k.sculpt(0.09, WING_D, [-0.2, 0.678, -0.17], { scale: [0.6, 0.06, 1], rot: [0.5, -0.5, -0.4], seg: 8 })); }),
+    part(k, 'armL', [0.05, 0.55, -0.05], () => {
+      k.sculpt(0.105, WING, [0.11, 0.6, -0.12], { scale: [0.6, 0.08, 1], rot: [0.5, 0.5, 0.4], seg: 12 });
+      k.sculpt(0.03, WING_D, [0.055, 0.56, -0.06], { seg: 6 }); // wing root on the body
+      k.detailOnly(() => k.sculpt(0.063, WING_D, [0.115, 0.606, -0.125], { scale: [0.6, 0.06, 1], rot: [0.5, 0.5, 0.4], seg: 8 })); }),
+    part(k, 'armR', [-0.05, 0.55, -0.05], () => {
+      k.sculpt(0.105, WING, [-0.11, 0.6, -0.12], { scale: [0.6, 0.08, 1], rot: [0.5, -0.5, -0.4], seg: 12 });
+      k.sculpt(0.03, WING_D, [-0.055, 0.56, -0.06], { seg: 6 }); // wing root on the body
+      k.detailOnly(() => k.sculpt(0.063, WING_D, [-0.115, 0.606, -0.125], { scale: [0.6, 0.06, 1], rot: [0.5, -0.5, -0.4], seg: 8 })); }),
   ];
 }
 const bee: ModelDef = {
