@@ -360,6 +360,7 @@ export class Menus {
     deckBtn.innerHTML = `${art ? `<img src="${art}" alt="">` : ''}<span class="lv">${p.cards[first]?.level ?? 1}</span>`;
     deckBtn.addEventListener('click', () => { this.cb.tab(); this.go('cards'); });
     const battle = button(`Battle<div class="sub">${ICON.swords}vs Bot · ${ARENAS[arenaIndex(p.trophies)].name}</div>`, 'sun cc-battlebtn', () => { this.cb.click(); this.cb.start(); });
+    battle.appendChild(el('span', 'cc-shine'));
     battle.setAttribute('aria-label', 'Battle vs Bot');
     if (p.tutorial === 'battle') { battle.classList.add('cc-tut'); battle.appendChild(el('div', 'cc-tutbubble', 'Tap <b>Battle</b> for your first match!')); }
     const modesBtn = el('button', 'cc-modesbtn', `${ICON.trophy}<span>Modes</span>`);
