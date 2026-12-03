@@ -411,7 +411,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   scrapBot: {
     id: 'scrapBot', name: 'Scrap Bot', cost: 2, kind: 'unit', rarity: 'common', icon: '🤖',
     description: 'Cheap melee robot. Great for distracting and finishing.',
-    unit: { hp: 360, damage: 85, hitSpeed: 1.0, speed: 1.3, range: 0.6, sight: 5.5, radius: 0.4, targets: 'ground' },
+    unit: { hp: 400, damage: 98, hitSpeed: 1.0, speed: 1.3, range: 0.6, sight: 5.5, radius: 0.4, targets: 'ground' },
   },
   laserDrone: {
     id: 'laserDrone', name: 'Laser Drone', cost: 3, kind: 'unit', rarity: 'common', icon: '🛸',
@@ -441,7 +441,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   raptorRider: {
     id: 'raptorRider', name: 'Raptor Rider', cost: 4, kind: 'unit', rarity: 'rare', icon: '🦖',
     description: 'Fast. Charges buildings: after a run-up its first hit does double damage.',
-    unit: { hp: 1150, damage: 165, hitSpeed: 1.5, speed: 2.0, range: 0.7, sight: 7, radius: 0.6, targets: 'ground', buildingsOnly: true },
+    unit: { hp: 1040, damage: 150, hitSpeed: 1.5, speed: 2.0, range: 0.7, sight: 7, radius: 0.6, targets: 'ground', buildingsOnly: true },
   },
   gooMonster: {
     id: 'gooMonster', name: 'Goo Monster', cost: 5, kind: 'unit', rarity: 'epic', icon: '🟢',
@@ -536,9 +536,9 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   },
   ravenQueen: {
     id: 'ravenQueen', name: 'Raven Queen', cost: 6, kind: 'unit', rarity: 'legendary', icon: '',
-    description: 'A flying sorceress. Every 5 s a raven dives at an enemy; ravens that hit a tower steal elixir.',
-    unit: { hp: 1150, damage: 100, hitSpeed: 1.4, speed: 0.95, range: 4.5, sight: 6.5, radius: 0.7, flying: true, targets: 'both', projectile: 'laser' },
-    traits: { summonEvery: 5, summonCount: 1, stealElixir: 0.5 },
+    description: 'A flying sorceress. Every 6 s a raven dives at an enemy; ravens that hit a tower steal elixir.',
+    unit: { hp: 950, damage: 82, hitSpeed: 1.4, speed: 0.95, range: 4.5, sight: 6.5, radius: 0.7, flying: true, targets: 'both', projectile: 'laser' },
+    traits: { summonEvery: 6, summonCount: 1, stealElixir: 0.5 },
   },
   mechaShark: {
     id: 'mechaShark', name: 'Mecha Shark', cost: 5, kind: 'unit', rarity: 'epic', icon: '',
@@ -567,7 +567,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   fireflyDrones: {
     id: 'fireflyDrones', name: 'Firefly Drones', cost: 2, kind: 'unit', rarity: 'common', icon: '',
     description: 'Four tiny glowing flyers. Cheap and great against air.',
-    unit: { hp: 64, damage: 22, hitSpeed: 1.0, speed: 1.5, range: 2.2, sight: 5.5, radius: 0.3, flying: true, targets: 'both', count: 4, projectile: 'laser' },
+    unit: { hp: 58, damage: 20, hitSpeed: 1.0, speed: 1.5, range: 2.2, sight: 5.5, radius: 0.3, flying: true, targets: 'both', count: 4, projectile: 'laser' },
   },
   pogoBot: {
     id: 'pogoBot', name: 'Pogo Bot', cost: 3, kind: 'unit', rarity: 'common', icon: '',
@@ -579,7 +579,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   sabreTooth: {
     id: 'sabreTooth', name: 'Sabre-tooth', cost: 4, kind: 'unit', rarity: 'rare', icon: '',
     description: 'A fast ice-age cat. Pounces on the first enemy it sees for a double-damage bite.',
-    unit: { hp: 960, damage: 145, hitSpeed: 1.1, speed: 1.6, range: 0.7, sight: 6, radius: 0.55, targets: 'ground' },
+    unit: { hp: 900, damage: 138, hitSpeed: 1.1, speed: 1.6, range: 0.7, sight: 6, radius: 0.55, targets: 'ground' },
     traits: { pounce: 4.5, firstHitMult: 2 },
   },
   ninjaFrog: {

@@ -34,13 +34,13 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'mirror', name: 'Mirror Plating', description: 'Reflects 40% of damage back at attackers', icon: 'reflect', effect: { reflect: 0.4 } },
     { key: 'holo', name: 'Hologram Squad', description: 'Arrives with 2 hologram drones (30% HP)', icon: 'clone', effect: { clones: 2, cloneHp: 0.3 } },
     { key: 'cryo', name: 'Cryo Laser', description: 'Every hit freezes the target for 0.5 s', icon: 'freeze', effect: { freezeHit: 0.5 } },
-    { key: 'ray', name: 'Death Ray', description: 'Laser chains through 4 enemies and melts buildings (2.5x)', icon: 'chain', effect: { chainBounces: 4, chainFactor: 0.85, buildingDamageMult: 2.5 } },
+    { key: 'ray', name: 'Death Ray', description: 'Laser chains through 4 enemies and melts buildings (2x)', icon: 'chain', effect: { chainBounces: 4, chainFactor: 0.75, buildingDamageMult: 2 } },
   ),
   streetBrawler: four(
     { key: 'upper', name: 'Uppercut', description: 'Every punch launches enemies back', icon: 'knock', effect: { knockback: 1, knockStun: 0.4 } },
     { key: 'blood', name: 'Bloodthirst', description: 'Heals 60% of the damage it deals', icon: 'lifesteal', effect: { lifesteal: 0.6 } },
     { key: 'tag', name: 'Tag Team', description: 'Brings his twin brother (75% HP)', icon: 'clone', effect: { clones: 1, cloneHp: 0.75 } },
-    { key: 'colossal', name: 'Colossal Brawler', description: 'Enters as a giant: double size, every punch shakes the ground', icon: 'giant', effect: { size: 2, hpMult: 2.4, damageMult: 1.7, speedMult: 0.85, stompRadius: 1.5, stompStun: 0.8 } },
+    { key: 'colossal', name: 'Colossal Brawler', description: 'Enters as a giant: double size, every punch shakes the ground', icon: 'giant', effect: { size: 1.8, hpMult: 1.8, damageMult: 1.35, speedMult: 0.85, stompRadius: 1.4, stompStun: 0.5 } },
   ),
   alienSwarm: four(
     { key: 'spore', name: 'Spore Trail', description: 'Fallen aliens leave slowing goo', icon: 'zone', effect: { deathZone: { kind: 'slow', r: 1, s: 3, v: 0.5 } } },
@@ -52,7 +52,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'glitch', name: 'Glitch Shot', description: 'Hits slow enemies for 2 s', icon: 'stun', effect: { slowHit: 2 } },
     { key: 'backdoor', name: 'Backdoor', description: 'Every hit on a tower steals 0.4 elixir', icon: 'elixir', effect: { stealElixir: 0.4 } },
     { key: 'control', name: 'Mind Control', description: 'Every 6 s turns an enemy troop to your side for 5 s', icon: 'charm', effect: { charmEvery: 6, charmSeconds: 5, charmMaxHp: 1600 } },
-    { key: 'takeover', name: 'Total Takeover', description: 'Every 5 s takes an enemy troop over for good', icon: 'charm', effect: { charmEvery: 5, charmSeconds: 0, charmMaxHp: 3200 } },
+    { key: 'takeover', name: 'Total Takeover', description: 'Every 8 s takes over an enemy troop (up to 1400 HP) for good', icon: 'charm', effect: { charmEvery: 8, charmSeconds: 0, charmMaxHp: 1400 } },
   ),
   mechTitan: four(
     { key: 'fists', name: 'Rocket Fists', description: 'Punches launch enemies 1.6 tiles away', icon: 'knock', effect: { knockback: 1.6, knockStun: 0.5 } },
@@ -76,7 +76,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'ricochet', name: 'Ricochet', description: 'Shots bounce on to another enemy', icon: 'chain', effect: { chainBounces: 1, chainFactor: 0.7 } },
     { key: 'walker', name: 'Walker Legs', description: 'Grows legs and walks towards enemies', icon: 'walk', effect: { walk: 0.7 } },
     { key: 'pair', name: 'Sentry Pair', description: 'A second turret appears beside it (60% HP)', icon: 'clone', effect: { clones: 1, cloneHp: 0.6 } },
-    { key: 'fortress', name: 'Mega Fortress', description: 'A giant walking fortress that shoots air and two targets', icon: 'giant', effect: { walk: 0.55, size: 1.8, hpMult: 2, damageMult: 1.4, targetsAir: true, multiShot: 2 } },
+    { key: 'fortress', name: 'Mega Fortress', description: 'A giant walking fortress that shoots air and two targets', icon: 'giant', effect: { walk: 0.5, size: 1.6, hpMult: 1.5, damageMult: 1.1, targetsAir: true, multiShot: 2 } },
   ),
   plasmaBomb: four(
     { key: 'after', name: 'Aftershock', description: 'A second blast hits the same spot 1 s later (45%)', icon: 'echo', effect: { echo: 1, echoFactor: 0.45 } },
