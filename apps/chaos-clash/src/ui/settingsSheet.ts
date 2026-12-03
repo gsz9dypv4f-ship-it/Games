@@ -54,7 +54,7 @@ export function openSettings(m: Menus) {
   seg('Music', [['on', 'On'], ['off', 'Off']], () => (m.s.music ? 'on' : 'off'), (v) => { m.s.music = v === 'on'; });
   slider('Music volume', () => m.s.musicVolume, (v) => { m.s.musicVolume = v; });
   seg('Graphics', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], () => m.s.quality, (v) => { m.s.quality = v as Settings['quality']; });
-  seg('Units', [['classic', 'Cartoon'], ['scans', 'Scanned']], () => m.s.models, (v) => { m.s.models = v as Settings['models']; });
+  seg('Units', [['scans', 'Scanned'], ['classic', 'Cartoon']], () => m.s.models, (v) => { m.s.models = v as Settings['models']; });
   // cosmetics from the trophy road
   for (const kind of ['towerSkin', 'cardBack'] as const) {
     const owned = COSMETICS.filter((c) => c.kind === kind && m.p.cosmetics.owned.includes(c.id));

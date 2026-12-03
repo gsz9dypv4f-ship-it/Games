@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import { MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { C, ease, type AnimState, type BuiltPart, type Detail, type PartPose } from '../models/kit';
-import { makeMaterials, makeScanLookMaterial, OUTLINE_WIDTH } from './materials';
+import { makeMaterials, OUTLINE_WIDTH } from './materials';
 import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, type UnitModelKind } from '../models';
 import { hoverOf, primeFootprint, RING_SCALE, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
@@ -172,17 +172,14 @@ export class UnitRenderer {
    *  scans: the scanned models (from render/scans.ts); kinds missing there use the code-built model */
   constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null) {
     const mats = makeMaterials();
-    // with the scanned models in use, the code-built units take on their look (same shading,
-    // no outline) so the two kinds sit together on the field
-    const scanLook = !!scans && scans.size > 0;
-    const litMat = scanLook ? makeScanLookMaterial() : mats.lit;
     for (const kind of Object.keys(UNIT_MODELS) as UnitModelKind[]) {
       const max = kind === 'alienSwarm' || kind === 'miniBot' ? 90 : kind === 'smallGoo' ? 30 : 40;
       const list: PartMeshes[] = [];
       // the split-off small goo blobs use the Goo Monster scan too
       const scan = scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind);
       if (scan) {
-        const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn, outline: detail === 'high' });
+        // the cartoon outline on every tier (as the cartoon troops have; small units skip it on the low tier)
+        const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn, outline: detail === 'high' || !SMALL_UNITS.has(kind) });
         if (si.mesh.castShadow) this.casters.push(si.mesh);
         scene.add(si.mesh);
         this.scanned.set(kind, { si, scan, n: 0 });
@@ -196,10 +193,10 @@ export class UnitRenderer {
         const pm: PartMeshes = { part, lit: [null, null], glow: [null, null], outline: [null, null] };
         for (const team of [0, 1] as const) {
           // low tier: units rely on their soft blob shadow (no shadow-map pass),
-          // and small units skip the outline shell
-          if (part.lit[team]) pm.lit[team] = this.instanced(part.lit[team]!, scanLook ? litMat : mats.litTeam[team], max, detail === 'high');
+          // and small units skip the outline shell (units with no scanned model keep their cartoon look)
+          if (part.lit[team]) pm.lit[team] = this.instanced(part.lit[team]!, mats.litTeam[team], max, detail === 'high');
           if (part.glow[team]) pm.glow[team] = this.instanced(part.glow[team]!, mats.glow, max, false);
-          if (part.outline && !scanLook && !(detail === 'low' && SMALL_UNITS.has(kind))) pm.outline[team] = this.instanced(part.outline, mats.outline, max, false);
+          if (part.outline && !(detail === 'low' && SMALL_UNITS.has(kind))) pm.outline[team] = this.instanced(part.outline, mats.outline, max, false);
         }
         list.push(pm);
       }
@@ -659,7 +656,8 @@ export class UnitRenderer {
       this.poses.head = { ry: tv.aim, pz: -recoil };
       packPose(tv.scan.pose, 0, this.poses, tv.team, 0, 0, 0);
       commitPose(tv.scan);
-      tint.copy(WHITE);
+      // damage stages (the cartoon towers show cracks): the scanned tower looks scorched at 2/3 and 1/3 health
+      tint.copy(WHITE).multiplyScalar(hpf < 0.34 ? 0.68 : hpf < 0.67 ? 0.84 : 1);
       if (e.frozen > 0) tint.setRGB(0.6, 0.9, 1.5);
       if (disabled && Math.floor(time * 12) % 2 === 0) tint.setRGB(0.55, 0.55, 0.6);
       tv.scan.mesh.setColorAt(0, tint);
