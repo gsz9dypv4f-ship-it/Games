@@ -9,7 +9,7 @@ function lightEyes(k: Kit, at: V3, spacing: number, r: number, angry = 0.6, brow
   const [cx, cy, cz] = at;
   for (const sx of [1, -1]) {
     const x = cx + sx * spacing;
-    k.sculpt(r, '#ffffff', [x, cy, cz], { scale: [1, 1.2, 0.6], seg: 8 });
+    k.sculpt(r, '#ffffff', [x, cy, cz], { scale: [1, 1.12, 0.55], rot: [0, sx * 0.3, 0], seg: 8 });
     k.sculpt(r * 0.6, pupil, [x - sx * r * 0.1, cy - r * 0.1, cz + r * 0.45], { scale: [1, 1.15, 0.5], seg: 6 });
     k.detailOnly(() => k.sculpt(r * 0.18, '#ffffff', [x - sx * r * 0.1 + r * 0.2, cy + r * 0.2, cz + r * 0.62], { scale: [1, 1, 0.4], seg: 5 }));
     if (angry !== 0) k.box(r * 2.2, r * 0.45, r * 0.5, brow, [x, cy + r * 1.35, cz + r * 0.25], [0, 0, sx * -angry * 0.45], false, k.detail === 'high' ? r * 0.15 : 0);
@@ -27,20 +27,20 @@ function onDome(c: V3, r: number, h: number, a: number, f: number): { at: V3; ro
 // ------------------------------------------------------------------ Mushroom Mob (Common swarm)
 // Seven grumpy toadstools: a big team-coloured spotted cap (that's what you see from above),
 // a chubby cream stem with a cross little face, stubby arms and booties. They waddle and headbutt.
-const STEM = '#f6e7c6', STEM_D = '#d9bf8f', GILL = '#c9a77a', SPOT = '#fff8ea', BOOT = '#7a4a28';
+const STEM = '#f6e7c6', STEM_D = '#d9bf8f', GILL = '#c9a77a', GILL_D = '#7a5236', SPOT = '#fff8ea', BOOT = '#7a4a28';
 function mushroomParts(k: Kit): PartSpec[] {
   return [
     part(k, 'body', [0, 0.3, 0], () => {
       const hi = k.detail === 'high';
       k.sculpt(0.21, STEM, [0, 0.31, 0], { scale: [1, 1.28, 0.95], taper: 1.3, bulge: 0.14, seg: hi ? 12 : 8 }); // pear stem
-      lightEyes(k, [0, 0.34, 0.225], 0.085, 0.062, 0.9);
+      lightEyes(k, [0, 0.34, 0.235], 0.085, 0.06, 0.9);
       k.sculpt(0.05, '#3a1018', [0, 0.215, 0.245], { scale: [1.3, 0.45, 0.4], rot: [0, 0, 0], seg: 6 }); // pouting mouth
       k.detailOnly(() => { for (const sx of [1, -1]) k.sculpt(0.035, '#ff9a86', [sx * 0.16, 0.26, 0.2], { scale: [1.2, 0.6, 0.5], seg: 6 }); });
     }),
     part(k, 'cap', [0, 0.5, 0], () => {
       const c: V3 = [0, 0.53, 0], R = 0.38, H = 0.3, hi = k.detail === 'high';
       k.shell(R, T, c, 0, PI * 2, PI * 0.5, [1, H / R, 1]); // team cap
-      k.cyl(R * 0.97, 0.12, 0.08, GILL, [0, 0.5, 0], undefined, hi ? 16 : 10); // gills underneath
+      k.cyl(R * 0.97, 0.12, 0.08, GILL_D, [0, 0.5, 0], undefined, hi ? 16 : 10); // gills underneath
       k.cyl(R * 1.0, R * 0.97, 0.06, TD, [0, 0.53, 0], undefined, hi ? 18 : 10); // rim band
       const spots: Array<[number, number, number]> = [[0.9, 0.22, 0.068], [0.5, 0.62, 0.085], [2.4, 0.6, 0.085], [4.4, 0.64, 0.08], [1.5, 0.84, 0.06], [3.4, 0.82, 0.065], [5.5, 0.84, 0.06], [3.6, 0.3, 0.06]];
       for (const [a, f, r] of spots) { const d = onDome(c, R, H, a, f); k.sculpt(r, SPOT, d.at, { scale: [1, 0.35, 1], rot: d.rot, seg: hi ? 8 : 6 }); }
@@ -533,7 +533,7 @@ const beehive: ModelDef = {
 
 // a bee from the hive: a fat fuzzy body, a big head with goggle eyes, a team flying cap
 // and scarf, buzzing wings and a stinger
-const BEE = '#ffd23d', BEE_D = '#e8a21a', WING = '#dff6ff';
+const BEE = '#ffd23d', BEE_D = '#e8a21a', WING = '#d4efff';
 function beeParts(k: Kit): PartSpec[] {
   return [
     part(k, 'body', [0, 0.4, 0], () => {
@@ -556,8 +556,8 @@ function beeParts(k: Kit): PartSpec[] {
         k.detailOnly(() => k.limb([sx * 0.08, 0.28, 0.0], [sx * 0.11, 0.22, 0.06], 0.018, U.black));
       }
     }),
-    part(k, 'armL', [0.06, 0.52, -0.06], () => { k.sculpt(0.13, WING, [0.18, 0.6, -0.12], { scale: [1.2, 0.15, 0.75], rot: [0, 0.4, 0.3] }); }),
-    part(k, 'armR', [-0.06, 0.52, -0.06], () => { k.sculpt(0.13, WING, [-0.18, 0.6, -0.12], { scale: [1.2, 0.15, 0.75], rot: [0, -0.4, -0.3] }); }),
+    part(k, 'armL', [0.06, 0.54, -0.06], () => { k.sculpt(0.17, WING, [0.13, 0.64, -0.2], { scale: [0.55, 0.08, 1], rot: [0.55, 0.35, 0.45], seg: 12 }); }),
+    part(k, 'armR', [-0.06, 0.54, -0.06], () => { k.sculpt(0.17, WING, [-0.13, 0.64, -0.2], { scale: [0.55, 0.08, 1], rot: [0.55, -0.35, -0.45], seg: 12 }); }),
   ];
 }
 const bee: ModelDef = {

@@ -693,7 +693,7 @@ const phoenixEgg: ModelDef = {
 // A flying sorceress: a team-coloured gown under a black feather mantle, raven wings, a
 // pale face with glowing violet eyes, a gold-and-feather crown, and a staff topped by a raven
 // skull holding a violet orb.
-const FEATH = '#26232e', FEATH_L = '#3b3650', FEATH_S = '#4c4670', SKIN_Q = '#e2cdec', HAIR_Q = '#1c1824', VIOLET = '#b56cff';
+const FEATH = '#26232e', FEATH_L = '#3b3650', SKIN_Q = '#e2cdec', HAIR_Q = '#1c1824', VIOLET = '#b56cff';
 function queenWing(k: Kit, sx: 1 | -1) {
   for (let i = 0; i < 6; i++) { // primaries
     const t = i / 5;
