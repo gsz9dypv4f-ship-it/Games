@@ -22,7 +22,11 @@ test('2v2 on a bad network: 3 players + 1 bot; a player drops and a bot takes th
     for (const p of ps.slice(1)) await join(p.page, code, bad);
     mark('drop: joined');
     await expect(ps[0].page.locator('.cc-lobby .seat.on')).toHaveCount(3, { timeout: 15_000 });
-    await ps[0].page.getByRole('button', { name: 'Start 2v2' }).click();
+    // starting builds the battle on three software-rendered pages at once; Playwright's click (which has no
+    // time limit here) can then hang in its after-checks, so wait for the button and dispatch the tap
+    const start = ps[0].page.getByRole('button', { name: 'Start 2v2' });
+    await expect(start).toBeEnabled({ timeout: 60_000 });
+    await start.dispatchEvent('click');
     for (const p of ps) await inBattle(p.page);
     mark('drop: in battle');
     expect(await ps[0].page.evaluate(() => window.__chaos!.online!().start!.bots)).toEqual([false, false, false, true]);

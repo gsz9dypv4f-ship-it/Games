@@ -17,7 +17,11 @@ test('2v2: me + friend vs 2 bots', { tag: ['@online', '@smoke'] }, async () => {
     await join(ps[1].page, code);
     await expect(ps[1].page.locator('.cc-online')).toContainText('Waiting for the host to start');
     await expect(ps[0].page.locator('.cc-lobby .team.blue .seat.on')).toHaveCount(2, { timeout: 15_000 });
-    await ps[0].page.getByRole('button', { name: 'Start 2v2' }).click();
+    // starting builds the battle on three software-rendered pages at once; Playwright's click (which has no
+    // time limit here) can then hang in its after-checks, so wait for the button and dispatch the tap
+    const start = ps[0].page.getByRole('button', { name: 'Start 2v2' });
+    await expect(start).toBeEnabled({ timeout: 60_000 });
+    await start.dispatchEvent('click');
     for (const p of ps) await inBattle(p.page);
     expect(await ps[0].page.evaluate(() => window.__chaos!.online!().start!.bots)).toEqual([false, true, false, true]);
     // the teammate's cards show their name plate in the teammate colour
