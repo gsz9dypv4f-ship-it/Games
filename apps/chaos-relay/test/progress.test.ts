@@ -7,7 +7,7 @@ import {
   Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, dayNumber, deckLevels, newProfile, MAX_MATCH_TICKS, profileFromProgress, progressOf,
   Simulation, towerLevel, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
 } from '@games/chaos-core';
-import type { Hello, ServerMsg } from '@games/chaos-online';
+import { PROTOCOL_VERSION, type Hello, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
 
 let relay: LocalRelay;
@@ -146,7 +146,7 @@ describe('server-stored progress', () => {
       const inbox: ServerMsg[] = [];
       ws.onmessage = (e) => inbox.push(JSON.parse(String(e.data)));
       await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error('socket')); });
-      ws.send(JSON.stringify({ type: 'hello', v: 1, code: '', name: 'X', deck, towerLevel: 14, mode: 'create', ...hello }));
+      ws.send(JSON.stringify({ type: 'hello', v: PROTOCOL_VERSION, code: '', name: 'X', deck, towerLevel: 14, mode: 'create', ...hello }));
       return { ws, inbox };
     };
     const until = async <T extends ServerMsg['type']>(box: ServerMsg[], type: T) => {
