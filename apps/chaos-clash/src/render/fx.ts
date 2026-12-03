@@ -623,8 +623,8 @@ export class FxRenderer {
         case 'freeze': {
           const p = toWorld(ev.x, ev.y, 0.05);
           this.burst('disc', p, '#bdf2ff', ev.radius * 0.3, ev.radius, 1.0, 0.55);
-          this.burst('dome', toWorld(ev.x, ev.y, 0), '#9be8ff', ev.radius * 0.3, ev.radius, 0.5, 0.35);
-          const n = this.quality === 'high' ? 16 : 8;
+          this.burst('dome', toWorld(ev.x, ev.y, 0), '#5ac8ff', ev.radius * 0.3, ev.radius, 0.45, 0.22);
+          const n = this.quality === 'high' ? 20 : 10;
           for (let i = 0; i < n; i++) {
             const a = (i / n) * Math.PI * 2;
             const r = ev.radius * (0.55 + Math.random() * 0.4);
@@ -632,7 +632,9 @@ export class FxRenderer {
           }
           for (let i = 0; i < n * 2; i++) this.add.emit(toWorld(ev.x + rnd(ev.radius), ev.y + rnd(ev.radius), 2.5), new THREE.Vector3(rnd(0.3), -1.2, rnd(0.3)), 1.4, 0.3, 0.12, '#ffffff', 0, 0, FRAME.spark + (i % 3), 1, rnd(3));
           for (let i = 0; i < n; i++) this.add.emit(toWorld(ev.x + rnd(ev.radius * 0.7), ev.y + rnd(ev.radius * 0.7), 0.4), new THREE.Vector3(rnd(1.5), 2 + Math.random() * 2, rnd(1.5)), 0.9, 0.55, 0.2, '#e8fbff', 3, 0.6, FRAME.ice, 1, rnd(5));
-          this.add.emit(toWorld(ev.x, ev.y, 0.6), this.v.set(0, 0, 0), 0.25, ev.radius * 1.2, ev.radius * 2, '#bff3ff', 0, 0, FRAME.impact, 1, 0.3);
+          this.add.emit(toWorld(ev.x, ev.y, 0.3), this.v.set(0, 0, 0), 0.2, ev.radius * 0.8, ev.radius * 1.6, '#7fd8ff', 0, 0, FRAME.impact, 1, 0.3);
+          this.burst('ring', toWorld(ev.x, ev.y, 0.12), '#4fc8ff', ev.radius * 0.5, ev.radius * 1.8, 0.55, 1);
+          for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; this.add.emit(toWorld(ev.x, ev.y, 0.5), vv(Math.cos(a) * ev.radius * 2.6, 1.2, Math.sin(a) * ev.radius * 2.6), 0.45, 0.5, 0.2, '#dff8ff', 2, 2.5, FRAME.ice, 1, rnd(6)); }
           this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#e8fbff', ev.radius * 0.3, ev.radius * 1.4, 0.4, 0.9); // cold shockwave
           this.burst('flash', toWorld(ev.x, ev.y, 1.0), '#dff8ff', 0.3, ev.radius, 0.22, 0.8);
           this.shake = Math.max(this.shake, 0.3);
@@ -675,8 +677,9 @@ export class FxRenderer {
             case 'split': this.puff(p, hi ? 6 : 3, '#e8f4ff', 0.7, 0.6, 0.5); this.burst('ring', g, '#ffffff', 0.3, 1.6, 0.35, 0.8); this.sparks(p, 10, '#bfe6ff', 4, 0.2, 0.4); break;
             case 'clone': this.burst('swirl', g, '#7fe0ff', 1.3, 0.2, 0.5, 0.8, 6); this.sparks(p, 8, '#bff6ff', 3, 0.18, 0.5, 0); break;
             case 'blast': this.explosion(ev.x, ev.y, Math.max(0.6, (ev.r ?? 1.5) * 0.7), '#ff8a3d'); this.shake = Math.max(this.shake, 0.3); break;
-            case 'nuke': this.explosion(ev.x, ev.y, (ev.r ?? 2) * 0.95, '#ffe066'); this.burst('flash', toWorld(ev.x, ev.y, 1.5), '#fff6c2', 0.4, (ev.r ?? 2) * 1.3, 0.3, 1); this.puff(toWorld(ev.x, ev.y, 2.2), hi ? 10 : 5, '#5a4a40', 1.6, 2.2, 1.5); this.shake = Math.max(this.shake, 0.7); break;
-            case 'charm': this.burst('ring', g, '#ff6ad5', 0.3, 1.8, 0.5, 0.9); this.sparks(toWorld(ev.x, ev.y, 1.4), 14, '#ff8ce0', 2.5, 0.22, 0.8, -1); break;
+            case 'nuke': this.explosion(ev.x, ev.y, (ev.r ?? 2) * 0.95, '#ffe066');
+              for (let k = 0; k < (hi ? 8 : 4); k++) this.smoke.emit(toWorld(ev.x + rnd(0.3), ev.y + rnd(0.3), 0.8 + k * 0.5), vv(rnd(0.3), 2.2 + k * 0.25, rnd(0.3)), 1.6, 0.9, 2.2 + k * 0.15, k > 4 ? '#6a5e56' : '#8c827a', -0.2, 0.9, FRAME.smoke, 4); // mushroom column this.burst('flash', toWorld(ev.x, ev.y, 1.5), '#fff6c2', 0.4, (ev.r ?? 2) * 1.3, 0.3, 1); this.puff(toWorld(ev.x, ev.y, 2.2), hi ? 10 : 5, '#5a4a40', 1.6, 2.2, 1.5); this.shake = Math.max(this.shake, 0.7); break;
+            case 'charm': this.burst('ring', g, '#ff6ad5', 0.3, 2.2, 0.55, 1); this.burst('flash', toWorld(ev.x, ev.y, 1.2), '#ff9ae6', 0.2, 1.4, 0.25, 0.8); this.sparks(toWorld(ev.x, ev.y, 1.4), 22, '#ff8ce0', 3.5, 0.34, 0.9, -1); this.beamList.push({ a: toWorld(ev.x, ev.y, 0), b: toWorld(ev.x, ev.y, 5), age: 0, life: 0.35, color: new THREE.Color('#ff5ad0'), width: 0.9 }); break;
             case 'uncharm': this.puff(p, 3, '#c8c0d8', 0.5, 0.6, 0.5); break;
             case 'devour': this.burst('swirl', g, '#5a1a8a', 1.6, 0.1, 0.6, 0.9, -9); this.chunks(p, ['#3a1a5a', '#7a3cc0', '#ffffff'], hi ? 10 : 5, 4, 0.2); break;
             case 'blink': this.burst('flash', p, '#e0f4ff', 0.2, 1.4, 0.25, 0.9); this.burst('ring', g, '#9fe8ff', 0.2, 1.4, 0.35, 0.8); break;
@@ -687,7 +690,7 @@ export class FxRenderer {
             case 'echo': this.burst('ring', g, '#ffffff', (ev.r ?? 2) * 0.3, ev.r ?? 2, 0.45, 0.8); break;
             case 'zone': this.burst('ring', g, '#ffffff', 0.2, ev.r ?? 1.5, 0.4, 0.45); break;
             case 'shatter': this.chunks(p, ['#dff8ff', '#9fe8ff', '#ffffff'], hi ? 12 : 6, 5, 0.22); this.burst('flash', p, '#e8fbff', 0.2, 1.2, 0.2, 0.9); break;
-            case 'portal': this.burst('swirl', g, '#ff3df2', (ev.r ?? 3), 0.3, 0.8, 0.9, 10); this.burst('flash', toWorld(ev.x, ev.y, 1), '#ffb0fa', 0.3, 2.5, 0.3, 0.8); this.shake = Math.max(this.shake, 0.3); break;
+            case 'portal': this.burst('swirl', g, '#ff3df2', (ev.r ?? 3), 0.3, 0.8, 0.9, 10); this.burst('swirl', toWorld(ev.x, ev.y, 0.1), '#2ff3ff', (ev.r ?? 3) * 0.8, 0.2, 0.9, 0.9, -12); this.add.emit(toWorld(ev.x, ev.y, 1.2), vv(), 0.8, 1, (ev.r ?? 3) * 1.6, '#ffffff', 0, 0, FRAME.swirl, 1, 8); this.burst('flash', toWorld(ev.x, ev.y, 1), '#ffb0fa', 0.3, 2.5, 0.3, 0.8); this.shake = Math.max(this.shake, 0.3); break;
             default: break;
           }
           break;
