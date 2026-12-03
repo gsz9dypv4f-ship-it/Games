@@ -13,7 +13,10 @@ test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
   await page.goto(URL);
   await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
   await page.waitForFunction(() => (window.__chaos!.scansReady?.() ?? 0) >= 11, null, { timeout: 120_000 });
-  await page.getByRole('button', { name: 'Battle vs Bot' }).click({ force: true });
+  // the menu can still be settling (card pictures being redrawn from the scanned models): wait until the button shows
+  const battle = page.getByRole('button', { name: 'Battle vs Bot' });
+  await expect(battle).toBeVisible({ timeout: 60_000 });
+  await battle.click({ force: true });
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');
   await page.evaluate((cards) => {
     const sim = window.__chaos!.match()!.sim;
