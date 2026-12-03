@@ -116,12 +116,16 @@ export function tripoBridges(group: THREE.Group, bridge: Prop, theme: ArenaTheme
 }
 
 /** Trees, rocks, lamp posts and team banners around the field (outside the play area). */
-export function dressArena(group: THREE.Group, props: Map<PropName, Prop>, d: Dressing, quality: 'low' | 'high', shadows: boolean, rnd: () => number) {
+export function dressArena(group: THREE.Group, props: Map<PropName, Prop>, d: Dressing, quality: 'low' | 'high', shadows: boolean, rnd: () => number): (time: number) => void {
   const W = ARENA.width, H = ARENA.height;
   const k = quality === 'high' ? 1 : 0.55;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  const place = (prop: Prop | undefined, spots: Array<[number, number, number, number]>, opts: { glow?: number; team?: string; tint?: string } = {}) => {
+  /** props that sway in the wind (trees, banners): their meshes, spots and how far they lean */
+  const sway: Array<{ meshes: THREE.InstancedMesh[]; spots: Array<[number, number, number, number]>; amp: number; speed: number }> = [];
+  const place = (prop: Prop | undefined, spots: Array<[number, number, number, number]>, opts: { glow?: number; team?: string; tint?: string; sway?: [number, number] } = {}) => {
     if (!prop || !spots.length) return;
+    const swaying = opts.sway ? { meshes: [] as THREE.InstancedMesh[], spots, amp: opts.sway[0], speed: opts.sway[1] } : null;
+    if (swaying) sway.push(swaying);
     for (const part of prop.parts) {
       const mat = propMaterial(part.material, opts);
       if (opts.tint) mat.colorNode = (mat.colorNode as ReturnType<typeof vec3>).mul(color(opts.tint));
@@ -130,6 +134,7 @@ export function dressArena(group: THREE.Group, props: Map<PropName, Prop>, d: Dr
       mesh.castShadow = shadows; mesh.receiveShadow = shadows;
       mesh.name = `tripo-${prop.name}`;
       group.add(mesh);
+      swaying?.meshes.push(mesh);
     }
   };
   const clearOfField = (x: number, z: number, pad: number) => Math.abs(x) > W / 2 + pad || Math.abs(z) > H / 2 + pad;
@@ -144,7 +149,7 @@ export function dressArena(group: THREE.Group, props: Map<PropName, Prop>, d: Dr
     }
     return out;
   };
-  place(props.get('tree'), scatter(Math.round(d.trees * k), 2.2, 16, 2.4, 3.6));
+  place(props.get('tree'), scatter(Math.round(d.trees * k), 2.2, 16, 2.4, 3.6), { sway: [0.035, 1.3] });
   place(props.get('rock-cluster'), scatter(Math.round(d.rocks * k), 1.8, 10, 0.7, 1.4), { tint: d.rockTint });
   // lamp posts in rows along both long sides, facing the field
   const lamps: Array<[number, number, number, number]> = [];
@@ -166,6 +171,19 @@ export function dressArena(group: THREE.Group, props: Map<PropName, Prop>, d: Dr
       const z = (team === 0 ? 1 : -1) * (H / 2 - 1.5 - t * (H / 2 - 5));
       spots.push([side * (W / 2 + 1.55), z, 2.2, (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (rnd() - 0.5) * 0.4]);
     }
-    place(props.get('team-banner'), spots, { team: team === 0 ? '#3a8dff' : '#ff4a5a' });
+    place(props.get('team-banner'), spots, { team: team === 0 ? '#3a8dff' : '#ff4a5a', sway: [0.05, 2.1] });
   }
+  // wind: each prop leans a little around its base, out of step with its neighbours (render only)
+  const e = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
+  return (time: number) => {
+    for (const sw of sway) {
+      sw.spots.forEach(([x, z, h, yaw], i) => {
+        const ph = x * 0.37 + z * 0.23;
+        e.set(Math.sin(time * sw.speed + ph) * sw.amp, yaw, Math.sin(time * sw.speed * 0.8 + ph + 1.3) * sw.amp * 0.7, 'YXZ');
+        m.compose(pv.set(x, 0, z), q.setFromEuler(e), sv.set(h, h, h));
+        for (const mesh of sw.meshes) mesh.setMatrixAt(i, m);
+      });
+      for (const mesh of sw.meshes) mesh.instanceMatrix.needsUpdate = true;
+    }
+  };
 }

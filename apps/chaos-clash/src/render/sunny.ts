@@ -544,7 +544,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   batchStatic(group);
   const airUpdate = airLife(group, T, quality);
   // Tripo trees, rocks, lamp posts and team banners (instanced: one draw per prop per arena)
-  if (tripo) dressArena(group, tripo, T.dress, quality, shadows, rnd);
+  const swayUpdate = tripo ? dressArena(group, tripo, T.dress, quality, shadows, rnd) : null;
 
   const flags: THREE.Mesh[] = [];
   const poleGeos: THREE.BufferGeometry[] = [];
@@ -609,6 +609,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
       waterTime.value = time;
       banksUpdate(time);
       airUpdate(time);
+      swayUpdate?.(time);
       waterTex.offset.x = (time * 0.02) % 1;
       waterTex.offset.y = Math.sin(time * 0.6) * 0.02;
       rippleTex.offset.x = (-time * 0.035) % 1;
