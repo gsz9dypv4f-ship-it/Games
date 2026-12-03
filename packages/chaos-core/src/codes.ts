@@ -2,7 +2,8 @@
 //
 // Only a salted SHA-256 hash of each code is stored here, never the code itself.
 // Codes match ignoring case, spaces and dashes ("abcd efgh" = "ABCD-EFGH"), and each
-// can be redeemed once per player (the redeemed hashes are saved in profile.codes).
+// can be redeemed once per player (the redeemed hashes are saved in profile.codes), unless
+// it's marked `repeatable` (then it works again whenever it has something left to give).
 //
 // To add a code:
 //   node scripts/hash-code.mjs "ABCD-EFGH-JKLM"     (prints a ready-made { salt, hash } pair)
@@ -25,7 +26,11 @@ export type CodeReward =
   | { type: 'bundle'; rewards: CodeReward[] };
 
 /** salt: random per code; hash = sha256(`${salt}:${normalised code}`) */
-export interface SecretCode { salt?: string; hash: string; reward: CodeReward; note?: string }
+export interface SecretCode {
+  salt?: string; hash: string; reward: CodeReward; note?: string;
+  /** can be redeemed again and again (only for rewards that give just what's missing, like allCards) */
+  repeatable?: boolean;
+}
 
 /** The real codes (salted hashes only). */
 export const SECRET_CODES: SecretCode[] = [
@@ -42,6 +47,7 @@ export const SECRET_CODES: SecretCode[] = [
   { note: '50 Chaos Chests', salt: 'da9f2a4bac6ff373', hash: 'a26b3d4eaf6754d34c6c35eb11830b2a0a502b9ea3b7e06156f64d1441740d39', reward: { type: 'chests', kind: 'chaos', count: 50 } },
   { note: '100,000 gems', salt: '38d6f801c8f74652', hash: '6a6e3ba8b594ffb023dedbea38f12fc68aff43181b2c1211ee23ec017ee92f3f', reward: { type: 'gems', amount: 100_000 } },
   { note: 'mega pack: every card + 100,000 coins + 10,000 gems', salt: 'f1c52140a5965606', hash: 'd58f0a9df2d50c8b75c59c8af1f4acecc788fee695203fa0bb28f710ee6f651e', reward: { type: 'bundle', rewards: [{ type: 'allCards' }, { type: 'coins', amount: 100_000 }, { type: 'gems', amount: 10_000 }] } },
+  { note: 'every missing card (no coins or gems), works again whenever new cards arrive', salt: 'd702bed9c8e4d04b', hash: '91c985ea4cfbf5d2c3e3bed715d72be9f26c2e07a0c7991a0146fb596b623f3a', reward: { type: 'allCards' }, repeatable: true },
 ];
 
 /** the code as it's matched: upper case, no spaces, dashes or underscores */
@@ -65,7 +71,7 @@ export interface Granted {
 
 export type RedeemResult =
   | { ok: true; reward: CodeReward; granted: Granted }
-  | { ok: false; reason: string; why: 'empty' | 'invalid' | 'used' | 'slow-down'; retryInMs?: number };
+  | { ok: false; reason: string; why: 'empty' | 'invalid' | 'used' | 'slow-down' | 'nothing-new'; retryInMs?: number };
 
 /** wrong guesses allowed per minute */
 export const CODE_ATTEMPTS = { max: 5, windowMs: 60_000 };
@@ -84,10 +90,13 @@ export function redeemCode(p: Profile, code: string, list: SecretCode[] = SECRET
     return { ok: false, why: 'invalid', reason: 'Invalid code.' };
   }
   p.codes ??= [];
-  if (p.codes.includes(entry.hash)) return { ok: false, why: 'used', reason: 'Already redeemed.' };
+  if (!entry.repeatable && p.codes.includes(entry.hash)) return { ok: false, why: 'used', reason: 'Already redeemed.' };
   const granted: Granted = { coins: 0, gems: 0, cards: [], chestsToSlots: [], chestsOpened: [], pending: [] };
   give(p, entry.reward, granted);
-  p.codes.push(entry.hash);
+  if (entry.repeatable) {
+    const empty = !granted.coins && !granted.gems && !granted.cards.length && !granted.chestsToSlots.length && !granted.chestsOpened.length && !granted.pending.length;
+    if (empty) return { ok: false, why: 'nothing-new', reason: 'You already have every card' };
+  } else p.codes.push(entry.hash);
   return { ok: true, reward: entry.reward, granted };
 }
 
