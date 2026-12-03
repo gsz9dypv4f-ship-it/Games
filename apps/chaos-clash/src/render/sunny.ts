@@ -12,6 +12,8 @@ import { abs, color, float, mix, mx_noise_float, smoothstep, texture, uniform, u
 const waterTime = uniform(0);
 import { colorOf, type World } from './coords';
 import { dressArena, tripoBridges, type Prop, type PropName } from './props';
+import { paintField } from './ground';
+import { airLife, backdrop, riverBanks } from './scenery';
 
 const W = ARENA.width, H = ARENA.height;
 
@@ -221,76 +223,9 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   meadow2.receiveShadow = shadows;
   group.add(meadow, meadow2);
 
-  // calm, readable ground: two-tone 1x1 checker, lanes as soft lighter
-  // strips from each side tower to its bridge, lighter squares under towers
-  const PX = 64; // texture pixels per tile
-  const grassTex = (y0: number, y1: number, seed: number, team: 0 | 1) => tex(W * PX, (y1 - y0) * PX, (g) => {
-    const r = seeded(seed);
-    const rows = y1 - y0;
-    const X = (x: number) => x * PX, Y = (y: number) => (y1 - y) * PX; // sim -> canvas (canvas top = far end)
-    for (let j = 0; j < rows; j++) for (let i = 0; i < W; i++) {
-      g.fillStyle = (i + j + (team ? 1 : 0)) % 2 ? T.checker[0] : T.checker[1];
-      g.fillRect(i * PX, j * PX, PX, PX);
-    }
-    const light = (x0: number, ya: number, x1: number, yb: number, a = 0.16) => {
-      g.fillStyle = `rgba(${T.lane},${a})`;
-      g.fillRect(X(x0), Y(Math.max(ya, yb)), (x1 - x0) * PX, Math.abs(yb - ya) * PX);
-    };
-    const spots = towerSpots(team);
-    const yMain = spots[0].y, yTower = spots[1].y, xMain = spots[0].x;
-    const yRiver = team ? ARENA.riverMax : ARENA.riverMin;
-    for (const lx of ARENA.bridges) light(lx - 0.6, yTower, lx + 0.6, yRiver); // lanes
-    light(ARENA.bridges[0] + 0.6, yTower - 0.6, ARENA.bridges[1] - 0.6, yTower + 0.6, 0.1); // cross path
-    for (const [tx, ty, half] of [[xMain, yMain, 2.2], [ARENA.bridges[0], yTower, 1.7], [ARENA.bridges[1], yTower, 1.7]]) light(tx - half, ty - half, tx + half, ty + half, 0.12);
-    // worn, trampled patches: around every tower base and where the lanes meet the river
-    const worn = (cx: number, cy: number, rad: number, a0: number) => {
-      const a = Math.min(0.85, a0 * 1.6);
-      const X0 = X(cx), Y0 = Y(cy), R = rad * PX;
-      for (let k = 0; k < 7; k++) { // lumpy outline: several overlapping soft blobs
-        const ox = X0 + (r() - 0.5) * R * 0.8, oy = Y0 + (r() - 0.5) * R * 0.6, rr = R * (0.45 + r() * 0.45);
-        const gr = g.createRadialGradient(ox, oy, 0, ox, oy, rr);
-        const [wr, wg, wb] = T.worn;
-        gr.addColorStop(0, `rgba(${wr},${wg},${wb},${a})`); gr.addColorStop(0.6, `rgba(${wr - 20},${wg},${wb - 12},${a * 0.55})`); gr.addColorStop(1, `rgba(${wr - 36},${wg},${wb - 22},0)`);
-        g.fillStyle = gr; g.fillRect(ox - rr, oy - rr, rr * 2, rr * 2);
-      }
-      for (let k = 0; k < 22; k++) { // a few pebbles in the dirt
-        g.fillStyle = `rgba(${150 + r() * 40},${135 + r() * 30},${100 + r() * 20},0.55)`;
-        g.beginPath(); g.ellipse(X0 + (r() - 0.5) * R * 1.2, Y0 + (r() - 0.5) * R * 0.9, 2 + r() * 3, 1.5 + r() * 2, r() * 3, 0, Math.PI * 2); g.fill();
-      }
-    };
-    worn(xMain, yMain, 2.0, 0.5);
-    for (const lx of ARENA.bridges) { worn(lx, yTower, 1.6, 0.45); worn(lx, yRiver + (team ? 0.5 : -0.5), 0.9, 0.5); worn(lx + (r() - 0.5), (yTower + yRiver) / 2, 0.5, 0.25); }
-    // ragged lane edges: little bites where trampled path meets grass
-    for (const lx of ARENA.bridges) for (const side of [-1, 1]) {
-      const y0 = Math.min(yTower, yRiver), y1 = Math.max(yTower, yRiver);
-      for (let yy = y0; yy < y1; yy += 0.12) {
-        g.fillStyle = r() < 0.5 ? `rgba(${T.lane},0.12)` : `rgba(${T.tuftDark},0.14)`;
-        g.beginPath(); g.ellipse(X(lx + side * (0.6 + (r() - 0.5) * 0.12)), Y(yy), 3 + r() * 5, 2 + r() * 4, 0, 0, Math.PI * 2); g.fill();
-      }
-    }
-    // grass tufts: darker clumps with sunlit tips, away from the paths
-    for (let i = 0; i < W * rows * 0.9; i++) {
-      const x = r() * W, y = y0 + r() * rows;
-      const onPath = ARENA.bridges.some((lx) => Math.abs(x - lx) < 0.9) && (team ? y > ARENA.riverMax && y < H - 5 : y < ARENA.riverMin && y > 5);
-      if (onPath) continue;
-      const cx = X(x), cy = Y(y);
-      for (let b = 0; b < 7; b++) {
-        const ang = -Math.PI / 2 + (r() - 0.5) * 1.3, len = 5 + r() * 7;
-        g.strokeStyle = `rgba(${T.tuftDark},${0.35 + r() * 0.2})`; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(cx + (r() - 0.5) * 6, cy); g.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len); g.stroke();
-        g.strokeStyle = `rgba(${T.tuftLight},0.45)`; g.lineWidth = 1.2;
-        g.beginPath(); g.moveTo(cx + Math.cos(ang) * len * 0.6, cy + Math.sin(ang) * len * 0.6); g.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len); g.stroke();
-      }
-    }
-    // fine grass texture so it isn't flat colour
-    g.lineCap = 'round';
-    for (let i = 0; i < (W * rows) * 22; i++) {
-      const x = r() * W * PX, y = r() * rows * PX;
-      g.strokeStyle = r() < 0.5 ? `rgba(${T.tuftDark},${0.12 + r() * 0.12})` : `rgba(${T.tuftLight},${0.12 + r() * 0.12})`;
-      g.lineWidth = 1.4;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 2, y - 3 - r() * 3); g.stroke();
-    }
-  });
+  // Ultra: hand-painted floor per arena (surface, worn paths and plazas, kerbs, baked AO): render/ground.ts
+  const PX = 64; // texture pixels per arena square
+  const grassTex = (y0: number, y1: number, seed: number, team: 0 | 1) => tex(W * PX, (y1 - y0) * PX, (g) => paintField(g, T, y0, y1, team, PX, seed));
   const field = (y0: number, y1: number, seed: number) => {
     const team = y0 > ARENA.riverCenter ? 1 : 0;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(W, y1 - y0), new THREE.MeshLambertMaterial({ map: grassTex(y0, y1, seed, team) }));
@@ -308,6 +243,8 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     grad.addColorStop(0, T.water[0]); grad.addColorStop(0.5, T.water[1]); grad.addColorStop(1, T.water[0]);
     g.fillStyle = grad; g.fillRect(0, 0, 512, 128);
     const r = seeded(31);
+    // current streaks: long light and dark dashes along the flow
+    for (let i = 0; i < 46; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,0.16)' : 'rgba(0,20,60,0.18)'; g.beginPath(); g.ellipse(r() * 512, 12 + r() * 104, 40 + r() * 60, 1.6 + r() * 2, 0, 0, Math.PI * 2); g.fill(); }
     for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(20,90,170,0.25)'; g.beginPath(); g.ellipse(r() * 512, r() * 128, 30 + r() * 40, 4 + r() * 5, 0, 0, Math.PI * 2); g.fill(); }
   }, [8, 1]);
   // ripples: a second, see-through layer scrolling the other way
@@ -326,8 +263,8 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   {
     const tw = texture(waterTex, uv());
     const across = abs(uv().y.sub(0.5)).mul(2); // 0 mid-river .. 1 at the banks
-    const shallow = smoothstep(0.45, 1.0, across);
-    waterMat.colorNode = tw.rgb.mul(mix(float(0.78), float(1.18), shallow));
+    const shallow = smoothstep(0.1, 0.68, across);
+    waterMat.colorNode = tw.rgb.mul(mix(float(0.7), float(1.22), shallow));
     const glint = smoothstep(0.62, 0.7, mx_noise_float(vec3(uv().x.mul(90).add(waterTime.mul(0.9)), uv().y.mul(7), waterTime.mul(0.35))));
     waterMat.emissiveNode = color(T.waterEmissive).mul(T.waterGlow).add(vec3(1, 1, 1).mul(glint).mul(0.55));
   }
@@ -339,27 +276,8 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   ripples.rotation.x = -Math.PI / 2;
   ripples.position.set(0, -0.3, 0);
   group.add(ripples);
-  // stone banks
-  // stone river banks: a strip of rounded stones of different sizes and tones
-  const bankTex = tex(1024, 64, (g) => {
-    g.fillStyle = T.bank; g.fillRect(0, 0, 1024, 64);
-    const r = seeded(77);
-    for (let x = 0; x < 1024;) {
-      const w = 26 + r() * 30, h = 34 + r() * 24, y = 32 - h / 2 + (r() - 0.5) * 6;
-      const base = new THREE.Color(T.bank).offsetHSL(0, 0, 0.18 + r() * 0.12);
-      const gr = g.createLinearGradient(0, y, 0, y + h);
-      gr.addColorStop(0, `#${base.clone().offsetHSL(0, 0, 0.08).getHexString()}`); gr.addColorStop(1, `#${base.clone().offsetHSL(0, 0, -0.2).getHexString()}`);
-      g.fillStyle = gr; g.beginPath(); g.roundRect(x + 2, y, w - 4, h, 12); g.fill();
-      x += w;
-    }
-  }, [30, 1]);
-  const bankMat = new THREE.MeshLambertMaterial({ map: bankTex });
-  for (const s of [-1, 1]) {
-    const bank = new THREE.Mesh(new RoundedBoxGeometry(120, 0.42, 0.42, 1, 0.12), bankMat);
-    bank.position.set(0, -0.15, s * (ARENA.riverMax - ARENA.riverMin) / 2 + s * 0.1);
-    bank.receiveShadow = shadows;
-    group.add(bank);
-  }
+  // Ultra: stone embankments with a cap, wet band, moss/trim and lapping foam (render/scenery.ts)
+  const banksUpdate = riverBanks(group, T, shadows);
   // foam sparkles along the banks
   const foam = new THREE.InstancedMesh(new THREE.CircleGeometry(0.12, 8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7 }), 60);
   const foamState: Array<[number, number, number]> = [];
@@ -622,9 +540,11 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
 
   // everything above is static: merge meshes that share a material into one
   // draw call each (bridges, curbs, fences, lamps, banks...)
+  backdrop(group, T);
   batchStatic(group);
+  const airUpdate = airLife(group, T, quality);
   // Tripo trees, rocks, lamp posts and team banners (instanced: one draw per prop per arena)
-  if (tripo) dressArena(group, tripo, T.dress, quality, shadows, rnd);
+  const swayUpdate = tripo ? dressArena(group, tripo, T.dress, quality, shadows, rnd) : null;
 
   const flags: THREE.Mesh[] = [];
   const poleGeos: THREE.BufferGeometry[] = [];
@@ -687,6 +607,9 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     setShadows(on: boolean) { sun.castShadow = on; },
     update(dt: number, time: number) {
       waterTime.value = time;
+      banksUpdate(time);
+      airUpdate(time);
+      swayUpdate?.(time);
       waterTex.offset.x = (time * 0.02) % 1;
       waterTex.offset.y = Math.sin(time * 0.6) * 0.02;
       rippleTex.offset.x = (-time * 0.035) % 1;
