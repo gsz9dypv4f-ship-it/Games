@@ -160,6 +160,44 @@ describe('secret codes', () => {
     }
   });
 
+  it('a repeatable all-cards code gives only missing cards (no coins or gems), again and again', () => {
+    const l: SecretCode[] = [{ ...entry('TEST-ALLC-0009', { type: 'allCards' }), repeatable: true }];
+    const p = newProfile(3);
+    const coins = p.coins, gems = p.gems;
+    const had = Object.keys(p.cards).length;
+    const levelBefore = { ...p.cards.streetBrawler! };
+    const r = redeemCode(p, 'test allc 0009', l, T);
+    if (!r.ok) throw new Error(r.reason);
+    for (const c of CARD_IDS) if (!CARDS[c].dev) expect(p.cards[c], c).toBeTruthy();
+    expect(r.granted.cards.length).toBe(Object.keys(p.cards).length - had); // only the missing ones
+    expect(r.granted.cards.every((c) => c.isNew)).toBe(true);
+    expect(p.cards.streetBrawler).toEqual(levelBefore); // owned cards untouched
+    expect(p.coins).toBe(coins);
+    expect(p.gems).toBe(gems);
+    expect(p.codes ?? []).not.toContain(l[0].hash); // not used up
+    // nothing left to give: a friendly message, not "Already redeemed", and no wrong-try penalty
+    expect(redeemCode(p, 'TEST-ALLC-0009', l, T)).toMatchObject({ ok: false, why: 'nothing-new', reason: 'You already have every card' });
+    expect(p.codeFails ?? []).toHaveLength(0);
+    // a new card arrives in an update: the same code gives just that card (also after a reload)
+    registerCard({ id: 'testNewCard' as CardId, name: 'New', cost: 1, kind: 'unit', rarity: 'common', icon: '', description: '',
+      unit: { hp: 1, damage: 1, hitSpeed: 1, speed: 1, range: 1, sight: 1, radius: 0.5, targets: 'ground' }, modifiers: [] } as unknown as CardDef);
+    try {
+      const q = reload(p);
+      const again = redeemCode(q, 'TEST-ALLC-0009', l, T);
+      if (!again.ok) throw new Error(again.reason);
+      expect(again.granted.cards.map((c) => c.card)).toEqual(['testNewCard']);
+      expect(redeemCode(q, 'TEST-ALLC-0009', l, T)).toMatchObject({ ok: false, why: 'nothing-new' });
+    } finally {
+      delete (CARDS as Record<string, unknown>).testNewCard;
+      CARD_IDS.splice(CARD_IDS.indexOf('testNewCard' as CardId), 1);
+    }
+  });
+
+  it('the real table has exactly one repeatable code, and it only gives cards', () => {
+    const rep = SECRET_CODES.filter((c) => c.repeatable);
+    expect(rep.map((c) => c.reward)).toEqual([{ type: 'allCards' }]);
+  });
+
   it('wrong codes are refused, and only 5 wrong tries a minute are allowed', () => {
     const p = newProfile(1);
     expect(redeemCode(p, '', list, T)).toMatchObject({ ok: false, why: 'empty' });
