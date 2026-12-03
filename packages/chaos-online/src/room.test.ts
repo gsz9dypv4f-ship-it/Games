@@ -87,7 +87,7 @@ describe('moves', () => {
     expect(cleanCommand({ tick: 5, type: 'play', card: 'scrapBot', x: 3.14159, y: 7 })).toEqual({ tick: 5, type: 'play', card: 'scrapBot', x: 3.14, y: 7 });
     expect(cleanCommand({ tick: 5, type: 'play', card: 'notACard', x: 1, y: 1 })).toBeNull();
     expect(cleanCommand({ tick: -1, type: 'ability', card: 'octoOverlord' })).toBeNull();
-    expect(cleanCommand({ tick: 5, type: 'pickMod', offerId: 1, choice: 2 })).toBeNull();
+    expect(cleanCommand({ tick: 5, type: 'pickMod', offerId: 1, choice: 3 })).toBeNull();
     expect(cleanCommand({ tick: 5, type: 'play', card: 'scrapBot', x: NaN, y: 1 })).toBeNull();
     expect(cleanCommand('rm -rf')).toBeNull();
   });

@@ -2,6 +2,7 @@
 // the next level, what it targets, its Chaos upgrades, the Mythic ability, where it's found,
 // and the Upgrade / Use buttons. Opened by tapping a card anywhere (deck, collection, shop,
 // chest rewards).
+import { chaosIcon, TIER_COLOR } from './chaosIcons';
 import { ARENAS, CARDS, cardProgress, levelMult, RARITY, upgradeCost, type CardId, type Profile } from '@games/chaos-core';
 import { upgradeCard } from '../progressOps';
 import { button, el } from './dom';
@@ -143,7 +144,7 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
 
   // ---- Chaos upgrades ----
   const mods = el('div', 'ci-mods');
-  mods.innerHTML = `<h3>Chaos upgrades</h3>${def.modifiers.map((md) => `<div class="md ${md.rarity}"><b>${md.name}</b><small>${md.rarity}</small><p>${md.description}</p></div>`).join('')}`;
+  mods.innerHTML = `<h3>Chaos upgrades</h3>${def.modifiers.map((md) => `<div class="md ${md.rarity}" style="--tc:${TIER_COLOR[md.rarity].c};--tl:${TIER_COLOR[md.rarity].light};--td:${TIER_COLOR[md.rarity].dark}"><span class="ic">${chaosIcon(md)}</span><div><b>${md.name}</b><small>${TIER_COLOR[md.rarity].label}</small><p>${md.description}</p></div></div>`).join('')}`;
   box.appendChild(mods);
 
   box.appendChild(el('div', 'ci-found', `<b>Found in</b> ${foundIn(id)}`));

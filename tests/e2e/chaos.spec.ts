@@ -149,7 +149,7 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', { tag: '@
   await page.evaluate(() => { const m = window.__chaos!.match()!; m.fastForward(45.5 - m.sim.tick / 20); });
   const offer = page.locator('.cc-offer');
   await expect(offer).toBeVisible();
-  await expect(offer.locator('.cc-opt')).toHaveCount(2);
+  await expect(offer.locator('.cc-opt')).toHaveCount(3);
   await shot(page, info.project.name, '4-chaos-pick');
   const before = await page.evaluate(() => Object.values(window.__chaos!.match()!.sim.players[0].mods).flat().length);
   if (touch) await offer.locator('.cc-opt').first().tap(); else await offer.locator('.cc-opt').first().click();

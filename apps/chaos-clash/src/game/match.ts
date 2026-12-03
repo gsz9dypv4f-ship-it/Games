@@ -266,7 +266,9 @@ export class Match {
         case 'modPicked': {
           const m = MOD_BY_ID[ev.modId];
           const who = ev.team === this.me ? 'You' : 'Enemy';
-          this.hud.note(`${who} upgraded ${CARDS[m.card].name}: ${m.name}${ev.auto && ev.team === this.me ? ' (auto-picked)' : ''}`, 2600);
+          // an UNSTOPPABLE picked: both players see the big moment (yours shows on the click already)
+          if (m.rarity === 'unstoppable' && (ev.team !== this.me || ev.auto)) this.hud.unstoppablePicked(m.name, CARDS[m.card].name, ev.team === this.me);
+          else this.hud.note(`${who} upgraded ${CARDS[m.card].name}: ${m.name}${ev.auto && ev.team === this.me ? ' (auto-picked)' : ''}`, 2600);
           break;
         }
       }

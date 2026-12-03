@@ -104,7 +104,7 @@ export function decodeReplay(text: string): Replay {
   const commands: Command[] = o.c.map((a) => {
     const [tick, team, t] = a as [number, 0 | 1, string];
     if (t === TYPE.play) return { tick, team, type: 'play', card: a[3] as never, x: a[4] as number, y: a[5] as number };
-    if (t === TYPE.pickMod) return { tick, team, type: 'pickMod', offerId: a[3] as number, choice: a[4] as 0 | 1 };
+    if (t === TYPE.pickMod) return { tick, team, type: 'pickMod', offerId: a[3] as number, choice: a[4] as 0 | 1 | 2 };
     if (t === TYPE.ability) return a.length >= 6 ? { tick, team, type: 'ability', card: a[3] as never, x: a[4] as number, y: a[5] as number } : { tick, team, type: 'ability', card: a[3] as never };
     throw new Error('bad command');
   });

@@ -128,18 +128,31 @@ export class Bot {
     return towers[0] ? { x: towers[0].x, y: towers[0].y } : c ? { x: c.x, y: c.y } : null;
   }
 
-  private chooseMod(sim: Simulation, options: [string, string]): 0 | 1 {
-    if (!this.roll(this.profile.mods)) return this.rng.int(2) as 0 | 1;
+  /** Update E: pick one of up to three upgrades. A good bot prefers higher tiers, cards it
+   *  plays often, and combos with the rest of its deck (grants, spawns of cards it holds,
+   *  Portal with big troops, Time Warp's Overclock with other spells). */
+  private chooseMod(sim: Simulation, options: string[]): 0 | 1 | 2 {
+    if (!this.roll(this.profile.mods)) return this.rng.int(options.length) as 0 | 1 | 2;
+    const me = sim.players[this.seat];
+    const TIER = { rare: 1, epic: 2.2, legendary: 3.6, unstoppable: 5.5 } as const;
     const score = (id: string) => {
       const m = MOD_BY_ID[id];
-      const r = m.rarity === 'epic' ? 3 : m.rarity === 'rare' ? 2 : 1;
+      let v = TIER[m.rarity] ?? 1;
       // prefer upgrading cards it plays a lot (cheap cards cycle more often)
-      const cycle = 1 + (5 - Math.min(5, CARDS[m.card].cost)) * 0.1;
-      // a sharp bot knows some modifiers are only good with others in the deck
-      const synergy = this.profile.mods >= 0.95 && m.card === 'portal' && sim.players[this.seat].deck.includes('mechTitan') ? 0.5 : 0;
-      return r * cycle + synergy;
+      v *= 1 + (5 - Math.min(5, CARDS[m.card].cost)) * 0.08;
+      if (this.profile.mods >= 0.9) {
+        const fx = m.effect;
+        const deck = me.deck;
+        if (fx.grant) v += deck.filter((c) => c !== m.card && (fx.grant!.to === 'all' || CARDS[c].kind === fx.grant!.to)).length * 0.35;
+        if (m.card === 'portal' && deck.some((c) => ['mechTitan', 'woollyMammoth', 'voidColossus', 'junkGolem'].includes(c))) v += 0.6;
+        // an upgrade on a card already upgraded stacks into something scary
+        if ((me.mods[m.card] ?? []).length) v += 0.4;
+      }
+      return v;
     };
-    return score(options[1]) > score(options[0]) ? 1 : 0;
+    let best = 0;
+    for (let i = 1; i < options.length; i++) if (score(options[i]) > score(options[best])) best = i;
+    return best as 0 | 1 | 2;
   }
 
   private decide(sim: Simulation): { card: CardId; x: number; y: number } | null {
@@ -200,7 +213,8 @@ export class Bot {
     }
 
     // portal a raptor (or any building-hunter) that's about to reach the bridge
-    if (affordable.includes('portal') && sk.combo >= 0.5) {
+    // (every bot uses its Portal on a runner, rather than leaving it stuck in hand)
+    if (affordable.includes('portal')) {
       const runner = mine.find((e) => e.buildingsOnly && this.home(e.y) > 10 && this.home(e.y) < 14.5);
       if (runner && energy >= 4) return { card: 'portal', x: runner.x, y: runner.y };
     }
@@ -209,10 +223,14 @@ export class Bot {
     if (!punishing && energy < pushAt && energy < 10) return null;
     if (punishing) this.trace?.push(`${sim.tick} punish lane ${lane} (they have ~${this.enemyEnergy.toFixed(1)})`);
 
+    // the Void Colossus costs 8: save up for it rather than spending on a smaller push
+    if (me.hand.includes('voidColossus') && energy < 8.5 && !punishing) return null;
     // start a push from the back with a tank
-    const tankCard = this.pick(affordable, ['mechTitan', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'gooMonster', 'streetBrawler']);
+    const tankCard = this.pick(affordable.filter((c) => c !== 'voidColossus' || energy >= 8.5), ['voidColossus', 'mechTitan', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'gooMonster', 'streetBrawler']);
+    // (the big ones wait for a near-full bar so there's energy left to back them up)
+    const bigTank = tankCard === 'mechTitan' || tankCard === 'voidColossus';
     if (tankCard && (tankCard !== 'mechTitan' || energy >= (sk.combo >= 0.95 ? 9 : 8))) {
-      const backY = tankCard === 'mechTitan' ? 1.6 : 4;
+      const backY = bigTank ? 1.6 : 4;
       return this.at(sim, tankCard, laneX + (lane === 0 ? 1.5 : -1.5) + this.jit(), this.fromHome(backY));
     }
     // fast building attacker at the bridge
@@ -257,6 +275,11 @@ export class Bot {
       const c = this.bestCluster(sim, threats, CARDS.plasmaBomb.spell!.radius);
       if (c && c.value >= (smart ? 4 : 6)) return { card: 'plasmaBomb', ...this.lead(c, smart) };
     }
+    // Absolute Zero shatters whatever it freezes: worth casting on any decent group
+    if (hand.includes('freezePulse') && sim.cardEffects(this.seat, 'freezePulse').execute && total >= 3.5 && this.home(front.y) < 12) {
+      const c = this.bestCluster(sim, threats, CARDS.freezePulse.spell!.radius * 1.3);
+      if (c && c.value >= 3.5) return { card: 'freezePulse', x: c.x, y: c.y };
+    }
     if (hand.includes('freezePulse') && total >= 7 && this.home(front.y) < 9) {
       return { card: 'freezePulse', x: front.x, y: front.y };
     }
@@ -266,7 +289,7 @@ export class Bot {
       if (c && c.value >= (smart ? 4.5 : 6.5)) { const l = this.lead(c, smart); return { card: 'meteorStrike', x: l.x, y: l.y + (l.y - c.y) * 0.6 }; }
     }
     // Time Warp on a push that has reached our side (slows it while the towers and troops work)
-    if (hand.includes('timeWarp') && total >= 6 && this.home(front.y) < 10) {
+    if (hand.includes('timeWarp') && total >= (sim.cardEffects(this.seat, 'timeWarp').warpFreeze ? 4 : 6) && this.home(front.y) < 10) {
       const c = this.bestCluster(sim, threats, CARDS.timeWarp.spell!.radius);
       if (c && c.value >= 4) return { card: 'timeWarp', x: c.x, y: c.y };
     }
