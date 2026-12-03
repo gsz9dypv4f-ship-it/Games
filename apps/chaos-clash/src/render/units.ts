@@ -22,6 +22,27 @@ const UNSTOP2 = new THREE.Color('#ffd34a');
 /** clones / holograms / decoys look ghostly blue */
 const GHOST = new THREE.Color(0.55, 0.85, 1.6);
 const SMALL_UNITS = new Set<UnitModelKind>(['alienSwarm', 'miniBot', 'laserDrone', 'ratPack']);
+/** Ultra: Mythics wear a glowing aura and rising sparks in their own colour */
+const MYTHIC_AURA: Partial<Record<UnitModelKind, THREE.Color>> = {
+  octoOverlord: new THREE.Color('#d06bff'), junkGolem: new THREE.Color('#ffa034'), stormWyrm: new THREE.Color('#62dcff'),
+  voidColossus: new THREE.Color('#a05cff'), phoenix: new THREE.Color('#ffb02a'),
+};
+const SPARKS_PER_MYTHIC = 10;
+/** soft radial blob (contact shadows, auras): white centre fading to clear */
+function softDisc(inner = 0.0, power = 1.6): THREE.Texture | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  const img = g.createImageData(64, 64);
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const d = Math.hypot(x - 31.5, y - 31.5) / 32;
+    const a = d >= 1 ? 0 : Math.pow(1 - Math.max(0, (d - inner) / (1 - inner)), power);
+    const i = (y * 64 + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.round(a * 255); img.data[i + 3] = 255; // alphaMap reads green
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  return t;
+}
 /** tower heights in model units (where the skin pennant goes) */
 const TOWER_TOP = { main: 3.6, side: 2.6 };
 
@@ -128,6 +149,9 @@ export class UnitRenderer {
   private shadows: THREE.InstancedMesh;
   private rings: THREE.InstancedMesh;
   private auras: THREE.InstancedMesh;
+  /** Ultra: Mythic aura glow + sparks */
+  private mythGlow: THREE.InstancedMesh;
+  private mythSparks: THREE.InstancedMesh;
   private barBg: THREE.InstancedMesh;
   private barFill: THREE.InstancedMesh;
   readonly towers = new Map<number, TowerView>();
@@ -181,7 +205,11 @@ export class UnitRenderer {
       this.counts.set(kind, [0, 0]);
     }
     const flat = (r: number) => new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2);
-    this.shadows = this.instanced(flat(1), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.28, depthWrite: false }), 240, false);
+    // Ultra: soft contact shadows (dark in the middle, fading out) instead of hard-edged discs
+    this.shadows = this.instanced(flat(1), new THREE.MeshBasicMaterial({ color: '#1a1430', alphaMap: softDisc(0.15, 1.3), transparent: true, opacity: 0.55, depthWrite: false }), 240, false);
+    this.mythGlow = this.instanced(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', alphaMap: softDisc(0.05, 1.2), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }), 16, false);
+    this.mythSparks = this.instanced(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }), 16 * SPARKS_PER_MYTHIC, false);
+    this.mythGlow.renderOrder = 1; this.mythSparks.renderOrder = 2;
     this.rings = this.instanced(new THREE.RingGeometry(0.74, 1.0, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false }), 240, false);
     this.auras = this.instanced(flat(1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }), 240, false);
     for (const im of [this.shadows, this.rings, this.auras]) { im.renderOrder = 1; im.setColorAt(0, new THREE.Color()); }
@@ -303,7 +331,7 @@ export class UnitRenderer {
   update(sim: Simulation, alpha: number, time: number, dt: number, _camera: THREE.Camera) {
     const counts = this.counts;
     for (const c of counts.values()) { c[0] = 0; c[1] = 0; }
-    let shadows = 0, rings = 0, auras = 0;
+    let shadows = 0, rings = 0, auras = 0, myth = 0, sparks = 0;
     const bars = 0;
     const seen = this.seen;
     seen.clear();
@@ -423,6 +451,23 @@ export class UnitRenderer {
         this.rings.setMatrixAt(rings, tmpM.compose(tmpV.copy(ground).setY(0.03), tmpQ.identity(), tmpS.set(r, 1, r)));
         this.rings.setColorAt(rings++, TEAM_COLORS[ct]);
       }
+      // Ultra: Mythic aura: a pulsing glow pool on the ground and sparks rising around the body
+      const mc = MYTHIC_AURA[kind];
+      if (mc && myth < 16) {
+        const pr = r * (2.0 + Math.sin(time * 3 + v.seed * 6) * 0.15);
+        this.mythGlow.setMatrixAt(myth, tmpM.compose(tmpV.copy(ground).setY(0.05), tmpQ.identity(), tmpS.set(pr, 1, pr)));
+        this.mythGlow.setColorAt(myth++, mc);
+        const h = (hover || 0) + 0.2;
+        for (let k = 0; k < SPARKS_PER_MYTHIC && sparks < 16 * SPARKS_PER_MYTHIC; k++) {
+          const ph = (time * 0.45 + k / SPARKS_PER_MYTHIC + v.seed) % 1; // 0..1 rise
+          const ang = k * 2.4 + v.seed * 7 + time * 0.6;
+          const rad = r * (0.75 + 0.35 * Math.sin(k * 1.7));
+          const sz = Math.sin(ph * Math.PI) * (0.8 + 0.5 * ((k * 7) % 3) / 3) * Math.min(1.6, 0.5 + r * 0.6);
+          tmpV.set(ground.x + Math.cos(ang) * rad, h + ph * (2.2 + r * 1.2), ground.z + Math.sin(ang) * rad);
+          this.mythSparks.setMatrixAt(sparks, tmpM.compose(tmpV, tmpQ.setFromAxisAngle(UP, time * 3 + k), tmpS.set(sz, sz * 1.6, sz)));
+          this.mythSparks.setColorAt(sparks++, mc);
+        }
+      }
       if (e.mods.length && auras < 238) {
         let best: keyof typeof RANK = 'rare';
         for (const id of e.mods) { const r = MOD_BY_ID[id]?.rarity; if (r && RANK[r] > RANK[best]) best = r; }
@@ -486,7 +531,7 @@ export class UnitRenderer {
         for (const pm of list) { setCount(pm.lit[team], n); setCount(pm.glow[team], n); setCount(pm.outline[team], n); }
       }
     }
-    setCount(this.shadows, shadows, true); setCount(this.rings, rings, true); setCount(this.auras, auras, true);
+    setCount(this.shadows, shadows, true); setCount(this.rings, rings, true); setCount(this.auras, auras, true); setCount(this.mythGlow, myth, true); setCount(this.mythSparks, sparks, true);
     setCount(this.barBg, bars, true); setCount(this.barFill, bars, true);
     for (const id of this.visuals.keys()) if (!seen.has(id)) this.visuals.delete(id);
   }
