@@ -76,12 +76,12 @@ export async function benchmark(kind: BackendChoice, quality: Quality, w: number
     if (kind === 'webgpu' && view.backend !== 'webgpu') return { fps: 0, cpuMs: 0, frames: 0, ok: false, error: 'no WebGPU', backend: view.backend };
     view.bottomInset = 0.2; view.topInset = 0.02;
     view.resize(w, h);
-    const world = host?.world ?? buildSunnyWorld(view.scene, quality, view.renderer);
+    const world = host?.world ?? buildSunnyWorld(view.scene, quality === 'low' ? 'low' : 'high', view.renderer);
     const sim = new Simulation({ seed: 7, decks: [BENCH_DECK, BENCH_DECK] });
     let i = 0, n = 0;
     while (n < 36) { const t = (i % 2) as 0 | 1; n += sim.debugSpawn(t, BENCH_DECK[i % 8], 3.5 + ((i * 5) % 15) * 1.16, t === 0 ? 17 + (i % 3) : 35 - (i % 3)).length; i++; }
-    units = new UnitRenderer(view.scene, sim, quality, true);
-    fx = new FxRenderer(view.scene, box, quality);
+    units = new UnitRenderer(view.scene, sim, quality === 'low' ? 'low' : 'high', true);
+    fx = new FxRenderer(view.scene, box, quality === 'low' ? 'low' : 'high');
     await view.warmUp();
     const frame = (dt: number, t: number) => {
       sim.step();

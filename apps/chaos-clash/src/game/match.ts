@@ -7,6 +7,7 @@ import { FxRenderer } from '../render/fx';
 import { PlacementView } from '../render/placement';
 import { UnitRenderer } from '../render/units';
 import { ModelUnitRenderer } from '../render/modelUnits';
+import { hitStopFor } from '../render/tiers';
 import { scansWanted, scanStore } from '../render/scans';
 import type { View } from '../render/view';
 import { framePace, type LockstepClient } from '@games/chaos-online';
@@ -71,6 +72,10 @@ export class Match {
   private endTimer = -1;
   private ended = false;
   private time = 0;
+  /** presentation clock for poses (holds still during hit-stop) */
+  private animTime = 0;
+  private hitStop = 0;
+  private lastShake = 0;
 
   constructor(private view: View, uiParent: HTMLElement, private opts: MatchOptions) {
     const online = opts.online;
@@ -178,8 +183,17 @@ export class Match {
       if (this.endTimer <= 0) this.opts.onEnd(this.sim.result!, this.sim);
     }
     const alpha = this.ended ? 1 : Math.min(this.alphaCap, this.acc / DT);
-    this.units.update(this.sim, alpha, time, dt, this.view.camera);
-    this.modelUnits.update(this.sim, alpha, time, dt);
+    // hit-stop (Medium and High): a heavy impact (a big shake starting) holds every pose for
+    // ~70 ms, then lets go - purely visual, the simulation and online timing never pause
+    const shake = this.fx.shake;
+    const hs = hitStopFor(this.view.quality, this.lastShake, shake);
+    if (hs.hold > 0) { this.hitStop = hs.hold; if (hs.flash) this.hud.flash(); }
+    this.lastShake = shake;
+    const animDt = this.hitStop > 0 ? dt * 0.06 : dt;
+    this.hitStop = Math.max(0, this.hitStop - dt);
+    this.animTime += animDt;
+    this.units.update(this.sim, alpha, this.animTime, animDt, this.view.camera);
+    this.modelUnits.update(this.sim, alpha, this.animTime, animDt);
     this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
     this.hud.update(dt, alpha);
   }
@@ -217,7 +231,7 @@ export class Match {
 
   private onEvents(events: SimEvent[]) {
     this.fx.onEvents(events, this.sim, this.myTeam);
-    this.units.onEvents(events, this.time);
+    this.units.onEvents(events, this.animTime); // the pose clock (see hit-stop)
     this.hud.onEvents(events);
     for (const ev of events) {
       switch (ev.type) {

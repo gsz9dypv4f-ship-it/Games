@@ -7,7 +7,7 @@ export interface Settings {
   /** 0..1 */
   volume: number;
   musicVolume: number;
-  quality: 'auto' | 'low' | 'high';
+  quality: 'auto' | 'low' | 'medium' | 'high';
   /** unit models: the detailed scanned 3D models, or the classic built-in ones */
   models: 'scans' | 'classic';
   /** (v1 only: progression now lives in the profile, see profile.ts; kept so old saves migrate) */
@@ -32,7 +32,7 @@ export function loadSettings(): Settings {
     const unit = (x: unknown) => typeof x === 'number' && x >= 0 && x <= 1;
     if (unit(v.volume)) base.volume = v.volume!;
     if (unit(v.musicVolume)) base.musicVolume = v.musicVolume!;
-    if (v.quality === 'auto' || v.quality === 'low' || v.quality === 'high') base.quality = v.quality;
+    if (v.quality === 'auto' || v.quality === 'low' || v.quality === 'medium' || v.quality === 'high') base.quality = v.quality;
     if (v.models === 'scans' || v.models === 'classic') base.models = v.models;
     if (typeof v.coins === 'number' && v.coins >= 0 && v.coins < 1e9) base.coins = Math.floor(v.coins);
     if (typeof v.gems === 'number' && v.gems >= 0 && v.gems < 1e7) base.gems = Math.floor(v.gems);
