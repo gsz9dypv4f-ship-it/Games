@@ -6,7 +6,7 @@
 import * as THREE from 'three/webgpu';
 import { CARDS, CARD_IDS, type CardId } from '@games/chaos-core';
 import { builtTower, builtUnit, CARD_MODEL, unitDef, type UnitModelKind } from '../models';
-import type { BuiltPart } from '../models/kit';
+import type { AnimState, BuiltPart, PartPose } from '../models/kit';
 import { TOWER_HEIGHT } from '../models/towers';
 import { spellGroup } from './cardArt';
 import { makeMaterials, makeScanLookMaterial } from './materials';
@@ -41,6 +41,27 @@ function backdrop(rarity: string, seed: number): HTMLCanvasElement {
     g.fillStyle = ray; g.beginPath(); g.moveTo(-10, 0); g.lineTo(10, 0); g.lineTo(40, -H); g.lineTo(-40, -H); g.fill();
   }
   g.restore();
+  // Ultra: a bold comic-book starburst behind the hero (alternating light wedges)
+  g.save(); g.translate(W / 2, H * 0.4);
+  for (let i = 0; i < 18; i++) {
+    const a0 = (i / 18) * Math.PI * 2, a1 = a0 + Math.PI / 18;
+    g.fillStyle = i % 2 ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.03)';
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a0) * H, Math.sin(a0) * H); g.lineTo(Math.cos(a1) * H, Math.sin(a1) * H); g.closePath(); g.fill();
+  }
+  // a soft halo ring around the head
+  const halo = g.createRadialGradient(0, 0, W * 0.22, 0, 0, W * 0.42);
+  halo.addColorStop(0, 'rgba(255,255,255,0)'); halo.addColorStop(0.55, 'rgba(255,255,255,0.22)'); halo.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = halo; g.beginPath(); g.arc(0, 0, W * 0.42, 0, Math.PI * 2); g.fill();
+  g.restore();
+  // ground: a darker floor band and a contact shadow under the hero
+  const gr = g.createLinearGradient(0, H * 0.72, 0, H);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,10,0.45)');
+  g.fillStyle = gr; g.fillRect(0, H * 0.72, W, H * 0.28);
+  g.save(); g.translate(W / 2, H * 0.93); g.scale(1, 0.22);
+  const sh = g.createRadialGradient(0, 0, 0, 0, 0, W * 0.42);
+  sh.addColorStop(0, 'rgba(0,0,20,0.55)'); sh.addColorStop(1, 'rgba(0,0,20,0)');
+  g.fillStyle = sh; g.beginPath(); g.arc(0, 0, W * 0.42, 0, Math.PI * 2); g.fill();
+  g.restore();
   // floor glow where the hero stands
   const fl = g.createRadialGradient(W / 2, H * 0.86, 4, W / 2, H * 0.86, W * 0.5);
   fl.addColorStop(0, 'rgba(255,255,255,0.35)'); fl.addColorStop(1, 'rgba(255,255,255,0)');
@@ -61,15 +82,60 @@ function backdrop(rarity: string, seed: number): HTMLCanvasElement {
 }
 
 /** a code-built model; scanLook: shaded like the scanned models (no outline), see units.ts */
-function nodeModel(parts: BuiltPart[], team: 0 | 1, mats: ReturnType<typeof makeMaterials>, scanLook: THREE.Material | null = null): THREE.Group {
+function nodeModel(parts: BuiltPart[], team: 0 | 1, mats: ReturnType<typeof makeMaterials>, scanLook: THREE.Material | null = null, poses?: Record<string, PartPose>): THREE.Group {
   const g = new THREE.Group();
   for (const p of parts) {
-    if (p.lit[team]) g.add(new THREE.Mesh(p.lit[team]!, scanLook ?? mats.lit));
-    if (p.glow[team]) g.add(new THREE.Mesh(p.glow[team]!, mats.glow));
-    if (p.outline && !scanLook) g.add(new THREE.Mesh(p.outline, mats.outline));
+    // each part posed about its pivot (card art: a mid-action pose)
+    const holder = new THREE.Group();
+    const pose = poses?.[p.name];
+    if (pose) { holder.matrixAutoUpdate = false; posePart(p.pivot, pose, holder.matrix); }
+    if (p.lit[team]) holder.add(new THREE.Mesh(p.lit[team]!, scanLook ?? mats.lit));
+    if (p.glow[team]) holder.add(new THREE.Mesh(p.glow[team]!, mats.glow));
+    if (p.outline && !scanLook) holder.add(new THREE.Mesh(p.outline, mats.outline));
+    g.add(holder);
   }
   return g;
 }
+
+const pe = new THREE.Euler(), pq = new THREE.Quaternion(), ps = new THREE.Vector3(), pv = new THREE.Vector3(), pm = new THREE.Matrix4();
+/** T(pivot + offset) * R * S * T(-pivot), as the battle renderer poses parts */
+function posePart(pivot: THREE.Vector3, p: PartPose, out: THREE.Matrix4) {
+  pq.setFromEuler(pe.set(p.rx ?? 0, p.ry ?? 0, p.rz ?? 0, 'YXZ'));
+  const s = p.s ?? 1;
+  out.compose(pv.set(pivot.x + (p.px ?? 0), pivot.y + (p.py ?? 0), pivot.z + (p.pz ?? 0)), pq, ps.set((p.sx ?? 1) * s, (p.sy ?? 1) * s, (p.sz ?? 1) * s));
+  out.multiply(pm.makeTranslation(-pivot.x, -pivot.y, -pivot.z));
+}
+
+/** Ultra card art: the troop caught at the moment its attack lands (wind-up done, mid-swing) */
+function heroPose(kind: UnitModelKind): Record<string, PartPose> {
+  const out: Record<string, PartPose> = {};
+  const st: AnimState = { age: 6, phase: 1.1, move: 0.35, attack: 0.16, time: 2.3, seed: 0.37, deploy: 1, special: false, turn: 0, dive: 0 };
+  try { unitDef(kind).anim(st, out); } catch { return {}; }
+  return out;
+}
+
+let glowTex: THREE.Texture | null = null;
+/** a soft energy glow with star sparkles (white; tinted per card) */
+function spellGlow(): THREE.Texture {
+  if (glowTex) return glowTex;
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d')!;
+  const r = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  r.addColorStop(0, 'rgba(255,255,255,0.95)'); r.addColorStop(0.3, 'rgba(255,255,255,0.45)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, S, S);
+  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 16; i++) {
+    const a = rnd() * Math.PI * 2, d = S * (0.18 + rnd() * 0.3), x = S / 2 + Math.cos(a) * d, y = S / 2 + Math.sin(a) * d, k = 3 + rnd() * 7;
+    g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath();
+    for (let j = 0; j < 8; j++) { const b = (j / 8) * Math.PI * 2, rr = j % 2 ? k * 0.25 : k; g.lineTo(x + Math.cos(b) * rr, y + Math.sin(b) * rr); }
+    g.fill();
+  }
+  glowTex = new THREE.CanvasTexture(c); glowTex.colorSpace = THREE.SRGBColorSpace;
+  return glowTex;
+}
+
+/** a rim light behind the hero in the card's rarity colour */
+const RIM_RARITY: Record<string, string> = { common: '#7fd0ff', rare: '#ffb347', epic: '#d27bff', legendary: '#6ffff0', mythic: '#ff7ae8', god: '#ffe066' };
 
 export function lights(scene: THREE.Scene) {
   scene.add(new THREE.HemisphereLight('#ffffff', '#6b6f8a', 2.1));
@@ -134,7 +200,7 @@ function cardModel(id: CardId, mats: ReturnType<typeof makeMaterials>, scanLook:
     scan.geometry.computeBoundingBox();
     si.mesh.computeBoundingBox?.();
     model = holder;
-  } else model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats, scanLook) : (spellGroup(id) as unknown as THREE.Group));
+  } else model = files.get(id) ?? (kind ? nodeModel(builtUnit(kind, 'high'), 0, mats, scanLook, heroPose(kind)) : (spellGroup(id) as unknown as THREE.Group));
   model.rotation.y = kind === 'laserDrone' ? 0.5 : 0.6; // a 3/4 hero angle
   if (kind === 'alienSwarm') model.scale.setScalar(1.5);
   return model;
@@ -153,6 +219,14 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
   const scanLook = scansWanted() && scanStore.scans?.size ? makeScanLookMaterial() : null;
   const scene = new THREE.Scene();
   lights(scene);
+  // Ultra: a strong rarity-coloured back light and a warm low kicker for drama
+  const rimL = new THREE.DirectionalLight('#ffffff', 3.2); rimL.position.set(-4, 3, -3); scene.add(rimL);
+  const rimR = new THREE.DirectionalLight('#ffffff', 2.4); rimR.position.set(4, 2.5, -3); scene.add(rimR);
+  const kick = new THREE.DirectionalLight('#ffd9a0', 0.9); kick.position.set(2, -1, 4); scene.add(kick);
+  // spells: a magic energy glow with sparkles behind the icon
+  const glowMat = new THREE.MeshBasicMaterial({ map: spellGlow(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMat);
+  glow.visible = false; scene.add(glow);
   const camera = new THREE.PerspectiveCamera(30, size.w / size.h, 0.1, 50);
   const jobs = CARD_IDS.filter((id) => !CARDS[id].art && (CARDS[id].model ? files.has(id) : true)).map((id) => {
     const def = CARDS[id];
@@ -171,15 +245,21 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
   withCentre(renderer, size.w, size.h, camera, (render) => {
     for (const { id, model, bgTex } of jobs) {
       scene.background = bgTex;
+      const rc = RIM_RARITY[CARDS[id].rarity] ?? '#ffffff';
+      rimL.color.set(rc); rimR.color.set(rc);
       model.visible = true;
       const box = new THREE.Box3().setFromObject(model);
       const centre = box.getCenter(new THREE.Vector3());
       // a close hero shot: the model fills the card, seen from a little below eye level
       const span = Math.max(box.max.y - box.min.y, (box.max.x - box.min.x) * 1.05) * 0.94;
       const dist = span / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-      camera.position.set(centre.x, centre.y + span * 0.12, centre.z + dist * 1.02);
-      camera.lookAt(centre.x, centre.y + span * 0.02, centre.z);
+      // a heroic low angle: the camera sits a little below the chest, looking up
+      camera.position.set(centre.x, centre.y - span * 0.06, centre.z + dist * 0.98);
+      camera.lookAt(centre.x, centre.y + span * 0.03, centre.z);
       camera.updateMatrixWorld();
+      const spell = !CARD_MODEL[id];
+      glow.visible = spell;
+      if (spell) { glow.position.copy(centre).addScaledVector(camera.getWorldDirection(pv), span * 0.6); glow.quaternion.copy(camera.quaternion); glow.scale.setScalar(span * 1.7); glowMat.color.set(RIM_RARITY[CARDS[id].rarity] ?? '#ffffff'); }
       const c = render(scene);
       if (!blank(c)) out[id] = c.toDataURL('image/jpeg', 0.9);
       model.visible = false;
