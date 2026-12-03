@@ -171,7 +171,7 @@ export class UnitRenderer {
         for (const team of [0, 1] as const) {
           // low tier: units rely on their soft blob shadow (no shadow-map pass),
           // and small units skip the outline shell
-          if (part.lit[team]) pm.lit[team] = this.instanced(part.lit[team]!, litMat, max, detail === 'high');
+          if (part.lit[team]) pm.lit[team] = this.instanced(part.lit[team]!, scanLook ? litMat : mats.litTeam[team], max, detail === 'high');
           if (part.glow[team]) pm.glow[team] = this.instanced(part.glow[team]!, mats.glow, max, false);
           if (part.outline && !scanLook && !(detail === 'low' && SMALL_UNITS.has(kind))) pm.outline[team] = this.instanced(part.outline, mats.outline, max, false);
         }

@@ -388,6 +388,15 @@ export class View {
     this.stats.triangles = info.render.triangles;
   }
 
+  /** TEST HOOK: move the battle camera closer to an arena point (close-up screenshots); null = normal */
+  closeup(at: THREE.Vector3 | null, dist = 14) {
+    if (!at) { this.resize(this.width, this.height); return; }
+    this.baseCamPos.copy(this.fitDir).normalize().multiplyScalar(dist).add(at);
+    this.camera.position.copy(this.baseCamPos);
+    this.camera.lookAt(at);
+    this.camera.updateMatrixWorld();
+  }
+
   /** Adaptive quality: measured over 2 s windows. */
   /** off under browser automation (the software GPU there is always slow); tests can turn it on */
   adaptiveOn = !navigator.webdriver;

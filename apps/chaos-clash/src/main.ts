@@ -53,6 +53,7 @@ declare global {
       backend: () => string;
       quality: () => Quality;
       scene?: () => import('three/webgpu').Scene;
+      closeup?: (x: number | null, y?: number, dist?: number) => void;
       artReady: () => boolean;
       backendInfo?: () => { backend: string; note: string; stored: unknown };
       profile?: () => Profile;
@@ -688,6 +689,8 @@ async function main() {
       backend: () => view.backend,
       // TEST HOOK: the 3D scene (draw-call breakdowns in the graphics measurements)
       scene: () => view.scene,
+      // TEST HOOK: close-up camera on an arena point (troop close-up screenshots)
+      closeup: (x: number | null, y = 0, dist = 14) => view.closeup(x === null ? null : toWorld(x, y, 0), dist),
       quality: () => view.quality,
       artReady: () => artReady && hasAllArt(CARD_IDS),
       backendInfo: () => ({ backend: view.backend, note: backendNote, stored: benchInfo }),

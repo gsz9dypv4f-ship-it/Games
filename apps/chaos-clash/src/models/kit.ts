@@ -23,8 +23,17 @@ export const C = {
   hoodie: '#b5392c', hoodieDark: '#7e2420', hoodieTrim: '#ff8a3d', coat: '#5d2e95', coatDark: '#3d1c66', teal: '#22d3c5',
 } as const;
 
-const TEAM_PANEL = ['#86c4ff', '#ff9a9a']; // Update D: richer team colours
-const TEAM_GLOW = ['#2fb6ff', '#ff3b45'];
+/** Team colour slots (blue / red). Ultra update: saturated team colour on large areas
+ *  (armour, shirts, capes, saddles) so the two sides read apart at a glance, the way the
+ *  big mobile battlers do it. 'panel' = the light team panels of the concept art. */
+export const TEAM_SLOTS: Record<string, [string, string]> = {
+  panel: ['#5aa8ff', '#ff6b5e'],
+  team: ['#2f7dff', '#f2343a'],
+  teamD: ['#1a4cb8', '#a8172a'],
+  teamL: ['#9fd4ff', '#ffb0a6'],
+  glow: ['#2fb6ff', '#ff3b45'],
+};
+const teamHex = (c: string, team: Team) => TEAM_SLOTS[c]?.[team] ?? c;
 
 export interface Piece {
   geo: THREE.BufferGeometry;
@@ -94,11 +103,11 @@ export class Kit {
     return this.add(new THREE.CylinderGeometry(rTop, rBottom, h, seg || this.seg(14, 8)), color, at, rot, undefined, glow);
   }
   sphere(r: number, color: string, at: V3, scale?: V3, glow = false) {
-    return this.add(new THREE.SphereGeometry(r, this.seg(14, 8), this.seg(10, 6)), color, at, undefined, scale, glow);
+    return this.add(new THREE.SphereGeometry(r, this.seg(12, 8), this.seg(8, 6)), color, at, undefined, scale, glow);
   }
   /** smooth rounded mass (scaled sphere) */
   blob(r: number, color: string, at: V3, scale?: V3, _detail = -1, rot?: V3) {
-    return this.add(new THREE.SphereGeometry(r, this.seg(20, 10), this.seg(14, 7)), color, at, rot, scale);
+    return this.add(new THREE.SphereGeometry(r, this.seg(16, 10), this.seg(11, 7)), color, at, rot, scale);
   }
   /** part of a sphere (hoods, helmets, domes). phi = around Y, theta = from the top */
   shell(r: number, color: string, at: V3, phiStart: number, phiLen: number, thetaLen: number, scale?: V3, rot?: V3) {
@@ -176,6 +185,110 @@ export class Kit {
   light(w: number, h: number, d: number, color: string, at: V3, rot?: V3) {
     return this.box(w, h, d, color, at, rot, true, Math.min(w, h, d) * 0.3);
   }
+  // ---------------------------------------------------------------- Ultra kit (character art)
+  /** organic mass: a sphere pushed into shape instead of a plain scaled ball.
+   *  taper: width at the bottom relative to the top (V-shaped torsos < 1, pear shapes > 1);
+   *  bulge: pushes the front (+z) out (bellies, chests, snouts); flat: flattens the back (-z). */
+  sculpt(r: number, color: string, at: V3, o: { scale?: V3; taper?: number; bulge?: number; flat?: number; rot?: V3; seg?: number } = {}) {
+    // small pieces need fewer segments (they're a few pixels on screen)
+    const sg = o.seg ?? (r < 0.12 ? this.seg(9, 6) : r < 0.22 ? this.seg(12, 7) : this.seg(16, 8));
+    const g = new THREE.SphereGeometry(r, sg, Math.max(5, Math.round(sg * 0.7)));
+    const pos = g.attributes.position;
+    const taper = o.taper ?? 1, bulge = o.bulge ?? 0, flat = o.flat ?? 0;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const t = (y / r + 1) / 2; // 0 bottom .. 1 top
+      const w = taper + (1 - taper) * t;
+      x *= w; z *= w;
+      if (z > 0) z *= 1 + bulge * (1 - Math.abs(y / r));
+      else z *= 1 - flat;
+      pos.setXYZ(i, x, y, z);
+    }
+    g.computeVertexNormals();
+    return this.add(g, color, at, o.rot, o.scale);
+  }
+  /** big cartoon eyes looking forward (+z): white, coloured iris, pupil, a bright glint, and
+   *  brows. angry > 0 tilts the brows down to the middle (determined / mean), < 0 worried. */
+  eyes(at: V3, spacing: number, r: number, o: { iris?: string; angry?: number; brow?: string; browW?: number; lidColor?: string; squint?: number } = {}) {
+    const [cx, cy, cz] = at;
+    for (const sx of [1, -1]) {
+      const x = cx + sx * spacing;
+      const ball = (rr: number, c: string, p: V3, sc: V3, glow = false, seg = 10) => this.add(new THREE.SphereGeometry(rr, this.seg(seg, 6), this.seg(Math.round(seg * 0.7), 4)), c, p, undefined, sc, glow);
+      ball(r, '#fbfbf6', [x, cy, cz], [1, 1.18 - (o.squint ?? 0) * 0.5, 0.62], false, 12);
+      ball(r * 0.62, o.iris ?? '#4a2e1e', [x - sx * r * 0.08, cy - r * 0.04, cz + r * 0.42], [1, 1.1, 0.5]);
+      ball(r * 0.34, '#120d12', [x - sx * r * 0.08, cy - r * 0.04, cz + r * 0.6], [1, 1.1, 0.4], false, 8);
+      ball(r * 0.17, '#ffffff', [x - sx * r * 0.08 + r * 0.22, cy + r * 0.24, cz + r * 0.68], [1, 1, 0.4], true, 6);
+      if (o.lidColor) this.shell(r * 1.06, o.lidColor, [x, cy, cz], 0, Math.PI * 2, Math.PI * (0.32 + (o.squint ?? 0) * 0.25), [1, 1.18, 0.66]);
+      if (o.brow !== undefined || o.angry !== undefined) {
+        const a = (o.angry ?? 0) * 0.45;
+        this.box((o.browW ?? r * 2.3), r * 0.5, r * 0.6, o.brow ?? '#3a2418', [x, cy + r * 1.35 - Math.abs(a) * r * 0.2, cz + r * 0.2], [0, 0, sx * -a], false, r * 0.2);
+      }
+    }
+    return this;
+  }
+  /** mouth in the XY plane facing +z: 'grin' (teeth), 'smile', 'open' (shout), 'frown', 'fangs' */
+  mouth(at: V3, w: number, kind: 'grin' | 'smile' | 'open' | 'frown' | 'fangs', rot?: V3) {
+    const [x, y, z] = at;
+    const dark = '#3a1018';
+    if (kind === 'open') {
+      this.sphere(w * 0.5, dark, [x, y, z], [1, 0.75, 0.3]);
+      this.sphere(w * 0.26, '#e0505a', [x, y - w * 0.18, z + w * 0.06], [1.2, 0.5, 0.3]);
+      this.box(w * 0.7, w * 0.14, w * 0.1, '#ffffff', [x, y + w * 0.24, z + w * 0.08], rot, false, w * 0.04);
+    } else if (kind === 'grin' || kind === 'fangs') {
+      this.box(w, w * 0.34, w * 0.14, dark, [x, y, z], rot, false, w * 0.12);
+      if (kind === 'grin') this.box(w * 0.86, w * 0.14, w * 0.12, '#ffffff', [x, y + w * 0.06, z + w * 0.04], rot, false, w * 0.04);
+      else for (const sx of [1, -1]) this.cone(w * 0.1, w * 0.3, '#fffbe8', [x + sx * w * 0.3, y + w * 0.02, z + w * 0.06], [Math.PI, 0, 0], 6);
+    } else {
+      const bend = kind === 'smile' ? 1 : -1;
+      for (const sx of [-1, 0, 1]) this.box(w * 0.4, w * 0.12, w * 0.1, dark, [x + sx * w * 0.32, y + (sx === 0 ? -0.07 : 0.03) * w * bend, z], [0, 0, sx * -0.35 * bend], false, w * 0.05);
+    }
+    return this;
+  }
+  /** chunky cartoon fist (+z = knuckles): big rounded block, thumb wrapped across, finger creases */
+  fist(at: V3, s: number, color: string, side: 1 | -1, crease = '#00000000') {
+    const [x, y, z] = at;
+    this.box(s, s * 0.9, s * 0.95, color, [x, y, z], undefined, false, s * 0.3);
+    this.capsule(s * 0.17, s * 0.42, color, [x + side * s * 0.12, y - s * 0.12, z + s * 0.42], [0, 0, Math.PI / 2 * 0.9]);
+    if (crease !== '#00000000' && this.detail === 'high') for (const dx of [-0.25, 0, 0.25]) this.box(s * 0.04, s * 0.5, s * 0.06, crease, [x + dx * s, y + s * 0.1, z + s * 0.47], undefined, false, 0.005);
+    return this;
+  }
+  /** cartoon boot/shoe: rounded toe, thick sole, cuff */
+  boot(at: V3, s: number, color: string, sole = '#f2efe6', cuff?: string) {
+    const [x, y, z] = at;
+    this.sculpt(s * 0.5, color, [x, y + s * 0.32, z + s * 0.18], { scale: [0.78, 0.62, 1.25], bulge: 0.1, flat: 0.1 });
+    this.box(s * 0.82, s * 0.16, s * 1.3, sole, [x, y + s * 0.08, z + s * 0.16], undefined, false, s * 0.06);
+    if (cuff) this.cyl(s * 0.36, s * 0.38, s * 0.2, cuff, [x, y + s * 0.62, z - s * 0.06]);
+    return this;
+  }
+  /** armour plate with rivets in its front corners (rot applies to the whole plate) */
+  plate(w: number, h: number, d: number, color: string, at: V3, rot?: V3, rivet = '#b9bcc4') {
+    this.chunk(w, h, d, color, at, rot);
+    if (this.detail === 'high' && w > 0.12 && h > 0.12) {
+      const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...(rot ?? [0, 0, 0])));
+      for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+        const v = new THREE.Vector3(sx * (w / 2 - w * 0.16), sy * (h / 2 - h * 0.18), d / 2).applyMatrix4(m);
+        this.add(new THREE.SphereGeometry(Math.min(w, h) * 0.07, 6, 4), rivet, [at[0] + v.x, at[1] + v.y, at[2] + v.z], undefined, [1, 1, 0.6]);
+      }
+    }
+    return this;
+  }
+  /** a clump of pointed tufts (hair, fur, feathers, crystals) fanning out from `at` along `dir` */
+  tufts(at: V3, n: number, r: number, h: number, color: string, dir: V3 = [0, 1, 0], spread = 0.5, seed = 1) {
+    const up = new THREE.Vector3(...dir).normalize();
+    let q = seed * 9301 + 49297;
+    const rnd = () => ((q = (q * 9301 + 49297) % 233280) / 233280);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd() * 0.6;
+      const off = new THREE.Vector3(Math.cos(a) * r * 1.4 * spread, 0, Math.sin(a) * r * 1.4 * spread);
+      const d = up.clone().add(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(spread * 0.9)).normalize();
+      const g = new THREE.ConeGeometry(r * (0.7 + rnd() * 0.4), h * (0.75 + rnd() * 0.5), this.seg(7, 5));
+      g.translate(0, h * 0.4, 0);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d));
+      this.add(g, color, [at[0] + off.x, at[1] + off.y, at[2] + off.z]);
+    }
+    return this;
+  }
+
   /** small detail - skipped on the low tier */
   detailOnly(fn: () => void) {
     if (this.detail === 'high') fn();
@@ -198,7 +311,7 @@ const MAT_OF: Record<string, number> = {
 };
 /** Update D painted shading: brightness at the bottom / top of each piece, and how dark the
  *  crevices where pieces meet get */
-export const PAINT_LOW = 0.86, PAINT_HIGH = 1.08, CREVICE_AO = 0.55;
+export const PAINT_LOW = 0.74, PAINT_HIGH = 1.14, CREVICE_AO = 0.62;
 /** how strongly worn edges lighten, per surface type */
 const EDGE_LIGHT = [0.2, 0.32, 0.08, 0.05, 0.1, 0.22];
 
@@ -207,11 +320,10 @@ interface Box3Info { min: THREE.Vector3; max: THREE.Vector3 }
 /** Bake colour into vertices: per-piece paint variation, ambient occlusion where
  *  pieces meet (crevices), darker towards the feet, and light worn edges. */
 function colourize(p: Piece, team: Team, others: Box3Info[], self: number, yMin: number, yMax: number): THREE.BufferGeometry {
-  const hex = p.color === 'panel' ? TEAM_PANEL[team] : p.color === 'glow' ? TEAM_GLOW[team] : p.color;
-  const base = new THREE.Color(hex);
-  const mat = p.color === 'panel' ? MAT.paint : (MAT_OF[p.color] ?? MAT.paint);
+  const base = new THREE.Color(teamHex(p.color, team));
+  const mat = p.color in TEAM_SLOTS ? MAT.paint : (MAT_OF[p.color] ?? MAT.paint);
   const g = p.geo.clone();
-  const pos = g.attributes.position, edge = g.attributes.edge;
+  const pos = g.attributes.position, edge = g.attributes.edge, nrmA = g.attributes.normal;
   const n = pos.count;
   const col = new Float32Array(n * 3), mats = new Float32Array(n);
   // stable per-piece jitter (hand-painted pieces never match exactly)
@@ -228,7 +340,8 @@ function colourize(p: Piece, team: Team, others: Box3Info[], self: number, yMin:
     v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
     const up = p.glow ? 1 : (v.y - pMin) / pRange;
     const paint = p.glow ? 1 : PAINT_LOW + (PAINT_HIGH - PAINT_LOW) * up;
-    const coolR = p.glow ? 1 : 1 - 0.05 * (1 - up), coolB = p.glow ? 1 : 1 + 0.05 * (1 - up);
+    // Ultra: shadows shift cool (purple-blue), lit tops shift warm, like hand-painted figures
+    const coolR = p.glow ? 1 : 1 - 0.1 * (1 - up) + 0.03 * up, coolB = p.glow ? 1 : 1 + 0.1 * (1 - up) - 0.03 * up;
     let occ = 0;
     if (!p.glow) for (let j = 0; j < others.length; j++) {
       if (j === self) continue;
@@ -240,7 +353,11 @@ function colourize(p: Piece, team: Team, others: Box3Info[], self: number, yMin:
     }
     occ = Math.min(0.7, occ);
     const ground = Math.min(1, Math.max(0, (v.y - yMin) / Math.max(0.01, (yMax - yMin) * 0.3)));
-    const ao = p.glow ? 1 : (1 - occ * CREVICE_AO) * (0.8 + 0.2 * ground) * paint;
+    // Ultra: soft sky light on upward-facing surfaces (heads, shoulders, tops of armour: what the
+    // high battle camera mostly sees), a touch of bounce light underneath
+    const ny = nrmA ? nrmA.getY(i) : 0;
+    const sky = p.glow ? 1 : 1 + 0.1 * Math.max(0, ny) * Math.max(0, ny) - 0.06 * Math.max(0, -ny);
+    const ao = p.glow ? 1 : (1 - occ * CREVICE_AO) * (0.78 + 0.22 * ground) * paint * sky;
     const e = p.glow ? 0 : (edge ? edge.getX(i) : 0) * EDGE_LIGHT[mat];
     col[i * 3] = Math.min(1, tint.r * ao * coolR + (1 - tint.r) * e);
     col[i * 3 + 1] = Math.min(1, tint.g * ao + (1 - tint.g) * e);

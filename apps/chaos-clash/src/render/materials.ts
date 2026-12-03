@@ -43,6 +43,8 @@ export const OUTLINE_WIDTH = 0.06;
 
 export interface StyleMaterials {
   lit: THREE.MeshToonNodeMaterial;
+  /** Ultra update: the same lit material with a team-tinted rim light (blue / red) */
+  litTeam: [THREE.MeshToonNodeMaterial, THREE.MeshToonNodeMaterial];
   glow: THREE.MeshBasicNodeMaterial;
   outline: THREE.MeshBasicNodeMaterial;
   thickness: ReturnType<typeof uniform>;
@@ -71,7 +73,10 @@ function paintedSurface() {
   return { f, gloss };
 }
 
-export function makeMaterials(outlineWidth = OUTLINE_WIDTH, rim = RIM, bloom = true): StyleMaterials {
+/** team rim colours (Ultra update): a cool blue / warm red edge light on each side's troops */
+export const TEAM_RIM: [[number, number, number], [number, number, number]] = [[0.55, 0.8, 1.15], [1.15, 0.62, 0.55]];
+
+function litMaterial(rim: number, rimColor: [number, number, number]): THREE.MeshToonNodeMaterial {
   // the baked vertex colours are read here (not through vertexColors) so they can be drawn more
   // saturated; the hit-flash / tint instance colour is still multiplied in by three.js
   const lit = new THREE.MeshToonNodeMaterial({ vertexColors: false, gradientMap: toonRamp() });
@@ -81,12 +86,18 @@ export function makeMaterials(outlineWidth = OUTLINE_WIDTH, rim = RIM, bloom = t
   // soft glow, so troops pop off the ground
   const facing = normalView.dot(positionViewDirection).clamp(0, 1);
   const edge = float(1).sub(facing);
-  const rimLight = vec3(1.0, 0.95, 0.82).mul(edge.pow(3).mul(rim).add(smoothstep(0.62, 0.78, edge).mul(rim * 0.45)));
+  const rimLight = vec3(...rimColor).mul(edge.pow(3).mul(rim).add(smoothstep(0.62, 0.78, edge).mul(rim * 0.45)));
   // crisp, painted-on specular highlight (warm sun from the upper left)
   const L = normalize(vec3(-0.35, 0.85, 0.45));
   const H = normalize(L.add(positionViewDirection));
   const spec = smoothstep(0.6, 0.78, pow(max(dot(normalView, H), 0), 40)).mul(gloss).mul(0.3);
   lit.emissiveNode = rimLight.add(vec3(1.0, 0.98, 0.9).mul(spec));
+  return lit;
+}
+
+export function makeMaterials(outlineWidth = OUTLINE_WIDTH, rim = RIM, bloom = true): StyleMaterials {
+  const lit = litMaterial(rim, [1.0, 0.95, 0.82]);
+  const litTeam: [THREE.MeshToonNodeMaterial, THREE.MeshToonNodeMaterial] = [litMaterial(rim * 1.15, TEAM_RIM[0]), litMaterial(rim * 1.15, TEAM_RIM[1])];
   const glow = new THREE.MeshBasicNodeMaterial({ vertexColors: true, toneMapped: false });
   glow.color.setScalar(1.35);
   glow.mrtNode = bloom ? bloomOn() : null;
@@ -95,7 +106,7 @@ export function makeMaterials(outlineWidth = OUTLINE_WIDTH, rim = RIM, bloom = t
   // for instanced meshes positionLocal/normalLocal are already per-instance here,
   // so the width is in world units whatever the model's size
   outline.positionNode = positionLocal.add(normalLocal.normalize().mul(thickness));
-  return { lit, glow, outline, thickness };
+  return { lit, litTeam, glow, outline, thickness };
 }
 
 /** The look of the scanned 3D models (render/scans.ts), for the code-built units that don't
