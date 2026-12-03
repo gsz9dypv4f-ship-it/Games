@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { CardId } from './balance';
 import { Bot, botController } from './bot';
 import { decodeReplay, encodeReplay, playReplay, ReplayRecorder } from './replay';
-import { MATCH_TICKS, OVERTIME_TICKS, type SimOptions } from './sim';
+import { MAX_MATCH_TICKS, type SimOptions } from './sim';
 
 const OPTIONS: SimOptions = {
   seed: 20261201,
@@ -19,7 +19,7 @@ const OPTIONS: SimOptions = {
 function record(opts: SimOptions) {
   const rec = new ReplayRecorder(opts);
   const ctrl = botController([new Bot(0, 'strong', 11), new Bot(1, 'strong', 12)]);
-  while (!rec.sim.result && rec.sim.tick < MATCH_TICKS + OVERTIME_TICKS + 5) { ctrl(rec.sim); rec.step(); }
+  while (!rec.sim.result && rec.sim.tick < MAX_MATCH_TICKS) { ctrl(rec.sim); rec.step(); }
   return rec.finish();
 }
 

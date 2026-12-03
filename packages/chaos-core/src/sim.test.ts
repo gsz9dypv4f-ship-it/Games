@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ARENA, inRiver, onBridge, type Team } from './arena';
 import { CARDS, MOD_BY_ID, RULES, TOWERS, type CardId } from './balance';
 import { Bot, botController } from './bot';
-import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, OVERTIME_TICKS, Simulation, ticks, type Entity } from './sim';
+import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, MAX_MATCH_TICKS, Simulation, ticks, type Entity } from './sim';
 
 const DECK_A: CardId[] = ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'hacker', 'mechTitan', 'raptorRider', 'gooMonster'];
 const DECK_B: CardId[] = ['turret', 'plasmaBomb', 'freezePulse', 'portal', 'scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm'];
@@ -514,29 +514,59 @@ describe('winning, time-up and overtime', () => {
     kill(s, 1, 'main');
     expect(s.result).toMatchObject({ winner: 0, reason: 'main tower', stars: [3, 0] });
   });
-  it('more towers destroyed wins at time-up', () => {
+  it('no time-up win: more crowns at 3:00 just goes to overtime', () => {
     const s = mk(1, [DECK_B, DECK_A]);
     kill(s, 1, 'side');
-    s.tick = MATCH_TICKS - 1;
-    s.step();
-    expect(s.result).toMatchObject({ winner: 0, reason: 'more towers' });
-  });
-  it('tied at time-up -> overtime; first tower destroyed wins', () => {
-    const s = mk(1, [DECK_B, DECK_A]);
+    expect(s.players[0].stars).toBe(1);
     s.tick = MATCH_TICKS - 1;
     s.step();
     expect(s.result).toBeNull();
     expect(s.overtime).toBe(true);
-    kill(s, 1, 'side');
-    expect(s.result).toMatchObject({ winner: 0, reason: 'overtime tower' });
+    expect(s.events.some((e) => e.type === 'overtime')).toBe(true);
   });
-  it('still tied after overtime -> draw', () => {
+  it('a side tower in overtime is a crown, not a win; only the main tower ends it', () => {
+    const s = mk(1, [DECK_B, DECK_A]);
+    s.tick = MATCH_TICKS - 1;
+    s.step();
+    kill(s, 1, 'side');
+    expect(s.result).toBeNull();
+    expect(s.players[0].stars).toBe(1);
+    kill(s, 0, 'main');
+    expect(s.result).toMatchObject({ winner: 1, reason: 'main tower', stars: [1, 3] });
+  });
+  it('no draws: overtime never runs out (tied at 3:00, still going 20 minutes later)', () => {
     const s = mk();
     s.tick = MATCH_TICKS - 1;
     s.step();
-    s.tick = MATCH_TICKS + OVERTIME_TICKS - 1;
+    for (let i = 0; i < ticks(20 * 60); i++) { s.step(); if (s.result) break; }
+    expect(s.result).toBeNull();
+    expect(s.overtime).toBe(true);
+    expect(s.timeLeftTicks).toBe(0);
+    expect(s.overtimeTicks).toBe(ticks(20 * 60));
+  });
+  it('overtime pressure grows: towers and home defenders take more damage, towers shoot weaker', () => {
+    const s = mk(1, [DECK_B, DECK_A]);
+    expect(s.overtimeTowerFactor).toBe(1);
+    s.tick = MATCH_TICKS - 1;
     s.step();
-    expect(s.result).toMatchObject({ winner: null, reason: 'draw' });
+    expect(s.overtimeTowerFactor).toBe(2);
+    for (let i = 0; i < ticks(RULES.overtimeRampSeconds * 3); i++) s.step();
+    expect(s.overtimeTowerFactor).toBe(5);
+    // a red side tower takes 5x a bomb's tower damage now
+    const t = s.entities.find((e) => e.team === 1 && e.towerType === 'side' && e.alive)!;
+    const hp = t.hp;
+    s.debugSpawn(0, 'plasmaBomb', t.x, t.y);
+    for (let i = 0; i < 20; i++) s.step();
+    const sp = CARDS.plasmaBomb.spell!;
+    expect(hp - t.hp).toBeGreaterThanOrEqual(Math.round(sp.damage * sp.towerFactor) * 5);
+  });
+  it('overtime elixir comes 2x as fast', () => {
+    const s = mk();
+    s.tick = MATCH_TICKS;
+    s.step(); // overtime starts
+    s.setEnergy(0, 0);
+    s.step();
+    expect(s.players[0].energy).toBe(RULES.overtimeEnergyRate);
   });
   it('tower stats come from the balance file', () => {
     const s = mk();
@@ -549,7 +579,7 @@ describe('determinism', () => {
     const s = mk(seed);
     const ctrl = botController([new Bot(0, 'strong', seed + 1), new Bot(1, 'average', seed + 2)]);
     const hashes: string[] = [];
-    while (!s.result && s.tick < MATCH_TICKS + OVERTIME_TICKS + 5) { ctrl(s); s.step(); if (s.tick % 200 === 0) hashes.push(s.hash()); }
+    while (!s.result && s.tick < MAX_MATCH_TICKS) { ctrl(s); s.step(); if (s.tick % 200 === 0) hashes.push(s.hash()); }
     return { s, hashes };
   };
   it('same seed + same commands = identical match, tick by tick', () => {

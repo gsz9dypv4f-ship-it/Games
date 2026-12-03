@@ -6,7 +6,7 @@ import { CARDS, CHAOS_MID_SECONDS, CHAOS_ODDS, deckProblem, levelMult, MOD_BY_ID
 import { Rng } from './rng';
 
 export * from './simTypes';
-import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, OVERTIME_TICKS, TICK_RATE, ticks, type Command, type Entity, type MatchResult, type PlayerState, type Projectile, type SimEvent, type SimOptions, type Variant, type Zone, type Seat, seatTeam, type ChaosFxKind } from './simTypes';
+import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, MAX_MATCH_TICKS, TICK_RATE, ticks, type Command, type Entity, type MatchResult, type PlayerState, type Projectile, type SimEvent, type SimOptions, type Variant, type Zone, type Seat, seatTeam, type ChaosFxKind } from './simTypes';
 
 /** The field grew twice (see arena.ts, now 29 x 52): everyone walks 25% faster than the card says, so a crossing
  *  takes only a little longer than on the first field and matches stay lively. */
@@ -92,8 +92,19 @@ export class Simulation {
 
   // ------------------------------------------------------------------ queries
 
+  /** regular time left (0 in overtime, which has no end: only a main tower going down ends the match) */
   get timeLeftTicks(): number {
-    return this.overtime ? MATCH_TICKS + OVERTIME_TICKS - this.tick : MATCH_TICKS - this.tick;
+    return Math.max(0, MATCH_TICKS - this.tick);
+  }
+
+  /** overtime: damage to towers is multiplied by this (1x at first, +1x every RULES.overtimeRampSeconds) */
+  get overtimeTowerFactor(): number {
+    return this.overtime ? 2 + Math.floor(this.overtimeTicks / ticks(RULES.overtimeRampSeconds)) : 1;
+  }
+
+  /** how long overtime has been running */
+  get overtimeTicks(): number {
+    return this.overtime ? this.tick - MATCH_TICKS : 0;
   }
 
   get doubleEnergy(): boolean {
@@ -750,6 +761,10 @@ export class Simulation {
       const sh = this.cardEffects(fromTeam, 'freezePulse').shatter;
       if (sh) amount = Math.round(amount * sh);
     }
+    // overtime pressure: towers take more damage the longer overtime runs (so it always ends)
+    if (target.kind === 'tower' && this.overtime) amount *= this.overtimeTowerFactor;
+    // ...and troops and buildings defending on their own half take more too, so pushes break through
+    else if (this.overtime && sideOf(target.y) === target.team) amount = Math.round((amount * this.overtimeTowerFactor) / 2);
     if (target.shield > 0) {
       const absorbed = Math.min(target.shield, amount);
       target.shield -= absorbed;
@@ -812,8 +827,7 @@ export class Simulation {
         for (const t of this.towers(e.team)) { t.alive = false; t.hp = 0; }
         this.finish(e.team === 0 ? 1 : 0, 'main tower');
       } else {
-        other.stars++;
-        if (this.overtime) this.finish(e.team === 0 ? 1 : 0, 'overtime tower');
+        other.stars++; // a crown, but no win: only the main tower wins
       }
       return;
     }
@@ -916,7 +930,7 @@ export class Simulation {
   }
 
   private updateEnergy() {
-    const gain = this.doubleEnergy ? 2 : 1;
+    const gain = this.overtime ? RULES.overtimeEnergyRate : this.doubleEnergy ? 2 : 1;
     for (const p of this.players) p.energy = Math.min(RULES.energyMax * ENERGY_UNIT, p.energy + gain);
     if (this.tick === DOUBLE_START) this.events.push({ type: 'doubleEnergy' });
   }
@@ -976,12 +990,11 @@ export class Simulation {
 
   private checkClock() {
     if (this.result) return;
+    // no draws and no time-up wins: after regular time the match goes on (with faster elixir)
+    // until someone destroys a main tower
     if (!this.overtime && this.tick >= MATCH_TICKS) {
-      const [a, b] = [this.players[0].stars, this.players[1].stars];
-      if (a !== b) this.finish(a > b ? 0 : 1, 'more towers');
-      else { this.overtime = true; this.events.push({ type: 'overtime' }); }
-    } else if (this.overtime && this.tick >= MATCH_TICKS + OVERTIME_TICKS) {
-      this.finish(null, 'draw');
+      this.overtime = true;
+      this.events.push({ type: 'overtime' });
     }
   }
 
@@ -1298,6 +1311,8 @@ export class Simulation {
     if (e.hidden && e.hidden > 0) { e.hidden = 0; this.events.push({ type: 'reveal', id: e.id }); }
     this.events.push({ type: 'attack', id: e.id, target: t.id });
     let dmg = e.damage;
+    // overtime pressure: towers shoot weaker and weaker (100% at first, then 2/factor)
+    if (e.kind === 'tower' && this.overtime) dmg = Math.max(1, Math.round((dmg * 2) / this.overtimeTowerFactor));
     const targetIsBuilding = t.kind !== 'unit';
     if (targetIsBuilding && e.fx.buildingDamageMult) dmg = Math.round(dmg * e.fx.buildingDamageMult);
     if (!t.flying && e.fx.groundDamageMult) dmg = Math.round(dmg * e.fx.groundDamageMult);
@@ -1725,7 +1740,7 @@ export class Simulation {
   }
 
   /** Run until the match ends (or maxTicks). Commands come from `controller` each tick. */
-  runToEnd(controller?: (sim: Simulation) => void, maxTicks = MATCH_TICKS + OVERTIME_TICKS + 10): MatchResult {
+  runToEnd(controller?: (sim: Simulation) => void, maxTicks = MAX_MATCH_TICKS): MatchResult {
     while (!this.result && this.tick < maxTicks) {
       controller?.(this);
       this.step();

@@ -3,7 +3,7 @@
 // forfeit and rate limits. Timers are shortened with --var for the test.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Bot, newProfile, progressOf, type CardId, type Team } from '@games/chaos-core';
-import { LockstepClient, type ClientMsg, type Hello, type MoveRequest, type ServerMsg } from '@games/chaos-online';
+import { LockstepClient, PROTOCOL_VERSION, type ClientMsg, type Hello, type MoveRequest, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
 
 const DECK_A: CardId[] = ['octoOverlord', 'mechTitan', 'rocketKid', 'meteorStrike', 'ratPack', 'teslaCoil', 'freezePulse', 'hacker'];
@@ -33,7 +33,7 @@ class Phone {
     this.ws = new WebSocket(`${relay.url.replace('http', 'ws')}${path}${path.includes('?') ? '&' : '?'}device=${this.device}`);
     this.ws.onmessage = (e) => this.receive(JSON.parse(String(e.data)));
     await new Promise<void>((res, rej) => { this.ws.onopen = () => res(); this.ws.onerror = () => rej(new Error('socket error')); });
-    this.send({ type: 'hello', v: 1, code: this.code, name: this.name, deck: this.deck, levels: {}, towerLevel: 2, mode: 'create', ...hello } as Hello);
+    this.send({ type: 'hello', v: PROTOCOL_VERSION, code: this.code, name: this.name, deck: this.deck, levels: {}, towerLevel: 2, mode: 'create', ...hello } as Hello);
   }
 
   send(m: ClientMsg) { if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m)); }

@@ -3,7 +3,7 @@
 import { Bot, Rng, type CardId, type Team } from '@games/chaos-core';
 import { LockstepClient } from './lockstep';
 import { framePace, type Pacer } from './pacing';
-import type { ClientMsg, Hello, MoveRequest, ServerMsg } from './protocol';
+import { PROTOCOL_VERSION, type ClientMsg, type Hello, type MoveRequest, type ServerMsg } from './protocol';
 import { RoomCore, type OnlineResult, type RoomTimings, DEFAULT_TIMINGS } from './room';
 
 export interface NetConfig {
@@ -17,7 +17,7 @@ export const DECK_A: CardId[] = ['octoOverlord', 'mechTitan', 'rocketKid', 'mete
 export const DECK_B: CardId[] = ['junkGolem', 'cyberYeti', 'gravityWell', 'gooMonster', 'turret', 'alienSwarm', 'plasmaBomb', 'raptorRider'];
 
 export const hello = (mode: Hello['mode'], deck: CardId[], extra: Partial<Hello> = {}): Hello =>
-  ({ type: 'hello', v: 1, mode, code: 'ABCDEF', name: mode === 'create' ? 'Ana' : 'Ben', deck, levels: {}, towerLevel: 3, ...extra });
+  ({ type: 'hello', v: PROTOCOL_VERSION, mode, code: 'ABCDEF', name: mode === 'create' ? 'Ana' : 'Ben', deck, levels: {}, towerLevel: 3, ...extra });
 
 interface Phone {
   team: Team;

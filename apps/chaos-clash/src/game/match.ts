@@ -276,7 +276,7 @@ export class Match {
           this.hud.towerDestroyed(ev.team, ev.towerType);
           break;
         case 'doubleEnergy': audio.play('double'); audio.intensity(1); this.hud.banner('Double elixir!', 'gem'); break;
-        case 'overtime': audio.play('overtime'); audio.intensity(2); this.hud.banner('Overtime!', 'red'); this.hud.note('Sudden death: first tower down wins', 2600); break;
+        case 'overtime': audio.play('overtime'); audio.intensity(2); this.hud.banner('Overtime!', 'red'); this.hud.note('No draws: take the main tower to win!', 3000); break;
         case 'modPicked': {
           const m = MOD_BY_ID[ev.modId];
           const who = ev.team === this.me ? 'You' : 'Enemy';

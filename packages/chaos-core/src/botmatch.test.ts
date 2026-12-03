@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Bot } from './bot';
 import { BOT_PRESETS } from './botTiers';
 import { BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, verifyBotMatch, type BotMatchRecord } from './botmatch';
-import { MATCH_TICKS, OVERTIME_TICKS, Simulation } from './sim';
+import { MAX_MATCH_TICKS, Simulation } from './sim';
 import type { CardId } from './balance';
 
 const DECK: CardId[] = ['octoOverlord', 'mechTitan', 'rocketKid', 'meteorStrike', 'ratPack', 'teslaCoil', 'freezePulse', 'hacker'];
@@ -14,7 +14,7 @@ function play(seed: number, botTrophies: number): BotMatchRecord {
   const sim = new Simulation(options);
   const brain = new Bot(1, bot.skill, botBrainSeed(seed));
   const player = new Bot(0, BOT_PRESETS.average, seed + 7);
-  while (!sim.result && sim.tick < MATCH_TICKS + OVERTIME_TICKS + 5) {
+  while (!sim.result && sim.tick < MAX_MATCH_TICKS) {
     for (const c of brain.think(sim)) sim.queue(c);
     for (const c of player.think(sim)) sim.queue(c);
     sim.step();

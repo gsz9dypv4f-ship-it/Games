@@ -63,7 +63,7 @@ export const progress = (p: Page) => p.evaluate(() => { const o = window.__chaos
 export async function finish(ps: Page[]) {
   for (const p of ps) await p.evaluate(() => window.__chaos!.autopilot!('strong'));
   // (progress in the log while the match plays out)
-  for (let i = 0; i < 80 && (await Promise.all(ps.map((p) => p.evaluate(() => window.__chaos!.online!().screen)))).some((s) => s !== 'results'); i++) {
+  for (let i = 0; i < 160 && (await Promise.all(ps.map((p) => p.evaluate(() => window.__chaos!.online!().screen)))).some((s) => s !== 'results'); i++) {
     mark((await Promise.all(ps.map(progress))).join(' | '));
     await ps[0].waitForTimeout(5000);
   }

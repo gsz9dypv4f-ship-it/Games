@@ -1,7 +1,7 @@
 // The player directory on the local Cloudflare runtime: register, pick a name#tag,
 // the name rules, the weekly rename limit, profiles, and that a key can't be guessed.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Bot, BOT_MATCH_VERSION, BOT_PRESETS, botBrainSeed, botMatchOptions, MATCH_TICKS, OVERTIME_TICKS, Simulation, type BotMatchRecord, type CardId } from '@games/chaos-core';
+import { Bot, BOT_MATCH_VERSION, BOT_PRESETS, botBrainSeed, botMatchOptions, MAX_MATCH_TICKS, Simulation, type BotMatchRecord, type CardId } from '@games/chaos-core';
 import { startLocalRelay, type LocalRelay } from './local';
 
 let relay: LocalRelay;
@@ -184,7 +184,7 @@ function playBattle(seed: number, botTrophies: number, skill = BOT_PRESETS.stron
   const sim = new Simulation(options);
   const brain = new Bot(1, bot.skill, botBrainSeed(seed));
   const me = new Bot(0, skill, seed + 1);
-  while (!sim.result && sim.tick < MATCH_TICKS + OVERTIME_TICKS + 5) {
+  while (!sim.result && sim.tick < MAX_MATCH_TICKS) {
     for (const c of brain.think(sim)) sim.queue(c);
     for (const c of me.think(sim)) sim.queue(c);
     sim.step();

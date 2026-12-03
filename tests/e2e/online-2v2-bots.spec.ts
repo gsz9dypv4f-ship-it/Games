@@ -5,9 +5,9 @@ import { DECKS, finish, host2v2, inBattle, join, player, seatOf } from './online
 test.beforeEach(() => { test.skip(test.info().project.name !== 'desktop', 'desktop project only (opens its own browsers)'); });
 
 test('2v2: me + friend vs 2 bots', { tag: ['@online', '@smoke'] }, async () => {
-  // a full 3-minute match (plus overtime) played in real time on software rendering: on CI this takes
-  // 7-8 minutes, so give it the same 10-minute budget as the 2v2 drop test
-  test.setTimeout(600_000);
+  // a full match played in real time on software rendering: 3 minutes plus overtime (no draws: it goes on
+  // until a main tower falls) took 7-8 minutes on CI with the old 1-minute overtime, so allow 15
+  test.setTimeout(900_000);
   const cb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const wb = await webkit.launch({ args: [] });
   const ps = [

@@ -4,10 +4,10 @@
 // the server's copy, and online rooms use the server's card levels, never the phone's.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, dayNumber, deckLevels, MATCH_TICKS, newProfile, OVERTIME_TICKS, profileFromProgress, progressOf,
+  Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, dayNumber, deckLevels, newProfile, MAX_MATCH_TICKS, profileFromProgress, progressOf,
   Simulation, towerLevel, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
 } from '@games/chaos-core';
-import type { Hello, ServerMsg } from '@games/chaos-online';
+import { PROTOCOL_VERSION, type Hello, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
 
 let relay: LocalRelay;
@@ -41,7 +41,7 @@ function playBattle(p: Profile, seed: number, botTrophies = p.trophies): BotMatc
   const { options, bot } = botMatchOptions(base);
   const sim = new Simulation(options);
   const enemy = new Bot(1, bot.skill, botBrainSeed(seed)), me = new Bot(0, 'strong', seed ^ 0x55);
-  while (!sim.result && sim.tick < MATCH_TICKS + OVERTIME_TICKS + 5) {
+  while (!sim.result && sim.tick < MAX_MATCH_TICKS) {
     for (const c of me.think(sim)) sim.queue(c);
     for (const c of enemy.think(sim)) sim.queue(c);
     sim.step();
@@ -146,7 +146,7 @@ describe('server-stored progress', () => {
       const inbox: ServerMsg[] = [];
       ws.onmessage = (e) => inbox.push(JSON.parse(String(e.data)));
       await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error('socket')); });
-      ws.send(JSON.stringify({ type: 'hello', v: 1, code: '', name: 'X', deck, towerLevel: 14, mode: 'create', ...hello }));
+      ws.send(JSON.stringify({ type: 'hello', v: PROTOCOL_VERSION, code: '', name: 'X', deck, towerLevel: 14, mode: 'create', ...hello }));
       return { ws, inbox };
     };
     const until = async <T extends ServerMsg['type']>(box: ServerMsg[], type: T) => {

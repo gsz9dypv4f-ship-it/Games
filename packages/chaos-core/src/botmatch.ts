@@ -9,10 +9,10 @@
 import { makeBotOpponent, type BotOpponent } from './botSetup';
 import { Bot } from './bot';
 import { CARDS, deckProblem, type CardId } from './balance';
-import { MATCH_TICKS, OVERTIME_TICKS, Simulation, type Command, type SimOptions } from './sim';
+import { MAX_MATCH_TICKS, Simulation, type Command, type SimOptions } from './sim';
 import type { Team } from './arena';
 
-export const BOT_MATCH_VERSION = 1;
+export const BOT_MATCH_VERSION = 2;
 
 export interface BotMatchRecord {
   v: number;
@@ -70,7 +70,7 @@ export function verifyBotMatch(r: BotMatchRecord): BotVerdict {
   const sim = new Simulation(options);
   const brain = new Bot(1, bot.skill, botBrainSeed(r.seed));
   for (const c of r.commands) sim.queue({ ...c });
-  const limit = MATCH_TICKS + OVERTIME_TICKS + 5;
+  const limit = MAX_MATCH_TICKS;
   while (!sim.result && sim.tick < limit) {
     for (const c of brain.think(sim)) sim.queue(c);
     sim.step();

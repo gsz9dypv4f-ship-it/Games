@@ -464,9 +464,9 @@ export class Hud {
     }
     if (key !== this.abilityKey) { this.abilityKey = key; this.abilityCard = mythic; this.abilityBtn.hidden = !mythic; }
     // timer
-    const left = Math.max(0, sim.timeLeftTicks);
-    const secs = Math.ceil(left / TICK_RATE);
-    this.setText(this.timer, `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
+    // regular time counts down; overtime has no end, so it counts up
+    const secs = sim.overtime ? Math.floor(sim.overtimeTicks / TICK_RATE) : Math.ceil(sim.timeLeftTicks / TICK_RATE);
+    this.setText(this.timer, `${sim.overtime ? '+' : ''}${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
     this.setText(this.timerLabel, sim.overtime ? 'Overtime:' : sim.doubleEnergy ? 'Elixir x2!' : 'Time left:');
     this.timerBox.classList.toggle('ot', sim.overtime);
     this.timerBox.classList.toggle('x2', sim.doubleEnergy && !sim.overtime);

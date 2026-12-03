@@ -18,7 +18,7 @@ import { buy } from './shop';
 import { claimPendingCards, redeemCode, SECRET_CODES } from './codes';
 import { botBrainSeed, botMatchOptions, botRecordProblem, type BotMatchRecord } from './botmatch';
 import { sanitize } from './save';
-import { MATCH_TICKS, OVERTIME_TICKS, Simulation, type SimEvent } from './sim';
+import { MAX_MATCH_TICKS, Simulation, type SimEvent } from './sim';
 import { Bot } from './bot';
 
 export type ProgressOp =
@@ -98,7 +98,7 @@ export function replayBotMatch(r: BotMatchRecord): { ok: true; summary: BattleSu
   const brain = new Bot(1, bot.skill, botBrainSeed(r.seed));
   for (const c of r.commands) sim.queue({ ...c });
   const counter: SummaryCounter = { deployed: {} };
-  const limit = MATCH_TICKS + OVERTIME_TICKS + 5;
+  const limit = MAX_MATCH_TICKS;
   while (!sim.result && sim.tick < limit) {
     for (const c of brain.think(sim)) sim.queue(c);
     sim.step();

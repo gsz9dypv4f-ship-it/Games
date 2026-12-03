@@ -5,7 +5,7 @@ import { DECKS, finish, host2v2, inBattle, join, mark, player, seatOf } from './
 test.beforeEach(() => { test.skip(test.info().project.name !== 'desktop', 'desktop project only (opens its own browsers)'); });
 
 test('2v2 on a bad network: 3 players + 1 bot; a player drops and a bot takes their seat', { tag: ['@online'] }, async () => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000); // a full match in real time (no draws: overtime until a main tower falls)
   const wb = await webkit.launch({ args: [] });
   // this test is about a bad network and a bot taking over a seat: the code-built models keep the
   // three software-rendered WebKit pages light (drawing every card picture from the scanned models

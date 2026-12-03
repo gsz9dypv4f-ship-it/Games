@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Bot } from './bot';
 import { BOT_PRESETS } from './botTiers';
 import { playReplay, ReplayRecorder } from './replay';
-import { MATCH_TICKS, OVERTIME_TICKS, Simulation, seatTeam, type Seat, type SimOptions } from './sim';
+import { MAX_MATCH_TICKS, Simulation, seatTeam, type Seat, type SimOptions } from './sim';
 import type { CardId } from './balance';
 
 const D: CardId[][] = [
@@ -18,7 +18,7 @@ function play(seed: number) {
   const rec = new ReplayRecorder(opts(seed));
   const sim = rec.sim;
   const bots = ([0, 1, 2, 3] as Seat[]).map((s) => new Bot(s, BOT_PRESETS.average, seed * 7 + s));
-  while (!sim.result && sim.tick < MATCH_TICKS + OVERTIME_TICKS + 5) {
+  while (!sim.result && sim.tick < MAX_MATCH_TICKS) {
     for (const b of bots) for (const c of b.think(sim)) sim.queue(c);
     rec.step();
   }

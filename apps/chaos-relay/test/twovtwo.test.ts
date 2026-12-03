@@ -3,7 +3,7 @@
 // server checking every player's replay.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Bot, newProfile, progressOf, seatTeam, type CardId, type Seat } from '@games/chaos-core';
-import { LockstepClient, type ClientMsg, type Hello, type MoveRequest, type ServerMsg } from '@games/chaos-online';
+import { LockstepClient, PROTOCOL_VERSION, type ClientMsg, type Hello, type MoveRequest, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
 
 const DECKS: CardId[][] = [
@@ -30,13 +30,14 @@ class Phone {
   seat = -1;
   replaySent = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private lastMove = 0;
   constructor(readonly name: string, readonly deck: CardId[]) {}
 
   async open(path: string, hello: Partial<Hello>) {
     this.ws = new WebSocket(`${relay.url.replace('http', 'ws')}${path}?device=d-${Math.random().toString(36).slice(2)}`);
     this.ws.onmessage = (e) => this.receive(JSON.parse(String(e.data)));
     await new Promise<void>((res, rej) => { this.ws.onopen = () => res(); this.ws.onerror = () => rej(new Error('socket error')); });
-    this.send({ type: 'hello', v: 1, code: '', name: this.name, deck: this.deck, levels: {}, towerLevel: 3, trophies: 1500, mode: 'create', ...hello } as Hello);
+    this.send({ type: 'hello', v: PROTOCOL_VERSION, code: '', name: this.name, deck: this.deck, levels: {}, towerLevel: 3, trophies: 1500, mode: 'create', ...hello } as Hello);
   }
   send(m: ClientMsg) { if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m)); }
   private receive(m: ServerMsg) {
@@ -56,6 +57,9 @@ class Phone {
       }
       for (const cmd of this.bot!.think(c.sim)) {
         if (cmd.type !== 'play' && c.inFlight().some((f) => f.type === cmd.type)) continue;
+        // the test runs the game far faster than real time: stay under the server's real-time move limit (6 a second)
+        if (Date.now() - this.lastMove < 250) continue;
+        this.lastMove = Date.now();
         const { tick: _t, team: _team, ...move } = cmd;
         c.issue(move as MoveRequest);
       }

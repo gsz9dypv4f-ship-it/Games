@@ -768,7 +768,14 @@ export const RULES = {
   matchSeconds: 180,
   /** last N seconds of regular time give double energy */
   doubleEnergyLastSeconds: 60,
-  overtimeSeconds: 60,
+  /** after regular time: overtime with no end (only a main tower going down ends the match),
+   *  elixir comes this many times faster */
+  overtimeEnergyRate: 2,
+  /** overtime: towers take +1x damage every N seconds (2x after N s, 3x after 2N s...) */
+  overtimeRampSeconds: 5,
+  /** a safety limit for tools that replay or simulate whole matches (server checks, balance
+   *  runs): a match still going after this long isn't counted. Real battles have no limit. */
+  maxMatchSeconds: 30 * 60,
   /** a new chaos modifier choice every N seconds */
   modifierEverySeconds: 45,
   /** auto-pick after N seconds */

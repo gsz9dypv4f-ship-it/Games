@@ -61,7 +61,7 @@ async function meet(a: Page, b: Page, extraB = '') {
 
 async function finish(a: Page, b: Page) {
   for (const p of [a, b]) await p.evaluate(() => window.__chaos!.autopilot!('strong'));
-  for (const p of [a, b]) await p.waitForFunction(() => window.__chaos!.online!().screen === 'results', null, { timeout: 300_000 });
+  for (const p of [a, b]) await p.waitForFunction(() => window.__chaos!.online!().screen === 'results', null, { timeout: 600_000 }); // (no draws: overtime runs until a main tower falls)
   // both screens: the right result, confirmed by the server
   for (const p of [a, b]) await expect(p.locator('.cc-online .verify')).toContainText('Result confirmed by the server', { timeout: 30_000 });
   const [sa, sb] = [await state(a), await state(b)];
@@ -77,7 +77,7 @@ async function finish(a: Page, b: Page) {
 }
 
 test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards, a chaos pick, a Mythic ability and an emote', { tag: ['@online', '@smoke'] }, async () => {
-  test.setTimeout(480_000);
+  test.setTimeout(840_000);
   const cb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const wb = await webkit.launch({ args: [] });
   const A = await player(cb, { viewport: { width: 1280, height: 720 } }, 'Ana', DECK_A);
@@ -150,7 +150,7 @@ test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards,
 });
 
 test('online 1v1: a dropped connection comes back and catches up; Rematch starts a new match', { tag: ['@online'] }, async () => {
-  test.setTimeout(480_000);
+  test.setTimeout(840_000);
   const cb = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const wb = await webkit.launch({ args: [] });
   const A = await player(cb, { viewport: { width: 1280, height: 720 } }, 'Ana', DECK_A);
@@ -192,7 +192,7 @@ test('online 1v1: a dropped connection comes back and catches up; Rematch starts
 });
 
 test('online 1v1: still in sync on a bad network (delay, jitter, reordering)', { tag: ['@online'] }, async () => {
-  test.setTimeout(480_000);
+  test.setTimeout(840_000);
   // two WebKit iPhones (the slow software-rendered desktop browser would only make this test long)
   const wb = await webkit.launch({ args: [] });
   const bad = '&netsim=160,120,0.25';
