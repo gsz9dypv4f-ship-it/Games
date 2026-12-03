@@ -376,12 +376,17 @@ function gooParts(k: Kit): PartSpec[] {
       k.flat(mouth, 0.06, FACE, [0, 1.16, 0.76], [-0.25, 0, 0], true);
       // team armour plates stuck in the shoulders and back
       for (const sx of [1, -1]) {
-        pl(k, 0.5, 0.36, 0.14, T, [sx * 0.86, 1.68, 0.1], [0.2, sx * 0.7, sx * 0.55], U.steelL);
-        pl(k, 0.42, 0.3, 0.12, T, [sx * 0.7, 1.74, -0.36], [-0.4, sx * 2.4, sx * 0.5], U.steelL);
-        bx(k, 0.3, 0.06, 0.08, TD, [sx * 0.86, 1.48, 0.16], [0.2, sx * 0.7, sx * 0.55], 0.02);
+        pl(k, 0.75, 0.54, 0.16, T, [sx * 0.9, 1.72, 0.08], [0.2, sx * 0.7, sx * 0.55], U.steelL);
+        pl(k, 0.63, 0.45, 0.14, T, [sx * 0.72, 1.78, -0.4], [-0.4, sx * 2.4, sx * 0.5], U.steelL);
+        bx(k, 0.45, 0.07, 0.1, TD, [sx * 0.92, 1.42, 0.16], [0.2, sx * 0.7, sx * 0.55], 0.02);
       }
-      pl(k, 0.5, 0.4, 0.12, T, [0.12, 1.36, -0.82], [0.1, PI - 0.2, -0.15], U.steelL);
-      pl(k, 0.34, 0.24, 0.1, TD, [-0.36, 0.84, -0.86], [0, PI + 0.3, 0.35], U.steelL);
+      pl(k, 0.75, 0.6, 0.14, T, [0.1, 1.36, -0.84], [0.1, PI - 0.2, -0.15], U.steelL);
+      // a team helmet plate jammed on top of the head, with a rim and a crest
+      cap(k, 0.5, T, [0, 1.8, 0.02], PI * 0.34, [1.02, 0.78, 0.96], [-0.08, 0, 0.1]);
+      ring(k, 0.43, 0.035, TD, [0.02, 1.98, 0.0], [PI / 2 - 0.08, 0, 0.1]);
+      bx(k, 0.1, 0.1, 0.62, TD, [0.02, 2.17, -0.02], [-0.08, 0, 0.1], 0.03);
+      k.detailOnly(() => k.bolts([-0.36, 1.98, 0.22], [0.38, 2.02, 0.22], 4, U.steelL));
+      pl(k, 0.48, 0.34, 0.1, TD, [-0.38, 0.84, -0.88], [0, PI + 0.3, 0.35], U.steelL);
       // rusty gears and bolted scrap
       k.gear(0.22, 0.08, 9, '#8a5a34', onSkin(-0.25, 0.62, 0.02), [-0.12, -0.25, 0.2]);
       k.gear(0.24, 0.08, 9, '#8a5a34', onSkin(PI - 0.2, 1.05, 0.02), [0.1, PI - 0.2, 0.3]);
@@ -434,9 +439,11 @@ function ratParts(k: Kit): PartSpec[] {
       blobby(k, 0.26, RATL, [0, 0.32, 0.02], { scale: [0.95, 0.6, 1.2] }, 9);
       k.tufts([0, 0.66, -0.3], 4, 0.05, 0.14, RATD, [0, 0.6, -1], 0.6, 3);
       // team war-paint stripe down the back + a little team saddle patch
-      bx(k, 0.12, 0.05, 0.62, T, [0, 0.71, -0.12], [0.2, 0, 0], 0.02);
-      pl(k, 0.36, 0.06, 0.3, T, [0, 0.69, -0.2], [0.12, 0, 0]);
-      for (const sx of [1, -1]) bx(k, 0.05, 0.05, 0.24, TL, [sx * 0.2, 0.67, -0.2], [0.12, 0, sx * -0.4], 0.015);
+      // team vest/blanket draped over most of the back, light trim, stripe and a strap
+      cap(k, 0.37, T, [0, 0.42, -0.12], PI * 0.36, [1.06, 0.88, 1.38], [0.08, 0, 0]);
+      ring(k, 0.34, 0.03, TL, [0, 0.57, -0.13], [PI / 2 + 0.08, 0, 0]);
+      bx(k, 0.12, 0.04, 0.7, TD, [0, 0.74, -0.14], [0.12, 0, 0], 0.02);
+      k.detailOnly(() => { for (const sx of [1, -1]) k.bolts([sx * 0.16, 0.72, 0.02], [sx * 0.16, 0.7, -0.32], 3, U.steelL, 0.025); });
       // head: big and wedge-shaped with a long snout
       blobby(k, 0.25, RAT, [0, 0.54, 0.36], { scale: [1.05, 0.95, 1.05], taper: 1.12 }, 12);
       blobby(k, 0.14, RAT, [0, 0.47, 0.6], { scale: [0.95, 0.8, 1.35], bulge: 0.1 }, 9);
@@ -451,9 +458,9 @@ function ratParts(k: Kit): PartSpec[] {
         k.detailOnly(() => { for (const dy of [0.02, -0.02]) rod(k, [sx * 0.07, 0.48 + dy, 0.7], [sx * 0.26, 0.5 + dy * 3, 0.68], 0.006, 0.004, '#f4f1ea', 3); }); // whiskers
       }
       // team bandana tied over the head, knot and tails behind
-      cap(k, 0.245, T, [0, 0.56, 0.34], PI * 0.36, [1.08, 1, 1.08], [-0.25, 0, 0]);
-      ball(k, 0.06, TD, [0, 0.68, 0.12], undefined, false, 7);
-      for (const sx of [1, -1]) blobby(k, 0.06, T, [sx * 0.07, 0.64, 0.02], { scale: [0.6, 0.4, 1.6], rot: [0.5, sx * 0.4, 0] }, 7);
+      cap(k, 0.265, T, [0, 0.55, 0.34], PI * 0.42, [1.1, 1, 1.1], [-0.25, 0, 0]);
+      ball(k, 0.075, TD, [0, 0.68, 0.1], undefined, false, 7);
+      for (const sx of [1, -1]) blobby(k, 0.08, T, [sx * 0.09, 0.66, -0.02], { scale: [0.6, 0.4, 1.7], rot: [0.5, sx * 0.4, 0] }, 7);
       k.detailOnly(() => { ball(k, 0.025, U.white, [0.1, 0.74, 0.44]); ball(k, 0.025, U.white, [-0.12, 0.76, 0.38]); });
       // spiked team collar
       ring(k, 0.2, 0.045, TD, [0, 0.46, 0.2], [PI / 2 - 0.5, 0, 0]);

@@ -595,7 +595,7 @@ function phoenixWing(k: Kit, sx: 1 | -1) {
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1), yaw = sx * (PI / 2 - from + t * (to + from) - 0.0);
       const root: V3 = [sx * (0.26 + out * (1 - t * 0.5)), y - t * 0.02, 0.04 - t * 0.08];
-      rfeather(k, root, len * (1 - t * 0.28), w, color, yaw, 0.3 - t * 0.1, 0.06, glow);
+      rfeather(k, root, len * (1 - t * 0.28), w, color, yaw, 0.45 - t * 0.15, 0.06, glow);
     }
   };
   fan(5, 0.98, 0.17, FLAME_L, 0.88, 0.16, true);
@@ -704,18 +704,23 @@ const phoenixEgg: ModelDef = {
 // A flying sorceress: a team-coloured gown under a black feather mantle, raven wings, a
 // pale face with glowing violet eyes, a gold-and-feather crown, and a staff topped by a raven
 // skull holding a violet orb.
-const FEATH = '#26232e', FEATH_L = '#3b3650', SKIN_Q = '#e2cdec', HAIR_Q = '#1c1824', VIOLET = '#b56cff';
+const FEATH = '#26232e', FEATH_L = '#3b3650', SKIN_Q = '#ffdcc6', SKIN_QD = '#f0b49a', HAIR_Q = '#3a2352', HAIR_QL = '#5a3a7e', VIOLET = '#b56cff';
 function queenWing(k: Kit, sx: 1 | -1) {
-  for (let i = 0; i < 6; i++) { // primaries
+  // broad raven wing: a fan of clearly separated rounded primaries, team secondaries, black coverts
+  for (let i = 0; i < 6; i++) { // primaries, outermost first
     const t = i / 5;
-    feather(k, [sx * (0.5 + t * 0.4), 1.42 + t * 0.05, -0.16 - t * 0.02], 0.78 - t * 0.12, 0.12, i % 2 ? FEATH_L : FEATH, sx * (PI / 2 + 0.75 - t * 0.6), -0.2 + t * 0.35, 0.05);
+    rfeather(k, [sx * (1.0 - t * 0.48), 1.48 - t * 0.06, -0.16], 0.8 - t * 0.22, 0.12, i % 2 ? FEATH_L : FEATH, sx * (PI / 2 + 0.02 + t * 0.95), 0.3 - t * 0.35, 0.05);
   }
-  for (let i = 0; i < 5; i++) { // secondaries, team trimmed
-    const t = i / 4;
-    feather(k, [sx * (0.24 + t * 0.3), 1.4, -0.1], 0.5, 0.12, i % 2 ? TD : T, sx * (PI / 2 + 0.9 - t * 0.3), -0.45, 0.06);
+  for (let i = 0; i < 4; i++) { // secondaries, team coloured
+    const t = i / 3;
+    rfeather(k, [sx * (0.62 - t * 0.3), 1.46, -0.12], 0.5 - t * 0.08, 0.13, i % 2 ? TD : T, sx * (PI / 2 + 0.55 + t * 0.6), -0.1 - t * 0.25, 0.06);
   }
-  taper(k, [[sx * 0.18, 1.2, -0.05], [sx * 0.55, 1.44, -0.14], [sx * 1.0, 1.5, -0.18]], 0.08, 0.03, FEATH, false, 6, 5); // wing arm
-  k.detailOnly(() => dot(k, 0.04, GOLD, [sx * 0.55, 1.47, -0.1]));
+  for (let i = 0; i < 3; i++) { // coverts over the arm
+    const t = i / 2;
+    rfeather(k, [sx * (0.75 - t * 0.35), 1.5, -0.1], 0.3, 0.11, FEATH_L, sx * (PI / 2 + 0.5 + t * 0.5), 0.0, 0.07);
+  }
+  taper(k, [[sx * 0.18, 1.2, -0.05], [sx * 0.55, 1.46, -0.14], [sx * 1.0, 1.5, -0.18]], 0.08, 0.03, FEATH, false, 6, 5); // wing arm
+  k.detailOnly(() => dot(k, 0.045, GOLD, [sx * 0.55, 1.5, -0.1]));
 }
 function ravenQueenParts(k: Kit): PartSpec[] {
   return [
@@ -738,17 +743,22 @@ function ravenQueenParts(k: Kit): PartSpec[] {
       k.sphere(0.06, VIOLET, [0.31, 0.98, 0.3], undefined, true);
     }),
     part(k, 'head', [0, 1.3, 0], () => {
-      k.sculpt(0.17, SKIN_Q, [0, 1.46, 0.03], { scale: [1, 1.05, 0.98], taper: 0.85 });
-      k.eyes([0, 1.47, 0.16], 0.065, 0.05, { iris: VIOLET, angry: 0.6, brow: HAIR_Q, browW: 0.07, lidColor: '#8a6aa8', squint: 0.25 });
-      k.mouth([0, 1.37, 0.17], 0.06, 'smile');
-      // long black hair with tresses down the back
-      k.shell(0.19, HAIR_Q, [0, 1.48, -0.0], 0, PI * 2, PI * 0.5, [1.02, 1.05, 1.06]);
-      k.sculpt(0.16, HAIR_Q, [0, 1.36, -0.1], { scale: [1.1, 1.4, 0.7] });
-      for (const sx of [1, -1]) taper(k, [[sx * 0.15, 1.44, 0.0], [sx * 0.17, 1.28, 0.04], [sx * 0.14, 1.12, 0.02]], 0.05, 0.02, HAIR_Q, false, 5, 5);
+      // a bigger head: warm pale face, violet eyes, a knowing smile
+      k.sculpt(0.21, SKIN_Q, [0, 1.49, 0.04], { scale: [1, 1.05, 0.98], taper: 0.85 });
+      k.eyes([0, 1.5, 0.215], 0.08, 0.06, { iris: VIOLET, lidColor: '#7a4a9a', squint: 0.2 });
+      brows(k, [0, 1.58, 0.23], 0.08, 0.08, HAIR_Q, 0.3, 0.2);
+      k.mouth([0, 1.38, 0.22], 0.07, 'smile');
+      k.detailOnly(() => { for (const sx of [1, -1]) dot(k, 0.035, SKIN_QD, [sx * 0.13, 1.43, 0.19], [1, 0.6, 0.4]); });
+      // big swept dark-violet hair: volume on top and behind, a swept fringe, long locks
+      k.sculpt(0.25, HAIR_Q, [0, 1.58, -0.1], { scale: [1.18, 0.95, 1.05] });
+      k.sculpt(0.13, HAIR_QL, [-0.06, 1.69, 0.1], { scale: [1.7, 0.55, 1.0], rot: [0.2, 0, 0.3] }); // swept fringe
+      k.sculpt(0.24, HAIR_Q, [0, 1.36, -0.2], { scale: [1.2, 1.5, 0.75] }); // falls down the back
+      k.tufts([0.04, 1.74, -0.16], 4, 0.07, 0.3, HAIR_Q, [0.2, 0.6, -1], 0.6, 5); // swept peak behind
+      for (const sx of [1, -1]) taper(k, [[sx * 0.18, 1.58, 0.0], [sx * 0.26, 1.4, 0.0], [sx * 0.24, 1.18, -0.02], [sx * 0.3, 1.04, -0.06]], 0.09, 0.025, HAIR_Q, false, 6, 6);
       // crown: gold diadem with a violet gem, rising black and team feathers
-      k.torus(0.16, 0.022, GOLD, [0, 1.58, 0.02], [PI / 2 + 0.2, 0, 0]);
-      k.sphere(0.035, VIOLET, [0, 1.62, 0.18], undefined, true);
-      for (let i = -2; i <= 2; i++) k.flat(leafPts(0.3 - Math.abs(i) * 0.04, 0.045), 0.03, i === 0 ? GOLD : i % 2 ? T : FEATH, [i * 0.06, 1.6, -0.02], [-0.25, 0, -i * 0.3]);
+      k.torus(0.21, 0.026, GOLD, [0, 1.66, -0.02], [PI / 2 + 0.25, 0, 0]);
+      k.sphere(0.042, VIOLET, [0, 1.7, 0.18], undefined, true);
+      for (let i = -2; i <= 2; i++) k.flat(leafPts(0.36 - Math.abs(i) * 0.05, 0.055), 0.03, i === 0 ? GOLD : i % 2 ? T : FEATH, [i * 0.07, 1.72, -0.06], [-0.3, 0, -i * 0.3]);
     }),
     ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.2, 1.18, -0.05], () => queenWing(k, sx as 1 | -1))),
     part(k, 'staff', [-0.32, 1.0, 0.15], () => {

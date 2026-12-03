@@ -679,4 +679,87 @@ const thunderRhino: ModelDef = {
   },
 };
 
-export const UNIT_MODELS_G4: Record<string, ModelDef> = { sabreTooth, ninjaFrog, jetpackChimp, woollyMammoth, thunderRhino };
+// ------------------------------------------------------------------ Mecha Shark (Epic)
+// A robot shark on tank treads: a riveted steel torpedo hull with the team colour painted over
+// its back and a big team dorsal fin, a white belly, a steel drill snout, angry eyes under
+// visor brows, a huge toothy grin (the jaw chomps), glowing team gill vents and a wagging tail.
+// It bursts up out of the ground when deployed.
+const HULL = '#8197b3', HULL_D = '#4c5d78', BELLY = '#f1f3f6', TREAD = '#2a2b33', MOUTH = '#5a1424';
+const SHARK_B: V3 = [0, 0.55, 0];
+const hullZ = (x: number, y: number) => 0.855 * Math.sqrt(Math.max(0, 1 - (x / 0.38) ** 2 - ((y - 0.68) / 0.36) ** 2));
+function sharkParts(k: Kit): PartSpec[] {
+  return [
+    part(k, 'body', SHARK_B, () => {
+      // torpedo hull, white belly, team paint over the back
+      k.sculpt(0.45, HULL, [0, 0.68, 0], { scale: [0.85, 0.8, 1.9], bulge: 0.05 });
+      k.sculpt(0.4, BELLY, [0, 0.56, 0.08], { scale: [0.86, 0.55, 1.95], seg: S(k, 14) });
+      k.shell(0.455, T, [0, 0.7, -0.02], 0, PI * 2, PI * 0.3, [0.86, 0.8, 1.9]);
+      for (const sx of [1, -1]) k.sculpt(0.1, TL, [sx * 0.14, 0.98, 0.2], { scale: [0.6, 0.35, 2.4], seg: S(k, 8) }); // racing stripes
+      // dorsal fin (team) with a light stripe
+      k.flat([[0.3, 0], [-0.32, 0], [-0.38, 0.06], [-0.2, 0.62], [-0.1, 0.6], [0.05, 0.25]], 0.08, T, [0, 1.0, -0.12], [0, -PI / 2, 0]);
+      k.flat([[0.05, 0.25], [-0.1, 0.6], [-0.2, 0.62], [-0.14, 0.42]], 0.09, TL, [0, 1.0, -0.12], [0, -PI / 2, 0]);
+      // pectoral fins
+      for (const sx of [1, -1]) {
+        k.flat([[0, 0.05], [sx * 0.42, -0.3], [sx * 0.34, -0.38], [0, -0.3]], 0.05, HULL_D, [sx * 0.3, 0.5, 0.3], [PI / 2, 0, sx * -0.3]);
+        // glowing gill vents
+        for (let i = 0; i < 3; i++) k.light(0.025, 0.16, 0.04, G, [sx * 0.32, 0.68, 0.36 - i * 0.08], [0, sx * 0.55, sx * 0.1]);
+      }
+      // drill snout: steel cone with gold rings
+      k.cyl(0.09, 0.11, 0.05, U.gold, [0, 0.68, 0.83], [PI / 2, 0, 0], 12);
+      k.cone(0.09, 0.26, U.steelL, [0, 0.68, 0.98], [PI / 2, 0, 0], 10);
+      k.detailOnly(() => { for (const [z, r] of [[0.92, 0.07], [0.99, 0.05]] as Array<[number, number]>) k.cyl(r, r, 0.02, U.steelD, [0, 0.68, z], [PI / 2, 0, 0], 10); });
+      // the grin: dark mouth band with a row of steel teeth along the top
+      k.tube([-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3].map((x): V3 => [x, 0.54 + x * x * 0.6, hullZ(x, 0.56) + 0.02]), 0.05, MOUTH);
+      for (const x of [-0.24, -0.16, -0.08, 0, 0.08, 0.16, 0.24]) k.cone(0.03, 0.08, U.white, [x, 0.53 + x * x * 0.6, hullZ(x, 0.56) + 0.04], [PI, 0, 0], 4);
+      // angry eyes with heavy steel visor brows
+      k.eyes([0, 0.86, hullZ(0.22, 0.86) + 0.02], 0.22, 0.09, { iris: '#ffcf2a', angry: -0.7, brow: HULL_D, browW: 0.17 });
+      // rivets, hatch and twin exhausts on the back
+      k.detailOnly(() => { for (const sx of [1, -1]) k.bolts([sx * 0.3, 0.8, 0.5], [sx * 0.34, 0.8, -0.5], 5, U.steelL, 0.025); });
+      k.cyl(0.13, 0.13, 0.04, HULL_D, [0, 1.0, 0.36], [-0.12, 0, 0], 12);
+      dot(k, 0.05, U.gold, [0, 1.02, 0.36], [1, 0.5, 1]);
+      for (const sx of [1, -1]) {
+        k.cyl(0.05, 0.06, 0.22, U.iron, [sx * 0.14, 0.96, -0.55], [-0.5, 0, 0], 8);
+        k.torus(0.05, 0.015, G, [sx * 0.14, 1.06, -0.61], [PI / 2 - 0.5, 0, 0], true);
+      }
+      // tank treads with team fenders
+      for (const sx of [1, -1]) {
+        k.chunk(0.2, 0.26, 1.1, TREAD, [sx * 0.3, 0.14, 0.02]);
+        for (const z of [-0.38, 0, 0.38]) k.cyl(0.1, 0.1, 0.22, U.steel, [sx * 0.3, 0.14, z], [0, 0, PI / 2], 10);
+        k.detailOnly(() => { for (let i = 0; i < 7; i++) pbox(k, 0.22, 0.03, 0.05, '#45464f', [sx * 0.3, 0.28, -0.45 + i * 0.15], undefined, 0.01); });
+        k.plate(0.26, 0.06, 0.9, T, [sx * 0.31, 0.33, 0.02], undefined, U.gold);
+      }
+    }),
+    part(k, 'head', [0, 0.52, 0.5], () => {
+      // the lower jaw: white chin, dark inside, a row of upward teeth
+      k.sculpt(0.3, BELLY, [0, 0.42, 0.52], { scale: [0.95, 0.38, 1.0], seg: S(k, 12) });
+      k.sculpt(0.24, MOUTH, [0, 0.47, 0.56], { scale: [0.95, 0.2, 0.9], seg: S(k, 10) });
+      for (const x of [-0.2, -0.1, 0, 0.1, 0.2]) k.cone(0.03, 0.08, U.white, [x, 0.5, 0.56 + Math.sqrt(Math.max(0, 0.06 - x * x)) * 0.8], undefined, 4);
+    }),
+    part(k, 'tail', [0, 0.68, -0.78], () => {
+      taper(k, [[0, 0.68, -0.72], [0, 0.7, -0.95], [0, 0.74, -1.12]], 0.16, 0.08, HULL, false);
+      k.cyl(0.13, 0.13, 0.05, T, [0, 0.69, -0.86], [PI / 2, 0, 0], 12);
+      // caudal fin: big upper lobe, small lower lobe
+      k.flat([[0, 0], [-0.32, 0.5], [-0.22, 0.52], [0.08, 0.08], [-0.05, -0.32], [-0.12, -0.3]], 0.06, HULL_D, [0, 0.74, -1.1], [0, -PI / 2, 0]);
+      k.flat([[-0.05, 0.12], [-0.3, 0.48], [-0.24, 0.5]], 0.07, T, [0, 0.74, -1.1], [0, -PI / 2, 0]);
+    }),
+  ];
+}
+const mechaShark: ModelDef = {
+  gait: { legLen: 0.3, swing: 0.5 }, build: sharkParts, height: 1.5, scale: 1.3, debris: [HULL, T, U.steel], death: 'shatter',
+  anim(s, o) {
+    const m = s.move, idle = 1 - m;
+    const a = strike(s, 0.45);
+    const rumble = sin(s.phase * 4) * 0.012 * m + sin(s.time * 30) * 0.004;
+    o.body = {
+      ry: sin(s.time * 3 + s.seed) * 0.06 * m, rx: -a * 0.15 + 0.03 * m + sin(s.time * 1.8) * 0.02 * idle,
+      py: (1 - s.deploy) * -1.2 + rumble + Math.abs(sin(s.time * 1.8 + s.seed)) * 0.02 * idle, pz: Math.max(0, a) * 0.1,
+    };
+    // the chomp: gape wide on the wind-up, snap shut on the hit
+    o.head = { rx: Math.max(0, -a) * 1.4 + Math.max(0, a) * 0.1 + sin(s.time * 2.2) * 0.05 * idle };
+    o.tail = { ry: sin(s.time * (4 + m * 4) + s.seed * 3) * 0.35 };
+    follow(o, 'head', [0, 0.52, 0.5], 'body', SHARK_B);
+    follow(o, 'tail', [0, 0.68, -0.78], 'body', SHARK_B);
+  },
+};
+
+export const UNIT_MODELS_G4: Record<string, ModelDef> = { sabreTooth, ninjaFrog, jetpackChimp, woollyMammoth, thunderRhino, mechaShark };
