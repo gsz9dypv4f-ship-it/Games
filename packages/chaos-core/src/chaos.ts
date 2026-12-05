@@ -130,7 +130,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'breath', name: 'Frost Breath', description: 'Hits freeze the target for 0.6 s', icon: 'freeze', effect: { freezeHit: 0.6 } },
     { key: 'avalanche', name: 'Avalanche', description: 'First hit deals 3x and every hit pushes back', icon: 'knock', effect: { firstHitMult: 3, knockback: 0.5 } },
     { key: 'blizzard', name: 'Blizzard', description: 'Slows enemies near it and speeds up your troops', icon: 'aura', effect: { auras: [{ kind: 'slow', r: 3, v: 0.6 }, { kind: 'haste', r: 3, v: 1.3 }] } },
-    { key: 'fortress', name: 'Ice Fortress', description: 'A towering ice wall: freezes whatever it hits for 1.6 s', icon: 'giant', effect: { freezeHit: 1.6, reflect: 0.3, size: 1.4, hpMult: 1.4 } },
+    { key: 'fortress', name: 'Ice Fortress', description: 'A towering ice wall: freezes whatever it hits for 1.4 s', icon: 'giant', effect: { freezeHit: 1.4, reflect: 0.3, size: 1.4, hpMult: 1.4 } },
   ),
   octoOverlord: four(
     { key: 'slap', name: 'Tentacle Slap', description: 'Hits knock enemies back', icon: 'knock', effect: { knockback: 0.8, knockStun: 0.3 } },
@@ -142,7 +142,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'rust', name: 'Rust Spikes', description: 'Reflects 30% of damage back at attackers', icon: 'reflect', effect: { reflect: 0.3 } },
     { key: 'yard', name: 'Scrapyard', description: 'Falls apart into 3 Scrap Bots', icon: 'spawn', effect: { deathSpawn: 'scrapBot', deathSpawnN: 3 } },
     { key: 'magnet', name: 'Magnet Arm', description: 'Drags nearby enemies towards it', icon: 'pull', effect: { aura: { kind: 'pull', r: 3.5, v: 0.6 } } },
-    { key: 'avalanche', name: 'Junk Avalanche', description: 'Grows every second it lives, then explodes (500)', icon: 'grow', effect: { growPerSec: 0.05, growMax: 2.2, deathBlast: 500, deathBlastR: 2.5 } },
+    { key: 'avalanche', name: 'Junk Avalanche', description: 'Grows every second it lives, then explodes (420)', icon: 'grow', effect: { growPerSec: 0.05, growMax: 1.9, deathBlast: 420, deathBlastR: 2.5 } },
   ),
   stormWyrm: four(
     { key: 'scales', name: 'Static Scales', description: 'Reflects 35% of damage back at attackers', icon: 'reflect', effect: { reflect: 0.35 } },
@@ -190,7 +190,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'burst', name: 'Glow Burst', description: 'Each firefly pops in a small blast (35)', icon: 'blast', effect: { deathBlast: 35, deathBlastR: 1 } },
     { key: 'cloud', name: 'Firefly Cloud', description: 'Twice the fireflies (half HP each)', icon: 'clone', effect: { clones: 1, cloneHp: 0.5 } },
     { key: 'bugs', name: 'Lightning Bugs', description: 'Your buildings can shoot flyers too', icon: 'combo', effect: { grant: { to: 'building', fx: { targetsAir: true } } } },
-    { key: 'nova', name: 'Supernova Swarm', description: 'Each firefly sparks a twin every 5 s (one twin each)', icon: 'summon', effect: { summonRef: 'fireflyDrones', summonEvery: 5, summonCount: 1, summonCap: 1 } },
+    { key: 'nova', name: 'Supernova Swarm', description: 'Each firefly sparks a twin every 6 s (one twin each)', icon: 'summon', effect: { summonRef: 'fireflyDrones', summonEvery: 6, summonCount: 1, summonCap: 1 } },
   ),
   pogoBot: four(
     { key: 'stomp', name: 'Spring Stomp', description: 'Landing after a hop deals 140 around it', icon: 'stun', effect: { hopStomp: 140 } },

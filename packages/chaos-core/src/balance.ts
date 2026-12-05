@@ -426,7 +426,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   laserDrone: {
     id: 'laserDrone', name: 'Laser Drone', cost: 3, kind: 'unit', rarity: 'common', icon: '🛸',
     description: 'Flying ranged attacker. Hits ground and air.',
-    unit: { hp: 290, damage: 62, hitSpeed: 1.0, speed: 1.5, range: 4.5, sight: 6, radius: 0.45, flying: true, targets: 'both' },
+    unit: { hp: 290, damage: 58, hitSpeed: 1.0, speed: 1.5, range: 4.5, sight: 6, radius: 0.45, flying: true, targets: 'both' },
   },
   streetBrawler: {
     id: 'streetBrawler', name: 'Street Brawler', cost: 3, kind: 'unit', rarity: 'common', icon: '🥊',
@@ -516,7 +516,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   octoOverlord: {
     id: 'octoOverlord', name: 'Octo Overlord', cost: 5, kind: 'unit', rarity: 'mythic', icon: '', beta: true,
     description: 'A brainy alien octopus. Ranged. Ability: Ink Storm blasts nearby enemies away.',
-    unit: { hp: 1520, damage: 140, hitSpeed: 1.2, speed: 0.9, range: 5, sight: 6.5, radius: 0.7, targets: 'both' }, // bigger field: hp 1450 -> 1520, dmg 135 -> 140
+    unit: { hp: 1460, damage: 140, hitSpeed: 1.2, speed: 0.9, range: 5, sight: 6.5, radius: 0.7, targets: 'both' }, // bigger field: hp 1450 -> 1520, dmg 135 -> 140
     ability: { name: 'Ink Storm', description: '260 damage around it and knocks enemies back', cost: 2, cooldown: 10, effect: { kind: 'shockwave', radius: 3, damage: 260, push: 2.2 } },
   },
   junkGolem: {
@@ -529,7 +529,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
     id: 'stormWyrm', name: 'Storm Wyrm', cost: 7, kind: 'unit', rarity: 'mythic', icon: '',
     description: 'A huge storm dragon. Flies. Lightning breath chains to 3 more enemies. Ability: Tempest Dive.',
     // big, slow, flying; hits air and ground; its breath arcs on to up to 3 nearby enemies
-    unit: { hp: 1900, damage: 117, hitSpeed: 1.8, speed: 0.72, range: 3.4, sight: 6.5, radius: 1.05, flying: true, targets: 'both', projectile: 'laser' },
+    unit: { hp: 1900, damage: 110, hitSpeed: 1.8, speed: 0.72, range: 3.4, sight: 6.5, radius: 1.05, flying: true, targets: 'both', projectile: 'laser' },
     traits: { chainBounces: 3, chainFactor: 0.55 },
     ability: {
       name: 'Tempest Dive', description: 'Soars out of reach, then dives on a spot: 280 damage, knock-back and a 3 s lightning storm', cost: 2, cooldown: 14,
@@ -619,8 +619,8 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   },
   timeWarp: {
     id: 'timeWarp', name: 'Time Warp', cost: 2, kind: 'spell', rarity: 'epic', icon: '',
-    description: 'A 7 s time bubble: enemies inside move and attack at a third of their speed, your troops 70% faster.',
-    spell: { radius: 3.8, damage: 0, towerFactor: 0, delay: 0, warp: { seconds: 7, slow: 0.35, haste: 1.7 } }, // Update D: slow 0.5 -> 0.45, haste 1.45 -> 1.5
+    description: 'An 8 s time bubble: enemies inside move and attack at a third of their speed, your troops 70% faster.',
+    spell: { radius: 4.1, damage: 0, towerFactor: 0, delay: 0, warp: { seconds: 8, slow: 0.35, haste: 1.7 } }, // Update D: slow 0.5 -> 0.45, haste 1.45 -> 1.5
   },
   thunderRhino: {
     id: 'thunderRhino', name: 'Thunder Rhino', cost: 5, kind: 'unit', rarity: 'legendary', icon: '',
