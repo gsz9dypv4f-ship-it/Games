@@ -2,18 +2,36 @@
 
 ![Effect family contact sheet with native before and art-only after](section-summary.jpg)
 
-Nine original, bold effects for browser play. Bright single-peaks read at game size without relying on lots of detail. The before shots are native D6 effect fixtures on the actual Sunny Park battle camera. The after shots use the new atlas at a comparable visible moment on the same scene. They are art overlays, not an integrated or deployed build.
+Nine original, bold effects for browser play. Five large spells carry broad flashes, layered glow and readable shockwaves; everyday hits, dust and poofs remain compact. The before shots are native D6 effect fixtures on the actual Sunny Park battle camera. The after shots use the new atlas at a comparable visible moment on the same scene. They are art overlays, not an integrated or deployed build.
+
+## Revision: big spells at phone scale
+
+[Native game vs. original art vs. revised art](spell-scale-before-after.jpg) · [Motion preview](spell-motion.webp) · [Measured comparison and suggested sizing](spell-scale.json).
+
+Explosion, fire, freeze, electricity and magic have larger flashes, soft glow and a separately readable expanding wave baked into the existing atlas frames. All five are at least as wide and tall as the measured native cue at this camera, using visible pixels instead of sprite bounds. Hit, deploy dust, death poof and smoke are unchanged.
+
+| Revision | Reference | Native visible | Revised visible |
+| --- | --- | --- | --- |
+| Explosion | Plasma Bomb: Chain Reaction (impact) | 129 × 113 px | 139 × 130 px |
+| Fire | Phoenix Rebirth Flare | 82 × 65 px | 96 × 90 px |
+| Ice | Freeze Pulse: Absolute Zero | 152 × 115 px | 163 × 155 px |
+| Electricity | Storm Wyrm: Tempest Dive | 74 × 97 px | 124 × 103 px |
+| Magic | Gravity Well | 76 × 62 px | 93 × 78 px |
+
+[Meteor Extinction Event large-impact check](meteor-large-impact.jpg): 213 × 157 px native versus 216 × 200 px revised; use the event-specific large explosion scale, not the default Plasma Bomb size. Leave persistent effects such as scorch, burn zones or the vertical Storm Wyrm arrival beam on their own existing layers.
+
+Values are for a 390 × 845 portrait reference, **not** fixed sprite sizes across phones. Scale the overlay against the game’s projected event footprint. Keep the soft glow out of range and target calculations. Draw the reference flash/wave once on cast or impact; only the sustained core should loop where needed. If the native effect already shows a target disc, keep that cue separate instead of making the visual ring a second ground marker.
 
 ## Effect packs
 
 | Effect | Intended cue | Assets and playback |
 | --- | --- | --- |
-| [Explosion](../../effects/explosion/) | Amber flash, large rim, then a short trail of chunky embers. | [Atlas](../../effects/explosion/explosion-atlas-high.png) · [Flipbook](../../effects/explosion/explosion-preview.png) |
+| [Explosion](../../effects/explosion/) | White-hot flash, broad amber bloom and expanding shockwave. | [Atlas](../../effects/explosion/explosion-atlas-high.png) · [Flipbook](../../effects/explosion/explosion-preview.png) |
 | [Smoke](../../effects/smoke/) | Pearl-lavender puffs unfold and fade without hiding units. | [Atlas](../../effects/smoke/smoke-atlas-high.png) · [Flipbook](../../effects/smoke/smoke-preview.png) |
-| [Fire](../../effects/fire/) | Bright golden flame shape with orange and pink edges. | [Atlas](../../effects/fire/atlas.png) · [Flipbook](../../effects/fire/preview.png) |
-| [Ice](../../effects/ice/) | Cyan ring and large white facets, readable against grass. | [Atlas](../../effects/ice/atlas.png) · [Flipbook](../../effects/ice/preview.png) |
-| [Electricity](../../effects/electricity/) | White-cyan lightning with a visibly thicker primary fork. | [Atlas](../../effects/electricity/electricity-atlas-128.png) · [Flipbook](../../effects/electricity/electricity-preview.png) |
-| [Magic](../../effects/magic/) | Broad orchid and mint sweep with a bright star cue. | [Atlas](../../effects/magic/magic-atlas-128.png) · [Flipbook](../../effects/magic/magic-preview.png) |
+| [Fire](../../effects/fire/) | Yellow-white flare, orange glow spreading from ground and a warm shockwave beneath the flames. | [Atlas](../../effects/fire/atlas.png) · [Flipbook](../../effects/fire/preview.png) |
+| [Ice](../../effects/ice/) | Cold white flash, cyan glow and a frost wave. | [Atlas](../../effects/ice/atlas.png) · [Flipbook](../../effects/ice/preview.png) |
+| [Electricity](../../effects/electricity/) | Wide blue-white flash, halo and bright spreading shockwave. | [Atlas](../../effects/electricity/electricity-atlas-128.png) · [Flipbook](../../effects/electricity/electricity-preview.png) |
+| [Magic](../../effects/magic/) | Orchid flash, deep pink glow and expanding rune-like wave around the central star. | [Atlas](../../effects/magic/magic-atlas-128.png) · [Flipbook](../../effects/magic/magic-preview.png) |
 | [Hit](../../effects/hit/) | Fast warm impact star, clear from an attack pose. | [Atlas](../../effects/hit/hit-atlas.png) · [Flipbook](../../effects/hit/hit-flipbook.png) |
 | [Deploy dust](../../effects/deploy-dust/) | Low cream dust with a soft footprint cue; not a damage effect. | [Atlas](../../effects/deploy-dust/deploy-dust-atlas.png) · [Flipbook](../../effects/deploy-dust/deploy-dust-flipbook.png) |
 | [Death poof](../../effects/death-poof/) | A short lilac pop, a bright core and two distinct stars. | [Atlas](../../effects/death-poof/death-poof-atlas.png) · [Flipbook](../../effects/death-poof/death-poof-preview.png) |

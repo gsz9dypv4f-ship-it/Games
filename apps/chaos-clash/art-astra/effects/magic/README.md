@@ -1,8 +1,8 @@
-# Magic / Spiral Star
+# Magic · Spiral Star
 
-A bright fantasy casting swirl; the frontal shape is the star and the movement is the curved bands. Two broad fuchsia/violet ribbons and one turquoise accent turn around a pale beveled star. Curl positions shift gently over a stable readable focal star. Use ordinary straight-alpha to keep the palette on bright surfaces; optional additive glow should remain a separate low-opacity halo only.
+A clear five-point fantasy focal star with glossy fuchsia/violet orbiting bands and one cyan ribbon. A large warm-white glint and soft orchid field build into a separated expanding pink ring, then relax to a small star. The silhouette stays distinct from the angular electric bolt and does not represent a selected or damaging area.
 
-- 12 frames in row-major order, 4 × 3. High 512×384 with 128px cells; low 256×192 with 64px cells. Every cell includes transparent gutter (6px high / 3px low). The PNGs are straight-alpha sRGB.
-- Sprite is frame 2 (zero-indexed); the animated PNG loops with the frame durations in fx.json. Use centered anchor, isotropic scale, nearest frame index, and clamped sampling; never sample neighboring atlas cells.
-- Expected size: 24–100 CSS pixels per sprite. Use the low atlas on small effects; one atlas texture and one quad per impact. No programmed strobe or global light flash. Arena proof shows the same sprite on approved Sunny Park and Neon Rooftop board crops at 131px and actual 24px.
-- Visual target only; no gameplay timing, lighting, combat or game code is changed.
+- 12 row-major frames, 4 × 3. High 512×384 / 128 px cells; low 256×192 / 64 px cells. Straight-alpha sRGB with fully transparent 6 px / 3 px gutters. Center anchor (0.5, 0.5). Original 15 nominal fps, 800 ms cycle and preview loop metadata retained; do not change in-game timing.
+- Frame 2 (zero-indexed) is the static flash sprite. Frame 5 shows the larger shock ring; frame 9 shows settle. Day/night comparison holds each of the four phases at 104 CSS px. Small fallback sample is drawn at actual 24 px.
+- Typical in-game art target 60–88 CSS px, major presentation 104–124 px, only 24–40 px for restrained fallback. One normal source-over draw has the local glow baked into it; no additive pass or global lighting is necessary. Keep contours strong on daylight scenes and avoid repeating a large bright flash outside the current local event.
+- Existing event placement and game authority are unchanged. No game code, new light source, extra ability behavior or range indicator is included.

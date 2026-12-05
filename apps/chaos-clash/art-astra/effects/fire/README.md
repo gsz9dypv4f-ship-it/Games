@@ -1,11 +1,13 @@
 # Flame | Bright Toy Enamel FX
 
-A compact looping flame with up to three large enamel tongues, a yellow-cream core, orange edges, a magenta ember rim and a few soft warm motes. The base stays in place through the cycle; tongue sway and scale are continuous across the last-to-first boundary. Keep it local to the affected unit or small ground mark. It is not an explosion, damage flash or screen overlay.
+An orange and magenta spell flare with three enamel tongues, a cream-hot core and a few warm motes. A broad orange-pink light column and two offset ground-wave rims breathe with the foreground flame. The anchored footprint stays steady and the loop returns smoothly from frame 12 to frame 1.
 
 - **atlas.png**: 512 × 384 straight RGBA. Twelve 128 × 128 cells, four columns and three rows, left-to-right then top-to-bottom.
-- **atlas-low.png**: 256 × 192; same 12-frame layout and content, 64 × 64 cells for small effects or lower quality.
-- **preview.png**: a transparent 128 px APNG, twelve frames, infinite loop.
-- **contact-sheet.png**: four key frames and visual readability at 24, 40 and 72 CSS px on illustrative grass and dark tiles; tiles are not baked into the assets.
-- **fx.json**: duration 74 ms per frame, 888 ms cycle, loop enabled, normalized center pivot (0.5, 0.5).
+- **atlas-low.png**: 256 × 192, same timing and layout with 64 × 64 cells.
+- **preview.png**: transparent 128 px APNG, twelve frames, infinite loop.
+- **contact-sheet.png**: four keyframes, plus 24, 40, 72 and 88 CSS px readability on representative grass and dark tile.
+- **fx.json**: 74 ms per frame, 888 ms cycle, loop enabled, center pivot (0.5, 0.5), zero-based peak preview frame 3.
 
-Recommended display around 40 CSS px; use 24 px only as a secondary marker. Blend normal/source-over with straight alpha, not additive; pale core, vibrant silhouette and bounded transparency already carry intensity. Sample the selected cell only, with clamp/inset if the runtime texture filtering would bleed between cells. Do not add a full-screen flash or run a second glow layer. Stop emission when the corresponding existing effect clears. Reduced-motion preview may use frame 4 as a still. Gameplay event hooks are unchanged.
+**Use 88 CSS px for the spell flare.** Composited at that size onto the same 390 × 845 Sunny Park fixture as the stock effect, the revised art is visibly **76 × 71 px** versus **58 × 47 px** stock, using the same max-per-channel sRGB difference ≥12/255 threshold. Treat the 24/40 px views as low-size markers, not as the intended spell scale.
+
+Blend normal/source-over, straight alpha. The glow/rims are built into one bounded sprite across the cycle, avoiding additively over-bright overlaps and extra full-screen layers. Use a clamp or cell inset for atlas sampling and stop the loop when the existing event clears. Optional reduced-motion fallback: hold frame 4 briefly, then fade the whole sprite. No game timing or event code is included.

@@ -1,8 +1,8 @@
-# Electricity / Arc Burst
+# Electricity · Arc Burst
 
-White-cyan toy-enamel lightning with one readable backbone and three substantial welded forks. Opaque cyan rim and white branching core have stable brightness; side forks and diamond caps drift continuously. Normal straight-alpha is the default and reads on bright grass; a lower-opacity additive pass is optional only as a separate halo on dark surfaces.
+Bright toy-enamel electric arcs with wide white-cyan flash arms, a broad soft blue field, a luminous expanding broken ring and a dissipating tail. The angular cyan backbone stays distinct from the round shockwave and readable on grass as well as neon paving. The flash is local to the sprite, not a change to screen exposure or camera shake.
 
-- 12 frames in row-major order, 4 × 3. High 512×384 with 128px cells; low 256×192 with 64px cells. Every cell includes transparent gutter (6px high / 3px low). The PNGs are straight-alpha sRGB.
-- Sprite is frame 2 (zero-indexed); the animated PNG loops with the frame durations in fx.json. Use centered anchor, isotropic scale, nearest frame index, and clamped sampling; never sample neighboring atlas cells.
-- Expected size: 24–110 CSS pixels per sprite. Use the low atlas on small effects; one atlas texture and one quad per impact. No programmed strobe or global light flash. Arena proof shows the same sprite on approved Sunny Park and Neon Rooftop board crops at 131px and actual 24px.
-- Visual target only; no gameplay timing, lighting, combat or game code is changed.
+- 12 row-major frames, 4 × 3. High 512×384 / 128 px cells; low 256×192 / 64 px cells. Straight-alpha sRGB. Preserve fully transparent 6 px high / 3 px low gutters. Center anchor (0.5, 0.5). Existing 12 nominal fps, 1,000 ms cycle and preview loop metadata kept; actual gameplay event/render lifetime remains unchanged.
+- Frame 2 (zero-indexed) is the preview sprite/contact flash. Frame 5 demonstrates the larger ring; frame 9 shows settle. Day/night proof holds every phase at 104 CSS px so the contrast/scale is not produced by resizing a static artwork per frame. An unscaled 24 px sample is also shown.
+- Typical in-game art target 56–80 CSS px, major presentation 96–112 px, only 24–40 px for restrained fallback. Use ordinary source-over: the halo and ring are already baked into the one composited atlas. An additional global bloom, strobe, range marker or full-screen flash is not part of this design.
+- Use existing event placement, blend and timing constraints where applicable; artwork only, no alteration to gameplay, world illumination or renderer code.

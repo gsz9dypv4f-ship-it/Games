@@ -33,11 +33,20 @@
     0.5,
     0.5
   ],
-  "recommendedScreenSizeCssPx": 48,
+  "recommendedScreenSizeCssPx": 128,
+  "peakFrameIndex": 4,
   "supportedReviewSizesCssPx": [
     24,
     40,
     72
+  ],
+  "stockReferenceVisibleBoundsCssPx": [
+    94,
+    82
+  ],
+  "reviewVisibleBoundsCssPx": [
+    100,
+    96
   ],
   "blend": "normal",
   "alpha": "straight",

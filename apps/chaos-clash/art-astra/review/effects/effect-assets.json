@@ -16,8 +16,8 @@
         0.5
       ],
       "frameCount": 12,
-      "reviewSizeCSS": 112,
-      "reviewFrameIndex": 5,
+      "reviewSizeCSS": 164,
+      "reviewFrameIndex": 4,
       "stockFixture": {
         "event": {
           "type": "spell",
@@ -65,7 +65,42 @@
           "pixels": 4468,
           "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
         },
-        "stockNotes": "Plasma Bomb impact: flash, native ring, fire, debris, smoke and scorch; no isolated explosion-only event."
+        "stockNotes": "Plasma Bomb impact: flash, native ring, fire, debris, smoke and scorch; no isolated explosion-only event.",
+        "revision": {
+          "case": "Plasma Bomb: Chain Reaction (impact)",
+          "stockPeakMs": 300,
+          "oldArtSizeCSS": 112,
+          "revisedArtSizeCSS": 164,
+          "stockVisiblePx": [
+            129,
+            113
+          ],
+          "nativePeakEnvelopePx": [
+            129,
+            113
+          ],
+          "previousArtVisiblePx": [
+            86,
+            77
+          ],
+          "revisedVisiblePx": [
+            139,
+            130
+          ],
+          "nativeDiffPixels": 11038,
+          "previousDiffPixels": 4585,
+          "revisedDiffPixels": 14302,
+          "revisedFrame": 4,
+          "overlayGroundAnchorPx": [
+            195,
+            383.17
+          ],
+          "atlasCenterOffsetFromGroundPx": [
+            0,
+            -10
+          ],
+          "layers": "white-hot flash, broad amber bloom and expanding shockwave under the stylized fireball"
+        }
       },
       "artistTiming": {
         "name": "explosion",
@@ -81,14 +116,14 @@
             "width": 512,
             "height": 384,
             "cell": 128,
-            "bytes": 179473
+            "bytes": 239547
           },
           "low": {
             "file": "explosion-atlas-low.png",
             "width": 256,
             "height": 192,
             "cell": 64,
-            "bytes": 57533
+            "bytes": 71391
           }
         },
         "paddingPx": {
@@ -116,14 +151,16 @@
           0.5
         ],
         "targetCssPx": {
-          "min": 24,
-          "preferred": 48,
-          "max": 72
+          "min": 48,
+          "preferred": 144,
+          "max": 168
         },
+        "reviewFrameIndex": 4,
+        "recommendedRenderNotes": "Prefer the full 144px sprite for a large Plasma Bomb scale blast. Authored rolloff and ring use normal source-over; avoid stacking a second full-screen bloom.",
         "blend": "normal/source-over",
         "preview": "explosion-preview.png"
       },
-      "atlasSHA256": "3d41b69756b77c5334d5e4381bc382ac737442aa53a31b155419de6a1e640339"
+      "atlasSHA256": "c2de25159a32a5b6f80fc08521015c877c8848ada6fd297c2f550cefa98f4fc8"
     },
     {
       "id": "smoke",
@@ -272,8 +309,8 @@
         0.5
       ],
       "frameCount": 12,
-      "reviewSizeCSS": 58,
-      "reviewFrameIndex": 4,
+      "reviewSizeCSS": 112,
+      "reviewFrameIndex": 3,
       "stockFixture": {
         "event": {
           "type": "nova",
@@ -319,7 +356,42 @@
           "pixels": 2087,
           "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
         },
-        "stockNotes": "Phoenix Rebirth Flare (nova): fire flipbook plus native orange dome and ring; no isolated standalone fire event."
+        "stockNotes": "Phoenix Rebirth Flare (nova): fire flipbook plus native orange dome and ring; no isolated standalone fire event.",
+        "revision": {
+          "case": "Phoenix Rebirth Flare",
+          "stockPeakMs": 400,
+          "oldArtSizeCSS": 58,
+          "revisedArtSizeCSS": 112,
+          "stockVisiblePx": [
+            82,
+            65
+          ],
+          "nativePeakEnvelopePx": [
+            82,
+            65
+          ],
+          "previousArtVisiblePx": [
+            39,
+            44
+          ],
+          "revisedVisiblePx": [
+            96,
+            90
+          ],
+          "nativeDiffPixels": 1416,
+          "previousDiffPixels": 1092,
+          "revisedDiffPixels": 6665,
+          "revisedFrame": 3,
+          "overlayGroundAnchorPx": [
+            195,
+            383.17
+          ],
+          "atlasCenterOffsetFromGroundPx": [
+            0,
+            -14
+          ],
+          "layers": "yellow-white flare, orange glow spreading from ground and a warm shockwave beneath the flames"
+        }
       },
       "artistTiming": {
         "id": "fire",
@@ -356,17 +428,26 @@
           0.5,
           0.5
         ],
-        "recommendedScreenSizeCssPx": 40,
+        "recommendedScreenSizeCssPx": 88,
+        "peakFrameIndex": 3,
         "supportedReviewSizesCssPx": [
           24,
           40,
           72
         ],
+        "stockReferenceVisibleBoundsCssPx": [
+          58,
+          47
+        ],
+        "reviewVisibleBoundsCssPx": [
+          76,
+          71
+        ],
         "blend": "normal",
         "alpha": "straight",
         "authoring": "Art only; no runtime hooks or variable coverage from random noise."
       },
-      "atlasSHA256": "d491e8a8fc03838a8d9c88d832ce090931aa11762457a513b5c8fe5281ee1f36"
+      "atlasSHA256": "a8a921ca86853351c543c9ec78cfa52038c5dec1c66d0e914b49c597aba6cbf5"
     },
     {
       "id": "ice",
@@ -384,8 +465,8 @@
         0.5
       ],
       "frameCount": 12,
-      "reviewSizeCSS": 120,
-      "reviewFrameIndex": 5,
+      "reviewSizeCSS": 206,
+      "reviewFrameIndex": 4,
       "stockFixture": {
         "event": {
           "type": "freeze",
@@ -431,7 +512,42 @@
           "pixels": 5738,
           "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
         },
-        "stockNotes": "Freeze event: disc, dome, radial ice spikes, shards, cold rings and flash. No nearby actors frozen in this fixture."
+        "stockNotes": "Freeze event: disc, dome, radial ice spikes, shards, cold rings and flash. No nearby actors frozen in this fixture.",
+        "revision": {
+          "case": "Freeze Pulse: Absolute Zero",
+          "stockPeakMs": 450,
+          "oldArtSizeCSS": 120,
+          "revisedArtSizeCSS": 206,
+          "stockVisiblePx": [
+            152,
+            115
+          ],
+          "nativePeakEnvelopePx": [
+            152,
+            115
+          ],
+          "previousArtVisiblePx": [
+            88,
+            79
+          ],
+          "revisedVisiblePx": [
+            163,
+            155
+          ],
+          "nativeDiffPixels": 7846,
+          "previousDiffPixels": 4017,
+          "revisedDiffPixels": 18399,
+          "revisedFrame": 4,
+          "overlayGroundAnchorPx": [
+            195,
+            383.17
+          ],
+          "atlasCenterOffsetFromGroundPx": [
+            0,
+            -8
+          ],
+          "layers": "cold white flash, cyan glow and a frost wave under the chunky crystals"
+        }
       },
       "artistTiming": {
         "id": "ice",
@@ -468,17 +584,26 @@
           0.5,
           0.5
         ],
-        "recommendedScreenSizeCssPx": 48,
+        "recommendedScreenSizeCssPx": 128,
+        "peakFrameIndex": 4,
         "supportedReviewSizesCssPx": [
           24,
           40,
           72
         ],
+        "stockReferenceVisibleBoundsCssPx": [
+          94,
+          82
+        ],
+        "reviewVisibleBoundsCssPx": [
+          100,
+          96
+        ],
         "blend": "normal",
         "alpha": "straight",
         "authoring": "Art only; no runtime hooks or variable coverage from random noise."
       },
-      "atlasSHA256": "fe60dc263dbd6216c6987dff855f812c9c6a7de8f6380b6606472f335fcbb9d7"
+      "atlasSHA256": "ea73db0226175b8512f02bab8a7b86d98206324a99b8ade76a661991d2ac3e28"
     },
     {
       "id": "electricity",
@@ -496,7 +621,7 @@
         0.5
       ],
       "frameCount": 12,
-      "reviewSizeCSS": 74,
+      "reviewSizeCSS": 146,
       "reviewFrameIndex": 3,
       "stockFixture": {
         "event": {
@@ -559,7 +684,42 @@
           "pixels": 215,
           "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
         },
-        "stockNotes": "Storm Wyrm attack: jagged bolt from (12.95, 20.45) toward Scrap Bot at (16, 23.45) plus endpoint sparks. Those endpoint entities exist only in memory and are not drawn."
+        "stockNotes": "Storm Wyrm attack: jagged bolt from (12.95, 20.45) toward Scrap Bot at (16, 23.45) plus endpoint sparks. Those endpoint entities exist only in memory and are not drawn.",
+        "revision": {
+          "case": "Storm Wyrm: Tempest Dive",
+          "stockPeakMs": 2000,
+          "oldArtSizeCSS": 74,
+          "revisedArtSizeCSS": 146,
+          "stockVisiblePx": [
+            74,
+            90
+          ],
+          "nativePeakEnvelopePx": [
+            74,
+            97
+          ],
+          "previousArtVisiblePx": [
+            65,
+            51
+          ],
+          "revisedVisiblePx": [
+            124,
+            103
+          ],
+          "nativeDiffPixels": 3502,
+          "previousDiffPixels": 1543,
+          "revisedDiffPixels": 8376,
+          "revisedFrame": 3,
+          "overlayGroundAnchorPx": [
+            195,
+            383.17
+          ],
+          "atlasCenterOffsetFromGroundPx": [
+            0,
+            -14
+          ],
+          "layers": "wide blue-white flash, halo and bright spreading shockwave under the readable forks"
+        }
       },
       "artistTiming": {
         "effect": "electricity",
@@ -619,12 +779,32 @@
         },
         "expectedOnScreenCssPx": [
           24,
-          110
+          124
         ],
         "defaultOneShot": false,
-        "scaleNote": "Isotropic; blend variation optional as noted; pair at most two sprites for large effect."
+        "scaleNote": "Isotropic. Soft halo and ring are baked into the normal-blended atlas; one quad. Major moments: local anchored flash only, no additional full-screen bloom. Keep current event lifetime and emit behavior.",
+        "readabilityCssPx": {
+          "typical": [
+            56,
+            80
+          ],
+          "majorPresentation": [
+            96,
+            112
+          ],
+          "smallFallback": [
+            24,
+            40
+          ]
+        },
+        "previewFramesZeroBased": {
+          "charging": 0,
+          "flashPeak": 2,
+          "expandingRing": 5,
+          "settle": 9
+        }
       },
-      "atlasSHA256": "cf4a530a662c7bd298df1b54a32aa46513490396447a5d32a8513f8b2372f5d5"
+      "atlasSHA256": "ff7efa0bf786a83b28ab53e45f6b1ec0683c496dd40e0f48bb2667f89546f3e9"
     },
     {
       "id": "magic",
@@ -642,8 +822,8 @@
         0.5
       ],
       "frameCount": 12,
-      "reviewSizeCSS": 68,
-      "reviewFrameIndex": 4,
+      "reviewSizeCSS": 117,
+      "reviewFrameIndex": 2,
       "stockFixture": {
         "event": {
           "type": "spell",
@@ -691,7 +871,42 @@
           "pixels": 363,
           "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
         },
-        "stockNotes": "Portal cast at anchor: magenta swirl and bright portal sprite; no second teleport destination."
+        "stockNotes": "Portal cast at anchor: magenta swirl and bright portal sprite; no second teleport destination.",
+        "revision": {
+          "case": "Gravity Well",
+          "stockPeakMs": 220,
+          "oldArtSizeCSS": 68,
+          "revisedArtSizeCSS": 117,
+          "stockVisiblePx": [
+            70,
+            62
+          ],
+          "nativePeakEnvelopePx": [
+            76,
+            62
+          ],
+          "previousArtVisiblePx": [
+            60,
+            55
+          ],
+          "revisedVisiblePx": [
+            93,
+            78
+          ],
+          "nativeDiffPixels": 3241,
+          "previousDiffPixels": 2096,
+          "revisedDiffPixels": 5628,
+          "revisedFrame": 2,
+          "overlayGroundAnchorPx": [
+            195,
+            383.17
+          ],
+          "atlasCenterOffsetFromGroundPx": [
+            0,
+            -4
+          ],
+          "layers": "orchid flash, deep pink glow and expanding rune-like wave around the central star"
+        }
       },
       "artistTiming": {
         "effect": "magic",
@@ -751,12 +966,32 @@
         },
         "expectedOnScreenCssPx": [
           24,
-          100
+          132
         ],
         "defaultOneShot": false,
-        "scaleNote": "Isotropic; blend variation optional as noted; pair at most two sprites for large effect."
+        "scaleNote": "Isotropic. Soft halo and ring are baked into the normal-blended atlas; one quad. Major moments: local anchored flash only, no additional full-screen bloom. Keep current event lifetime and emit behavior.",
+        "readabilityCssPx": {
+          "typical": [
+            60,
+            88
+          ],
+          "majorPresentation": [
+            104,
+            124
+          ],
+          "smallFallback": [
+            24,
+            40
+          ]
+        },
+        "previewFramesZeroBased": {
+          "charging": 0,
+          "flashPeak": 2,
+          "expandingRing": 5,
+          "settle": 9
+        }
       },
-      "atlasSHA256": "7e1409cd6f389b05d831a92041adc60f2427d76a8d02fd93c75bcf8a06411ea8"
+      "atlasSHA256": "1b61bc93da39df274b9500808f69bda35d7b4471ad045f681a8bc96e170cbeeb"
     },
     {
       "id": "hit",

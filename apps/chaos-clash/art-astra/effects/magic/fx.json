@@ -56,8 +56,28 @@
   },
   "expectedOnScreenCssPx": [
     24,
-    100
+    132
   ],
   "defaultOneShot": false,
-  "scaleNote": "Isotropic; blend variation optional as noted; pair at most two sprites for large effect."
+  "scaleNote": "Isotropic. Soft halo and ring are baked into the normal-blended atlas; one quad. Major moments: local anchored flash only, no additional full-screen bloom. Keep current event lifetime and emit behavior.",
+  "readabilityCssPx": {
+    "typical": [
+      60,
+      88
+    ],
+    "majorPresentation": [
+      104,
+      124
+    ],
+    "smallFallback": [
+      24,
+      40
+    ]
+  },
+  "previewFramesZeroBased": {
+    "charging": 0,
+    "flashPeak": 2,
+    "expandingRing": 5,
+    "settle": 9
+  }
 }
