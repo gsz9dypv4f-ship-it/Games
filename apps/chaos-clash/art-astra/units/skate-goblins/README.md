@@ -1,0 +1,9 @@
+# Skate Goblins · skateGoblins
+
+An original board rider replacing the procedural skater. One asset is one rider and one deck; the existing game spawns two. The low skater stance, enormous hooked ears and saucy grin are easy to read without the skateboard blending into the lane. Warm green skin and apricot wheels stay fixed. The oversized helmet, hood, sleeves, sneakers, deck underside and hubs carry team colour even from behind and directly above.
+
+- **High:** 8,978 triangles, 1,024px atlas. **Low:** 3,998 triangles, 512px atlas. Each has one skinned mesh and one material. GLBs face +Z, Y-up, wheels at ground, normalized to one unit high. Use the native 1.918042 world-unit height per rider and zero hover.
+- **Masks:** Team mask is linear grayscale. Recolour only the mask, keeping the painted seams/highlights and unmasked skin/wheels. Atlas RGB holds neutral paint; alpha holds baked shade, not opacity. Standalone grayscale shade is available for DCC work.
+- **Rig:** 18 joints. Torso and board can spring independently; the board carries four separately spinning wheels. Six actions at 30fps: `idle` balances, `walk` carves while wheels spin, `attack` is a full kickflip and catch, `hit` recoils, `death` separates board and rider, and `deploy` drops into a roll-in. The gameplay leap remains code-driven; map pose footage as desired without extending the six-clip set.
+- **Source:** Packed `skate-goblins.blend` with editable master, both LODs, rig, actions, all masks and neutral/blue/red preview paints.
+- **Proofs:** Native 22° Sunny Park duel (two skaters per side) and matched optical crop, identical world scale and board framing. Angled studio before/after uses the existing procedural rider’s captured mesh. Team proof shows both primary colours, big helmet/hood reads, and an airborne kickflip key. New art is only a local review preview.

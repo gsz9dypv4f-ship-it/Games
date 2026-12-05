@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+ <title>Pogo Bot · landing stamp</title><desc>Transparent sprite with wide triple-band spring bounce ripples and a short central flash. Independent of team color.</desc>
+ <defs>
+  <radialGradient id="core"><stop stop-color="#f7fff0" stop-opacity=".91"/><stop offset=".29" stop-color="#fff2af" stop-opacity=".65"/><stop offset=".78" stop-color="#83ece0" stop-opacity=".42"/><stop offset="1" stop-color="#61cce2" stop-opacity="0"/></radialGradient>
+ </defs>
+ <ellipse cx="128" cy="134" rx="119" ry="88" fill="url(#core)"/>
+ <path d="M26 125C26 89 76 61 128 62 181 62 231 87 230 125 231 160 180 191 128 191 73 191 26 161 26 125Z" fill="none" stroke="#65b7d4" stroke-width="12" opacity=".36"/>
+ <path d="M29 125C29 93 74 66 128 66 182 66 227 92 227 125 227 160 183 188 128 188 74 188 29 162 29 125Z" fill="none" stroke="#88f5e5" stroke-width="9" stroke-dasharray="72 12 53 11 36 13" stroke-linecap="round" opacity=".95"/>
+ <path d="M50 127C50 102 86 84 127 84 171 84 207 102 207 127 207 150 172 169 128 169 85 169 50 151 50 127Z" fill="none" stroke="#ffe079" stroke-width="12" stroke-dasharray="80 12 47 9" stroke-linecap="round"/>
+ <path d="M66 128C73 112 99 105 128 105 156 105 183 114 190 129 188 141 164 153 128 153 95 153 71 144 66 128Z" fill="#ffe5a6" opacity=".84"/>
+ <path d="m79 131 30-7 18-25 12 25 33 7-34 7-11 24-13-25z" fill="#fff4d7"/>
+ <path d="m46 54 8 15 16 3-15 6-3 15-8-12-14-4 14-6zm167 11 6 12 12 2-10 7-4 12-6-10-14-5 13-4zm-7 128 11 4 9-7-2 11 9 9-13-2-8 9-1-12-10-7zm-150 7 7-9 4 10 12 2-10 6-3 11-6-11-13-2z" fill="#fff0ac"/>
+ <g fill="#8deef3"><circle cx="20" cy="99" r="4.8"/><circle cx="234" cy="164" r="4"/><circle cx="86" cy="48" r="4.4"/><circle cx="173" cy="207" r="4.1"/><circle cx="61" cy="168" r="3.5"/></g>
+</svg>
