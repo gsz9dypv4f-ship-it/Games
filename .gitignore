@@ -9,3 +9,4 @@ screenshots/
 *.tsbuildinfo
 .wrangler/
 tools/blender/out/
+__pycache__/
