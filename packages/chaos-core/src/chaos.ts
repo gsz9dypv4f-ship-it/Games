@@ -46,7 +46,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'spore', name: 'Spore Trail', description: 'Fallen aliens leave slowing goo', icon: 'zone', effect: { deathZone: { kind: 'slow', r: 1, s: 3, v: 0.5 } } },
     { key: 'leap', name: 'River Leapers', description: 'Leap across the river anywhere, and run faster', icon: 'leap', effect: { leap: true, speedMult: 1.2 } },
     { key: 'hive', name: 'Hive Mind', description: 'Every 5 s an alien turns a small enemy to your side for 4 s', icon: 'charm', effect: { charmEvery: 5, charmSeconds: 4, charmMaxHp: 800 } },
-    { key: 'endless', name: 'Endless Hive', description: 'Every kill hatches 2 new aliens', icon: 'spawn', effect: { killSpawn: 'alienSwarm', killSpawnN: 2 } },
+    { key: 'endless', name: 'Endless Hive', description: 'Every kill hatches 3 new aliens', icon: 'spawn', effect: { killSpawn: 'alienSwarm', killSpawnN: 3 } },
   ),
   hacker: four(
     { key: 'glitch', name: 'Glitch Shot', description: 'Hits slow enemies for 2 s', icon: 'stun', effect: { slowHit: 2 } },
@@ -76,7 +76,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'ricochet', name: 'Ricochet', description: 'Shots bounce on to another enemy', icon: 'chain', effect: { chainBounces: 1, chainFactor: 0.7 } },
     { key: 'walker', name: 'Walker Legs', description: 'Grows legs and walks towards enemies', icon: 'walk', effect: { walk: 0.7 } },
     { key: 'pair', name: 'Sentry Pair', description: 'A second turret appears beside it (60% HP)', icon: 'clone', effect: { clones: 1, cloneHp: 0.6 } },
-    { key: 'fortress', name: 'Mega Fortress', description: 'A giant walking fortress that shoots air and two targets', icon: 'giant', effect: { walk: 0.5, size: 1.5, hpMult: 1.25, damageMult: 1, targetsAir: true, multiShot: 2 } },
+    { key: 'fortress', name: 'Mega Fortress', description: 'A giant walking fortress that shoots air and two targets', icon: 'giant', effect: { walk: 0.5, size: 1.5, hpMult: 1.0, damageMult: 0.75, targetsAir: true, multiShot: 2 } },
   ),
   plasmaBomb: four(
     { key: 'after', name: 'Aftershock', description: 'A second blast hits the same spot 1 s later (45%)', icon: 'echo', effect: { echo: 1, echoFactor: 0.45 } },
@@ -100,7 +100,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'plague', name: 'Plague Rats', description: 'Fallen rats leave poison clouds', icon: 'zone', effect: { deathZone: { kind: 'burn', r: 0.9, s: 3, v: 40 } } },
     { key: 'king', name: 'Rat King', description: 'One rat is a huge king with 3x HP', icon: 'giant', effect: { leader: 3 } },
     { key: 'infest', name: 'Infestation', description: 'Every rat breeds a new rat every 4 s', icon: 'summon', effect: { summonRef: 'ratPack', summonEvery: 4, summonCount: 1, summonCap: 6 } },
-    { key: 'tide', name: 'Rat Tide', description: 'Every enemy the rats kill turns into a rat on your side', icon: 'spawn', effect: { killSpawn: 'ratPack', killSpawnN: 1 } },
+    { key: 'tide', name: 'Rat Tide', description: 'Every enemy the rats kill turns into two rats on your side', icon: 'spawn', effect: { killSpawn: 'ratPack', killSpawnN: 2 } },
   ),
   rocketKid: four(
     { key: 'cluster', name: 'Cluster Rockets', description: 'Rockets burst and hit everything around the target', icon: 'blast', effect: { hitSplash: 1.0 } },
@@ -112,7 +112,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'static', name: 'Static Field', description: 'Enemies near it are slowed', icon: 'aura', effect: { aura: { kind: 'slow', r: 3, v: 0.6 } } },
     { key: 'arc', name: 'Arc Chain', description: 'Lightning chains on to 3 more enemies', icon: 'chain', effect: { chainBounces: 3, chainFactor: 0.7 } },
     { key: 'overload', name: 'Overload', description: 'Releases a 420-damage shock when destroyed', icon: 'blast', effect: { deathBlast: 420, deathBlastR: 3 } },
-    { key: 'storm', name: 'Storm Tower', description: 'Walks, and zaps 5 enemies at once (air too)', icon: 'walk', effect: { walk: 0.6, multiShot: 5, targetsAir: true } },
+    { key: 'storm', name: 'Storm Tower', description: 'Walks, and zaps 3 enemies at once (air too)', icon: 'walk', effect: { walk: 0.45, damageMult: 0.85, multiShot: 3, targetsAir: true } },
   ),
   meteorStrike: four(
     { key: 'shower', name: 'Meteor Shower', description: '2 smaller meteors land around it 1 s later', icon: 'echo', effect: { echo: 1, echoFactor: 0.35, echoCount: 2, echoSpread: 2 } },
@@ -130,7 +130,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'breath', name: 'Frost Breath', description: 'Hits freeze the target for 0.6 s', icon: 'freeze', effect: { freezeHit: 0.6 } },
     { key: 'avalanche', name: 'Avalanche', description: 'First hit deals 3x and every hit pushes back', icon: 'knock', effect: { firstHitMult: 3, knockback: 0.5 } },
     { key: 'blizzard', name: 'Blizzard', description: 'Slows enemies near it and speeds up your troops', icon: 'aura', effect: { auras: [{ kind: 'slow', r: 3, v: 0.6 }, { kind: 'haste', r: 3, v: 1.3 }] } },
-    { key: 'fortress', name: 'Ice Fortress', description: 'A towering ice wall: freezes whatever it hits for 1.6 s', icon: 'giant', effect: { freezeHit: 1.6, reflect: 0.3, size: 1.4, hpMult: 1.4 } },
+    { key: 'fortress', name: 'Ice Fortress', description: 'A towering ice wall: freezes whatever it hits for 1.4 s', icon: 'giant', effect: { freezeHit: 1.4, reflect: 0.3, size: 1.4, hpMult: 1.4 } },
   ),
   octoOverlord: four(
     { key: 'slap', name: 'Tentacle Slap', description: 'Hits knock enemies back', icon: 'knock', effect: { knockback: 0.8, knockStun: 0.3 } },
@@ -142,7 +142,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'rust', name: 'Rust Spikes', description: 'Reflects 30% of damage back at attackers', icon: 'reflect', effect: { reflect: 0.3 } },
     { key: 'yard', name: 'Scrapyard', description: 'Falls apart into 3 Scrap Bots', icon: 'spawn', effect: { deathSpawn: 'scrapBot', deathSpawnN: 3 } },
     { key: 'magnet', name: 'Magnet Arm', description: 'Drags nearby enemies towards it', icon: 'pull', effect: { aura: { kind: 'pull', r: 3.5, v: 0.6 } } },
-    { key: 'avalanche', name: 'Junk Avalanche', description: 'Grows every second it lives, then explodes (500)', icon: 'grow', effect: { growPerSec: 0.05, growMax: 2.2, deathBlast: 500, deathBlastR: 2.5 } },
+    { key: 'avalanche', name: 'Junk Avalanche', description: 'Grows every second it lives, then explodes (420)', icon: 'grow', effect: { growPerSec: 0.05, growMax: 1.9, deathBlast: 420, deathBlastR: 2.5 } },
   ),
   stormWyrm: four(
     { key: 'scales', name: 'Static Scales', description: 'Reflects 35% of damage back at attackers', icon: 'reflect', effect: { reflect: 0.35 } },
@@ -154,7 +154,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'steps', name: 'Gravity Steps', description: 'Every hit stuns troops around it', icon: 'stun', effect: { stompRadius: 1.6, stompStun: 0.6 } },
     { key: 'armor', name: 'Void Armor', description: 'Reflects 40% of damage back at attackers', icon: 'reflect', effect: { reflect: 0.4 } },
     { key: 'horizon', name: 'Event Horizon', description: 'Drags nearby enemies towards it', icon: 'pull', effect: { aura: { kind: 'pull', r: 3.5, v: 0.5 } } },
-    { key: 'eater', name: 'World Eater', description: 'Swallows any troop under 1100 HP that touches it, and grows', icon: 'devour', effect: { devour: 1100, growPerKill: 0.15, growMax: 1.6 } },
+    { key: 'eater', name: 'World Eater', description: 'Swallows any troop under 700 HP that touches it, and grows', icon: 'devour', effect: { devour: 700, growPerKill: 0.15, growMax: 1.6 } },
   ),
   ravenQueen: four(
     { key: 'night', name: 'Night Ravens', description: 'Ravens freeze what they hit', icon: 'freeze', effect: { summonFx: { freezeHit: 0.6 } } },
@@ -190,7 +190,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'burst', name: 'Glow Burst', description: 'Each firefly pops in a small blast (35)', icon: 'blast', effect: { deathBlast: 35, deathBlastR: 1 } },
     { key: 'cloud', name: 'Firefly Cloud', description: 'Twice the fireflies (half HP each)', icon: 'clone', effect: { clones: 1, cloneHp: 0.5 } },
     { key: 'bugs', name: 'Lightning Bugs', description: 'Your buildings can shoot flyers too', icon: 'combo', effect: { grant: { to: 'building', fx: { targetsAir: true } } } },
-    { key: 'nova', name: 'Supernova Swarm', description: 'Each firefly sparks a twin every 5 s (one twin each)', icon: 'summon', effect: { summonRef: 'fireflyDrones', summonEvery: 5, summonCount: 1, summonCap: 1 } },
+    { key: 'nova', name: 'Supernova Swarm', description: 'Each firefly sparks a twin every 6 s (one twin each)', icon: 'summon', effect: { summonRef: 'fireflyDrones', summonEvery: 6, summonCount: 1, summonCap: 1 } },
   ),
   pogoBot: four(
     { key: 'stomp', name: 'Spring Stomp', description: 'Landing after a hop deals 140 around it', icon: 'stun', effect: { hopStomp: 140 } },
@@ -263,7 +263,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'polish', name: 'Polished Plate', description: 'Reflects 60% of damage instead of a third', icon: 'reflect', effect: { reflect: 0.6 } },
     { key: 'bash', name: 'Shield Bash', description: 'Every swing knocks enemies back and stuns them', icon: 'knock', effect: { knockback: 1.2, knockStun: 0.5 } },
     { key: 'hall', name: 'Hall of Mirrors', description: 'Arrives with 2 mirror copies (40% HP)', icon: 'clone', effect: { clones: 2, cloneHp: 0.4 } },
-    { key: 'aegis', name: 'Aegis', description: 'Shields every friendly troop around it and reflects 50%', icon: 'shield', effect: { reflect: 0.5, aura: { kind: 'shield', r: 3, v: 220 } } },
+    { key: 'aegis', name: 'Aegis', description: 'Shields every friendly troop around it and reflects 50%', icon: 'shield', effect: { reflect: 0.5, aura: { kind: 'shield', r: 3, v: 170 } } },
   ),
   snowballRoller: four(
     { key: 'pack', name: 'Packed Snow', description: 'Rolls over small troops on its way (50 damage)', icon: 'speed', effect: { trample: 50 } },
