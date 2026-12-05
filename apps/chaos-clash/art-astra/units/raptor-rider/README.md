@@ -8,7 +8,7 @@ Approval art from the exact [existing Raptor Rider Tripo mesh](../../../assets-s
 
 ## Art and runtime handoff
 
-Painted navy shadow panels and clear brushed blue steel support a saturated warm harness and yellow-green rider. The wider original skull, saddle, outer flanks and shoulder panel take the team-color mask. This puts a readable block of color on the top of the companion and the top/side plates, rather than relying on a tiny stripe or changing skin/glows. A runtime shader that honors the separate mask is integration, not included.
+Pale glacier-steel neck and chassis panels, a honey leather harness and chartreuse rider keep the silhouette readable at phone scale. The wider original skull, saddle, outer flanks and shoulder panel take the team-color mask. This puts a readable block of color on the top of the companion and the top/side plates, rather than relying on a tiny stripe or changing skin/glows. A runtime shader that honors the separate mask is integration, not included.
 
 Used the original color UVs; welded split seam vertices, checked topology islands/loose fragments, recomputed normals and relaxed scan ripples gently without replacing the original design. The original is one connected scan: there were no floating islands to remove. It was 39,212 triangles / 23,678 vertices; the cleaned master has 19,574 vertices before decimation.
 
