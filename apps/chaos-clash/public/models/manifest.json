@@ -88,90 +88,113 @@
  },
  "streetBrawler": {
   "name": "street-brawler",
-  "rig": "humanoid",
+  "rig": "skinned",
+  "pipeline": "blender",
   "sourceBytes": 3246284,
   "high": {
    "file": "street-brawler.high.glb",
-   "tris": 10484,
+   "tris": 10000,
    "trisBefore": 37994,
-   "bytes": 258844,
+   "bytes": 514144,
    "rig": {
     "legL": [
      0.11,
-     0.4,
-     0.08870681375265121
+     0.42,
+     0.0505
     ],
     "legR": [
      -0.11,
-     0.4,
-     0.08711382001638412
+     0.42,
+     0.0532
     ],
     "armL": [
      0.22,
      0.74,
-     -0.026073073968291283
+     -0.0252
     ],
     "armR": [
      -0.22,
      0.74,
-     -0.008922629058361053
+     -0.0283
     ],
     "head": [
      0,
-     0.81,
-     0.033148616552352905
+     0.8,
+     0.0386
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 0.8212488000202102,
-    "depth": 0.3140662894098626,
-    "srcHeight": 0.98150634765625
-   }
+   "bones": 19
   },
   "low": {
    "file": "street-brawler.low.glb",
-   "tris": 4200,
+   "tris": 4000,
    "trisBefore": 37994,
-   "bytes": 113116,
+   "bytes": 276976,
    "rig": {
     "legL": [
      0.11,
-     0.4,
-     0.09346406161785126
+     0.42,
+     0.0505
     ],
     "legR": [
      -0.11,
-     0.4,
-     0.08947685360908508
+     0.42,
+     0.0532
     ],
     "armL": [
      0.22,
      0.74,
-     -0.019697148352861404
+     -0.0252
     ],
     "armR": [
      -0.22,
      0.74,
-     -0.001977708889171481
+     -0.0283
     ],
     "head": [
      0,
-     0.81,
-     0.02990332804620266
+     0.8,
+     0.0386
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "bones": 19
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "attackL": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 0.8212488000202102,
-    "depth": 0.3140662894098626,
-    "srcHeight": 0.98150634765625
-   }
-  }
+   "stride": 0.2262,
+   "impact": 0.3
+  },
+  "art": "art/street-brawler.webp"
  },
  "hacker": {
   "name": "hacker",

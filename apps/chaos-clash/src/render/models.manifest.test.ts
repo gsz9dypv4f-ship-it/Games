@@ -37,3 +37,19 @@ describe('scanned models', () => {
     for (const m of Object.values(manifest)) for (const p of Object.values(m.high.rig)) { expect(p[1]).toBeGreaterThanOrEqual(0); expect(p[1]).toBeLessThanOrEqual(1); }
   });
 });
+
+describe('Blender-made models (tools/blender)', () => {
+  const blender = Object.entries(manifest as Record<string, { pipeline?: string; rig: string; art?: string; anim?: { fps: number; stride: number; impact: number; clips: Record<string, { frames: number; loop: boolean }> } }>).filter(([, m]) => m.pipeline === 'blender');
+  it('the Street Brawler is one of them', () => expect(blender.map(([k]) => k)).toContain('streetBrawler'));
+  it('each has a skeleton, every clip, a stride, an impact moment and its card picture', () => {
+    for (const [kind, m] of blender) {
+      expect(m.rig, kind).toBe('skinned');
+      expect(Object.keys(m.anim!.clips).sort(), kind).toEqual(expect.arrayContaining(['attack', 'death', 'deploy', 'hit', 'idle', 'walk']));
+      expect(m.anim!.clips.idle.loop && m.anim!.clips.walk.loop && !m.anim!.clips.death.loop, kind).toBe(true);
+      expect(m.anim!.stride, kind).toBeGreaterThan(0.05);
+      expect(m.anim!.impact, kind).toBeGreaterThan(0.1);
+      expect(m.anim!.impact, kind).toBeLessThan((m.anim!.clips.attack.frames - 1) / m.anim!.fps);
+      expect(existsSync(new URL(m.art!, DIR)), kind).toBe(true);
+    }
+  });
+});

@@ -11,7 +11,8 @@ import { TOWER_HEIGHT } from '../models/towers';
 import { spellGroup } from './cardArt';
 import { makeMaterials, OUTLINE_WIDTH } from './materials';
 import { loadModel } from './modelUnits';
-import { commitPose, makeScanInstances, packPose, scanStore, scansWanted } from './scans';
+import { commitPose, makeScanInstances, packPose, packSkin, scanStore, scansWanted } from './scans';
+import { clipRow } from './skinClips';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 /** card backdrops by rarity: [glow centre, edge] - a soft spotlight behind the hero */
@@ -196,7 +197,9 @@ function cardModel(id: CardId, mats: ReturnType<typeof makeMaterials>, files: Ma
     const h = unitDef(kind).height;
     if (si.outline) si.outline.count = 1;
     if (si.outlineWidth) si.outlineWidth.value = (OUTLINE_WIDTH * 0.9) / h;
-    packPose(si.pose, 0, heroPose(kind), 0, 0, 0, 0);
+    // Blender-rigged: a confident moment from its own idle clip; others: the code-built hero pose
+    if (scan.skin) packSkin(si.pose, 0, clipRow(scan.skin.anim, 'idle', 0.4), 0, 0, 0);
+    else packPose(si.pose, 0, heroPose(kind), 0, 0, 0, 0);
     commitPose(si);
     const holder = new THREE.Group();
     si.mesh.scale.setScalar(h);
@@ -232,7 +235,29 @@ export async function renderPortraits(renderer: THREE.WebGPURenderer, size = { w
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMat);
   glow.visible = false; scene.add(glow);
   const camera = new THREE.PerspectiveCamera(30, size.w / size.h, 0.1, 50);
-  const jobs = CARD_IDS.filter((id) => !CARDS[id].art && (CARDS[id].model ? files.has(id) : true)).map((id) => {
+  // cards whose scanned model has a picture rendered in Blender (tools/blender): the hero on this
+  // card's own backdrop, so the frames and rarity colours stay consistent with every other card
+  const blender = new Set<CardId>();
+  await Promise.all(CARD_IDS.map(async (id) => {
+    const kind = CARD_MODEL[id];
+    const art = kind && scansWanted() ? scanStore.scans?.get(kind)?.art : undefined;
+    if (!art || CARDS[id].art) return;
+    try {
+      const img = new Image();
+      img.src = art;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = size.w; c.height = size.h;
+      const g = c.getContext('2d')!;
+      g.drawImage(backdrop(CARDS[id].rarity, CARD_IDS.indexOf(id) + 1), 0, 0, size.w, size.h);
+      const k = Math.min(size.w / img.naturalWidth, size.h / img.naturalHeight);
+      const w = img.naturalWidth * k, h = img.naturalHeight * k;
+      g.drawImage(img, (size.w - w) / 2, size.h - h, w, h);
+      out[id] = c.toDataURL('image/jpeg', 0.9);
+      blender.add(id);
+    } catch (err) { console.warn(`card art for ${id} failed`, err); }
+  }));
+  const jobs = CARD_IDS.filter((id) => !blender.has(id) && !CARDS[id].art && (CARDS[id].model ? files.has(id) : true)).map((id) => {
     const def = CARDS[id];
     const bg = backdrop(def.rarity, CARD_IDS.indexOf(id) + 1);
     const bgTex = new THREE.CanvasTexture(bg);

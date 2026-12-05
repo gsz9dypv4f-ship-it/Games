@@ -24,10 +24,17 @@ test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
     cards.forEach((c, i) => { sim.debugSpawn(0, c as never, 3.5 + (i % 5) * 5.5, 13.5 + Math.floor(i / 5) * 4); sim.debugSpawn(1, c as never, 3.5 + (i % 5) * 5.5, 38.5 - Math.floor(i / 5) * 4); });
   }, SCANNED);
   await page.waitForTimeout(3000);
+  // the Blender-rigged Street Brawler: its keyframed clips are baked into a bone texture (one row per frame)
+  const skins = await page.evaluate(() => window.__chaos!.scanSkins!());
+  expect(skins.streetBrawler.bones).toBeGreaterThanOrEqual(19);
+  expect(skins.streetBrawler.clips).toEqual(expect.arrayContaining(['idle', 'walk', 'attack', 'hit', 'death', 'deploy']));
+  expect(skins.streetBrawler.rows).toBeGreaterThan(200);
+  expect(skins.streetBrawler.sample.every((v) => Number.isFinite(v))).toBe(true);
+  // the stats are the last render's (a card-slot render in between reads as a tiny scene): take a battle frame's
+  await expect.poll(async () => (await page.evaluate(() => window.__chaos!.perf!())).triangles, { timeout: 20_000 }).toBeGreaterThan(50_000);
   const perf = await page.evaluate(() => window.__chaos!.perf!());
   // one instanced mesh per unit type: a busy board stays well under the old ~180-260 draw calls
   expect(perf.drawCalls).toBeLessThan(150);
-  expect(perf.triangles).toBeGreaterThan(50_000);
   // the classic models are still there as a fallback
   expect(await page.evaluate(() => window.__chaos!.match()!.sim.entities.filter((e) => e.alive && e.kind !== 'tower').length)).toBeGreaterThan(18);
   expect(errors).toEqual([]);
