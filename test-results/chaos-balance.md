@@ -1,6 +1,6 @@
 # Card and chaos-upgrade balance results
 
-Generated 2026-12-03 by a bot-vs-bot balance run (480 battles per row; a few borderline cards were run twice with different deck draws and pooled to 960).
+Generated 2026-12-05 by a bot-vs-bot balance run (480 battles per row; a few borderline cards were run twice with different deck draws and pooled to 960).
 
 ## How it was measured
 
@@ -11,7 +11,7 @@ Generated 2026-12-03 by a bot-vs-bot balance run (480 battles per row; a few bor
 ## Summary
 
 - Cards inside 45-55%: **45 of 45**
-- UNSTOPPABLEs between 52% and 76%: **45 of 45** (average 63.9%)
+- UNSTOPPABLEs between 52% and 76%: **45 of 45** (average 63.7%)
 
 ## Offer odds per battle phase (balance.ts CHAOS_ODDS)
 
@@ -28,48 +28,48 @@ Weights per offered option (3 options per offer). About 1 offer in 10 over a ful
 
 | Card | Card win rate | UNSTOPPABLE | With UNSTOPPABLE |
 |---|---|---|---|
-| Beehive | 54.8% ± 4.5 | Hive Queen | 75.4% ± 2.7 |
-| Cyber Yeti | 54.7% ± 4.5 | Ice Fortress | 72.1% ± 4 |
-| Laser Drone | 54.3% ± 2.6 (1440) | Death Ray | 62.5% ± 3.1 |
-| Alien Swarm | 54.2% ± 4.5 | Endless Hive | 60.6% ± 4.4 |
-| Void Colossus | 53.5% ± 4.5 | World Eater | 74.9% ± 3.9 |
-| Mecha Shark | 53.5% ± 4.5 | Jaws | 58.2% ± 4.4 |
-| Storm Wyrm | 53.4% ± 4.5 | Hurricane | 54.4% ± 4.5 |
-| Jetpack Chimp | 53.3% ± 4.5 | King Chimp | 70.1% ± 4.1 |
-| Mirror Knight | 53.1% ± 4.5 | Aegis | 75.6% ± 3.8 |
-| Bubble Cannon | 52.6% ± 4.5 | Bubble Prison | 57.1% ± 4.4 |
-| Phoenix | 51.8% ± 4.5 | Eternal Flame | 55.0% ± 4.5 |
-| Raptor Rider | 51.8% ± 4.5 | Apex Predator | 62.9% ± 4.3 |
-| Goo Monster | 51.8% ± 4.5 | Gelatinous Cube | 62.8% ± 4.3 |
-| Lantern Ghost | 51.7% ± 4.5 | Phantom Legion | 69.7% ± 4.1 |
-| Mech Titan | 51.6% ± 4.5 | Titanfall | 74.7% ± 3.9 |
-| Sky Harpoon | 51.4% ± 4.5 | Sky Whaler | 64.0% ± 4.3 |
-| Sewer Rats | 51.2% ± 4.5 | Rat Tide | 53.8% ± 4.5 |
-| Raven Queen | 51.2% ± 4.5 | Queen of Night | 62.0% ± 4.3 |
-| Pogo Bot | 50.9% ± 4.5 | Meteor Pogo | 65.4% ± 4.3 |
-| Sabre-tooth | 50.7% ± 4.5 | Ice Age Hunter | 57.5% ± 4.4 |
-| Thunder Rhino | 50.5% ± 4.5 | Thunder God | 73.1% ± 4 |
-| Gravity Well | 50.4% ± 4.5 | Black Hole | 52.8% ± 4.5 |
-| Freeze Pulse | 50.2% ± 4.5 | Absolute Zero | 65.5% ± 4.3 |
-| Ninja Frog | 50.1% ± 4.5 | Shinobi Master | 57.7% ± 4.4 |
-| Firefly Drones | 49.6% ± 4.5 | Supernova Swarm | 69.0% ± 4.1 |
-| Skate Goblins | 49.3% ± 4.5 | Rocket Skates | 56.8% ± 4.4 |
-| Mushroom Mob | 49.1% ± 4.5 | Spore Bloom | 54.2% ± 4.5 |
-| Plasma Bomb | 49.0% ± 4.5 | Chain Reaction | 54.1% ± 3.2 |
-| Graffiti Kid | 48.9% ± 4.5 | Masterpiece | 71.0% ± 4.1 |
-| Octo Overlord | 48.9% ± 4.5 | Kraken Brood | 70.2% ± 4.1 |
-| Meteor Strike | 48.9% ± 4.5 | Extinction Event | 55.4% ± 4.4 |
-| Tesla Coil | 48.8% ± 4.5 | Storm Tower | 70.3% ± 4.1 |
-| Portal | 48.5% ± 4.5 | Dimension Door | 53.5% ± 4.5 |
-| Woolly Mammoth | 48.3% ± 3.2 (960) | Mammoth Stampede | 62.0% ± 4.3 |
-| Time Warp | 47.9% ± 4.5 | Chrono Break | 63.6% ± 4.3 |
-| Junk Golem | 47.9% ± 4.5 | Junk Avalanche | 75.1% ± 3.9 |
-| Scrap Bot | 47.4% ± 4.5 | Scrap Kaiju | 62.2% ± 4.3 |
-| Turret | 47.3% ± 4.5 | Mega Fortress | 72.9% ± 4 |
-| Healing Rain | 47.3% ± 4.5 | Monsoon | 59.1% ± 4.4 |
-| Snowball Roller | 46.5% ± 4.5 | Snowball Earth | 66.9% ± 4.2 |
-| Hacker | 46.3% ± 4.5 | Total Takeover | 67.7% ± 4.2 |
-| Rocket Kid | 46.1% ± 4.5 | Nuke Kid | 58.4% ± 4.4 |
-| Tar Pit | 45.6% ± 2.6 (1440) | Swamp Monster | 65.7% ± 4.2 |
-| Street Brawler | 45.5% ± 4.5 | Colossal Brawler | 65.6% ± 4.2 |
-| Boom Box | 45.2% ± 4.5 | Sonic Boom | 64.9% ± 4.3 |
+| Storm Wyrm | 54.4% ± 4.5 | Hurricane | 54.6% ± 4.5 |
+| Mushroom Mob | 54.3% ± 3.2 (960) | Spore Bloom | 52.1% ± 4.5 |
+| Sewer Rats | 53.3% ± 4.5 | Rat Tide | 61.5% ± 4.4 |
+| Phoenix | 53.3% ± 4.5 | Eternal Flame | 58.1% ± 4.4 |
+| Lantern Ghost | 53.3% ± 4.5 | Phantom Legion | 65.0% ± 4.3 |
+| Bubble Cannon | 53.1% ± 4.5 | Bubble Prison | 62.5% ± 4.3 |
+| Jetpack Chimp | 52.9% ± 4.5 | King Chimp | 72.1% ± 4 |
+| Laser Drone | 52.9% ± 4.5 | Death Ray | 66.5% ± 4.2 |
+| Goo Monster | 52.9% ± 4.5 | Gelatinous Cube | 58.5% ± 4.4 |
+| Octo Overlord | 52.5% ± 4.5 | Kraken Brood | 70.8% ± 4.1 |
+| Hacker | 52.3% ± 4.5 | Total Takeover | 66.3% ± 4.2 |
+| Void Colossus | 52.3% ± 4.5 | World Eater | 71.0% ± 4.1 |
+| Mirror Knight | 52.3% ± 4.5 | Aegis | 72.7% ± 4 |
+| Sky Harpoon | 52.1% ± 4.5 | Sky Whaler | 71.9% ± 4 |
+| Plasma Bomb | 51.5% ± 4.5 | Chain Reaction | 58.5% ± 4.4 |
+| Firefly Drones | 51.5% ± 4.5 | Supernova Swarm | 75.2% ± 3.9 |
+| Healing Rain | 51.5% ± 4.5 | Monsoon | 56.3% ± 4.4 |
+| Raven Queen | 51.2% ± 4.5 | Queen of Night | 63.7% ± 4.3 |
+| Alien Swarm | 51.2% ± 4.5 | Endless Hive | 58.8% ± 4.4 |
+| Beehive | 50.6% ± 4.5 | Hive Queen | 68.3% ± 4.2 |
+| Tesla Coil | 50.2% ± 4.5 | Storm Tower | 72.5% ± 4 |
+| Turret | 50.0% ± 4.5 | Mega Fortress | 72.5% ± 4 |
+| Portal | 50.0% ± 4.5 | Dimension Door | 55.8% ± 4.4 |
+| Cyber Yeti | 49.6% ± 4.5 | Ice Fortress | 73.3% ± 4 |
+| Sabre-tooth | 49.6% ± 4.5 | Ice Age Hunter | 56.7% ± 4.4 |
+| Raptor Rider | 49.4% ± 4.5 | Apex Predator | 55.2% ± 4.4 |
+| Thunder Rhino | 49.2% ± 4.5 | Thunder God | 69.6% ± 4.1 |
+| Graffiti Kid | 49.0% ± 4.5 | Masterpiece | 73.8% ± 3.9 |
+| Mecha Shark | 49.0% ± 4.5 | Jaws | 54.2% ± 4.5 |
+| Meteor Strike | 48.8% ± 4.5 | Extinction Event | 61.5% ± 4.4 |
+| Snowball Roller | 48.8% ± 4.5 | Snowball Earth | 61.7% ± 4.3 |
+| Woolly Mammoth | 48.5% ± 4.5 | Mammoth Stampede | 61.3% ± 4.4 |
+| Junk Golem | 48.5% ± 4.5 | Junk Avalanche | 75.8% ± 3.8 |
+| Freeze Pulse | 48.1% ± 4.5 | Absolute Zero | 62.1% ± 4.3 |
+| Boom Box | 47.7% ± 4.5 | Sonic Boom | 72.9% ± 4 |
+| Scrap Bot | 47.5% ± 4.5 | Scrap Kaiju | 60.4% ± 4.4 |
+| Pogo Bot | 47.5% ± 4.5 | Meteor Pogo | 57.5% ± 4.4 |
+| Rocket Kid | 47.5% ± 4.5 | Nuke Kid | 64.2% ± 4.3 |
+| Mech Titan | 47.1% ± 3.2 (960) | Titanfall | 61.9% ± 4.3 |
+| Gravity Well | 46.9% ± 4.5 | Black Hole | 56.3% ± 4.4 |
+| Skate Goblins | 46.7% ± 4.5 | Rocket Skates | 57.9% ± 4.4 |
+| Tar Pit | 46.7% ± 4.5 | Swamp Monster | 63.5% ± 4.3 |
+| Ninja Frog | 46.5% ± 4.5 | Shinobi Master | 57.5% ± 4.4 |
+| Street Brawler | 46.0% ± 4.5 | Colossal Brawler | 61.0% ± 4.4 |
+| Time Warp | 45.8% ± 4.5 | Chrono Break | 63.7% ± 4.3 |

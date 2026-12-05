@@ -642,7 +642,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   mushroomMob: {
     id: 'mushroomMob', name: 'Mushroom Mob', cost: 2, kind: 'unit', rarity: 'common', icon: '',
     description: 'Six grumpy toadstools. Each one bursts into a cloud of slowing spores when it pops.',
-    unit: { hp: 46, damage: 27, hitSpeed: 1.0, speed: 1.6, range: 0.4, sight: 5, radius: 0.25, targets: 'ground', count: 6 },
+    unit: { hp: 46, damage: 25, hitSpeed: 1.0, speed: 1.6, range: 0.4, sight: 5, radius: 0.25, targets: 'ground', count: 6 },
     traits: { deathZone: { kind: 'slow', r: 0.75, s: 1.5, v: 0 } },
   },
   skyHarpoon: {
