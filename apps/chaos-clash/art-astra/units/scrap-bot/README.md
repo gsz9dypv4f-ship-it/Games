@@ -18,3 +18,5 @@ Original Tripo scan, not a replacement. The source dome, single cyan eye, asymme
 The walk targets the grounded ankle directly during each stance phase. Advance **0.14 normalized body heights per step** (0.28 per full loop) at the animation's playback tempo so the planted boot remains still in world space. The remaining clips have no locomotion except visual drop/fall. Fade with the existing gameplay animation policy and sync attack frame 10 to the event. No gameplay changes here.
 
 **Review:** `scrap-bot-original-vs-repaint.jpg` uses matched camera, pose and lights before and after; `scrap-bot-team-and-motion.jpg` shows the team enamel and six key poses. `scrap-bot.blend` contains the packed cleaned source, high/low LODs, rig, actions, source shade, mask and neutral/blue/red preview paints. This is an art handoff, not an in-game performance certification.
+
+[Large close-up at the battle camera](scrap-bot-battle-closeup-before-after.jpg).

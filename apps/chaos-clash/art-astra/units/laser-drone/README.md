@@ -12,3 +12,5 @@ Production pass on Chaos Clash’s own existing Tripo mesh. The recognizable sph
 ## Preview team paint
 
 Replace the neutral texture on the three shared-atlas material slots with `laser-drone-team-blue-proof.png` or `laser-drone-team-red-proof.png` (sRGB, no texture-Y flip in Three.js, white material tint). The atlases are identical outside the actual team mask, including the lens. For runtime tinting, use the UV mask on the neutral atlas; `team_tint` labels the main colourable triangles as a fallback, but the mask includes fine colour feathering at material boundaries. In Blender, these proof atlases are packed and can be selected in each material’s image node.
+
+[Large close-up at the battle camera](laser-drone-battle-closeup-before-after.jpg).
