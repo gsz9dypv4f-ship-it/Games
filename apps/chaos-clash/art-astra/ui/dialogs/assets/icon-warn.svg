@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="36" height="38" viewBox="0 0 36 38"><defs>
+<linearGradient id="body" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fffdf0"/><stop offset=".76" stop-color="#edfaff"/><stop offset="1" stop-color="#d9f1ff"/></linearGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff59b"/><stop offset=".4" stop-color="#ffd954"/><stop offset="1" stop-color="#ffac36"/></linearGradient>
+<linearGradient id="blue" x2="0" y2="1"><stop stop-color="#b3ecff"/><stop offset=".55" stop-color="#68c0ff"/><stop offset="1" stop-color="#49a1f3"/></linearGradient>
+<linearGradient id="heroBlue" x2="0" y2="1"><stop stop-color="#4bb9ff"/><stop offset=".45" stop-color="#287cd9"/><stop offset="1" stop-color="#215ab2"/></linearGradient>
+<linearGradient id="mint" x2="0" y2="1"><stop stop-color="#c6ffbd"/><stop offset=".50" stop-color="#8de7a6"/><stop offset="1" stop-color="#58ca8a"/></linearGradient>
+<linearGradient id="pink" x2="0" y2="1"><stop stop-color="#ffd4d2"/><stop offset="1" stop-color="#f7879c"/></linearGradient>
+<linearGradient id="muted" x2="0" y2="1"><stop stop-color="#e5edf5"/><stop offset="1" stop-color="#cad7e5"/></linearGradient>
+<linearGradient id="loadingSky" x2="0" y2="1"><stop stop-color="#65cef9"/><stop offset=".65" stop-color="#397ed2"/><stop offset="1" stop-color="#255c99"/></linearGradient>
+<linearGradient id="ribbon" x2="0" y2="1"><stop stop-color="#f3fdff"/><stop offset="1" stop-color="#bfedff"/></linearGradient>
+<linearGradient id="focus" x2="0" y2="1"><stop stop-color="#fcffff"/><stop offset="1" stop-color="#e2f8ff"/></linearGradient>
+<clipPath id="arena"><rect x="24" y="252" width="342" height="219" rx="24"/></clipPath>
+<clipPath id="cardMini"><rect x="54" y="460" width="42" height="49" rx="7"/></clipPath>
+</defs><g data-icon="warn" transform="translate(18 19) scale(1.05)"><path d="M-12 9L-2-11Q0-14 3-11L12 9Q13 12 9 12H-9Q-13 12-12 9Z" fill="url(#gold)" stroke="#1b355e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0-5v8" fill="none" stroke="#1b355e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="0" cy="7" rx="1.3" ry="1.3" fill="#1b355e"/></g></svg>
