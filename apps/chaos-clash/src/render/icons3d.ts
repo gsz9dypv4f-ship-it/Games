@@ -6,12 +6,9 @@ import type { ChestKind } from '@games/chaos-core';
 import { loadProps, type Prop, type PropName, UI_PROPS } from './props';
 import { withCentre } from './portraits';
 
-export interface UiIcons {
-  coin?: string; gem?: string; trophy?: string;
-  crown: Partial<Record<'gold' | 'blue' | 'red', string>>;
-  /** closed chest, and its lid opening (last frame = fully open) */
-  chest: Partial<Record<ChestKind, { closed: string; open: string[] }>>;
-}
+import { loadRewardPictures, type RewardPictures } from './rewardPictures';
+
+export type UiIcons = RewardPictures;
 
 const CHEST_FILE: Record<ChestKind, PropName> = { wooden: 'chest-wooden', silver: 'chest-silver', gold: 'chest-gold', legendary: 'chest-legendary', chaos: 'chest-chaos' };
 
@@ -77,6 +74,8 @@ function splitChest(p: Prop): { body: THREE.Group; lid: THREE.Group; hinge: THRE
 
 /** Render everything (a few dozen small pictures); returns what could be made. */
 export async function renderUiIcons(renderer: THREE.WebGPURenderer): Promise<UiIcons> {
+  const approved = await loadRewardPictures();
+  if (approved) return approved;
   const props = await loadProps(UI_PROPS);
   const out: UiIcons = { crown: {}, chest: {} };
   const scene = new THREE.Scene();
