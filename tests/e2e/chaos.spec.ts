@@ -62,7 +62,8 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', { tag: '@
   // top bar: level, coins, gems
   await expect(page.getByLabel('Coins', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Gems', { exact: true })).toBeVisible();
-  await page.waitForFunction(() => window.__chaos!.artReady(), null, { timeout: 30_000 });
+  // the card pictures are drawn on the CI machines' software GPU: same allowance as every other test
+  await page.waitForFunction(() => window.__chaos!.artReady(), null, { timeout: 120_000 } );
   await shot(page, info.project.name, '1-menu');
 
   // ---- Cards tab: swap Freeze Pulse for Portal ----
