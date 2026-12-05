@@ -666,13 +666,13 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   lanternGhost: {
     id: 'lanternGhost', name: 'Lantern Ghost', cost: 3, kind: 'unit', rarity: 'rare', icon: '',
     description: 'A flying ghost that steals life with its lantern and vanishes for 2 s after every kill.',
-    unit: { hp: 290, damage: 68, hitSpeed: 1.1, speed: 1.4, range: 2.4, sight: 6, radius: 0.45, flying: true, targets: 'both', projectile: 'laser' },
+    unit: { hp: 290, damage: 62, hitSpeed: 1.1, speed: 1.4, range: 2.4, sight: 6, radius: 0.45, flying: true, targets: 'both', projectile: 'laser' },
     traits: { lifesteal: 0.3, killStealth: 2 },
   },
   beehive: {
     id: 'beehive', name: 'Beehive', cost: 4, kind: 'building', rarity: 'epic', icon: '',
     description: 'A building that sends out 2 flying bees every 9 s (up to 4 at once).',
-    unit: { hp: 760, damage: 0, hitSpeed: 1, speed: 0, range: 0, sight: 0, radius: 0.8, targets: 'ground', lifetime: 40 },
+    unit: { hp: 760, damage: 0, hitSpeed: 1, speed: 0, range: 0, sight: 0, radius: 0.8, targets: 'ground', lifetime: 36 },
     traits: { summonRef: 'bee', summonEvery: 9, summonCount: 2, summonCap: 4 },
   },
   tarPit: {
@@ -736,7 +736,7 @@ export const TOKENS = {
   /** the Phoenix's egg: sits still and hatches (ground units and spells can break it first) */
   phoenixEgg: { hp: 480, damage: 0, hitSpeed: 1, speed: 0, range: 0, sight: 0, radius: 0.5, targets: 'ground' } as UnitStats,
   /** the Beehive's bees: small, fast flyers */
-  bee: { hp: 70, damage: 40, hitSpeed: 0.8, speed: 2.2, range: 0.4, sight: 6, radius: 0.22, flying: true, targets: 'both' } as UnitStats,
+  bee: { hp: 70, damage: 34, hitSpeed: 0.8, speed: 2.2, range: 0.4, sight: 6, radius: 0.22, flying: true, targets: 'both' } as UnitStats,
 };
 
 /** Towers. Side towers guard each lane; destroying the main tower wins instantly. */

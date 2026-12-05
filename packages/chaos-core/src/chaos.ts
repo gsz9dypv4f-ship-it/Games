@@ -112,7 +112,7 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'static', name: 'Static Field', description: 'Enemies near it are slowed', icon: 'aura', effect: { aura: { kind: 'slow', r: 3, v: 0.6 } } },
     { key: 'arc', name: 'Arc Chain', description: 'Lightning chains on to 3 more enemies', icon: 'chain', effect: { chainBounces: 3, chainFactor: 0.7 } },
     { key: 'overload', name: 'Overload', description: 'Releases a 420-damage shock when destroyed', icon: 'blast', effect: { deathBlast: 420, deathBlastR: 3 } },
-    { key: 'storm', name: 'Storm Tower', description: 'Walks, and zaps 3 enemies at once (air too)', icon: 'walk', effect: { walk: 0.6, multiShot: 3, targetsAir: true } },
+    { key: 'storm', name: 'Storm Tower', description: 'Walks, and zaps 3 enemies at once (air too)', icon: 'walk', effect: { walk: 0.45, damageMult: 0.85, multiShot: 3, targetsAir: true } },
   ),
   meteorStrike: four(
     { key: 'shower', name: 'Meteor Shower', description: '2 smaller meteors land around it 1 s later', icon: 'echo', effect: { echo: 1, echoFactor: 0.35, echoCount: 2, echoSpread: 2 } },
