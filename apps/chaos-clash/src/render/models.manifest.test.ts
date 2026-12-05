@@ -23,8 +23,9 @@ describe('scanned models', () => {
       expect(m.high.tris).toBeLessThanOrEqual(BUDGET[kind][0]);
       expect(m.low.tris).toBeLessThanOrEqual(BUDGET[kind][1]);
       expect(m.low.tris).toBeLessThan(m.high.tris);
-      // much smaller than the 3-4 MB sources
-      expect(m.high.bytes).toBeLessThan(m.sourceBytes / 6);
+      // much smaller than the 3-6 MB sources (Blender models also carry a skeleton, skin weights and 7 clips: a fixed cap)
+      if ((m as { pipeline?: string }).pipeline === 'blender') { expect(m.high.bytes, kind).toBeLessThan(1_000_000); expect(m.low.bytes, kind).toBeLessThan(450_000); }
+      else expect(m.high.bytes).toBeLessThan(m.sourceBytes / 6);
       expect(m.low.bytes).toBeLessThan(m.high.bytes);
     }
   });

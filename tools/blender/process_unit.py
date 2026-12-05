@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from anim import FPS, STYLES  # noqa: E402
 from lib import OUT_DIR, add_camera, add_light, cleanup, import_source, log, render_setup, reset, select_only, verts_np, world_color  # noqa: E402
 from models import MODELS  # noqa: E402
-from rig import build_humanoid, skin  # noqa: E402
+from rig import build_custom, build_humanoid, skin  # noqa: E402
 
 args = [a for a in sys.argv[1:] if not a.endswith('.py')]
 name = [a for a in args if not a.startswith('--')][0]
@@ -43,8 +43,8 @@ t0 = time.time()
 reset()
 obj = import_source(name, cfg.get('yaw', 0))
 clean = cleanup(obj)
-arm, P = build_humanoid(obj, cfg['joints'])
-filled = skin(obj, arm)
+arm, P = build_humanoid(obj, cfg['joints']) if cfg['rig'] == 'humanoid' else build_custom(obj, cfg['bones'])
+filled = skin(obj, arm, radius=cfg.get('boneRadius'))
 acts = STYLES[cfg['style']](arm, cfg['stride'])
 
 
@@ -63,8 +63,11 @@ def bone_world(bone, frame, act, tail=False):
 
 # ---- walk stride actually keyed: how far a planted foot travels per step (no foot sliding in game)
 walk = acts['walk']
-yl8, yl24 = bone_world('foot.L', 8, walk).y, bone_world('foot.L', 24, walk).y
-stride = abs(yl8 - yl24)
+if 'foot.L' in arm.pose.bones:
+    yl8, yl24 = bone_world('foot.L', 8, walk).y, bone_world('foot.L', 24, walk).y
+    stride = abs(yl8 - yl24)
+else:  # no feet (blobs, flyers, hover): the walk clip is not locked to the ground; the given stride paces it
+    stride = cfg['stride']
 log(f'walk stride per step {stride:.3f} (target {cfg["stride"]})')
 
 clips = {}
@@ -163,7 +166,7 @@ def card_art():
     cam.data.sensor_fit = 'VERTICAL'
     cam.data.sensor_height = 24
     # frame: model fills ~88% of the height
-    cam.data.lens = 24 / (max(h * 1.08, (hi[0] - lo[0]) * 1.25 * 600 / 480) / dist)
+    cam.data.lens = 24 / (max(h * 1.08, (hi[0] - lo[0]) * cfg.get('cardWidth', 1.25) * 600 / 480) * cfg.get('cardFill', 1.0) / dist)
     add_light('AREA', (c[0] + 1.6, c[1] - 2.2, hi[2] + 1.2), 260, (1.0, 0.93, 0.82), size=1.6, target=tuple(c))      # warm key
     add_light('AREA', (c[0] - 2.4, c[1] - 0.6, c[2] + 0.2), 50, (0.7, 0.8, 1.0), size=2.5, target=tuple(c))         # cool fill
     add_light('AREA', (c[0] - 1.2, c[1] + 2.0, hi[2] + 0.6), 420, (1.0, 1.0, 1.0), size=0.8, target=tuple(c))       # rim (left back)
@@ -189,7 +192,8 @@ meta = {'name': name, 'kind': cfg['kind'], 'fps': FPS, 'clips': clips, 'stride':
         'bones': {k: [round(v, 4) for v in (P[f'hip.L'].x, P['hip.L'].z, -P['hip.L'].y)] for k in []}}
 # the game's bone pivots (glTF space: x, y up, z forward) for sizing / stride code
 g = lambda v: [round(v.x, 4), round(v.z, 4), round(-v.y, 4)]  # noqa: E731
-meta['rig'] = {'legL': g(P['hip.L']), 'legR': g(P['hip.R']), 'armL': g(P['shoulder.L']), 'armR': g(P['shoulder.R']), 'head': g(P['neck'])}
+meta['rig'] = ({'legL': g(P['hip.L']), 'legR': g(P['hip.R']), 'armL': g(P['shoulder.L']), 'armR': g(P['shoulder.R']), 'head': g(P['neck'])}
+               if cfg['rig'] == 'humanoid' else {k: g(P[b]) for k, b in (cfg.get('pivots') if isinstance(cfg.get('pivots'), dict) else {b: b for b in cfg.get('pivots', [])}).items()})
 meta['levels'] = {}
 for level, budget in zip(('high', 'low'), cfg['budget']):
     select_only(obj)

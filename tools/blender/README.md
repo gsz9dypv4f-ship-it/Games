@@ -41,9 +41,15 @@ manifest (`pipeline: 'blender'`, `rig: 'skinned'`, clip table, stride, impact ti
 
 ## Per-model settings
 
-`models.py`: joint heights/widths (share of the model's height), triangle budgets, walk
-stride, clip style and card pose/angle. `preview_joints.py` and `preview_anims.py` render
-contact sheets to check the skeleton and every clip.
+`models.py`: triangle budgets, walk stride, clip style and card pose/angle/framing, plus the
+skeleton: `rig: 'humanoid'` with joint heights/widths (share of the model's height), or
+`rig: 'custom'` with a bone list (`[name, parent, head, tail]`) for creatures, mounts and
+flyers. `boneRadius` keeps thin bones (staffs, wings) from grabbing nearby cloth.
+`preview_views.py` renders front/side/top views to place custom bones; `preview_joints.py`
+and `preview_anims.py` render contact sheets to check the skeleton and every clip.
+
+The packer fits each texture into a byte budget (high 380 kB, low 150 kB, split across
+materials), stepping the WebP quality down for busy textures.
 
 ## In the game
 

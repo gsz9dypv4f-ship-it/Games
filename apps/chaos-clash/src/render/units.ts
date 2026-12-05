@@ -100,6 +100,7 @@ export function blendPose(cur: Record<string, PartPose>, target: Record<string, 
   }
 }
 const X_AXIS = new THREE.Vector3(1, 0, 0), Z_AXIS = new THREE.Vector3(0, 0, 1);
+const colY = new THREE.Vector3();
 const flinchQ = new THREE.Quaternion(), deathM = new THREE.Matrix4(), deathR = new THREE.Matrix4();
 
 export interface TowerView {
@@ -517,7 +518,8 @@ export class UnitRenderer {
       if (sk?.scan.skin && d.dur !== DEATH_SECONDS) {
         // keyframed death: the clip plays out where it fell, then the body sinks away
         const since = time - d.t, sink = Math.max(0, since - (d.dur - SKIN_SINK)) / SKIN_SINK;
-        deathM.copy(v.root!).multiply(tmpM2.makeTranslation(0, v.flying ? -since * since * 2 : -sink * sink * 0.9, 0));
+        // a flyer falls to the ground (no further), then sinks like the rest
+        deathM.copy(v.root!).multiply(tmpM2.makeTranslation(0, (v.flying ? -Math.min(since * since * 2, hoverOf(kind) / colY.setFromMatrixColumn(v.root!, 1).length()) : 0) - sink * sink * 0.9, 0));
         const flash = 1 + 1.2 * Math.max(0, 1 - since * 6);
         tint.setRGB(flash, flash, flash).multiplyScalar(1 - 0.35 * sink);
         this.writeSkin(sk, deathM, v.scanH ?? 1, v, time, ct, { clip: 'death', t: since });

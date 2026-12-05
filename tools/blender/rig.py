@@ -77,6 +77,35 @@ def build_humanoid(obj, J):
     return arm, P
 
 
+def build_custom(obj, bones):
+    """any skeleton: bones = [[name, parent|None, head, tail], ...] with head/tail as [x, z] (depth measured
+    from the mesh) or [x, y, z] (y = Blender depth, negative = the character's front)"""
+    co = verts_np(obj)
+    arm_data = bpy.data.armatures.new('skeleton')
+    arm = bpy.data.objects.new('skeleton', arm_data)
+    bpy.context.scene.collection.objects.link(arm)
+    select_only(arm)
+    bpy.ops.object.mode_set(mode='EDIT')
+    eb = arm_data.edit_bones
+    P = {}
+
+    def pt(p):
+        return Vector((p[0], p[1], p[2])) if len(p) == 3 else Vector((p[0], joint_depth(co, p[0], p[1], 0.08), p[1]))
+
+    b = eb.new('root'); b.head, b.tail = Vector((0, 0, 0)), Vector((0, 0, 0.12)); b.use_deform = False
+    for name, parent, head, tail in bones:
+        b = eb.new(name)
+        b.head, b.tail = pt(head), pt(tail)
+        b.parent = eb[parent or 'root']
+        b.use_connect = False
+        d = (b.tail - b.head).normalized()
+        b.align_roll(Vector((0, -1, 0)) if abs(d.y) < 0.9 else Vector((0, 0, 1)))
+        P[name] = b.head.copy()
+        P[name + '.tail'] = b.tail.copy()
+    bpy.ops.object.mode_set(mode='OBJECT')
+    return arm, P
+
+
 def _segments(arm):
     out = []
     for b in arm.data.bones:
@@ -85,20 +114,27 @@ def _segments(arm):
     return out
 
 
-def _nearest_bone(co, segs):
-    best = np.full(len(co), np.inf)
-    idx = np.zeros(len(co), dtype=int)
-    for i, (_, a, b) in enumerate(segs):
+def _bone_dists(co, segs, radius=None):
+    """distance from each vertex to each bone segment; bones with a radius only reach vertices within it"""
+    D = np.empty((len(co), len(segs)))
+    for i, (name, a, b) in enumerate(segs):
         ab = b - a
         t = np.clip(((co - a) @ ab) / (ab @ ab), 0, 1)
-        d = np.linalg.norm(co - (a + t[:, None] * ab), axis=1)
-        m = d < best
-        best[m] = d[m]; idx[m] = i
-    return idx
+        D[:, i] = np.linalg.norm(co - (a + t[:, None] * ab), axis=1)
+        if radius and name in radius:
+            D[D[:, i] > radius[name], i] = np.inf
+    return D
 
 
-def skin(obj, arm, smooth_repeat=2, limit=4):
-    """automatic (bone heat) weights, gaps filled from the nearest bone, smoothed, max 4 bones"""
+def _nearest_bone(co, segs, radius=None):
+    return np.argmin(_bone_dists(co, segs, radius), axis=1)
+
+
+def skin(obj, arm, smooth_repeat=2, limit=4, radius=None):
+    """automatic (bone heat) weights, gaps filled from the nearest bone, smoothed, max 4 bones.
+    radius: {bone: r} keeps thin bones (a staff, wing tips) from grabbing far-away vertices.
+    If bone heat fails on most of the mesh (non-manifold scans), every vertex is blended between its two
+    nearest bones by distance instead (soft seams, no tearing)."""
     select_only(obj)
     arm.select_set(True)
     bpy.context.view_layer.objects.active = arm
@@ -116,8 +152,37 @@ def skin(obj, arm, smooth_repeat=2, limit=4):
             has[v.index] = True
     segs = _segments(arm)
     miss = np.where(~has)[0]
-    if len(miss):
-        near = _nearest_bone(co[miss], segs)
+    if radius:  # heat weights on a thin bone beyond its reach are dropped (re-filled below)
+        D = _bone_dists(co, segs, radius)
+        for j, (name, _, _) in enumerate(segs):
+            g = obj.vertex_groups.get(name)
+            if g is None or name not in radius:
+                continue
+            far = [int(i) for i in np.where(np.isinf(D[:, j]))[0]]
+            if far:
+                g.remove(far)
+        has = np.zeros(len(co), dtype=bool)
+        for v in me.vertices:
+            if any(gg.weight > 1e-4 and vg_by_idx.get(gg.group, '') in arm.data.bones for gg in v.groups):
+                has[v.index] = True
+        miss = np.where(~has)[0]
+    if len(miss) > 0.5 * len(co):
+        # soft fallback: two nearest bones, inverse-distance blend
+        D = _bone_dists(co, segs, radius)
+        order = np.argsort(D, axis=1)[:, :2]
+        for i in range(len(co)):
+            b0, b1 = order[i]
+            d0, d1 = D[i, b0], D[i, b1]
+            w1 = 0.0 if not np.isfinite(d1) else float(np.clip((d1 - d0) / max(d1 + d0, 1e-6), 0, 1))
+            w0 = 0.5 + 0.5 * w1  # equal distances -> 50/50, much nearer -> ~1
+            for b, w in ((b0, w0), (b1, 1 - w0)):
+                if w > 1e-3:
+                    name = segs[b][0]
+                    g = obj.vertex_groups.get(name) or obj.vertex_groups.new(name=name)
+                    g.add([i], w, 'REPLACE')
+        smooth_repeat = max(smooth_repeat, 6)
+    elif len(miss):
+        near = _nearest_bone(co[miss], segs, radius)
         for i, bi in zip(miss, near):
             name = segs[bi][0]
             g = obj.vertex_groups.get(name) or obj.vertex_groups.new(name=name)
