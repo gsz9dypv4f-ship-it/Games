@@ -1,0 +1,73 @@
+{
+  "battle-sheen": {
+    "atlas": "battle-sheen-atlas.png",
+    "cell": [
+      184,
+      68
+    ],
+    "columns": 4,
+    "rows": 3,
+    "frameCount": 12,
+    "frameDurationsMs": [
+      920,
+      90,
+      70,
+      58,
+      45,
+      45,
+      45,
+      52,
+      66,
+      83,
+      90,
+      850
+    ],
+    "reducedMotionFrame": 0
+  },
+  "ready-chest": {
+    "atlas": "ready-chest-atlas.png",
+    "cell": [
+      140,
+      126
+    ],
+    "columns": 4,
+    "rows": 3,
+    "frameCount": 12,
+    "frameDurationsMs": [
+      950,
+      62,
+      52,
+      47,
+      49,
+      47,
+      52,
+      58,
+      56,
+      67,
+      95,
+      730
+    ],
+    "reducedMotionFrame": 0
+  },
+  "loading-spark": {
+    "atlas": "loading-spark-atlas.png",
+    "cell": [
+      72,
+      72
+    ],
+    "columns": 4,
+    "rows": 2,
+    "frameCount": 8,
+    "frameDurationsMs": [
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83,
+      83
+    ],
+    "reducedMotionFrame": 0
+  }
+}
