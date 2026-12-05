@@ -1,4 +1,6 @@
-# Battle HUD • field hardware
+# Battle HUD • field hardware (dark V1)
+
+For the new palette, see [bright V2](BRIGHT-STYLE.md) and the [three-way comparison](battle-current-dark-bright.png).
 
 [Portrait mockup](battle-sunny-park.jpg) · 864 × 1872 (9:19.5) · [Current vs. proposed](battle-before-after.jpg)
 

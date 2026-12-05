@@ -1,52 +1,47 @@
-# Battle home · Field Terminal
+# Battle Home · Bright Toy Enamel
 
-**Look target only.** No runtime edits or dependencies. The release site and game state are unchanged.
+**Approval art only.** Same component order as the navy proposal. No game code, dependencies, publication, gameplay rules or callbacks change.
 
-- [`home-before-after.jpg`](home-before-after.jpg): real Sunny Park home capture beside this look target.
-- `home-target.png`: review image, 780 × 1690 (390 × 845 logical, portrait 9:19.5).
-- `home-target.svg`: editable visual composition. Keep it beside the WebP to view the assembled vector mock.
-- `home-icons.svg`: 24 × 24 original icon symbols; the three chest symbols use 56 × 48. Icons draw with `currentColor` except where resource or chest material is intentional. Use real adjacent labels and hide decorative icon instances from assistive tech.
-- `home-surfaces.svg`: blank pieces for the hero aperture, brass primary button, utility buttons and four chest states. These are substrates, **not** buttons or labels; reuse as scalable vectors or reproduce with CSS clipped corners / nine-slicing. Keep heavy bevel restricted to the main Battle button.
-- `sunny-park-diorama.webp`: transparent still from the Chaos Clash Blender look-target source, relit and isolated on a toy plinth for this home screen. No labels or UI in the image. The WebP is about 77 KiB; use only as a still where the app does not use the live diorama. Do not substitute the Sunny still for a different arena.
+- [`home-before-after.jpg`](home-before-after.jpg): current live-game capture, previous navy proposal, bright target, each at 9:19.5.
+- [`home-target.png`](home-target.png): bright 780 × 1690 review, 390 × 845 logical. The editable scene is `home-target.svg`; keep it beside the diorama WebP. Review the PNG when a viewer doesn't resolve linked images or the font.
+- `home-icons.svg`: original 24 × 24 icon symbols, plus 56 × 48 toy chest symbols. Icon instances use `currentColor` except where metal, wood, gem or coin material is intentional.
+- `home-surfaces.svg`: editable blank blue/brass/mint buttons, four chest slot substrates, and a navigation shell. Keep labels/hitboxes live in the game, not in these exports.
+- `sunny-park-diorama.webp`: independent transparent still, isolated and relit from the existing Chaos Clash Sunny Park Blender look target. The WebP is ~77 KiB. Use as a fallback where the matching live diorama is absent, never as a different arena's image.
+- [`chest-ready-storyboard.svg`](chest-ready-storyboard.svg): static frames for the chest cue. No animation or scripts run from the asset.
+- `fonts/Fredoka-VF.ttf`, `fonts/OFL-Fredoka.txt`: Fredoka variable display face, copied unmodified from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/fredoka), SIL Open Font License. Share the file with the Battle HUD if implemented; no second font download. This folder only contains the font as a visual handoff, not a runtime import.
 
-## Visual direction
+## Visual recipe
 
-The old home page gives equal visual weight to the wallpaper, wallet, nav and side buttons. This direction quiets the room around the toy arena: a dark, low-chroma frame organizes the art, brass marks the one unambiguous primary action, and teal marks progress, active navigation and a ready chest. The little cut corners, rivets and mirrored angular insignia make it feel like a controller built for Chaos Clash, not a generic fantasy shop. Original team blue and red belong to the arena itself. The live towers, palms, scaled paths, canal and trim remain primarily bright and warm; the low-contrast grid is decoration, never painted onto the board.
+Blue is the toy casing, brass is the primary action, mint is “active/ready,” and cream lettering with a strong cool keyline stays high contrast on every blue surface. The palette belongs to a bright amusement park, not a dark control terminal. Everything interactive feels tangible: round shell, two-tone enamel face, fine specular edge and a heavier shaded underside. The depth comes from 2D shaping rather than glossy noise, live blur, or filling the screen with glow. The arena itself remains green/blue with existing alliance and rival colors. Its sky bed is independent artwork and can swap per arena. Keep decoration big or subtle, with no outlines over the playing art.
 
 | Token | Value | Use |
 |---|---|---|
-| Canvas | `#101827` | outer background and phone inset |
-| Armor | `#19283A` | panel body |
-| Raised armor | `#203249` | utility controls / enclosing tray |
-| Structural outline | `#465A70` | quiet boundaries; not a text color |
-| Ivory ink | `#FFF1D5` | headings, amounts, live labels |
-| Muted ink | `#B1C5D5` | metadata on dark surfaces |
-| Primary brass | `#F4BD64` / `#9C6432` | primary button face / depth, economy accents |
-| Ready/selected teal | `#68EABD` / `#15776F` | active state and overflow-safe progress |
-| Team accents | `#3D8BFF` / `#FF4D5E` | alliance / rival on arena art only |
+| Bright sky / lower valley | `#3694E8` / `#2369C7` | clear blue background |
+| Face / shaded face | `#64B9FF` / `#367BD8` | rounded blue utility/nav |
+| Blue highlight | `#B9EBFF` | upper bevel, shine |
+| Keyline / cream | `#182D63` / `#FFF4D7` | outlines and ivory labels |
+| Brass / ochre depth | `#FFE16F` / `#F5A631` / `#A7632B` | main Battle button and economy cues |
+| Mint | `#85F2AD` | chest ready / selected navigation |
+| Friendly / rival | `#3D8BFF` / `#FF4D5E` | art team accents only |
 
-Use Open Sans ExtraBold or a similarly clear system bold for display, Open Sans/System UI for live labels. Use tabular numerals for wallet, XP, trophies and countdowns. This design does not add a bundled font. Example contrast (unblended): ivory on armor ≈ 13.4:1, muted ink on armor ≈ 8.4:1, and dark `#2A2630` on brass ≈ 8.7:1. Keep minor engravings and blueprint lines below text contrast intentionally.
+Use Fredoka 650/700 for headings and prominent labels, or system rounded bold fallback. Allow content measurement and avoid squeezing localized labels. Preserve real, tabular counters even if they need a system fallback for aligned numbers. Main headings use roughly 2–2.5 px visible dark perimeter, smaller outlined labels about 1–1.4 px; render as vector/CSS treatment without blurring the text. A subtle solid cream or dark gold can be used where no stroke is needed.
 
-## Map to the existing screen
+## Component handoff
 
-Preserve the controls, callbacks, real text, and behavior in `src/ui/menus.ts`.
-
-| Existing element | Look target |
+| Existing UI | Art treatment |
 |---|---|
-| `buildTopbar` level, XP, coins and gems | unified profile/XP and wallet strip; level numeral remains, no static currency image |
-| `cc-profile`, `cc-bhead-btns` | profile plate plus independent Friends and Settings controls |
-| `cc-stage`, `cc-diorama` | arena title and aperture; live 3D or neutral still below text; center art, don't bake bezel into artwork |
-| `cc-road` | trophy plaque; 6 badge marks currently claimable rewards, progress and next arena remain live |
-| `cc-deckbtn`, `cc-battlebtn`, `cc-modesbtn` | one 3-part action row; Deck can use real first card art or the emblem |
-| `cc-chests` | one tray, four labeled slots. Open / countdown / unlock / empty; do not rely on color or change chest mechanics |
-| `cc-tabbar` | same 5 destinations with every tab named and a notch + teal emphasis for the active tab; preserve existing badges/swipe |
+| `buildTopbar` / profile and header buttons | XP level and wallet remain live; keep separate Friends and Settings targets |
+| `cc-stage`, `cc-diorama` | name plaque and themed aperture above the transparent still/live renderer |
+| `cc-road` | progress, live trophy count, locked next arena, existing claimable badge |
+| `cc-deckbtn`, `cc-battlebtn`, `cc-modesbtn` | quiet blue utility + oversized brass Battle + quiet blue utility in the same row |
+| `cc-chests` | ready / running countdown / unlock / empty all distinguishable by label and shape, not hue alone |
+| `cc-tabbar` | original 5 destinations; mint + raised shape + label for selected, retain badge and swipe behavior |
 
-The reference capture shows empty chests; the target fills three with illustrative states to prove all four can coexist. “3 / 4 occupied” can be derived from the actual chest array or omitted until the tray needs it. The top crest and `ARENA 01` suit the present location; avoid painting profile strings, arena numbers, status or wallet amounts into textures.
+Capture profile/currency/XP/trophy values are repeated in the mock; the three populated chest states are illustrative to show all four possibilities. Don't alter default chests, timers, coins, XP, route or buttons. `3 / 4 occupied` can come from the existing chest array. Never bake counters, title, UX copy or status into source images.
 
-## Phone/browser handoff
+## Motion and accessibility
 
-- At a nominal 390 × 845 logical canvas: use 18 px side gutters, 8–10 px control gaps, 44 × 44 px **minimum interactive areas** (the two smallest top plates are visually 42, with hit regions extending into their gutters), and sticky bottom nav about 65 px plus actual safe area. The central brass action is about 205 × 75 px.
-- Use real safe-area CSS for top/sides/bottom; the decorative first/last 30–40 px are layout breathing room, not an instruction to reserve this plus safe-area space. The grey home-indicator mark in the mock is contextual and **must not** be rendered in the game. Browser zoom stays enabled.
-- At short viewports, compress the arena image height before shortening the controls; scroll the main stack if needed while the nav stays reachable. At 320 px widths, stack wallet metadata or reduce horizontal padding before truncating localized copy. At desktop widths, center the hand-sized interface rather than stretching the portrait.
-- Keep main/utility live labels bold and readable. For keyboard use, show a distinct ivory or teal focus ring beyond the edges (2 px minimum), respect reduced-motion preferences, and communicate pressed/disabled/ready states with semantics + text + shape.
-- Border masks, grids, and low-gloss outlines can all be 2D. Keep the already shared renderer path for the animated live diorama; don't add a second WebGL context. Use the transparent still only as an optional lightweight fallback, separately from UI and profile data. Avoid per-frame blur, animated noise and rasterizing any type.
+- Battle: small static warm halo in the target. In the game, an optional ~450 ms sheen on initial arrival or keyboard focus, not an endless pulsing bloom. Press moves only the face (2 px downward, ~90 ms); activation bounds stay put. Keep icon + word as ordinary accessible label.
+- A **newly ready chest** may wobble once: neutral at 0 ms, −6° around 120 ms, +4° around 235 ms, −2° at 330 ms, neutral at 460 ms. Animate the chest illustration alone around its lower center. Static READY/OPEN text, the icon and mint frame carry the state without movement. Don't rotate an entire slot, retrigger at timer ticks, or flash continuously. Respect reduced-motion and preserve keyboard/browser zoom.
+- At 390 × 845 use ~18 px side gutters, 8–10 px spacing and 44 × 44 CSS px or greater targets. The header's smallest visible plates are 42 px wide and have enough gutter to provide 44 px hit regions. Sticky nav sits above the actual bottom safe-area inset; the mock's indicator is an illustration, not app chrome. For short viewports, compress the art before the controls, then allow normal content scroll.
+- Keep all labels separate and semantic. Give disabled/locked/ready states text and clear focus treatment; use `aria-current` and appropriate live regions without announcing every countdown tick. Use per-theme text scrim only if the poster behind it lowers contrast. Static graphics and short transforms suffice on low-end phones: no second WebGL context, animated background blur, per-frame bloom, or motion SVG scripts.

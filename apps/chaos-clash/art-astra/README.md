@@ -4,10 +4,10 @@ This is an **art-only review**, not a game integration. The original Tripo sourc
 
 | Review | Asset folder | What to look at |
 | --- | --- | --- |
-| Street Brawler | [units/street-brawler](units/street-brawler/) | Same Tripo character with clearer face, fists, hoodie and cyber arm. Check the front/side/back and the battle comparison. |
-| Cyber Yeti | [units/cyber-yeti](units/cyber-yeti/) | New asymmetric giant: white frost-fur, a blue face, and a single ice-tusk cyber gauntlet. Check the face and gauntlet at phone size. |
-| Home screen | [ui/home](ui/home/) | New home layout and reusable artwork. Test the hierarchy with an arena vignette, one primary play action and persistent navigation. |
-| Battle HUD | [ui/battle](ui/battle/) | New card tray, elixir, timer, crowns and tower health. Check that the lanes, bridges and deployment tiles stay visible. |
+| Street Brawler | [units/street-brawler](units/street-brawler/) | Same Tripo character with warmer skin, saturated cyan fists and blue/red hood panels. Check the front/side/back and the battle comparison. |
+| Cyber Yeti | [units/cyber-yeti](units/cyber-yeti/) | New asymmetric giant: white frost-fur, a blue face, and a single ice-tusk cyber gauntlet. Check the face and bold shoulder/backpack/gauntlet team panels at phone size. |
+| Home screen | [ui/home](ui/home/) | Bright cobalt-and-gold home with an enamel finish and reusable pieces. Test the hierarchy with an arena vignette, one primary play action and persistent navigation. |
+| Battle HUD | [ui/battle](ui/battle/) | Rounded cobalt HUD, rarity-framed portraits, glossy purple elixir and clean tower health. Check that the lanes, bridges and deployment tiles stay visible. |
 
 ## Unit import notes
 
@@ -19,5 +19,5 @@ This is an **art-only review**, not a game integration. The original Tripo sourc
 ## UI import notes
 
 - Reference viewport is 9:19.5 portrait, with iOS safe areas. Preserve the live game state, hit areas and accessible labels when recreating the mockups. Text and dynamic values should remain live UI, not be baked into full-screen artwork.
-- Use the supplied assets as reusable pieces. Reserve glows for energy, active states, team cues and rewards. Keep the world less saturated than the unit silhouettes; keep the control surfaces dark enough to read on every arena.
-- Do not add cards, towers, props, or other screens from this batch. The next set starts after art approval.
+- Use the supplied assets as reusable pieces. Reserve glows for energy, active states, team cues and rewards. Both screen comparisons show the shipped UI, dark draft, and bright revision. Keep the world less saturated than the unit silhouettes; use thick navy outlines so bright controls stay readable on every arena.
+- Do not add cards, towers, props, or other screens from this batch. The next set is a separate art-only PR.
