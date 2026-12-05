@@ -172,7 +172,14 @@ test('every sheet and popup scrolls to its bottom on a small iPhone', { tag: '@s
   await page.waitForTimeout(800);
   await page.getByRole('button', { name: 'Battle vs Bot' }).click();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match', null, { timeout: 30_000 });
-  await page.evaluate(() => { const s = window.__chaos!.match()!.sim; const t = s.entities.find((e) => e.kind === 'tower' && e.team === 1 && e.towerType === 'main')!; t.hp = 1; s.debugSpawn(0, 'rocketKid', t.x, t.y - 3); });
+  // win for sure: the bot stops playing and the enemy towers hold fire, so nothing can stop the Rocket Kid
+  // (with the bot still playing, its troops sometimes killed the Rocket Kid first and the battle never ended)
+  await page.evaluate(() => {
+    const m = window.__chaos!.match()!; const s = m.sim;
+    m.bot.think = () => [];
+    for (const e of s.entities) if (e.kind === 'tower' && e.team === 1) e.disabled = 1e9;
+    const t = s.entities.find((e) => e.kind === 'tower' && e.team === 1 && e.towerType === 'main')!; t.hp = 1; s.debugSpawn(0, 'rocketKid', t.x, t.y - 3);
+  });
   await page.waitForFunction(() => window.__chaos!.screen() === 'results', null, { timeout: 60_000 });
   const results = page.locator('.cc-results');
   await check(page, 'Results', results, results.getByRole('button').last(), browserName);
