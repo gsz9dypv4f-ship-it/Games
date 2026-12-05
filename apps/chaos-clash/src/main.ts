@@ -35,6 +35,7 @@ import { loadSettings, saveSettings, type Settings } from './settings';
 import { allArt, cardArt, clearCardArt, hasAllArt, setCardArt, setPaintedArt } from './ui/art';
 import { artKey, loadCachedArt, loadCachedIcons, saveCachedArt, saveCachedIcons } from './ui/artCache';
 import { loadPaintedArt, PAINTED } from './render/paintedArt';
+import { ASTRA_CARDS } from './ui/astraArt';
 import { renderCardArt } from './render/cardArt';
 import { initInstall, maybeShowInstallHint } from './ui/install';
 import { Menus } from './ui/menus';
@@ -260,7 +261,11 @@ async function main() {
   // (pictures from an earlier start of this same version are reused: no rendering at all)
   let cachedScanArt = false;
   const artLevel = () => (worldQuality === 'high' ? 'high' : 'low');
+  // Astra's finished card art covers every card: no portraits to render from the models
+  setPaintedArt(ASTRA_CARDS);
+  const allPainted = hasAllArt(CARD_IDS);
   const loadArt = async () => {
+    if (allPainted) { artReady = true; menus.refreshArt(); return; }
     const cached = await loadCachedArt(artKey(artLevel()));
     if (cached && CARD_IDS.every((id) => cached.art[id])) {
       setCardArt(cached.art);
@@ -310,7 +315,7 @@ async function main() {
         const scansReady = scanStore.enabled && !scanStore.scans?.size
           ? loadScans(worldQuality === 'high' ? 'high' : 'low').then((m) => { scanStore.scans = m; scanStore.level = worldQuality === 'high' ? 'high' : 'low'; }).catch(() => undefined)
           : Promise.resolve();
-        void scansReady.then(() => renderPortraits(view.renderer)).then((a) => { setCardArt(a); menus.refreshArt(); }).catch(() => undefined);
+        if (!allPainted) void scansReady.then(() => renderPortraits(view.renderer)).then((a) => { setCardArt(a); menus.refreshArt(); }).catch(() => undefined);
       }
       if (s.music && s.sound) audio.startMusic();
       const q = quality();
@@ -526,7 +531,7 @@ async function main() {
   /** card pictures drawn from the scanned models (borrows the main canvas: only while no battle runs) */
   const portraitsOnce = once(async () => {
     await scansOnce();
-    if (!wantScans || !scanStore.scans?.size) return;
+    if (!wantScans || !scanStore.scans?.size || allPainted) return;
     while (match || !artReady) await new Promise((r) => setTimeout(r, match ? 2000 : 300));
     if (cachedScanArt) { scanStore.portraits = true; return; } // already drawn from these models last time
     try {
