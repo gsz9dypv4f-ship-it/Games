@@ -1,0 +1,1575 @@
+{
+  "modeledCards": 37,
+  "pureSpells": 8,
+  "assetOrigin": "apps/chaos-clash/art-astra",
+  "models": [
+    {
+      "id": "scrapBot",
+      "name": "Scrap Bot",
+      "kind": "unit",
+      "rarity": "common",
+      "existingPullRequest": 86,
+      "path": "units/scrap-bot",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "scrap-bot-high.glb",
+          "triangles": 9498,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "scrap-bot-low.glb",
+          "triangles": 3798,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ],
+      "studioSource": "scrap-bot.blend",
+      "teamMasks": [
+        "scrap-bot-team-mask.png"
+      ]
+    },
+    {
+      "id": "laserDrone",
+      "name": "Laser Drone",
+      "kind": "unit",
+      "rarity": "common",
+      "existingPullRequest": 86,
+      "path": "units/laser-drone",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "laser-drone-high.glb",
+          "triangles": 7978,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "laser-drone-low.glb",
+          "triangles": 2970,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "laser-drone.blend",
+      "teamMasks": [
+        "laser-drone-team-mask.png"
+      ]
+    },
+    {
+      "id": "streetBrawler",
+      "name": "Street Brawler",
+      "kind": "unit",
+      "rarity": "common",
+      "existingPullRequest": 85,
+      "path": "units/street-brawler",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "street-brawler-high.glb",
+          "triangles": 9998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "street-brawler-low.glb",
+          "triangles": 3998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ],
+      "studioSource": "street-brawler.blend",
+      "teamMasks": [
+        "street-brawler-team-mask.png"
+      ]
+    },
+    {
+      "id": "alienSwarm",
+      "name": "Alien Swarm",
+      "kind": "unit",
+      "rarity": "common",
+      "path": "units/alien-swarm",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "alien-swarm-high.glb",
+          "triangles": 2998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "alien-swarm-low.glb",
+          "triangles": 1198,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ],
+      "studioSource": "alien-swarm.blend",
+      "teamMasks": [
+        "alien-swarm-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 0.883,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "hacker",
+      "name": "Hacker",
+      "kind": "unit",
+      "rarity": "epic",
+      "existingPullRequest": 88,
+      "path": "units/hacker",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "hacker-high.glb",
+          "triangles": 9998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "hacker-low.glb",
+          "triangles": 3998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ],
+      "studioSource": "hacker.blend",
+      "teamMasks": [
+        "hacker-team-mask.png"
+      ]
+    },
+    {
+      "id": "mechTitan",
+      "name": "Mech Titan",
+      "kind": "unit",
+      "rarity": "legendary",
+      "path": "units/mech-titan",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "mech-titan-high.glb",
+          "triangles": 15998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "mech-titan-low.glb",
+          "triangles": 5998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ],
+      "studioSource": "mech-titan.blend",
+      "teamMasks": [
+        "mech-titan-team-mask.png"
+      ]
+    },
+    {
+      "id": "raptorRider",
+      "name": "Raptor Rider",
+      "kind": "unit",
+      "rarity": "rare",
+      "path": "units/raptor-rider",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "raptor-rider-high.glb",
+          "triangles": 11998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "raptor-rider-low.glb",
+          "triangles": 4998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ],
+      "studioSource": "raptor-rider.blend",
+      "teamMasks": [
+        "raptor-rider-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 2.336,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "gooMonster",
+      "name": "Goo Monster",
+      "kind": "unit",
+      "rarity": "epic",
+      "path": "units/goo-monster",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "goo-monster-high.glb",
+          "triangles": 7998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "goo-monster-low.glb",
+          "triangles": 3198,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ],
+      "studioSource": "goo-monster.blend",
+      "teamMasks": [
+        "goo-monster-team-mask.png"
+      ]
+    },
+    {
+      "id": "turret",
+      "name": "Turret",
+      "kind": "building",
+      "rarity": "rare",
+      "path": "units/turret",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "turret-high.glb",
+          "triangles": 9998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "turret-low.glb",
+          "triangles": 3998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ],
+      "studioSource": "turret.blend",
+      "teamMasks": [
+        "turret-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 2.96,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "ratPack",
+      "name": "Sewer Rats",
+      "kind": "unit",
+      "rarity": "common",
+      "path": "units/rat-pack",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "rat-pack-high.glb",
+          "triangles": 2999,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "rat-pack-low.glb",
+          "triangles": 1185,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ],
+      "studioSource": "rat-pack.blend",
+      "teamMasks": [
+        "rat-pack-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 0.865,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "rocketKid",
+      "name": "Rocket Kid",
+      "kind": "unit",
+      "rarity": "common",
+      "path": "units/rocket-kid",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "rocket-kid-high.glb",
+          "triangles": 9869,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "rocket-kid-low.glb",
+          "triangles": 3899,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "rocket-kid.blend",
+      "teamMasks": [
+        "rocket-kid-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 2.252,
+      "referenceHoverGameUnits": 0.455
+    },
+    {
+      "id": "teslaCoil",
+      "name": "Tesla Coil",
+      "kind": "building",
+      "rarity": "rare",
+      "path": "units/tesla-coil",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "tesla-coil-high.glb",
+          "triangles": 5316,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "tesla-coil-low.glb",
+          "triangles": 2394,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "tesla-coil.blend",
+      "teamMasks": [
+        "tesla-coil-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 3.686,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "cyberYeti",
+      "name": "Cyber Yeti",
+      "kind": "unit",
+      "rarity": "legendary",
+      "existingPullRequest": 85,
+      "path": "units/cyber-yeti",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "cyber-yeti-high.glb",
+          "triangles": 15840,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "attack_alt",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "cyber-yeti-low.glb",
+          "triangles": 5910,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "attack_alt",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "cyber-yeti.blend",
+      "teamMasks": [
+        "cyber-yeti-team-mask.png"
+      ]
+    },
+    {
+      "id": "octoOverlord",
+      "name": "Octo Overlord",
+      "kind": "unit",
+      "rarity": "mythic",
+      "path": "units/octo-overlord",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "octo-overlord-high.glb",
+          "triangles": 15919,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "ability",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "octo-overlord-low.glb",
+          "triangles": 5932,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "ability",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "octo-overlord.blend",
+      "teamMasks": [
+        "octo-overlord-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 2.779,
+      "referenceHoverGameUnits": 0.325
+    },
+    {
+      "id": "junkGolem",
+      "name": "Junk Golem",
+      "kind": "unit",
+      "rarity": "mythic",
+      "path": "units/junk-golem",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "junk-golem-high.glb",
+          "triangles": 11112,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "attack_alt",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "junk-golem-low.glb",
+          "triangles": 5990,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "attack_alt",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "junk-golem.blend",
+      "teamMasks": [
+        "junk-golem-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 5.362,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "stormWyrm",
+      "name": "Storm Wyrm",
+      "kind": "unit",
+      "rarity": "mythic",
+      "path": "units/storm-wyrm",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "storm-wyrm.high.glb",
+          "triangles": 15900,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "storm-wyrm.low.glb",
+          "triangles": 5900,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "storm-wyrm.blend",
+      "teamMasks": [
+        "storm-wyrm-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 3.977,
+      "referenceHoverGameUnits": 2.21
+    },
+    {
+      "id": "voidColossus",
+      "name": "Void Colossus",
+      "kind": "unit",
+      "rarity": "mythic",
+      "path": "units/void-colossus",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "void-colossus-high.glb",
+          "triangles": 15899,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "void-colossus-low.glb",
+          "triangles": 5919,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "void-colossus.blend",
+      "teamMasks": [
+        "void-colossus-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 6.627,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "ravenQueen",
+      "name": "Raven Queen",
+      "kind": "unit",
+      "rarity": "legendary",
+      "path": "units/raven-queen",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "raven-queen-high.glb",
+          "triangles": 11998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "raven-queen-low.glb",
+          "triangles": 4998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ],
+      "studioSource": "raven-queen.blend",
+      "teamMasks": [
+        "raven-queen-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 3.257,
+      "referenceHoverGameUnits": 1.56
+    },
+    {
+      "id": "mechaShark",
+      "name": "Mecha Shark",
+      "kind": "unit",
+      "rarity": "epic",
+      "path": "units/mecha-shark",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "mecha-shark-high.glb",
+          "triangles": 9980,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "mecha-shark-low.glb",
+          "triangles": 3968,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "mecha-shark.blend",
+      "teamMasks": [
+        "mecha-shark-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 2.487,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "graffitiKid",
+      "name": "Graffiti Kid",
+      "kind": "unit",
+      "rarity": "epic",
+      "path": "units/graffiti-kid",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "graffiti-kid-high.glb",
+          "triangles": 9870,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "graffiti-kid-low.glb",
+          "triangles": 3900,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "graffiti-kid.blend",
+      "teamMasks": [
+        "graffiti-kid-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 3.418,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "skateGoblins",
+      "name": "Skate Goblins",
+      "kind": "unit",
+      "rarity": "rare",
+      "path": "units/skate-goblins",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "skate-goblins-high.glb",
+          "triangles": 8978,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "skate-goblins-low.glb",
+          "triangles": 3998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ],
+      "studioSource": "skate-goblins.blend",
+      "teamMasks": [
+        "skate-goblins-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 1.918,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "bubbleCannon",
+      "name": "Bubble Cannon",
+      "kind": "building",
+      "rarity": "rare",
+      "path": "units/bubble-cannon",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "bubble-cannon-high.glb",
+          "triangles": 3816,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "bubble-cannon-low.glb",
+          "triangles": 1942,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "bubble-cannon.blend",
+      "teamMasks": [
+        "bubble-cannon-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 2.791,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "fireflyDrones",
+      "name": "Firefly Drones",
+      "kind": "unit",
+      "rarity": "common",
+      "path": "units/firefly-drones",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "firefly-drones.high.glb",
+          "triangles": 2984,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "firefly-drones.low.glb",
+          "triangles": 1190,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "firefly-drones.blend",
+      "teamMasks": [
+        "firefly-drones-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 0.767,
+      "referenceHoverGameUnits": 1.17
+    },
+    {
+      "id": "pogoBot",
+      "name": "Pogo Bot",
+      "kind": "unit",
+      "rarity": "common",
+      "path": "units/pogo-bot",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "pogo-bot-high.glb",
+          "triangles": 9870,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "pogo-bot-low.glb",
+          "triangles": 3900,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "pogo-bot.blend",
+      "teamMasks": [
+        "pogo-bot-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 3.98,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "sabreTooth",
+      "name": "Sabre-tooth",
+      "kind": "unit",
+      "rarity": "rare",
+      "path": "units/sabre-tooth",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "sabre-tooth-high.glb",
+          "triangles": 9870,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "sabre-tooth-low.glb",
+          "triangles": 3885,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "sabre-tooth.blend",
+      "teamMasks": [
+        "sabre-tooth-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 2.192,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "ninjaFrog",
+      "name": "Ninja Frog",
+      "kind": "unit",
+      "rarity": "rare",
+      "existingPullRequest": 88,
+      "path": "units/ninja-frog",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "ninja-frog-high.glb",
+          "triangles": 9979,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "attack_alt"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "ninja-frog-low.glb",
+          "triangles": 3980,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "attack_alt"
+          ]
+        }
+      ],
+      "studioSource": "ninja-frog.blend",
+      "teamMasks": [
+        "ninja-frog-team-mask.png"
+      ]
+    },
+    {
+      "id": "boomBox",
+      "name": "Boom Box",
+      "kind": "building",
+      "rarity": "rare",
+      "path": "units/boom-box",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "boom-box-high.glb",
+          "triangles": 3316,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "boom-box-low.glb",
+          "triangles": 1844,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "boom-box.blend",
+      "teamMasks": [
+        "boom-box-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 3.952,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "jetpackChimp",
+      "name": "Jetpack Chimp",
+      "kind": "unit",
+      "rarity": "rare",
+      "path": "units/jetpack-chimp",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "jetpack-chimp.high.glb",
+          "triangles": 9800,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "jetpack-chimp.low.glb",
+          "triangles": 3870,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "jetpack-chimp.blend",
+      "teamMasks": [
+        "jetpack-chimp-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 2.506,
+      "referenceHoverGameUnits": 1.95
+    },
+    {
+      "id": "woollyMammoth",
+      "name": "Woolly Mammoth",
+      "kind": "unit",
+      "rarity": "epic",
+      "path": "units/woolly-mammoth",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "woolly-mammoth-high.glb",
+          "triangles": 15997,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "woolly-mammoth-low.glb",
+          "triangles": 5995,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "woolly-mammoth.blend",
+      "teamMasks": [
+        "woolly-mammoth-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 5.932,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "thunderRhino",
+      "name": "Thunder Rhino",
+      "kind": "unit",
+      "rarity": "legendary",
+      "existingPullRequest": 86,
+      "path": "units/thunder-rhino",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "thunder-rhino-high.glb",
+          "triangles": 12580,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "attack_alt",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "thunder-rhino-low.glb",
+          "triangles": 4980,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "attack_alt",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "thunder-rhino.blend",
+      "teamMasks": [
+        "thunder-rhino-team-mask.png"
+      ]
+    },
+    {
+      "id": "phoenix",
+      "name": "Phoenix",
+      "kind": "unit",
+      "rarity": "mythic",
+      "path": "units/phoenix",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "phoenix.high.glb",
+          "triangles": 15022,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "phoenix.low.glb",
+          "triangles": 5910,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "phoenix.blend",
+      "teamMasks": [
+        "phoenix-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 1.822,
+      "referenceHoverGameUnits": 2.34
+    },
+    {
+      "id": "mushroomMob",
+      "name": "Mushroom Mob",
+      "kind": "unit",
+      "rarity": "common",
+      "path": "units/mushroom-mob",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "mushroom-mob-high.glb",
+          "triangles": 2980,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "mushroom-mob-low.glb",
+          "triangles": 1190,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "mushroom-mob.blend",
+      "teamMasks": [
+        "mushroom-mob-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 1.086,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "skyHarpoon",
+      "name": "Sky Harpoon",
+      "kind": "building",
+      "rarity": "rare",
+      "path": "units/sky-harpoon",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "sky-harpoon-high.glb",
+          "triangles": 2588,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "sky-harpoon-low.glb",
+          "triangles": 1406,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "sky-harpoon.blend",
+      "teamMasks": [
+        "sky-harpoon-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 2.547,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "mirrorKnight",
+      "name": "Mirror Knight",
+      "kind": "unit",
+      "rarity": "legendary",
+      "path": "units/mirror-knight",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "mirror-knight-high.glb",
+          "triangles": 9841,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "reflect"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "mirror-knight-low.glb",
+          "triangles": 3899,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "reflect"
+          ]
+        }
+      ],
+      "studioSource": "mirror-knight.blend",
+      "teamMasks": [
+        "mirror-knight-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 3.555,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "snowballRoller",
+      "name": "Snowball Roller",
+      "kind": "unit",
+      "rarity": "epic",
+      "path": "units/snowball-roller",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "snowball-roller-high.glb",
+          "triangles": 9970,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "snowball-roller-low.glb",
+          "triangles": 3959,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "snowball-roller.blend",
+      "teamMasks": [
+        "snowball-roller-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 4.243,
+      "referenceHoverGameUnits": 0
+    },
+    {
+      "id": "lanternGhost",
+      "name": "Lantern Ghost",
+      "kind": "unit",
+      "rarity": "rare",
+      "path": "units/lantern-ghost",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "lantern-ghost.high.glb",
+          "triangles": 7070,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "lantern-ghost.low.glb",
+          "triangles": 3270,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "lantern-ghost.blend",
+      "teamMasks": [
+        "lantern-ghost-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 2.023,
+      "referenceHoverGameUnits": 1.56
+    },
+    {
+      "id": "beehive",
+      "name": "Beehive",
+      "kind": "building",
+      "rarity": "epic",
+      "path": "units/beehive",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "beehive-high.glb",
+          "triangles": 4440,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "beehive-low.glb",
+          "triangles": 2336,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ],
+      "studioSource": "beehive.blend",
+      "teamMasks": [
+        "beehive-team-mask.png"
+      ],
+      "referenceHeightGameUnits": 3.386,
+      "referenceHoverGameUnits": 0
+    }
+  ],
+  "spellsForLaterArt": [
+    {
+      "id": "plasmaBomb",
+      "name": "Plasma Bomb",
+      "kind": "spell",
+      "rarity": "rare"
+    },
+    {
+      "id": "freezePulse",
+      "name": "Freeze Pulse",
+      "kind": "spell",
+      "rarity": "rare"
+    },
+    {
+      "id": "portal",
+      "name": "Portal",
+      "kind": "spell",
+      "rarity": "epic"
+    },
+    {
+      "id": "meteorStrike",
+      "name": "Meteor Strike",
+      "kind": "spell",
+      "rarity": "rare"
+    },
+    {
+      "id": "gravityWell",
+      "name": "Gravity Well",
+      "kind": "spell",
+      "rarity": "epic"
+    },
+    {
+      "id": "timeWarp",
+      "name": "Time Warp",
+      "kind": "spell",
+      "rarity": "epic"
+    },
+    {
+      "id": "tarPit",
+      "name": "Tar Pit",
+      "kind": "spell",
+      "rarity": "common"
+    },
+    {
+      "id": "healingRain",
+      "name": "Healing Rain",
+      "kind": "spell",
+      "rarity": "epic"
+    }
+  ]
+}
