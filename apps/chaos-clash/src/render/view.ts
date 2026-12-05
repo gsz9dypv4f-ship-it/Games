@@ -11,7 +11,7 @@ import { ARENA, towerSpots } from '@games/chaos-core';
 import { createRenderer } from '@games/engine';
 import { float, length, mix, mrt, output, pass, screenUV, smoothstep, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { bloomState, GRADE, gfx, gradeAmount, gradeRGB } from './materials';
+import { bloomState, GRADE, gfx, gradeAmount, gradeRGB, PHONE_TROOP_SCALE, troopDraw } from './materials';
 export { GRADE };
 import { fromWorld } from './coords';
 
@@ -211,6 +211,8 @@ export class View {
     const cam = this.camera;
     cam.aspect = this.width / this.height;
     const portrait = this.height > this.width;
+    // troops drawn bigger on a portrait phone (visual only)
+    troopDraw.screen = portrait && this.width < 700 ? PHONE_TROOP_SCALE : 1;
     // narrow lens, almost top-down with a slight tilt from behind your
     // towers: the far side stays as big as the near side
     cam.fov = portrait ? 22 : 20;

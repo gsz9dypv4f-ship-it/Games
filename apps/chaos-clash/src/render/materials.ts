@@ -131,7 +131,10 @@ export const unitGrade = uniform(0);
 /** troops and towers: rim-light strength multiplier (the baked Sunny Park uses a stronger rim,
  *  like Astra's look target) */
 export const rimScale = uniform(1);
-/** troops: drawn this much bigger (baked Sunny Park: 1.12); collision circles are unchanged */
-export const troopDraw = { scale: 1 };
+/** troops: drawn this much bigger; collision circles (gameplay) are unchanged.
+ *  arena: the baked Sunny Park's own look (1.12); screen: portrait phones (view.ts resize) */
+export const troopDraw = { arena: 1, screen: 1, get scale() { return this.arena * this.screen; } };
+/** portrait phone screens: troops drawn this much bigger so they read at arm's length */
+export const PHONE_TROOP_SCALE = 1.2;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const unitOutput = (): any => vec4(mix(output.rgb, gradeRGB(output.rgb), unitGrade), output.a);

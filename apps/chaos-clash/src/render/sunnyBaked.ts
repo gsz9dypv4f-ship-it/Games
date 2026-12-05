@@ -155,7 +155,7 @@ export function resetSunnyLook() {
   gradeAmount.value = 1;
   unitGrade.value = 0;
   rimScale.value = 1;
-  troopDraw.scale = 1;
+  troopDraw.arena = 1;
 }
 
 export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', renderer: THREE.WebGPURenderer | undefined, bake: SunnyBake, props: Map<PropName, Prop> | null): World {
@@ -169,7 +169,7 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
   gradeAmount.value = 0;
   unitGrade.value = quality === 'high' ? 1 : 0;
   rimScale.value = SUNNY_LOOK.rim;
-  troopDraw.scale = SUNNY_LOOK.troopScale;
+  troopDraw.arena = SUNNY_LOOK.troopScale;
   // the scene is not symmetric (garden in front, wall and woods behind): online as the second
   // player the camera looks from the other end, so turn the whole park with it
   if (viewer.team === 1) group.rotation.y = Math.PI;
