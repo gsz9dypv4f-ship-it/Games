@@ -1,0 +1,11 @@
+# Void Colossus
+
+Production pass on the original Chaos Clash Tripo. The outsized basalt plates, forward-facing recessed head, massive fists and unmistakable black-hole centre are preserved. A mid-amethyst body keeps its darker tone only in recesses; broad bright enamel on the shoulder tops, side plates and gauntlets makes the teams readable from above. The original violet fissures and star ring were graded independently of team colour; charged markings on the iron shoulders and gauntlets and a rear seal are painted into the shared atlas rather than added as geometry.
+
+- **Comparison:** `void-colossus-turnaround.jpg` compares the unedited original Tripo and the revised high LOD from matching front, battle and rear angles. The revised front and battle views show blue; rear shows red.
+- **Blender source:** `void-colossus.blend` packs both LODs, the hidden original Tripo with its extracted original colour texture, neutral and proof atlases, the skeleton and NLA clips, and studio lights/cameras.
+- **Runtime:** `void-colossus-high.glb` (15,899 triangles), `void-colossus-low.glb` (5,919), below the unit's 16,000 / 6,000 caps. Height one, feet origin and glTF +Z facing. The Tripo silhouette and UV layout are retained with decimation and weights applied after simplifying.
+- **Motion:** 16-joint humanoid skin with reinforced broad rock plates and blended joint transitions. Includes `idle`, `walk`, `attack` (double-fist hammer), `hit`, `death`, `deploy`, each authored at 30 fps. Position, damage and combat timing remain gameplay responsibilities.
+- **Textures:** One 1024² / 512² RGBA paint atlas in the corresponding GLB; separate black/white team mask, proof atlases, and optional directional shade in alpha. Classic original purple shapes and the independent fixed glow remain outside team regions. The studio compositing bloom is not a geometry or shader dependency; the game handles bloom as available.
+
+For exact blue/red proof colours in Three.js, replace the atlas on all three materials with `void-colossus-team-blue-proof.png` or `void-colossus-team-red-proof.png` (sRGB, no Y flip, white tint). Keep the materials' emissive settings. In production the neutral atlas and `void-colossus-team-mask.png` can be used to tint dynamically; `team_tint` flags the primary team material, and the texture mask retains the soft edges.

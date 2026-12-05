@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="148" height="148" viewBox="0 0 148 148" role="img">
+<title>Raven Queen: staff cast contact burst</title>
+<defs>
+ <radialGradient id="glow"><stop stop-color="#D6FFF9" stop-opacity=".89"/><stop offset=".30" stop-color="#62FFE5" stop-opacity=".64"/><stop offset=".56" stop-color="#438CFA" stop-opacity=".44"/><stop offset="1" stop-color="#8568FF" stop-opacity="0"/></radialGradient>
+ <linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#BDF8FA"/><stop offset=".46" stop-color="#7AC7FF"/><stop offset="1" stop-color="#956AFF"/></linearGradient>
+</defs>
+<circle cx="74" cy="73" r="68" fill="url(#glow)"/>
+<circle cx="74" cy="73" r="40" fill="none" stroke="#392C87" stroke-width="7" opacity=".56"/>
+<path d="M37 60A39 39 0 0 1 88 37M97 105a40 40 0 0 1-52 0M110 57a39 39 0 0 1 0 28" fill="none" stroke="url(#arc)" stroke-width="6" stroke-linecap="round" opacity=".95"/>
+<path d="M13 66l23 4m72-25 17-15m-20 83 15 13M25 106l15-11M76 12l-1 24m1 80 1 19" fill="none" stroke="#87ECFD" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+<path d="M74 34 83 60 113 73 84 84 74 112 65 84 35 73 65 60Z" fill="#70F3F2" stroke="#2B3E92" stroke-width="2" stroke-linejoin="round" opacity=".91"/>
+<path d="M74 45 80 66 101 73 80 79 74 101 68 79 47 73 68 66Z" fill="#F4FFF0"/>
+<path d="m48 47 6 5m39 42 9 7m-8-54 9-8m-60 65 7-8" fill="none" stroke="#FFDE93" stroke-width="3.8" stroke-linecap="round" opacity=".92"/>
+</svg>

@@ -1,0 +1,911 @@
+{
+  "modeledCards": 37,
+  "selectedForNewArt": 18,
+  "keepStock": 19,
+  "pureSpells": 8,
+  "models": [
+    {
+      "id": "scrapBot",
+      "name": "Scrap Bot",
+      "kind": "unit",
+      "rarity": "common",
+      "selection": "art",
+      "review": "Approved",
+      "existingPullRequest": 86,
+      "path": "units/scrap-bot",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "scrap-bot-high.glb",
+          "triangles": 9498,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "scrap-bot-low.glb",
+          "triangles": 3798,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laserDrone",
+      "name": "Laser Drone",
+      "kind": "unit",
+      "rarity": "common",
+      "selection": "art",
+      "review": "Approved",
+      "existingPullRequest": 86,
+      "path": "units/laser-drone",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "laser-drone-high.glb",
+          "triangles": 7978,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "laser-drone-low.glb",
+          "triangles": 2970,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "streetBrawler",
+      "name": "Street Brawler",
+      "kind": "unit",
+      "rarity": "common",
+      "selection": "art",
+      "review": "Approved",
+      "existingPullRequest": 85,
+      "path": "units/street-brawler",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "street-brawler-high.glb",
+          "triangles": 9998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "street-brawler-low.glb",
+          "triangles": 3998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alienSwarm",
+      "name": "Alien Swarm",
+      "kind": "unit",
+      "rarity": "common",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "In the new swarm, backs have stronger color but individual eyes and legs disappear in clumps."
+    },
+    {
+      "id": "hacker",
+      "name": "Hacker",
+      "kind": "unit",
+      "rarity": "epic",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock\u2019s large colored keyboard anchors the role and team better than the proposed cyan-heavy silhouette."
+    },
+    {
+      "id": "mechTitan",
+      "name": "Mech Titan",
+      "kind": "unit",
+      "rarity": "legendary",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Three new contrast passes improved faction sorting over the pale draft, but stock still has the clearest heavy-unit silhouette and visor at true phone size."
+    },
+    {
+      "id": "raptorRider",
+      "name": "Raptor Rider",
+      "kind": "unit",
+      "rarity": "rare",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock\u2019s rim, head and armor separation pick out the rider and its mount better at phone size."
+    },
+    {
+      "id": "gooMonster",
+      "name": "Goo Monster",
+      "kind": "unit",
+      "rarity": "epic",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock\u2019s darker face outline and clear arm gaps break up the form against grass."
+    },
+    {
+      "id": "turret",
+      "name": "Turret",
+      "kind": "building",
+      "rarity": "rare",
+      "selection": "art",
+      "review": "Clear improvement",
+      "path": "units/turret",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "turret-high.glb",
+          "triangles": 9998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "turret-low.glb",
+          "triangles": 3998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ratPack",
+      "name": "Sewer Rats",
+      "kind": "unit",
+      "rarity": "common",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "The clearer tail and back shapes in stock separate the three rats."
+    },
+    {
+      "id": "rocketKid",
+      "name": "Rocket Kid",
+      "kind": "unit",
+      "rarity": "common",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock\u2019s broad, bright board and helmet give stronger rapid team recognition."
+    },
+    {
+      "id": "teslaCoil",
+      "name": "Tesla Coil",
+      "kind": "building",
+      "rarity": "rare",
+      "selection": "art",
+      "review": "Approved",
+      "path": "units/tesla-coil",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "tesla-coil-high.glb",
+          "triangles": 5316,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "tesla-coil-low.glb",
+          "triangles": 2394,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cyberYeti",
+      "name": "Cyber Yeti",
+      "kind": "unit",
+      "rarity": "legendary",
+      "selection": "art",
+      "review": "Approved",
+      "existingPullRequest": 85,
+      "path": "units/cyber-yeti",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "cyber-yeti-high.glb",
+          "triangles": 15840,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "attack_alt",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "cyber-yeti-low.glb",
+          "triangles": 5910,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "attack_alt",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "octoOverlord",
+      "name": "Octo Overlord",
+      "kind": "unit",
+      "rarity": "mythic",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "The thick tentacles remain more distinguishable through the game\u2019s cast glow in stock."
+    },
+    {
+      "id": "junkGolem",
+      "name": "Junk Golem",
+      "kind": "unit",
+      "rarity": "mythic",
+      "selection": "art",
+      "review": "Approved",
+      "path": "units/junk-golem",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "junk-golem-high.glb",
+          "triangles": 11112,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "attack_alt",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "junk-golem-low.glb",
+          "triangles": 5990,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "attack_alt",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stormWyrm",
+      "name": "Storm Wyrm",
+      "kind": "unit",
+      "rarity": "mythic",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock maintains a stronger body/wing outline and separates the dragon from existing sparks."
+    },
+    {
+      "id": "voidColossus",
+      "name": "Void Colossus",
+      "kind": "unit",
+      "rarity": "mythic",
+      "selection": "art",
+      "review": "Approved",
+      "path": "units/void-colossus",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "void-colossus-high.glb",
+          "triangles": 15899,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "void-colossus-low.glb",
+          "triangles": 5919,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ravenQueen",
+      "name": "Raven Queen",
+      "kind": "unit",
+      "rarity": "legendary",
+      "selection": "art",
+      "review": "Clear improvement",
+      "path": "units/raven-queen",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "raven-queen-high.glb",
+          "triangles": 11998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "raven-queen-low.glb",
+          "triangles": 4998,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mechaShark",
+      "name": "Mecha Shark",
+      "kind": "unit",
+      "rarity": "epic",
+      "selection": "art",
+      "review": "Approved",
+      "path": "units/mecha-shark",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "mecha-shark-high.glb",
+          "triangles": 9980,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "mecha-shark-low.glb",
+          "triangles": 3968,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "graffitiKid",
+      "name": "Graffiti Kid",
+      "kind": "unit",
+      "rarity": "epic",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock\u2019s helmet and bright full outfit read more clearly at the fixed field scale."
+    },
+    {
+      "id": "skateGoblins",
+      "name": "Skate Goblins",
+      "kind": "unit",
+      "rarity": "rare",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock separates two heads and two boards more sharply from the lanes."
+    },
+    {
+      "id": "bubbleCannon",
+      "name": "Bubble Cannon",
+      "kind": "building",
+      "rarity": "rare",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock\u2019s oversized aqua nozzle identifies the building immediately. The new tall shell hides that cue."
+    },
+    {
+      "id": "fireflyDrones",
+      "name": "Firefly Drones",
+      "kind": "unit",
+      "rarity": "common",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "The new wing shapes and fixed light merge together; stock outlines separate the four members."
+    },
+    {
+      "id": "pogoBot",
+      "name": "Pogo Bot",
+      "kind": "unit",
+      "rarity": "common",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock\u2019s more visible gold coil and eye contrast convey bouncing more clearly."
+    },
+    {
+      "id": "sabreTooth",
+      "name": "Sabre-tooth",
+      "kind": "unit",
+      "rarity": "rare",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "The stock head shape and outlined legs stand out more along the lane."
+    },
+    {
+      "id": "ninjaFrog",
+      "name": "Ninja Frog",
+      "kind": "unit",
+      "rarity": "rare",
+      "selection": "art",
+      "review": "Approved",
+      "existingPullRequest": 88,
+      "path": "units/ninja-frog",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "ninja-frog-high.glb",
+          "triangles": 9979,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "attack_alt"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "ninja-frog-low.glb",
+          "triangles": 3980,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "attack_alt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boomBox",
+      "name": "Boom Box",
+      "kind": "building",
+      "rarity": "rare",
+      "selection": "art",
+      "review": "Approved",
+      "path": "units/boom-box",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "boom-box-high.glb",
+          "triangles": 3316,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "boom-box-low.glb",
+          "triangles": 1844,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jetpackChimp",
+      "name": "Jetpack Chimp",
+      "kind": "unit",
+      "rarity": "rare",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock\u2019s flares and limb edges are clearer against grass."
+    },
+    {
+      "id": "woollyMammoth",
+      "name": "Woolly Mammoth",
+      "kind": "unit",
+      "rarity": "epic",
+      "selection": "art",
+      "review": "Approved",
+      "path": "units/woolly-mammoth",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "woolly-mammoth-high.glb",
+          "triangles": 15997,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "woolly-mammoth-low.glb",
+          "triangles": 5995,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thunderRhino",
+      "name": "Thunder Rhino",
+      "kind": "unit",
+      "rarity": "legendary",
+      "selection": "art",
+      "review": "Approved",
+      "existingPullRequest": 86,
+      "path": "units/thunder-rhino",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "thunder-rhino-high.glb",
+          "triangles": 12580,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "attack_alt",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "thunder-rhino-low.glb",
+          "triangles": 4980,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "attack_alt",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phoenix",
+      "name": "Phoenix",
+      "kind": "unit",
+      "rarity": "mythic",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock preserves a bright warm wing silhouette apart from the existing ground halo."
+    },
+    {
+      "id": "mushroomMob",
+      "name": "Mushroom Mob",
+      "kind": "unit",
+      "rarity": "common",
+      "selection": "art",
+      "review": "Reworked",
+      "path": "units/mushroom-mob",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "mushroom-mob-high.glb",
+          "triangles": 2790,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "mushroom-mob-low.glb",
+          "triangles": 1190,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skyHarpoon",
+      "name": "Sky Harpoon",
+      "kind": "building",
+      "rarity": "rare",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock has a more legible tall stake silhouette; proposed paint blocks obscure the main role cue."
+    },
+    {
+      "id": "mirrorKnight",
+      "name": "Mirror Knight",
+      "kind": "unit",
+      "rarity": "legendary",
+      "selection": "art",
+      "review": "Reworked",
+      "path": "units/mirror-knight",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "mirror-knight-high.glb",
+          "triangles": 9869,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "reflect"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "mirror-knight-low.glb",
+          "triangles": 3898,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "reflect"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "snowballRoller",
+      "name": "Snowball Roller",
+      "kind": "unit",
+      "rarity": "epic",
+      "selection": "art",
+      "review": "Reworked",
+      "path": "units/snowball-roller",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "snowball-roller-high.glb",
+          "triangles": 9970,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "snowball-roller-low.glb",
+          "triangles": 3958,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lanternGhost",
+      "name": "Lantern Ghost",
+      "kind": "unit",
+      "rarity": "rare",
+      "selection": "art",
+      "review": "Reworked",
+      "path": "units/lantern-ghost",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "lantern-ghost.high.glb",
+          "triangles": 9712,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "lantern-ghost.low.glb",
+          "triangles": 3899,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beehive",
+      "name": "Beehive",
+      "kind": "building",
+      "rarity": "epic",
+      "selection": "stock",
+      "review": "Keep current",
+      "reason": "Stock reads as a layered gold hive with an entrance; the new roof and sidewall make it look more like a barrel."
+    }
+  ],
+  "spellsForLaterArt": [
+    {
+      "id": "plasmaBomb",
+      "name": "Plasma Bomb",
+      "kind": "spell",
+      "rarity": "rare"
+    },
+    {
+      "id": "freezePulse",
+      "name": "Freeze Pulse",
+      "kind": "spell",
+      "rarity": "rare"
+    },
+    {
+      "id": "portal",
+      "name": "Portal",
+      "kind": "spell",
+      "rarity": "epic"
+    },
+    {
+      "id": "meteorStrike",
+      "name": "Meteor Strike",
+      "kind": "spell",
+      "rarity": "rare"
+    },
+    {
+      "id": "gravityWell",
+      "name": "Gravity Well",
+      "kind": "spell",
+      "rarity": "epic"
+    },
+    {
+      "id": "timeWarp",
+      "name": "Time Warp",
+      "kind": "spell",
+      "rarity": "epic"
+    },
+    {
+      "id": "tarPit",
+      "name": "Tar Pit",
+      "kind": "spell",
+      "rarity": "common"
+    },
+    {
+      "id": "healingRain",
+      "name": "Healing Rain",
+      "kind": "spell",
+      "rarity": "epic"
+    }
+  ]
+}
