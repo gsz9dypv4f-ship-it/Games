@@ -1,0 +1,54 @@
+{
+  "id": "ice",
+  "atlas": "atlas.png",
+  "lowAtlas": "atlas-low.png",
+  "preview": "preview.png",
+  "width": 512,
+  "height": 384,
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "lowFrameWidth": 64,
+  "lowFrameHeight": 64,
+  "columns": 4,
+  "rows": 3,
+  "frames": 12,
+  "order": "row-major",
+  "frameDurationsMs": [
+    30,
+    37,
+    47,
+    56,
+    63,
+    65,
+    66,
+    64,
+    61,
+    60,
+    53,
+    73
+  ],
+  "ttlMs": 675,
+  "loop": false,
+  "pivot": [
+    0.5,
+    0.5
+  ],
+  "recommendedScreenSizeCssPx": 128,
+  "peakFrameIndex": 4,
+  "supportedReviewSizesCssPx": [
+    24,
+    40,
+    72
+  ],
+  "stockReferenceVisibleBoundsCssPx": [
+    94,
+    82
+  ],
+  "reviewVisibleBoundsCssPx": [
+    100,
+    96
+  ],
+  "blend": "normal",
+  "alpha": "straight",
+  "authoring": "Art only; no runtime hooks or variable coverage from random noise."
+}

@@ -1,0 +1,83 @@
+{
+  "effect": "electricity",
+  "atlas": {
+    "high": "electricity-atlas-128.png",
+    "low": "electricity-atlas-64.png",
+    "columns": 4,
+    "rows": 3,
+    "frameOrder": "left-to-right then top-to-bottom",
+    "frameCount": 12,
+    "cellHigh": [
+      128,
+      128
+    ],
+    "cellLow": [
+      64,
+      64
+    ],
+    "imageHigh": [
+      512,
+      384
+    ],
+    "imageLow": [
+      256,
+      192
+    ],
+    "gutterEachEdgeHighPixels": 6,
+    "gutterEachEdgeLowPixels": 3
+  },
+  "sprite": "electricity-sprite.png",
+  "preview": "electricity-preview.png",
+  "alphaMode": "straight",
+  "colorSpace": "sRGB",
+  "frameTimingsMs": [
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+  ],
+  "nominalFps": 12,
+  "loop": true,
+  "anchorCenter": [
+    0.5,
+    0.5
+  ],
+  "blend": {
+    "default": "normal",
+    "optional": "additive-halo-only"
+  },
+  "expectedOnScreenCssPx": [
+    24,
+    124
+  ],
+  "defaultOneShot": false,
+  "scaleNote": "Isotropic. Soft halo and ring are baked into the normal-blended atlas; one quad. Major moments: local anchored flash only, no additional full-screen bloom. Keep current event lifetime and emit behavior.",
+  "readabilityCssPx": {
+    "typical": [
+      56,
+      80
+    ],
+    "majorPresentation": [
+      96,
+      112
+    ],
+    "smallFallback": [
+      24,
+      40
+    ]
+  },
+  "previewFramesZeroBased": {
+    "charging": 0,
+    "flashPeak": 2,
+    "expandingRing": 5,
+    "settle": 9
+  }
+}

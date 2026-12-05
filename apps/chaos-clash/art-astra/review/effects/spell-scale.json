@@ -1,0 +1,200 @@
+{
+  "camera": "390\u00d7845/22\u00b0 portrait, Sunny Park",
+  "visible": "Max sRGB channel difference >=12/255 versus identical clean arena. Visible footprint rather than atlas cell size.",
+  "artIsOverlay": true,
+  "spells": {
+    "explosion": {
+      "case": "Plasma Bomb: Chain Reaction (impact)",
+      "stockPeakMs": 300,
+      "oldArtSizeCSS": 112,
+      "revisedArtSizeCSS": 164,
+      "stockVisiblePx": [
+        129,
+        113
+      ],
+      "nativePeakEnvelopePx": [
+        129,
+        113
+      ],
+      "previousArtVisiblePx": [
+        86,
+        77
+      ],
+      "revisedVisiblePx": [
+        139,
+        130
+      ],
+      "nativeDiffPixels": 11038,
+      "previousDiffPixels": 4585,
+      "revisedDiffPixels": 14302,
+      "revisedFrame": 4,
+      "overlayGroundAnchorPx": [
+        195,
+        383.17
+      ],
+      "atlasCenterOffsetFromGroundPx": [
+        0,
+        -10
+      ],
+      "layers": "white-hot flash, broad amber bloom and expanding shockwave under the stylized fireball"
+    },
+    "fire": {
+      "case": "Phoenix Rebirth Flare",
+      "stockPeakMs": 400,
+      "oldArtSizeCSS": 58,
+      "revisedArtSizeCSS": 112,
+      "stockVisiblePx": [
+        82,
+        65
+      ],
+      "nativePeakEnvelopePx": [
+        82,
+        65
+      ],
+      "previousArtVisiblePx": [
+        39,
+        44
+      ],
+      "revisedVisiblePx": [
+        96,
+        90
+      ],
+      "nativeDiffPixels": 1416,
+      "previousDiffPixels": 1092,
+      "revisedDiffPixels": 6665,
+      "revisedFrame": 3,
+      "overlayGroundAnchorPx": [
+        195,
+        383.17
+      ],
+      "atlasCenterOffsetFromGroundPx": [
+        0,
+        -14
+      ],
+      "layers": "yellow-white flare, orange glow spreading from ground and a warm shockwave beneath the flames"
+    },
+    "ice": {
+      "case": "Freeze Pulse: Absolute Zero",
+      "stockPeakMs": 450,
+      "oldArtSizeCSS": 120,
+      "revisedArtSizeCSS": 206,
+      "stockVisiblePx": [
+        152,
+        115
+      ],
+      "nativePeakEnvelopePx": [
+        152,
+        115
+      ],
+      "previousArtVisiblePx": [
+        88,
+        79
+      ],
+      "revisedVisiblePx": [
+        163,
+        155
+      ],
+      "nativeDiffPixels": 7846,
+      "previousDiffPixels": 4017,
+      "revisedDiffPixels": 18399,
+      "revisedFrame": 4,
+      "overlayGroundAnchorPx": [
+        195,
+        383.17
+      ],
+      "atlasCenterOffsetFromGroundPx": [
+        0,
+        -8
+      ],
+      "layers": "cold white flash, cyan glow and a frost wave under the chunky crystals"
+    },
+    "electricity": {
+      "case": "Storm Wyrm: Tempest Dive",
+      "stockPeakMs": 2000,
+      "oldArtSizeCSS": 74,
+      "revisedArtSizeCSS": 146,
+      "stockVisiblePx": [
+        74,
+        90
+      ],
+      "nativePeakEnvelopePx": [
+        74,
+        97
+      ],
+      "previousArtVisiblePx": [
+        65,
+        51
+      ],
+      "revisedVisiblePx": [
+        124,
+        103
+      ],
+      "nativeDiffPixels": 3502,
+      "previousDiffPixels": 1543,
+      "revisedDiffPixels": 8376,
+      "revisedFrame": 3,
+      "overlayGroundAnchorPx": [
+        195,
+        383.17
+      ],
+      "atlasCenterOffsetFromGroundPx": [
+        0,
+        -14
+      ],
+      "layers": "wide blue-white flash, halo and bright spreading shockwave under the readable forks"
+    },
+    "magic": {
+      "case": "Gravity Well",
+      "stockPeakMs": 220,
+      "oldArtSizeCSS": 68,
+      "revisedArtSizeCSS": 117,
+      "stockVisiblePx": [
+        70,
+        62
+      ],
+      "nativePeakEnvelopePx": [
+        76,
+        62
+      ],
+      "previousArtVisiblePx": [
+        60,
+        55
+      ],
+      "revisedVisiblePx": [
+        93,
+        78
+      ],
+      "nativeDiffPixels": 3241,
+      "previousDiffPixels": 2096,
+      "revisedDiffPixels": 5628,
+      "revisedFrame": 2,
+      "overlayGroundAnchorPx": [
+        195,
+        383.17
+      ],
+      "atlasCenterOffsetFromGroundPx": [
+        0,
+        -4
+      ],
+      "layers": "orchid flash, deep pink glow and expanding rune-like wave around the central star"
+    }
+  },
+  "meteorLargeImpact": {
+    "case": "Meteor Strike: Extinction Event impact",
+    "nativeStockMs": 450,
+    "nativeVisiblePx": [
+      213,
+      157
+    ],
+    "newVisiblePx": [
+      216,
+      200
+    ],
+    "revisedArtSizeCSS": 254,
+    "revisedFrame": 4,
+    "overlayOffsetFromGroundPx": [
+      0,
+      -16
+    ]
+  }
+}
