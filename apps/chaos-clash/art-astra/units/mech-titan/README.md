@@ -8,7 +8,7 @@ Approval art from the [existing Mech Titan Tripo source](../../../assets-src/mod
 
 ## Art and game handoff
 
-- Legendary identity: deep navy chassis, broad periwinkle armor flats, warm gold pod lids and mechanical hazard details. Cyan stays in the original visor, pod ports and wrist optics so the face of the unit reads from above. Large team zones cover pauldrons, gauntlets and greaves, not gold trim or optical light colors.
+- Legendary identity: bright mid-steel/periwinkle chassis, navy confined to mechanical recesses, warm gold pod lids and mechanical hazard details. Cyan stays in the original visor, pod ports and wrist optics so the face of the unit reads from above. Large team zones cover the tops of shoulders and central hull, plus pauldrons, gauntlets and greaves, not gold trim or optical light colors.
 - UVs preserve the original scan charts. Repaint is in one atlas per LOD with RGB painted color and alpha baked soft shading, not opacity. WebP 1,024² high / 512² low, opaque material. The grayscale sidecar provides a cloth-free enamel mask rather than relying on every pale pixel. Legacy global tint behavior is not changed by this art.
 - Mobile limits: 16,000 high / 6,000 low. Geometry retains original silhouette; weld split vertices, check floating islands, recalculate outward normals and gently relax scan ripples. Source had one connected hull (no fabricated floating-part removals). Original mesh: 39,294 triangles and 24,141 vertices; cleaned master: 19,543 vertices.
 - Original humanoid skeleton convention: 20 editable controls/bones, 19 exported deform joints, at most four normalized influences per vertex. The pods stay with the upper hull; ankle and fist weights are stabilized for solid hard-surface motion. Core exported names remain compatible with the review conventions.
@@ -17,7 +17,7 @@ Approval art from the [existing Mech Titan Tripo source](../../../assets-src/mod
 
 | LOD | Triangles | Embedded WebP | Full GLB |
 |---|---:|---:|---:|
-| High | 15,998 | 277,348 B | 1,197,548 B |
-| Low | 5,998 | 104,444 B | 572,068 B |
+| High | 15,998 | 288,202 B | 1,208,404 B |
+| Low | 5,998 | 107,038 B | 574,664 B |
 
 Measured in-place walk stride: 0.2014 × rest height per step. The exported geometry is standard glTF with EXT_texture_webp for the single packed texture. Real mobile performance remains part of integration.
