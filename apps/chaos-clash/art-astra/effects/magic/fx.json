@@ -1,0 +1,63 @@
+{
+  "effect": "magic",
+  "atlas": {
+    "high": "magic-atlas-128.png",
+    "low": "magic-atlas-64.png",
+    "columns": 4,
+    "rows": 3,
+    "frameOrder": "left-to-right then top-to-bottom",
+    "frameCount": 12,
+    "cellHigh": [
+      128,
+      128
+    ],
+    "cellLow": [
+      64,
+      64
+    ],
+    "imageHigh": [
+      512,
+      384
+    ],
+    "imageLow": [
+      256,
+      192
+    ],
+    "gutterEachEdgeHighPixels": 6,
+    "gutterEachEdgeLowPixels": 3
+  },
+  "sprite": "magic-sprite.png",
+  "preview": "magic-preview.png",
+  "alphaMode": "straight",
+  "colorSpace": "sRGB",
+  "frameTimingsMs": [
+    67,
+    66,
+    67,
+    67,
+    66,
+    67,
+    67,
+    66,
+    67,
+    67,
+    66,
+    67
+  ],
+  "nominalFps": 15,
+  "loop": true,
+  "anchorCenter": [
+    0.5,
+    0.5
+  ],
+  "blend": {
+    "default": "normal",
+    "optional": "additive-halo-only"
+  },
+  "expectedOnScreenCssPx": [
+    24,
+    100
+  ],
+  "defaultOneShot": false,
+  "scaleNote": "Isotropic; blend variation optional as noted; pair at most two sprites for large effect."
+}

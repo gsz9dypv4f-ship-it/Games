@@ -1,0 +1,1144 @@
+{
+  "rows": [
+    {
+      "id": "explosion",
+      "label": "Explosion",
+      "atlas": "explosion-atlas-high.png",
+      "lowAtlas": "explosion-atlas-low.png",
+      "flipbook": "explosion-preview.png",
+      "tilePixels": 128,
+      "grid": [
+        4,
+        3
+      ],
+      "anchorNormalized": [
+        0.5,
+        0.5
+      ],
+      "frameCount": 12,
+      "reviewSizeCSS": 112,
+      "reviewFrameIndex": 5,
+      "stockFixture": {
+        "event": {
+          "type": "spell",
+          "x": 14.5,
+          "y": 22,
+          "team": 0,
+          "card": "plasmaBomb",
+          "phase": "impact",
+          "radius": 2.8
+        },
+        "fixtureEntities": [],
+        "screenGround": [
+          195,
+          383.1688467664536
+        ],
+        "snapshotAgeMs": 160,
+        "camera": {
+          "fov": 22,
+          "position": [
+            0,
+            128.0237160665583,
+            115.43322296296226
+          ],
+          "target": [
+            0,
+            0,
+            8.00857002956836
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "canvas": [
+            390,
+            845
+          ],
+          "backend": "webgpu-webgl2-fallback",
+          "shake": false
+        },
+        "visibleBoundsPx": {
+          "x": 150,
+          "y": 329,
+          "width": 85,
+          "height": 82,
+          "pixels": 4468,
+          "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
+        },
+        "stockNotes": "Plasma Bomb impact: flash, native ring, fire, debris, smoke and scorch; no isolated explosion-only event."
+      },
+      "artistTiming": {
+        "name": "explosion",
+        "frameCount": 12,
+        "columns": 4,
+        "rows": 3,
+        "order": "row-major, left-to-right / top-to-bottom",
+        "alpha": "straight",
+        "colorSpace": "sRGB",
+        "atlases": {
+          "high": {
+            "file": "explosion-atlas-high.png",
+            "width": 512,
+            "height": 384,
+            "cell": 128,
+            "bytes": 179473
+          },
+          "low": {
+            "file": "explosion-atlas-low.png",
+            "width": 256,
+            "height": 192,
+            "cell": 64,
+            "bytes": 57533
+          }
+        },
+        "paddingPx": {
+          "high": 3,
+          "low": 2
+        },
+        "frameTimeMs": [
+          33,
+          35,
+          42,
+          46,
+          48,
+          53,
+          54,
+          54,
+          58,
+          65,
+          70,
+          86
+        ],
+        "durationMs": 644,
+        "loop": false,
+        "anchor": [
+          0.5,
+          0.5
+        ],
+        "targetCssPx": {
+          "min": 24,
+          "preferred": 48,
+          "max": 72
+        },
+        "blend": "normal/source-over",
+        "preview": "explosion-preview.png"
+      },
+      "atlasSHA256": "3d41b69756b77c5334d5e4381bc382ac737442aa53a31b155419de6a1e640339"
+    },
+    {
+      "id": "smoke",
+      "label": "Smoke",
+      "atlas": "smoke-atlas-high.png",
+      "lowAtlas": "smoke-atlas-low.png",
+      "flipbook": "smoke-preview.png",
+      "tilePixels": 128,
+      "grid": [
+        4,
+        3
+      ],
+      "anchorNormalized": [
+        0.5,
+        0.5
+      ],
+      "frameCount": 12,
+      "reviewSizeCSS": 61,
+      "reviewFrameIndex": 5,
+      "stockFixture": {
+        "event": {
+          "type": "reveal",
+          "x": 14.5,
+          "y": 22,
+          "team": 0,
+          "id": 7
+        },
+        "fixtureEntities": [
+          {
+            "card": "ninjaFrog",
+            "x": 14.5,
+            "y": 22,
+            "team": 0,
+            "id": 7
+          }
+        ],
+        "screenGround": [
+          195,
+          383.1688467664536
+        ],
+        "snapshotAgeMs": 220,
+        "camera": {
+          "fov": 22,
+          "position": [
+            0,
+            128.0237160665583,
+            115.43322296296226
+          ],
+          "target": [
+            0,
+            0,
+            8.00857002956836
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "canvas": [
+            390,
+            845
+          ],
+          "backend": "webgpu-webgl2-fallback",
+          "shake": false
+        },
+        "visibleBoundsPx": {
+          "x": 185,
+          "y": 369,
+          "width": 16,
+          "height": 16,
+          "pixels": 181,
+          "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
+        },
+        "stockNotes": "Ninja Frog reveal dispatch: isolated six-puff smoke only; the referenced unit exists in memory but is not drawn."
+      },
+      "artistTiming": {
+        "name": "smoke",
+        "frameCount": 12,
+        "columns": 4,
+        "rows": 3,
+        "order": "row-major, left-to-right / top-to-bottom",
+        "alpha": "straight",
+        "colorSpace": "sRGB",
+        "atlases": {
+          "high": {
+            "file": "smoke-atlas-high.png",
+            "width": 512,
+            "height": 384,
+            "cell": 128,
+            "bytes": 104392
+          },
+          "low": {
+            "file": "smoke-atlas-low.png",
+            "width": 256,
+            "height": 192,
+            "cell": 64,
+            "bytes": 34810
+          }
+        },
+        "paddingPx": {
+          "high": 3,
+          "low": 2
+        },
+        "frameTimeMs": [
+          45,
+          52,
+          56,
+          62,
+          66,
+          70,
+          77,
+          81,
+          85,
+          89,
+          95,
+          130
+        ],
+        "durationMs": 908,
+        "loop": false,
+        "anchor": [
+          0.5,
+          0.5
+        ],
+        "targetCssPx": {
+          "min": 24,
+          "preferred": 48,
+          "max": 72
+        },
+        "blend": "normal/source-over",
+        "preview": "smoke-preview.png"
+      },
+      "atlasSHA256": "52ba9502ecc81b44058f7ed488bc367a6b1bc3d22e4f3318ac2d4e75dfec9e50"
+    },
+    {
+      "id": "fire",
+      "label": "Fire",
+      "atlas": "atlas.png",
+      "lowAtlas": "atlas-low.png",
+      "flipbook": "preview.png",
+      "tilePixels": 128,
+      "grid": [
+        4,
+        3
+      ],
+      "anchorNormalized": [
+        0.5,
+        0.5
+      ],
+      "frameCount": 12,
+      "reviewSizeCSS": 58,
+      "reviewFrameIndex": 4,
+      "stockFixture": {
+        "event": {
+          "type": "nova",
+          "x": 14.5,
+          "y": 22,
+          "team": 0,
+          "radius": 3.2
+        },
+        "fixtureEntities": [],
+        "screenGround": [
+          195,
+          383.1688467664536
+        ],
+        "snapshotAgeMs": 180,
+        "camera": {
+          "fov": 22,
+          "position": [
+            0,
+            128.0237160665583,
+            115.43322296296226
+          ],
+          "target": [
+            0,
+            0,
+            8.00857002956836
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "canvas": [
+            390,
+            845
+          ],
+          "backend": "webgpu-webgl2-fallback",
+          "shake": false
+        },
+        "visibleBoundsPx": {
+          "x": 166,
+          "y": 357,
+          "width": 58,
+          "height": 47,
+          "pixels": 2087,
+          "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
+        },
+        "stockNotes": "Phoenix Rebirth Flare (nova): fire flipbook plus native orange dome and ring; no isolated standalone fire event."
+      },
+      "artistTiming": {
+        "id": "fire",
+        "atlas": "atlas.png",
+        "lowAtlas": "atlas-low.png",
+        "preview": "preview.png",
+        "width": 512,
+        "height": 384,
+        "frameWidth": 128,
+        "frameHeight": 128,
+        "lowFrameWidth": 64,
+        "lowFrameHeight": 64,
+        "columns": 4,
+        "rows": 3,
+        "frames": 12,
+        "order": "row-major",
+        "frameDurationsMs": [
+          74,
+          74,
+          74,
+          74,
+          74,
+          74,
+          74,
+          74,
+          74,
+          74,
+          74,
+          74
+        ],
+        "ttlMs": 888,
+        "loop": true,
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "recommendedScreenSizeCssPx": 40,
+        "supportedReviewSizesCssPx": [
+          24,
+          40,
+          72
+        ],
+        "blend": "normal",
+        "alpha": "straight",
+        "authoring": "Art only; no runtime hooks or variable coverage from random noise."
+      },
+      "atlasSHA256": "d491e8a8fc03838a8d9c88d832ce090931aa11762457a513b5c8fe5281ee1f36"
+    },
+    {
+      "id": "ice",
+      "label": "Ice",
+      "atlas": "atlas.png",
+      "lowAtlas": "atlas-low.png",
+      "flipbook": "preview.png",
+      "tilePixels": 128,
+      "grid": [
+        4,
+        3
+      ],
+      "anchorNormalized": [
+        0.5,
+        0.5
+      ],
+      "frameCount": 12,
+      "reviewSizeCSS": 120,
+      "reviewFrameIndex": 5,
+      "stockFixture": {
+        "event": {
+          "type": "freeze",
+          "x": 14.5,
+          "y": 22,
+          "team": 0,
+          "radius": 3
+        },
+        "fixtureEntities": [],
+        "screenGround": [
+          195,
+          383.1688467664536
+        ],
+        "snapshotAgeMs": 180,
+        "camera": {
+          "fov": 22,
+          "position": [
+            0,
+            128.0237160665583,
+            115.43322296296226
+          ],
+          "target": [
+            0,
+            0,
+            8.00857002956836
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "canvas": [
+            390,
+            845
+          ],
+          "backend": "webgpu-webgl2-fallback",
+          "shake": false
+        },
+        "visibleBoundsPx": {
+          "x": 148,
+          "y": 336,
+          "width": 94,
+          "height": 82,
+          "pixels": 5738,
+          "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
+        },
+        "stockNotes": "Freeze event: disc, dome, radial ice spikes, shards, cold rings and flash. No nearby actors frozen in this fixture."
+      },
+      "artistTiming": {
+        "id": "ice",
+        "atlas": "atlas.png",
+        "lowAtlas": "atlas-low.png",
+        "preview": "preview.png",
+        "width": 512,
+        "height": 384,
+        "frameWidth": 128,
+        "frameHeight": 128,
+        "lowFrameWidth": 64,
+        "lowFrameHeight": 64,
+        "columns": 4,
+        "rows": 3,
+        "frames": 12,
+        "order": "row-major",
+        "frameDurationsMs": [
+          30,
+          37,
+          47,
+          56,
+          63,
+          65,
+          66,
+          64,
+          61,
+          60,
+          53,
+          73
+        ],
+        "ttlMs": 675,
+        "loop": false,
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "recommendedScreenSizeCssPx": 48,
+        "supportedReviewSizesCssPx": [
+          24,
+          40,
+          72
+        ],
+        "blend": "normal",
+        "alpha": "straight",
+        "authoring": "Art only; no runtime hooks or variable coverage from random noise."
+      },
+      "atlasSHA256": "fe60dc263dbd6216c6987dff855f812c9c6a7de8f6380b6606472f335fcbb9d7"
+    },
+    {
+      "id": "electricity",
+      "label": "Electricity",
+      "atlas": "electricity-atlas-128.png",
+      "lowAtlas": "electricity-atlas-64.png",
+      "flipbook": "electricity-preview.png",
+      "tilePixels": 128,
+      "grid": [
+        4,
+        3
+      ],
+      "anchorNormalized": [
+        0.5,
+        0.5
+      ],
+      "frameCount": 12,
+      "reviewSizeCSS": 74,
+      "reviewFrameIndex": 3,
+      "stockFixture": {
+        "event": {
+          "type": "attack",
+          "x": 14.5,
+          "y": 22,
+          "team": 0,
+          "id": 8,
+          "target": 9
+        },
+        "fixtureEntities": [
+          {
+            "card": "stormWyrm",
+            "x": 12.95,
+            "y": 20.45,
+            "team": 0,
+            "id": 8
+          },
+          {
+            "card": "scrapBot",
+            "x": 16,
+            "y": 23.45,
+            "team": 1,
+            "id": 9
+          }
+        ],
+        "screenGround": [
+          195,
+          383.1688467664536
+        ],
+        "snapshotAgeMs": 140,
+        "camera": {
+          "fov": 22,
+          "position": [
+            0,
+            128.0237160665583,
+            115.43322296296226
+          ],
+          "target": [
+            0,
+            0,
+            8.00857002956836
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "canvas": [
+            390,
+            845
+          ],
+          "backend": "webgpu-webgl2-fallback",
+          "shake": false
+        },
+        "visibleBoundsPx": {
+          "x": 177,
+          "y": 357,
+          "width": 39,
+          "height": 15,
+          "pixels": 215,
+          "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
+        },
+        "stockNotes": "Storm Wyrm attack: jagged bolt from (12.95, 20.45) toward Scrap Bot at (16, 23.45) plus endpoint sparks. Those endpoint entities exist only in memory and are not drawn."
+      },
+      "artistTiming": {
+        "effect": "electricity",
+        "atlas": {
+          "high": "electricity-atlas-128.png",
+          "low": "electricity-atlas-64.png",
+          "columns": 4,
+          "rows": 3,
+          "frameOrder": "left-to-right then top-to-bottom",
+          "frameCount": 12,
+          "cellHigh": [
+            128,
+            128
+          ],
+          "cellLow": [
+            64,
+            64
+          ],
+          "imageHigh": [
+            512,
+            384
+          ],
+          "imageLow": [
+            256,
+            192
+          ],
+          "gutterEachEdgeHighPixels": 6,
+          "gutterEachEdgeLowPixels": 3
+        },
+        "sprite": "electricity-sprite.png",
+        "preview": "electricity-preview.png",
+        "alphaMode": "straight",
+        "colorSpace": "sRGB",
+        "frameTimingsMs": [
+          84,
+          83,
+          83,
+          84,
+          83,
+          83,
+          84,
+          83,
+          83,
+          84,
+          83,
+          83
+        ],
+        "nominalFps": 12,
+        "loop": true,
+        "anchorCenter": [
+          0.5,
+          0.5
+        ],
+        "blend": {
+          "default": "normal",
+          "optional": "additive-halo-only"
+        },
+        "expectedOnScreenCssPx": [
+          24,
+          110
+        ],
+        "defaultOneShot": false,
+        "scaleNote": "Isotropic; blend variation optional as noted; pair at most two sprites for large effect."
+      },
+      "atlasSHA256": "cf4a530a662c7bd298df1b54a32aa46513490396447a5d32a8513f8b2372f5d5"
+    },
+    {
+      "id": "magic",
+      "label": "Magic",
+      "atlas": "magic-atlas-128.png",
+      "lowAtlas": "magic-atlas-64.png",
+      "flipbook": "magic-preview.png",
+      "tilePixels": 128,
+      "grid": [
+        4,
+        3
+      ],
+      "anchorNormalized": [
+        0.5,
+        0.5
+      ],
+      "frameCount": 12,
+      "reviewSizeCSS": 68,
+      "reviewFrameIndex": 4,
+      "stockFixture": {
+        "event": {
+          "type": "spell",
+          "x": 14.5,
+          "y": 22,
+          "team": 0,
+          "card": "portal",
+          "phase": "cast",
+          "radius": 2.6
+        },
+        "fixtureEntities": [],
+        "screenGround": [
+          195,
+          383.1688467664536
+        ],
+        "snapshotAgeMs": 200,
+        "camera": {
+          "fov": 22,
+          "position": [
+            0,
+            128.0237160665583,
+            115.43322296296226
+          ],
+          "target": [
+            0,
+            0,
+            8.00857002956836
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "canvas": [
+            390,
+            845
+          ],
+          "backend": "webgpu-webgl2-fallback",
+          "shake": false
+        },
+        "visibleBoundsPx": {
+          "x": 182,
+          "y": 368,
+          "width": 26,
+          "height": 24,
+          "pixels": 363,
+          "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
+        },
+        "stockNotes": "Portal cast at anchor: magenta swirl and bright portal sprite; no second teleport destination."
+      },
+      "artistTiming": {
+        "effect": "magic",
+        "atlas": {
+          "high": "magic-atlas-128.png",
+          "low": "magic-atlas-64.png",
+          "columns": 4,
+          "rows": 3,
+          "frameOrder": "left-to-right then top-to-bottom",
+          "frameCount": 12,
+          "cellHigh": [
+            128,
+            128
+          ],
+          "cellLow": [
+            64,
+            64
+          ],
+          "imageHigh": [
+            512,
+            384
+          ],
+          "imageLow": [
+            256,
+            192
+          ],
+          "gutterEachEdgeHighPixels": 6,
+          "gutterEachEdgeLowPixels": 3
+        },
+        "sprite": "magic-sprite.png",
+        "preview": "magic-preview.png",
+        "alphaMode": "straight",
+        "colorSpace": "sRGB",
+        "frameTimingsMs": [
+          67,
+          66,
+          67,
+          67,
+          66,
+          67,
+          67,
+          66,
+          67,
+          67,
+          66,
+          67
+        ],
+        "nominalFps": 15,
+        "loop": true,
+        "anchorCenter": [
+          0.5,
+          0.5
+        ],
+        "blend": {
+          "default": "normal",
+          "optional": "additive-halo-only"
+        },
+        "expectedOnScreenCssPx": [
+          24,
+          100
+        ],
+        "defaultOneShot": false,
+        "scaleNote": "Isotropic; blend variation optional as noted; pair at most two sprites for large effect."
+      },
+      "atlasSHA256": "7e1409cd6f389b05d831a92041adc60f2427d76a8d02fd93c75bcf8a06411ea8"
+    },
+    {
+      "id": "hit",
+      "label": "Hit",
+      "atlas": "hit-atlas.png",
+      "lowAtlas": "hit-atlas-low.png",
+      "flipbook": "hit-flipbook.png",
+      "tilePixels": 128,
+      "grid": [
+        4,
+        3
+      ],
+      "anchorNormalized": [
+        0.5,
+        0.5
+      ],
+      "frameCount": 12,
+      "reviewSizeCSS": 44,
+      "reviewFrameIndex": 2,
+      "stockFixture": {
+        "event": {
+          "type": "hit",
+          "x": 14.5,
+          "y": 22,
+          "team": 0,
+          "id": 999,
+          "amount": 180
+        },
+        "fixtureEntities": [],
+        "screenGround": [
+          195,
+          383.1688467664536
+        ],
+        "snapshotAgeMs": 100,
+        "camera": {
+          "fov": 22,
+          "position": [
+            0,
+            128.0237160665583,
+            115.43322296296226
+          ],
+          "target": [
+            0,
+            0,
+            8.00857002956836
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "canvas": [
+            390,
+            845
+          ],
+          "backend": "webgpu-webgl2-fallback",
+          "shake": false
+        },
+        "visibleBoundsPx": {
+          "x": 182,
+          "y": 362,
+          "width": 26,
+          "height": 25,
+          "pixels": 196,
+          "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
+        },
+        "stockNotes": "Generic non-tower ground impact (180 damage event, unresolved fictional target ID): cream star and remaining sparks. At 100 ms the 90-ms inner flash has expired, but the 140-ms impact star remains."
+      },
+      "artistTiming": {
+        "id": "hit",
+        "atlas": "hit-atlas.png",
+        "atlasLow": "hit-atlas-low.png",
+        "frameCount": 12,
+        "cellPx": [
+          128,
+          128
+        ],
+        "cellLowPx": [
+          64,
+          64
+        ],
+        "atlasPx": [
+          512,
+          384
+        ],
+        "atlasLowPx": [
+          256,
+          192
+        ],
+        "grid": [
+          4,
+          3
+        ],
+        "order": "row-major, top-left first",
+        "paddingPxPerCell": 8,
+        "paddingLowPxPerCell": 4,
+        "anchorUV": [
+          0.5,
+          0.5
+        ],
+        "frameDurationMs": [
+          15,
+          15,
+          18,
+          18,
+          16,
+          15,
+          15,
+          14,
+          14,
+          14,
+          13,
+          13
+        ],
+        "durationMs": 180,
+        "loop": false,
+        "alpha": "straight RGBA; sRGB PNG",
+        "blend": "normal source-over",
+        "direction": "+X in local sprite; rotate to art-only attack travel heading when available",
+        "referenceFramesOneBased": [
+          2,
+          3,
+          6,
+          9
+        ]
+      },
+      "atlasSHA256": "878e6d02cb7efa0fb080659f1c45c398ab6f4e8b1a7f4cc90e3d93142806d58d"
+    },
+    {
+      "id": "deploy-dust",
+      "label": "Deploy dust",
+      "atlas": "deploy-dust-atlas.png",
+      "lowAtlas": "deploy-dust-atlas-low.png",
+      "flipbook": "deploy-dust-flipbook.png",
+      "tilePixels": 128,
+      "grid": [
+        4,
+        3
+      ],
+      "anchorNormalized": [
+        0.5,
+        0.5
+      ],
+      "frameCount": 12,
+      "reviewSizeCSS": 51,
+      "reviewFrameIndex": 4,
+      "stockFixture": {
+        "event": {
+          "type": "spawn",
+          "x": 14.5,
+          "y": 22,
+          "team": 0,
+          "card": "streetBrawler",
+          "id": 10
+        },
+        "fixtureEntities": [
+          {
+            "card": "streetBrawler",
+            "x": 14.5,
+            "y": 22,
+            "team": 0,
+            "id": 10
+          }
+        ],
+        "screenGround": [
+          195,
+          383.1688467664536
+        ],
+        "snapshotAgeMs": 350,
+        "camera": {
+          "fov": 22,
+          "position": [
+            0,
+            128.0237160665583,
+            115.43322296296226
+          ],
+          "target": [
+            0,
+            0,
+            8.00857002956836
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "canvas": [
+            390,
+            845
+          ],
+          "backend": "webgpu-webgl2-fallback",
+          "shake": false
+        },
+        "visibleBoundsPx": {
+          "x": 173,
+          "y": 364,
+          "width": 44,
+          "height": 36,
+          "pixels": 1203,
+          "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
+        },
+        "stockNotes": "Ground Street Brawler spawn event; dust schedules at 220 ms. At 350 ms beam is gone; ground dust/ring remains about 130 ms after landing. Spawn fixture entity is not drawn."
+      },
+      "artistTiming": {
+        "id": "deploy-dust",
+        "atlas": "deploy-dust-atlas.png",
+        "atlasLow": "deploy-dust-atlas-low.png",
+        "frameCount": 12,
+        "cellPx": [
+          128,
+          128
+        ],
+        "cellLowPx": [
+          64,
+          64
+        ],
+        "atlasPx": [
+          512,
+          384
+        ],
+        "atlasLowPx": [
+          256,
+          192
+        ],
+        "grid": [
+          4,
+          3
+        ],
+        "order": "row-major, top-left first",
+        "paddingPxPerCell": 8,
+        "paddingLowPxPerCell": 4,
+        "anchorUV": [
+          0.5,
+          0.5
+        ],
+        "frameDurationMs": [
+          28,
+          32,
+          37,
+          42,
+          44,
+          43,
+          41,
+          39,
+          36,
+          35,
+          34,
+          32
+        ],
+        "durationMs": 443,
+        "loop": false,
+        "alpha": "straight RGBA; sRGB PNG",
+        "blend": "normal source-over",
+        "direction": "symmetric ground placement; orbit and damage unrelated",
+        "referenceFramesOneBased": [
+          2,
+          5,
+          8,
+          10
+        ]
+      },
+      "atlasSHA256": "ea8fbd62881126e731650823402b0a332acb18b36a4b2afcd6aff896dc23faea"
+    },
+    {
+      "id": "death-poof",
+      "label": "Death poof",
+      "atlas": "death-poof-atlas.png",
+      "lowAtlas": "death-poof-atlas-low.png",
+      "flipbook": "death-poof-preview.png",
+      "tilePixels": 128,
+      "grid": [
+        4,
+        3
+      ],
+      "anchorNormalized": [
+        0.5,
+        0.5
+      ],
+      "frameCount": 12,
+      "reviewSizeCSS": 60,
+      "reviewFrameIndex": 4,
+      "stockFixture": {
+        "event": {
+          "type": "death",
+          "x": 14.5,
+          "y": 22,
+          "team": 0,
+          "id": 999,
+          "card": "streetBrawler",
+          "variant": "normal",
+          "kind": "unit"
+        },
+        "fixtureEntities": [],
+        "screenGround": [
+          195,
+          383.1688467664536
+        ],
+        "snapshotAgeMs": 210,
+        "camera": {
+          "fov": 22,
+          "position": [
+            0,
+            128.0237160665583,
+            115.43322296296226
+          ],
+          "target": [
+            0,
+            0,
+            8.00857002956836
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "canvas": [
+            390,
+            845
+          ],
+          "backend": "webgpu-webgl2-fallback",
+          "shake": false
+        },
+        "visibleBoundsPx": {
+          "x": 175,
+          "y": 365,
+          "width": 40,
+          "height": 33,
+          "pixels": 543,
+          "threshold": "maximum per-channel sRGB difference >= 12/255 against exact clean render"
+        },
+        "stockNotes": "Ordinary Street Brawler death: cream puffs, blue team sparks/ring; 200-ms white flash is over at snapshot."
+      },
+      "artistTiming": {
+        "id": "death-poof",
+        "label": "Death Poof",
+        "trigger": "unit-remove",
+        "layout": "row-major top-left",
+        "columns": 4,
+        "rows": 3,
+        "frames": 12,
+        "atlas": "death-poof-atlas.png",
+        "atlasWidth": 512,
+        "atlasHeight": 384,
+        "cellWidth": 128,
+        "cellHeight": 128,
+        "transparentPaddingMinPx": 7,
+        "low": {
+          "atlas": "death-poof-atlas-low.png",
+          "width": 256,
+          "height": 192,
+          "cellWidth": 64,
+          "cellHeight": 64,
+          "transparentPaddingMinPx": 4
+        },
+        "alpha": "straight",
+        "blend": "normal",
+        "loop": false,
+        "anchor": [
+          0.5,
+          0.5
+        ],
+        "durationMs": [
+          32,
+          34,
+          38,
+          42,
+          44,
+          45,
+          47,
+          48,
+          50,
+          48,
+          46,
+          46
+        ],
+        "ttlMs": 520,
+        "nominalCssPx": 56,
+        "nominalVisibleCssPxAtBloom": 40,
+        "playback": "advance by duration; remove after final frame; no persistent trail",
+        "reducedMotion": "show frame 2 for 75 ms then opacity-fade \u2264125 ms"
+      },
+      "atlasSHA256": "6f7ef48ff852a3bef403311e642124431d485aaa9634f367b3bd9107b3c2241d"
+    }
+  ],
+  "camera": "390\u00d7845, 22\u00b0, local Sunny Park",
+  "source": "D6 native in-memory fixture events",
+  "comparison": "after is composed visual art only"
+}
