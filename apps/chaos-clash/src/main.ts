@@ -14,6 +14,7 @@ import { useIcons3d } from './ui/icons';
 import { useChests3d } from './ui/economyUi';
 import type { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
+import { bakeStore, loadSunnyBake } from './render/sunnyBaked';
 import { View, type Quality } from './render/view';
 import { autoStartTier, tierBelow } from './render/tiers';
 import { toWorld, viewer, type World } from './render/coords';
@@ -240,7 +241,7 @@ async function main() {
   // the arena you're in (by trophies) decides the battle world
   const ensureWorld = () => {
     const arena = ARENAS[arenaIndex(profile.trophies)].id;
-    const key = `${arena}|${viewer.team}|${propStore.arena ? 'props' : ''}`; // online as the second player: the arena is drawn from the other end, in your colours
+    const key = `${arena}|${viewer.team}|${propStore.arena ? 'props' : ''}|${arena === 'sunny' && bakeStore.sunny ? 'baked' : ''}`; // online as the second player: the arena is drawn from the other end, in your colours
     if (world && worldArena !== key) { world.group.removeFromParent(); world = null; }
     if (!world) { world = buildSunnyWorld(view.scene, worldQuality, view.renderer, arena, propStore.arena); worldArena = key; view.fitFog(); }
     return world;
@@ -513,7 +514,7 @@ async function main() {
   scanStore.enabled = wantScans;
   const once = <T,>(f: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= f()); };
   const artOnce = once(loadArt);
-  const propsOnce = once(() => loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; }));
+  const propsOnce = once(() => Promise.all([loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; }), loadSunnyBake()]).then(() => {}));
   const scansOnce = once(() => (wantScans ? loadScans(scanLevel).then((m) => { scanStore.scans = m; scanStore.level = scanLevel; }) : Promise.resolve()));
   const audioOnce = once(() => audio.prefetch());
   /** card pictures drawn from the scanned models (borrows the main canvas: only while no battle runs) */
