@@ -384,6 +384,9 @@ export class View {
     if (this.pipeline) this.pipeline.render();
     else this.renderer.render(this.scene, cam);
     restore?.();
+    // a priming frame also draws every hidden unit kind once: it's not what a battle costs, so
+    // the stats (?perf overlay, speed tests) keep the last normal frame's numbers
+    if (prime) return;
     this.stats.drawCalls = info.render.drawCalls;
     this.stats.triangles = info.render.triangles;
   }
