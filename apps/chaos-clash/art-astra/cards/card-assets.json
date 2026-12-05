@@ -1,0 +1,640 @@
+{
+  "cardCount": 45,
+  "stockBeforeCommit": "d6ca721",
+  "portraitDimensions": [
+    480,
+    600
+  ],
+  "cards": {
+    "scrapBot": {
+      "name": "Scrap Bot",
+      "rarity": "common",
+      "source": "selected art roster GLB",
+      "sourceAsset": "scrap-bot-high.glb",
+      "pose": "authored attack clip",
+      "hero": "scrapBot.png",
+      "portrait": "scrapBot.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "b350d9feeff73a45e8d3acc81c14173337afddc0e8c60b4ea07d73d8db7e6646"
+    },
+    "laserDrone": {
+      "name": "Laser Drone",
+      "rarity": "common",
+      "source": "selected art roster GLB",
+      "sourceAsset": "laser-drone-high.glb",
+      "pose": "authored attack clip",
+      "hero": "laserDrone.png",
+      "portrait": "laserDrone.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "6c2e97e788316eac0a407b58cb3c966cb05fd04421bb9167e5703bbb59ecf0f7"
+    },
+    "streetBrawler": {
+      "name": "Street Brawler",
+      "rarity": "common",
+      "source": "selected art roster GLB",
+      "sourceAsset": "street-brawler-high.glb",
+      "pose": "authored attack clip",
+      "hero": "streetBrawler.png",
+      "portrait": "streetBrawler.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "77d357972341861fb05bef0e529d5b8149e25d26483de684bafe89baf399bcea"
+    },
+    "alienSwarm": {
+      "name": "Alien Swarm",
+      "rarity": "common",
+      "source": "stock game mesh",
+      "sourceAsset": "alien-swarm-game-blue.glb",
+      "pose": "stock creature / composed action view",
+      "hero": "alienSwarm.png",
+      "portrait": "alienSwarm.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "fa7e58db972fb9ac42ee1f1193794bf1da095dfbb10315a0206251127d98fae6"
+    },
+    "hacker": {
+      "name": "Hacker",
+      "rarity": "epic",
+      "source": "stock game mesh",
+      "sourceAsset": "hacker-game-blue.glb",
+      "pose": "native attack",
+      "hero": "hacker.png",
+      "portrait": "hacker.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "aa2ba5c04ee0c490259f9278fcabde152673496b17d2c36e61a7d524658d27fe"
+    },
+    "mechTitan": {
+      "name": "Mech Titan",
+      "rarity": "legendary",
+      "source": "stock game mesh",
+      "sourceAsset": "mech-titan-game-blue.glb",
+      "pose": "native attack",
+      "hero": "mechTitan.png",
+      "portrait": "mechTitan.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "4ca9ad5fca867d5026f51221a6c4bd7a37182afb3b7878dd37427af930d0e96e"
+    },
+    "raptorRider": {
+      "name": "Raptor Rider",
+      "rarity": "rare",
+      "source": "stock game mesh",
+      "sourceAsset": "raptor-rider-game-blue.glb",
+      "pose": "native attack",
+      "hero": "raptorRider.png",
+      "portrait": "raptorRider.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "7b9c179d0aba17328cb02567164731b3276b6e9cea1c6c427e0248cc86c2c0dd"
+    },
+    "gooMonster": {
+      "name": "Goo Monster",
+      "rarity": "epic",
+      "source": "stock game mesh",
+      "sourceAsset": "goo-monster-game-blue.glb",
+      "pose": "stock creature / composed action view",
+      "hero": "gooMonster.png",
+      "portrait": "gooMonster.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "f70795bf195def5017c0893a2e35c3dfab2fa0fbb747b5013f13bb646b6a162e"
+    },
+    "turret": {
+      "name": "Turret",
+      "rarity": "rare",
+      "source": "selected art roster GLB",
+      "sourceAsset": "turret-high.glb",
+      "pose": "authored attack clip",
+      "hero": "turret.png",
+      "portrait": "turret.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "52a933f2152d98da823f2316b8f3981a7feeb07f108737fcdb5edc401cd1dca2"
+    },
+    "plasmaBomb": {
+      "name": "Plasma Bomb",
+      "rarity": "rare",
+      "source": "painted original scene",
+      "sourceAsset": null,
+      "pose": null,
+      "hero": "plasmaBomb.png",
+      "portrait": "plasmaBomb.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "10abc08c29b279d8d4a9aa808ff2d3a27939f0c65283e99dfa29349c02b9d155"
+    },
+    "freezePulse": {
+      "name": "Freeze Pulse",
+      "rarity": "rare",
+      "source": "painted original scene",
+      "sourceAsset": null,
+      "pose": null,
+      "hero": "freezePulse.png",
+      "portrait": "freezePulse.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "b8c4602d7d6a7004fa2a42fe32480b67cf4edd8d0088fa2da623acebe67336be"
+    },
+    "portal": {
+      "name": "Portal",
+      "rarity": "epic",
+      "source": "painted original scene",
+      "sourceAsset": null,
+      "pose": null,
+      "hero": "portal.png",
+      "portrait": "portal.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "cee26e7dc2e6a5dd93dfeb82d2f619009fdf16c80cc430f9a51c5d7fc4bd00aa"
+    },
+    "ratPack": {
+      "name": "Sewer Rats",
+      "rarity": "common",
+      "source": "stock game mesh",
+      "sourceAsset": "rat-pack-game-blue.glb",
+      "pose": "native attack",
+      "hero": "ratPack.png",
+      "portrait": "ratPack.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "f37a195b0a7e0c4820a995cc3f7108ce1d98d50a39b1fbf2d0f1943ddd531617"
+    },
+    "rocketKid": {
+      "name": "Rocket Kid",
+      "rarity": "common",
+      "source": "stock game mesh",
+      "sourceAsset": "rocket-kid-game-blue.glb",
+      "pose": "native attack",
+      "hero": "rocketKid.png",
+      "portrait": "rocketKid.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "b22e9e47da7489975eb4d5666dba7d6bb61194ebd8cc7bd37ad9eb0568791cdf"
+    },
+    "teslaCoil": {
+      "name": "Tesla Coil",
+      "rarity": "rare",
+      "source": "selected art roster GLB",
+      "sourceAsset": "tesla-coil-high.glb",
+      "pose": "authored attack clip",
+      "hero": "teslaCoil.png",
+      "portrait": "teslaCoil.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "65a4a1c0a0b9156fdc8af84602b0e283a7de3e9c73ae0124bba4ef69ebb8caf2"
+    },
+    "meteorStrike": {
+      "name": "Meteor Strike",
+      "rarity": "rare",
+      "source": "painted original scene",
+      "sourceAsset": null,
+      "pose": null,
+      "hero": "meteorStrike.png",
+      "portrait": "meteorStrike.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "aeec97e01fb06fbcf3b1005bf4b78ef025b5ff252dc7142a6e007743430cebdc"
+    },
+    "gravityWell": {
+      "name": "Gravity Well",
+      "rarity": "epic",
+      "source": "painted original scene",
+      "sourceAsset": null,
+      "pose": null,
+      "hero": "gravityWell.png",
+      "portrait": "gravityWell.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "7a27caa7e803c63bdb599c7e27b41b66b70688f9d0479fec87130f0553e4bd84"
+    },
+    "cyberYeti": {
+      "name": "Cyber Yeti",
+      "rarity": "legendary",
+      "source": "selected art roster GLB",
+      "sourceAsset": "cyber-yeti-high.glb",
+      "pose": "authored attack clip",
+      "hero": "cyberYeti.png",
+      "portrait": "cyberYeti.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "b5e5deeace8792916d706341cab921fe1893af392385ed45c6959e6a3b06adc2"
+    },
+    "octoOverlord": {
+      "name": "Octo Overlord",
+      "rarity": "mythic",
+      "source": "stock game mesh",
+      "sourceAsset": "octo-overlord-game-blue.glb",
+      "pose": "native attack",
+      "hero": "octoOverlord.png",
+      "portrait": "octoOverlord.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "ccde8dcefda65b23b33004f18ecf953df19875aa135784ff38fc8ed80419adb0"
+    },
+    "junkGolem": {
+      "name": "Junk Golem",
+      "rarity": "mythic",
+      "source": "selected art roster GLB",
+      "sourceAsset": "junk-golem-high.glb",
+      "pose": "authored attack clip",
+      "hero": "junkGolem.png",
+      "portrait": "junkGolem.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "96a241dd66a35315ba77d536facf146c39c8ec27c57381eb0eb6df05eee3999b"
+    },
+    "stormWyrm": {
+      "name": "Storm Wyrm",
+      "rarity": "mythic",
+      "source": "stock game mesh",
+      "sourceAsset": "storm-wyrm-game-blue.glb",
+      "pose": "native attack",
+      "hero": "stormWyrm.png",
+      "portrait": "stormWyrm.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "983ae638e89d99325a9883c98dc995ad2941822838feece83d4b17a2074190d7"
+    },
+    "voidColossus": {
+      "name": "Void Colossus",
+      "rarity": "mythic",
+      "source": "selected art roster GLB",
+      "sourceAsset": "void-colossus-high.glb",
+      "pose": "authored attack clip",
+      "hero": "voidColossus.png",
+      "portrait": "voidColossus.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "2a890fcc69030f47e0efe3e5c9d9b0e52ebca1402e8be7da2ccb253fb6c31aea"
+    },
+    "ravenQueen": {
+      "name": "Raven Queen",
+      "rarity": "legendary",
+      "source": "selected art roster GLB",
+      "sourceAsset": "raven-queen-high.glb",
+      "pose": "authored attack clip",
+      "hero": "ravenQueen.png",
+      "portrait": "ravenQueen.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "0ffd7414e27a0c34411d4ae753b293495a9e31608ccd71f2fff157ba66594f82"
+    },
+    "mechaShark": {
+      "name": "Mecha Shark",
+      "rarity": "epic",
+      "source": "selected art roster GLB",
+      "sourceAsset": "mecha-shark-high.glb",
+      "pose": "authored attack clip",
+      "hero": "mechaShark.png",
+      "portrait": "mechaShark.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "097d0bfa8be48a12bd2fad877afb3a6ae87a7869cbfd67d74ad57042255bf213"
+    },
+    "graffitiKid": {
+      "name": "Graffiti Kid",
+      "rarity": "epic",
+      "source": "stock game mesh",
+      "sourceAsset": "graffiti-kid-game-blue.glb",
+      "pose": "native attack",
+      "hero": "graffitiKid.png",
+      "portrait": "graffitiKid.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "f4bebb46c61109ed5a2194f1dda00a204b97239e14dfec612bf2dc1c677fb8e1"
+    },
+    "skateGoblins": {
+      "name": "Skate Goblins",
+      "rarity": "rare",
+      "source": "stock game mesh",
+      "sourceAsset": "skate-goblins-game-blue.glb",
+      "pose": "native attack",
+      "hero": "skateGoblins.png",
+      "portrait": "skateGoblins.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "97237da7678acfc0d9cd771da593d33487286dc9825d9e7685cc90214fe354ce"
+    },
+    "bubbleCannon": {
+      "name": "Bubble Cannon",
+      "rarity": "rare",
+      "source": "stock game mesh",
+      "sourceAsset": "bubble-cannon-game-blue.glb",
+      "pose": "native attack",
+      "hero": "bubbleCannon.png",
+      "portrait": "bubbleCannon.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "40369a6485ef2a2abd32f4723a31cdd25e021cdd875eaeabec79e3e0f5685524"
+    },
+    "fireflyDrones": {
+      "name": "Firefly Drones",
+      "rarity": "common",
+      "source": "stock game mesh",
+      "sourceAsset": "firefly-drones-game-blue.glb",
+      "pose": "native attack",
+      "hero": "fireflyDrones.png",
+      "portrait": "fireflyDrones.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "ee8d00caadb71a46b2f7b7112c93504eb0504bca169ec1fa2eb2e3d22e82c922"
+    },
+    "pogoBot": {
+      "name": "Pogo Bot",
+      "rarity": "common",
+      "source": "stock game mesh",
+      "sourceAsset": "pogo-bot-game-blue.glb",
+      "pose": "native attack",
+      "hero": "pogoBot.png",
+      "portrait": "pogoBot.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "09d8c3aeb78ce2314ef2e6d0bef7f6fb42727d4ce4756694cc55b8b4a2c9066c"
+    },
+    "sabreTooth": {
+      "name": "Sabre-tooth",
+      "rarity": "rare",
+      "source": "stock game mesh",
+      "sourceAsset": "sabre-tooth-game-blue.glb",
+      "pose": "native attack",
+      "hero": "sabreTooth.png",
+      "portrait": "sabreTooth.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "4d7fce81b93a8c3e8d454b31ecc5d47a0f0b122d017fc932486dbdf03d775aca"
+    },
+    "ninjaFrog": {
+      "name": "Ninja Frog",
+      "rarity": "rare",
+      "source": "selected art roster GLB",
+      "sourceAsset": "ninja-frog-high.glb",
+      "pose": "authored attack clip",
+      "hero": "ninjaFrog.png",
+      "portrait": "ninjaFrog.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "f80aecb22d5737b514a30c43ab6ca27b863d95e29c1cafd4b4496eabd2eb3c5e"
+    },
+    "boomBox": {
+      "name": "Boom Box",
+      "rarity": "rare",
+      "source": "selected art roster GLB",
+      "sourceAsset": "boom-box-high.glb",
+      "pose": "authored attack clip",
+      "hero": "boomBox.png",
+      "portrait": "boomBox.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "1bdcfb75aacd0f597a49263dfc5070c78f30aab30a806c9fb6137877f50ddc52"
+    },
+    "jetpackChimp": {
+      "name": "Jetpack Chimp",
+      "rarity": "rare",
+      "source": "stock game mesh",
+      "sourceAsset": "jetpack-chimp-game-blue.glb",
+      "pose": "native attack",
+      "hero": "jetpackChimp.png",
+      "portrait": "jetpackChimp.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "b5c1dec7d43529df07c3c4f0f706fcf1a6d17a5a6a6cf59be9765164110fe53a"
+    },
+    "woollyMammoth": {
+      "name": "Woolly Mammoth",
+      "rarity": "epic",
+      "source": "selected art roster GLB",
+      "sourceAsset": "woolly-mammoth-high.glb",
+      "pose": "authored attack clip",
+      "hero": "woollyMammoth.png",
+      "portrait": "woollyMammoth.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "b1df6eb994e0956c844a787e7915d05d08885ab3b01ede4afdd5ec62ac6b3d5e"
+    },
+    "timeWarp": {
+      "name": "Time Warp",
+      "rarity": "epic",
+      "source": "painted original scene",
+      "sourceAsset": null,
+      "pose": null,
+      "hero": "timeWarp.png",
+      "portrait": "timeWarp.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "374ad6d6cac341b50b6383517a175abb855ceaf25bcdb93c8ef841d16d0564ea"
+    },
+    "thunderRhino": {
+      "name": "Thunder Rhino",
+      "rarity": "legendary",
+      "source": "selected art roster GLB",
+      "sourceAsset": "thunder-rhino-high.glb",
+      "pose": "authored attack clip",
+      "hero": "thunderRhino.png",
+      "portrait": "thunderRhino.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "2c17757231754d5fa0fd9239ba628ebc52592737f277808824ada7407cc68af3"
+    },
+    "phoenix": {
+      "name": "Phoenix",
+      "rarity": "mythic",
+      "source": "stock game mesh",
+      "sourceAsset": "phoenix-game-blue.glb",
+      "pose": "native attack",
+      "hero": "phoenix.png",
+      "portrait": "phoenix.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "bac8a415d2546119b4bf531fc98b68bceba05a713e55d3016bc2ef35c887495d"
+    },
+    "mushroomMob": {
+      "name": "Mushroom Mob",
+      "rarity": "common",
+      "source": "selected art roster GLB",
+      "sourceAsset": "mushroom-mob-high.glb",
+      "pose": "authored attack clip",
+      "hero": "mushroomMob.png",
+      "portrait": "mushroomMob.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "ce84225fbcb0d19aeae37be68ca87486a9bda06d41ce8492354fc86455956fa3"
+    },
+    "skyHarpoon": {
+      "name": "Sky Harpoon",
+      "rarity": "rare",
+      "source": "stock game mesh",
+      "sourceAsset": "sky-harpoon-game-blue.glb",
+      "pose": "native attack",
+      "hero": "skyHarpoon.png",
+      "portrait": "skyHarpoon.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "fcc715731b7f0b78627dfaf53b706a9c081965ccf093ba4a6ae96c571accb3e2"
+    },
+    "mirrorKnight": {
+      "name": "Mirror Knight",
+      "rarity": "legendary",
+      "source": "selected art roster GLB",
+      "sourceAsset": "mirror-knight-high.glb",
+      "pose": "authored attack clip",
+      "hero": "mirrorKnight.png",
+      "portrait": "mirrorKnight.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "1335d8f50459d9104a8ebe8a1e4e9dfa5339574f61a60e9418dd80fb825ef164"
+    },
+    "snowballRoller": {
+      "name": "Snowball Roller",
+      "rarity": "epic",
+      "source": "selected art roster GLB",
+      "sourceAsset": "snowball-roller-high.glb",
+      "pose": "authored attack clip",
+      "hero": "snowballRoller.png",
+      "portrait": "snowballRoller.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "765d89a0569dbcf996b65b163dd2f318f8c391f2a9ee0bd8e2cd307b404c729b"
+    },
+    "lanternGhost": {
+      "name": "Lantern Ghost",
+      "rarity": "rare",
+      "source": "selected art roster GLB",
+      "sourceAsset": "lantern-ghost.high.glb",
+      "pose": "authored attack clip",
+      "hero": "lanternGhost.png",
+      "portrait": "lanternGhost.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "3769f663fd5e8cd1370c6c8b4c24767f97a3f8b070008cc20c11fa29ac2896d3"
+    },
+    "beehive": {
+      "name": "Beehive",
+      "rarity": "epic",
+      "source": "stock game mesh",
+      "sourceAsset": "beehive-game-blue.glb",
+      "pose": "native attack",
+      "hero": "beehive.png",
+      "portrait": "beehive.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "1885378682bc2472baa2696e2b3dc22614cfc3bdd2b601a79c50414257b0fcf4"
+    },
+    "tarPit": {
+      "name": "Tar Pit",
+      "rarity": "common",
+      "source": "painted original scene",
+      "sourceAsset": null,
+      "pose": null,
+      "hero": "tarPit.png",
+      "portrait": "tarPit.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "e8e8c414e8b298056ed0fc46210ee90489c4695ecf7e90d23bbd4ecb5a17ea6f"
+    },
+    "healingRain": {
+      "name": "Healing Rain",
+      "rarity": "epic",
+      "source": "painted original scene",
+      "sourceAsset": null,
+      "pose": null,
+      "hero": "healingRain.png",
+      "portrait": "healingRain.png",
+      "dimensions": [
+        480,
+        600
+      ],
+      "portraitSha256": "b8548358cacd7dc2b0de5df02ab711832a7bce15d6a360f5c56eebf93574e2ee"
+    }
+  }
+}
