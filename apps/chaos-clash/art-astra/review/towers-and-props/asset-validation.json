@@ -359,57 +359,57 @@
         "intact": {
           "high": {
             "asset": "king-intact.high.glb",
-            "triangles": 16564,
+            "triangles": 6412,
             "atlas": 1024,
-            "sha": "d156e0eaf3d893"
+            "sha": "b88d68932c754b"
           },
           "low": {
             "asset": "king-intact.low.glb",
-            "triangles": 6008,
+            "triangles": 3964,
             "atlas": 512,
-            "sha": "bd21e332230f69"
+            "sha": "59fcf97b3b8fed"
           }
         },
         "chipped": {
           "high": {
             "asset": "king-chipped.high.glb",
-            "triangles": 16804,
+            "triangles": 6756,
             "atlas": 1024,
-            "sha": "5b889e4e8894af"
+            "sha": "dcd1b586fafeb5"
           },
           "low": {
             "asset": "king-chipped.low.glb",
-            "triangles": 6264,
+            "triangles": 4220,
             "atlas": 512,
-            "sha": "f15915e54b409d"
+            "sha": "cfae89729b0dc5"
           }
         },
         "major": {
           "high": {
             "asset": "king-severe.high.glb",
-            "triangles": 16810,
+            "triangles": 6608,
             "atlas": 1024,
-            "sha": "dfcd0530ef378e"
+            "sha": "c1a1db02ac3c01"
           },
           "low": {
             "asset": "king-severe.low.glb",
-            "triangles": 6494,
+            "triangles": 4084,
             "atlas": 512,
-            "sha": "fd22731a1dbe65"
+            "sha": "2ca94dd233e360"
           }
         },
         "rubble": {
           "high": {
             "asset": "king-rubble.high.glb",
-            "triangles": 3504,
+            "triangles": 2184,
             "atlas": 1024,
-            "sha": "26f217de66b187"
+            "sha": "0d6d23c75802d0"
           },
           "low": {
             "asset": "king-rubble.low.glb",
-            "triangles": 1776,
+            "triangles": 1324,
             "atlas": 512,
-            "sha": "b5f3b087f88159"
+            "sha": "251eb74cf231d3"
           }
         }
       },
@@ -417,57 +417,57 @@
         "intact": {
           "high": {
             "asset": "princess-intact.high.glb",
-            "triangles": 13524,
+            "triangles": 4812,
             "atlas": 1024,
-            "sha": "2d8baaa3286f26"
+            "sha": "19f0e408ae8cf5"
           },
           "low": {
             "asset": "princess-intact.low.glb",
-            "triangles": 4964,
+            "triangles": 3058,
             "atlas": 512,
-            "sha": "1089dc67d829b0"
+            "sha": "30cc4aaefc362e"
           }
         },
         "chipped": {
           "high": {
             "asset": "princess-chipped.high.glb",
-            "triangles": 13764,
+            "triangles": 5156,
             "atlas": 1024,
-            "sha": "da9bfe36dfa9d3"
+            "sha": "ea7ab3040de7ee"
           },
           "low": {
             "asset": "princess-chipped.low.glb",
-            "triangles": 5220,
+            "triangles": 3314,
             "atlas": 512,
-            "sha": "de5f8971f8e4da"
+            "sha": "b4f90f2064d923"
           }
         },
         "major": {
           "high": {
             "asset": "princess-severe.high.glb",
-            "triangles": 14070,
+            "triangles": 5564,
             "atlas": 1024,
-            "sha": "06e8270704d18d"
+            "sha": "436e6ceca7c965"
           },
           "low": {
             "asset": "princess-severe.low.glb",
-            "triangles": 5656,
+            "triangles": 3478,
             "atlas": 512,
-            "sha": "41aac59fc39cb9"
+            "sha": "96c9766eb650ab"
           }
         },
         "rubble": {
           "high": {
             "asset": "princess-rubble.high.glb",
-            "triangles": 3304,
+            "triangles": 1928,
             "atlas": 1024,
-            "sha": "5e5172a46add5b"
+            "sha": "e16f84dcb4c5a7"
           },
           "low": {
             "asset": "princess-rubble.low.glb",
-            "triangles": 1646,
+            "triangles": 1124,
             "atlas": 512,
-            "sha": "606b959167e6b0"
+            "sha": "c47e4d3a257efe"
           }
         }
       }

@@ -29,8 +29,10 @@ King and princess tower art for all five arenas. Each tower has an intact model,
 
 ### [Alien World](../../towers/alien-world/)
 
+- [Arena Board Before After](../../towers/alien-world/arena-board-before-after.jpg)
 - [Battle Camera Before After](../../towers/alien-world/battle-camera-before-after.jpg)
 - [Four State Before After](../../towers/alien-world/four-state-before-after.jpg)
+- [Native Alien Phone Before After](../../towers/alien-world/native-alien-phone-before-after.jpg)
 
 ### [Lab](../../towers/lab/)
 
