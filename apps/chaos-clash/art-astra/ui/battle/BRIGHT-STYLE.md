@@ -27,6 +27,6 @@ The SVGs in **bright-assets/** are static transparent skins (not code). The mete
 | Card empty → new | Show the recessed empty frame. After existing refill timing, bring the portrait in over 150 ms from 5 CSS px below with a small opacity ease. | Instant swap with visible outline. |
 | Elixir ticks / fills | Add the next pink-purple pip and swap the count at the actual resource increase. One 150 ms outward gloss pulse per pip; never across the battlefield. At cap, hold a short, bright rim around the drop rather than looping. | Count and pip update without a pulse. |
 | Crowns and timer | If score changes, crown may nudge up 2 CSS px then settle (160 ms). Time changes only by digits; low time may swap to coral with visible label. No flashing. | Immediate number or label change. |
-| Tower damage | Clip the fill over about 140 ms, keeping the label and level stable; heal/damage values remain the exact live values, never tween the text. | Instant clip. |
+| Tower damage | Clip the fill over about 140 ms, keeping the label and level stable; the 12.3 px reference HP numerals have a fuller navy edge on the 432 px design grid; heal/damage values remain the exact live values, never tween the text. | Instant clip. |
 
 Keep the game's touch targets, short keyboard focus path, readable labels, reduced-motion preference, current tray fraction and existing HUD anchoring. This folder is only an art reference; none of these motions or skins has been wired into the game.
