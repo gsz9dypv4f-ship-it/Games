@@ -922,92 +922,99 @@
  },
  "stormWyrm": {
   "name": "storm-wyrm",
-  "rig": "wyrm",
+  "rig": "skinned",
+  "pipeline": "blender",
   "sourceBytes": 10576340,
   "high": {
    "file": "storm-wyrm.high.glb",
-   "tris": 18896,
+   "tris": 16000,
    "trisBefore": 38618,
-   "bytes": 478316,
+   "bytes": 687520,
    "rig": {
-    "legL": [
-     0,
-     0.45,
-     0
-    ],
-    "armL": [
-     0.1464943289756775,
-     0.6,
-     0.43232473731040955
-    ],
-    "armR": [
-     -0.1464943289756775,
-     0.6,
-     0.43232473731040955
-    ],
     "head": [
      0,
-     0.58,
-     0.3123013734817505
+     0.62,
+     0.48
+    ],
+    "legL": [
+     0.2,
+     0.35,
+     -0.12
+    ],
+    "legR": [
+     -0.2,
+     0.35,
+     -0.12
     ],
     "tail": [
      0,
-     0.38,
-     -0.18738082408905032
+     0.42,
+     -0.15
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured",
-    "bodyHalf": 0.146
-   },
-   "dims": {
-    "width": 1.6314159782968167,
-    "depth": 1.5615068578002549,
-    "srcHeight": 0.6129644513130188
-   }
+   "bones": 19
   },
   "low": {
    "file": "storm-wyrm.low.glb",
-   "tris": 7350,
+   "tris": 6000,
    "trisBefore": 38618,
-   "bytes": 192948,
+   "bytes": 335936,
    "rig": {
-    "legL": [
-     0,
-     0.45,
-     0
-    ],
-    "armL": [
-     0.12877589464187622,
-     0.6,
-     0.4784739017486572
-    ],
-    "armR": [
-     -0.12877589464187622,
-     0.6,
-     0.4784739017486572
-    ],
     "head": [
      0,
-     0.58,
-     0.3123013734817505
+     0.62,
+     0.48
+    ],
+    "legL": [
+     0.2,
+     0.35,
+     -0.12
+    ],
+    "legR": [
+     -0.2,
+     0.35,
+     -0.12
     ],
     "tail": [
      0,
-     0.38,
-     -0.18738082408905032
+     0.42,
+     -0.15
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured",
-    "bodyHalf": 0.129
+   "bones": 19
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 1.6314159782968167,
-    "depth": 1.5615068578002549,
-    "srcHeight": 0.6129644513130188
-   }
-  }
+   "stride": 0.4,
+   "impact": 0.3
+  },
+  "art": "art/storm-wyrm.webp"
  },
  "voidColossus": {
   "name": "void-colossus",

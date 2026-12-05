@@ -376,7 +376,7 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   const cyan = smoothstep(0.08, 0.22, b.sub(r)).mul(smoothstep(0.04, 0.16, gg.sub(r))).mul(smoothstep(0.42, 0.68, mx));
   const redGlow = smoothstep(0.85, 0.97, r).mul(smoothstep(0.42, 0.25, max(gg, b)));
   const team = g(p3, 'x');
-  const wyrm = rig === 'wyrm';
+  const wyrm = rig === 'wyrm' || scan.kind === 'stormWyrm'; // (the Blender-rigged Wyrm is 'skinned')
   // the Storm Wyrm's veins glow storm-cyan on your side, red on the enemy's
   const teamCol = wyrm ? mix(vec3(0.3, 0.9, 1.0), vec3(1.0, 0.22, 0.25), team) : mix(vec3(0.2, 0.5, 1.0), vec3(1.0, 0.16, 0.16), team);
   // the Storm Wyrm's scales are blue all over: only its bright, saturated cyan veins glow

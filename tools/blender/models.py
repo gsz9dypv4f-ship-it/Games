@@ -121,4 +121,22 @@ MODELS = {
         'boneRadius': {'upper_arm.R': 0.08, 'upper_arm.L': 0.08, 'forearm.L': 0.08, 'staff': 0.035, 'staffTop': 0.06, 'forearm.R': 0.09, 'wing1.L': 0.12, 'wing1.R': 0.12, 'wing2.L': 0.16, 'wing2.R': 0.16},
         'cardWidth': 1.04, 'heroPose': ['attack', 6], 'cardYaw': -25,
     },
+    'storm-wyrm': {
+        # the scan's head points along -X: turn it to face forward
+        'kind': 'stormWyrm', 'yaw': 90, 'rig': 'custom', 'budget': [16000, 6000], 'style': 'dragon', 'stride': 0.4,
+        # head towards -Y; placed from the side/top views (length 1.56 for height 1)
+        'bones': [['hips', None, [0, 0.15, 0.42], [0, -0.15, 0.45]], ['chest', 'hips', [0, -0.15, 0.45], [0, -0.35, 0.5]],
+                  ['neck', 'chest', [0, -0.35, 0.5], [0, -0.48, 0.62]], ['head', 'neck', [0, -0.48, 0.62], [0, -0.78, 0.58]],
+                  ['tail1', 'hips', [0, 0.15, 0.42], [0, 0.4, 0.3]], ['tail2', 'tail1', [0, 0.4, 0.3], [0, 0.6, 0.15]],
+                  ['tail3', 'tail2', [0, 0.6, 0.15], [0, 0.74, 0.45]],
+                  ['upper_arm.L', 'chest', [0.22, -0.32, 0.38], [0.24, -0.28, 0.18]], ['forearm.L', 'upper_arm.L', [0.24, -0.28, 0.18], [0.24, -0.4, 0.02]],
+                  ['upper_arm.R', 'chest', [-0.22, -0.32, 0.38], [-0.24, -0.28, 0.18]], ['forearm.R', 'upper_arm.R', [-0.24, -0.28, 0.18], [-0.24, -0.4, 0.02]],
+                  ['thigh.L', 'hips', [0.2, 0.12, 0.35], [0.22, 0.22, 0.18]], ['shin.L', 'thigh.L', [0.22, 0.22, 0.18], [0.22, 0.1, 0.02]],
+                  ['thigh.R', 'hips', [-0.2, 0.12, 0.35], [-0.22, 0.22, 0.18]], ['shin.R', 'thigh.R', [-0.22, 0.22, 0.18], [-0.22, 0.1, 0.02]],
+                  ['wing1.L', 'chest', [0.12, -0.15, 0.68], [0.45, -0.1, 0.88]], ['wing2.L', 'wing1.L', [0.45, -0.1, 0.88], [0.8, -0.05, 0.85]],
+                  ['wing1.R', 'chest', [-0.12, -0.15, 0.68], [-0.45, -0.1, 0.88]], ['wing2.R', 'wing1.R', [-0.45, -0.1, 0.88], [-0.8, -0.05, 0.85]]],
+        'pivots': {'head': 'head', 'legL': 'thigh.L', 'legR': 'thigh.R', 'tail': 'tail1'},
+        'boneRadius': {'wing1.L': 0.2, 'wing1.R': 0.2, 'wing2.L': 0.25, 'wing2.R': 0.25},
+        'heroPose': ['deploy', 0], 'cardYaw': -30, 'cardFill': 1.15,
+    },
 }

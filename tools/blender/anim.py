@@ -619,5 +619,74 @@ def queen_clips(arm, stride):
     return acts
 
 
+# ------------------------------------------------------------------ dragon (flying, four legs, wings)
+
+def dragon_clips(arm, stride):
+    """always airborne (the game lifts it to its hover height): legs tucked, wings carry the motion"""
+    acts = {}
+    tuck = {'upper_arm.L': (-30, 0, 0), 'forearm.L': (50, 0, 0), 'upper_arm.R': (-30, 0, 0), 'forearm.R': (50, 0, 0),
+            'thigh.L': (30, 0, 0), 'shin.L': (-30, 0, 0), 'thigh.R': (30, 0, 0), 'shin.R': (-30, 0, 0)}
+
+    def flap(t, amp, lift=0.0):
+        return _wings(lift + amp * math.sin(t), lift + amp * 1.25 * math.sin(t - 0.7))
+
+    def tail(t, amp):
+        return {'tail1': (4 * math.sin(t), 0, amp * math.sin(t)), 'tail2': (0, 0, amp * 1.3 * math.sin(t - 0.8)),
+                'tail3': (0, 0, amp * 1.6 * math.sin(t - 1.6))}
+
+    a = new_action(arm, 'idle')
+    for f in range(0, 61, 3):
+        t = f / 60 * 2 * math.pi
+        p = dict(tuck, **flap(t * 2, 28, 8), **tail(t, 10), neck=(-3 * math.sin(t * 2 - 1), 0, 5 * math.sin(t)), head=(3 * math.sin(t * 2), 0, 0))
+        key(arm, f, p, {'hips': (0, 0, 0.04 * math.sin(t * 2 - 1.4))})
+    acts['idle'] = finish(arm, a, cyclic=True)
+
+    a = new_action(arm, 'walk')
+    for f in range(0, 33, 2):
+        t = f / 32 * 2 * math.pi
+        p = dict(tuck, **flap(t * 2, 30, 2), **tail(t * 2, 7), hips=(10, 0, 0), neck=(-12, 0, 0), head=(-6, 0, 0))
+        key(arm, f, p, {'hips': (0, 0, 0.05 * math.sin(t * 2 - 1.4))})
+    acts['walk'] = finish(arm, a, cyclic=True)
+
+    # attack: rears back with the wings high and the head up (wind-up) -> lunges, jaw-first breath at frame 9 -> holds, settles
+    a = new_action(arm, 'attack')
+    rear = dict(tuck, **_wings(46, 54), hips=(-16, 0, 0), chest=(-10, 0, 0), neck=(-24, 0, 0), head=(-18, 0, 0), **tail(0, 0))
+    lunge = dict(tuck, **_wings(-26, -34), hips=(10, 0, 0), chest=(8, 0, 0), neck=(22, 0, 0), head=(10, 0, 0),
+                 tail1=(-10, 0, 0), tail2=(-8, 0, 0))
+    key(arm, 0, dict(tuck, **_wings(8, 8)))
+    key(arm, 6, rear, {'hips': (0, 0.05, 0.04)})
+    key(arm, 9, lunge, {'hips': (0, -0.07, -0.02)})
+    key(arm, 15, dict(lunge, **_wings(-18, -24)), {'hips': (0, -0.06, -0.02)})
+    key(arm, 30, dict(tuck, **_wings(8, 8)))
+    acts['attack'] = finish(arm, a)
+
+    a = new_action(arm, 'hit')
+    key(arm, 0, dict(tuck, **_wings(8, 8)))
+    key(arm, 3, dict(tuck, **_wings(28, 34), hips=(-10, 0, 6), neck=(-16, 0, 10), head=(-12, 0, 0)), {'hips': (0, 0.06, 0.03)})
+    key(arm, 7, dict(tuck, **_wings(-6, -8), neck=(6, 0, 0)))
+    key(arm, 12, dict(tuck, **_wings(8, 8)))
+    acts['hit'] = finish(arm, a)
+
+    # death: a last wing flare (head thrown back), then the wings drop and it falls nose-first
+    # (no roll: the scan's wing membranes crumple when twisted; the game lowers it to the ground)
+    a = new_action(arm, 'death')
+    key(arm, 0, dict(tuck, **_wings(8, 8)))
+    key(arm, 5, dict(tuck, **_wings(42, 50), hips=(-14, 0, 0), neck=(-24, 0, 0), head=(-16, 0, 0)), {'hips': (0, 0, 0.04)})
+    key(arm, 18, dict(tuck, **_wings(-24, -30, 8), hips=(14, 0, 4), neck=(26, 0, 10), head=(18, 0, 6), tail1=(-8, 0, 12)),
+        {'hips': (0, 0, -0.05)})
+    key(arm, 40, dict(tuck, **_wings(-30, -36, 12), hips=(18, 0, 6), neck=(30, 0, 14), head=(22, 0, 8), tail1=(-10, 0, 16), tail2=(0, 0, 12)),
+        {'hips': (0, 0, -0.1)})
+    acts['death'] = finish(arm, a)
+
+    # deploy: swoops in with the wings high, a big down-beat as it arrives (frame 5), settles into the hover
+    a = new_action(arm, 'deploy')
+    key(arm, 0, dict(tuck, **_wings(60, 70), neck=(-10, 0, 0)), {'hips': (0, 0, 0.1)})
+    key(arm, 5, dict(tuck, **_wings(-36, -46), hips=(8, 0, 0), neck=(10, 0, 0)), {'hips': (0, 0, -0.06)})
+    key(arm, 12, dict(tuck, **_wings(24, 30)), {'hips': (0, 0, 0.02)})
+    key(arm, 20, dict(tuck, **_wings(8, 8)))
+    acts['deploy'] = finish(arm, a)
+    return acts
+
+
 STYLES = {'brawler': brawler_clips, 'caster': caster_clips, 'blob': blob_clips, 'crawler': crawler_clips, 'hover': hover_clips,
-          'runner': runner_clips, 'queen': queen_clips}
+          'runner': runner_clips, 'queen': queen_clips, 'dragon': dragon_clips}
