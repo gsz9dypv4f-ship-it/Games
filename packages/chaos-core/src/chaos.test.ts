@@ -125,7 +125,7 @@ describe('chaos behaviours', () => {
     const before = mine(t, 'ratPack').length;
     runUntil(t, 80, () => !v.alive);
     run(t, 2);
-    expect(mine(t, 'ratPack').length).toBe(before + 1);
+    expect(mine(t, 'ratPack').length).toBe(before + 2); // two rats per kill
   });
 
   it('Giant: Colossal Brawler is 1.8x the size with 1.8x HP', () => {

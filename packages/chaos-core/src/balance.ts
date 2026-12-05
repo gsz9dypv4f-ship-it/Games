@@ -421,7 +421,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   scrapBot: {
     id: 'scrapBot', name: 'Scrap Bot', cost: 2, kind: 'unit', rarity: 'common', icon: '🤖',
     description: 'Cheap melee robot. Great for distracting and finishing.',
-    unit: { hp: 400, damage: 98, hitSpeed: 1.0, speed: 1.3, range: 0.6, sight: 5.5, radius: 0.4, targets: 'ground' },
+    unit: { hp: 430, damage: 104, hitSpeed: 1.0, speed: 1.3, range: 0.6, sight: 5.5, radius: 0.4, targets: 'ground' },
   },
   laserDrone: {
     id: 'laserDrone', name: 'Laser Drone', cost: 3, kind: 'unit', rarity: 'common', icon: '🛸',
@@ -477,7 +477,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
     id: 'portal', name: 'Portal', cost: 2, kind: 'spell', rarity: 'epic', icon: '🌀',
     description: 'Drop it on one of your units to teleport it 8 tiles forward: it lands with a small blast and a 3 s speed-up.',
     spell: { radius: 2.5, damage: 0, towerFactor: 0, delay: 0, pickup: 3.8, jump: 8 },
-    traits: { portalHaste: 3, portalBlast: 160 }, // Update E: pickup 3.3, jump 7.5; Update D: jump 6 -> 7, pickup 2.5 -> 3
+    traits: { portalHaste: 3, portalBlast: 200 }, // Update E: pickup 3.3, jump 7.5; Update D: jump 6 -> 7, pickup 2.5 -> 3
   },
 
   // ================= M3 cards (beta: tune freely) =================
@@ -529,7 +529,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
     id: 'stormWyrm', name: 'Storm Wyrm', cost: 7, kind: 'unit', rarity: 'mythic', icon: '',
     description: 'A huge storm dragon. Flies. Lightning breath chains to 3 more enemies. Ability: Tempest Dive.',
     // big, slow, flying; hits air and ground; its breath arcs on to up to 3 nearby enemies
-    unit: { hp: 2100, damage: 117, hitSpeed: 1.8, speed: 0.72, range: 3.4, sight: 6.5, radius: 1.05, flying: true, targets: 'both', projectile: 'laser' },
+    unit: { hp: 1900, damage: 117, hitSpeed: 1.8, speed: 0.72, range: 3.4, sight: 6.5, radius: 1.05, flying: true, targets: 'both', projectile: 'laser' },
     traits: { chainBounces: 3, chainFactor: 0.55 },
     ability: {
       name: 'Tempest Dive', description: 'Soars out of reach, then dives on a spot: 280 damage, knock-back and a 3 s lightning storm', cost: 2, cooldown: 14,
@@ -572,7 +572,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   bubbleCannon: {
     id: 'bubbleCannon', name: 'Bubble Cannon', cost: 4, kind: 'building', rarity: 'rare', icon: '',
     description: 'A building that traps ground enemies in floating bubbles for 2.5 s.',
-    unit: { hp: 1850, damage: 185, hitSpeed: 1.4, speed: 0, range: 6, sight: 6, radius: 0.8, targets: 'ground', lifetime: 40, projectile: 'bolt' },
+    unit: { hp: 1700, damage: 185, hitSpeed: 1.4, speed: 0, range: 6, sight: 6, radius: 0.8, targets: 'ground', lifetime: 40, projectile: 'bolt' },
     traits: { bubbleSeconds: 2.5 },
   },
   fireflyDrones: {
@@ -648,38 +648,38 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   skyHarpoon: {
     id: 'skyHarpoon', name: 'Sky Harpoon', cost: 3, kind: 'building', rarity: 'rare', icon: '',
     description: 'Huge harpoons for flyers that reel them in towards it; ground troops just get a small bolt.',
-    unit: { hp: 1400, damage: 360, hitSpeed: 1.4, speed: 0, range: 8, sight: 8, radius: 0.8, targets: 'air', lifetime: 40 },
+    unit: { hp: 1400, damage: 330, hitSpeed: 1.4, speed: 0, range: 8, sight: 8, radius: 0.8, targets: 'air', lifetime: 40 },
     traits: { reel: 1.5, targetsGround: true, groundDamageMult: 0.25 },
   },
   mirrorKnight: {
     id: 'mirrorKnight', name: 'Mirror Knight', cost: 5, kind: 'unit', rarity: 'legendary', icon: '',
     description: 'A knight in mirror armour: a third of the damage it takes from troops and buildings bounces back.',
-    unit: { hp: 1600, damage: 146, hitSpeed: 1.3, speed: 1.0, range: 0.8, sight: 5.5, radius: 0.65, targets: 'ground' },
+    unit: { hp: 1400, damage: 146, hitSpeed: 1.3, speed: 1.0, range: 0.8, sight: 5.5, radius: 0.65, targets: 'ground' }, // overnight remake: hp 1600 -> 1400 (no-draw overtime favoured it)
     traits: { reflect: 0.33 },
   },
   snowballRoller: {
     id: 'snowballRoller', name: 'Snowball Roller', cost: 4, kind: 'unit', rarity: 'epic', icon: '',
     description: 'A snow goblin rolling a snowball at buildings. It gets bigger and stronger every second it rolls.',
-    unit: { hp: 900, damage: 120, hitSpeed: 1.3, speed: 1.15, range: 0.6, sight: 7, radius: 0.6, targets: 'ground', buildingsOnly: true },
-    traits: { growPerSec: 0.05, growMax: 1.9 },
+    unit: { hp: 1000, damage: 120, hitSpeed: 1.3, speed: 1.15, range: 0.6, sight: 7, radius: 0.6, targets: 'ground', buildingsOnly: true },
+    traits: { growPerSec: 0.06, growMax: 1.9 },
   },
   lanternGhost: {
     id: 'lanternGhost', name: 'Lantern Ghost', cost: 3, kind: 'unit', rarity: 'rare', icon: '',
     description: 'A flying ghost that steals life with its lantern and vanishes for 2 s after every kill.',
-    unit: { hp: 360, damage: 74, hitSpeed: 1.1, speed: 1.4, range: 2.4, sight: 6, radius: 0.45, flying: true, targets: 'both', projectile: 'laser' },
+    unit: { hp: 290, damage: 68, hitSpeed: 1.1, speed: 1.4, range: 2.4, sight: 6, radius: 0.45, flying: true, targets: 'both', projectile: 'laser' },
     traits: { lifesteal: 0.3, killStealth: 2 },
   },
   beehive: {
     id: 'beehive', name: 'Beehive', cost: 4, kind: 'building', rarity: 'epic', icon: '',
-    description: 'A building that sends out 2 flying bees every 8 s (up to 4 at once).',
-    unit: { hp: 850, damage: 0, hitSpeed: 1, speed: 0, range: 0, sight: 0, radius: 0.8, targets: 'ground', lifetime: 40 },
-    traits: { summonRef: 'bee', summonEvery: 8, summonCount: 2, summonCap: 4 },
+    description: 'A building that sends out 2 flying bees every 9 s (up to 4 at once).',
+    unit: { hp: 760, damage: 0, hitSpeed: 1, speed: 0, range: 0, sight: 0, radius: 0.8, targets: 'ground', lifetime: 40 },
+    traits: { summonRef: 'bee', summonEvery: 9, summonCount: 2, summonCap: 4 },
   },
   tarPit: {
     id: 'tarPit', name: 'Tar Pit', cost: 2, kind: 'spell', rarity: 'common', icon: '',
-    description: 'A splash of sticky tar: light damage, then ground troops stay slowed on it for 5 s.',
-    spell: { radius: 2.8, damage: 160, towerFactor: 0.3, delay: 0.2 },
-    traits: { zone: { kind: 'slow', r: 1, s: 5, v: 0 } },
+    description: 'A splash of sticky tar: light damage, then ground troops stay slowed on it for 6 s.',
+    spell: { radius: 2.8, damage: 200, towerFactor: 0.3, delay: 0.2 },
+    traits: { zone: { kind: 'slow', r: 1, s: 6, v: 0 } },
   },
   healingRain: {
     id: 'healingRain', name: 'Healing Rain', cost: 3, kind: 'spell', rarity: 'epic', icon: '',
