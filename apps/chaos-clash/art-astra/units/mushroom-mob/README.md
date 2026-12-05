@@ -1,11 +1,11 @@
 # Mushroom Mob
 
-Short cream stems and oversized eye sockets keep the faces distinct. Almost the whole upper mushroom cap takes the faction colour; the pale freckles do not change. Clone the asset for each member of the group.
+Keep the recognisable spotted mushroom at phone size. The updated model has a squat rounded cap, **seven large fixed ivory-white spots**, a pale scalloped under-rim with shallow gills, a warm cream stem and honey boots. The cap turns tomato red or cobalt by faction; the mask cannot recolour the spots. The spots are painted on the actual cap surface, not floating or embedded sphere pieces. One asset is one mushroom; the existing unit spawns six.
 
-- **High / low:** 2,980 / 1,190 triangles. One packed RGBA atlas per GLB, 1024² / 512².
-- **Orientation:** ground at origin, +Z forward. Match the current Sunny Park battle height of 1.086 game units.
-- **Clips:** `idle`, `walk`, `attack`, `hit`, `death`, `deploy`. On a stationary building, the walk slot is a planted tracking loop; no translating the root.
-- **Team:** neutral albedo, location and shade maps, plus red and blue proof atlases. Do not recolour the whole material or the fixed lights.
-- **Review:** the comparison uses the current unit at the same camera, lighting and placements as the local art substitution. The close-up is an optical crop, not a resized sprite.
+- **Models:** `mushroom-mob-high.glb` and `mushroom-mob-low.glb`: 2,790 / 1,190 triangles, one opaque skinned mesh and one 1,024² / 512² RGBA WebP atlas each (approximately 212 / 132 KiB for the full GLBs). Ground-normalized with +Z forward. At game scale each mushroom is 1.086 units high; cap width is approximately 0.93 of the normalized standing height, with a slightly broader, rounded cut.
+- **Source:** `mushroom-mob.blend` is packed and editable, with the nine-joint rig, two LOD meshes, shade, albedo and team-mask guides.
+- **Clips:** `idle`, `walk`, `attack`, `hit`, `death`, `deploy`; attack uses the existing cap-led headbutt timing. The game owns deployment count and movement.
+- **Colour:** albedo PNG is the neutral colour source, shade uses alpha rather than transparency, team mask is white where tint applies. Blue and red proof atlases show the actual mask result. Do not multiply team tint across the full mesh; it would ruin the white spots.
+- **Proof:** `mushroom-mob-battle-closeup-before-after.jpg` compares the exact 22° Sunny Park camera with matched native formations and the game outline. `mushroom-mob-phone-before-after.jpg` compares the full 390×845 portrait plus 4× views of the genuine phone-size pixels for each team (no optical zoom in that sheet). The facing-camera comparison turns both groups to reveal cream gills, feet and eyes; the studio comparison shows the same details on individual models under matched lighting.
 
-Blender source is packed. This package edits no runtime code.
+Art-only local preview; not integrated or deployed.

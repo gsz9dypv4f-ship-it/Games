@@ -1,62 +1,62 @@
-# Section 01: Roster art
+# Roster after the battle-camera review
 
-![37 before-and-after battle-camera comparisons](roster-summary.jpg)
+![The entire roster, with new art only where it earns the slot](roster-summary.jpg)
 
-The current game defines 45 cards: **31 troops, 6 buildings, and 8 pure spells**. Every placeable troop and building has a rigged high- and low-detail art bundle. Earlier art batches remain in their original pull requests to avoid duplicate assets.
+The stock model stays wherever the new art did not clearly improve phone-scale readability. The original game, gameplay models and code were not changed.
 
-[Visual asset handoff](art-handoff.md) · [Roster assets and GLB manifest](roster-assets.json) · [Neon Rooftop low-light spot check](neon-readability-spot-check.jpg)
+[Roster rechecks at phone size](five-reworks-phone-scale.jpg) · [Mech Titan contrast test](mech-titan-final-contrast-test.jpg) · [Mech Titan at true phone scale](mech-titan-phone-contrast-test.jpg) · [Audit of the unapproved proposals](unapproved-actual-phone-audit.jpg) · [Art handoff](art-handoff.md) · [Selected asset manifest](roster-assets.json).
 
-## Readability at battle distance
+## Selected art
 
-- Check both factions first at phone size, then open the optical zoom. Both use the real 22° Sunny Park camera and matching unit placements.
-- Light or mid-value main materials, strong red/blue on the upper silhouette, and effects large enough to read without moving the camera. Ground rings back up the color; they do not replace it.
-- Neutral GLBs, team masks, Blender sources, six animation slots, 1024/512 textures and verified triangle counts are inside each art packet. The style-bible outline is a game rendering layer, not a second mesh baked into the GLB.
-- Creature identities sourced from the existing scans preserve their base silhouettes. Original designs replace only generated placeholders.
-
-## Models and comparisons
-
-| Card | Role | Art and review |
+| Unit | Review result | Compare |
 | --- | --- | --- |
-| Scrap Bot | unit | [PR #86](https://github.com/gsz9dypv4f-ship-it/Games/pull/86/files) |
-| Laser Drone | unit | [PR #86](https://github.com/gsz9dypv4f-ship-it/Games/pull/86/files) |
-| Street Brawler | unit | [PR #85](https://github.com/gsz9dypv4f-ship-it/Games/pull/85/files) · [Optical before/after](../units/street-brawler/street-brawler-battle-closeup-before-after.jpg) |
-| Alien Swarm | unit | [Model packet](../../units/alien-swarm/) · [Optical before/after](../../units/alien-swarm/alien-swarm-battle-closeup-before-after.jpg) |
-| Hacker | unit | [PR #88](https://github.com/gsz9dypv4f-ship-it/Games/pull/88/files) · [Optical before/after](../units/hacker/hacker-battle-closeup-before-after.jpg) |
-| Mech Titan | unit | [Model packet](../../units/mech-titan/) · [Optical before/after](../../units/mech-titan/mech-titan-battle-closeup-before-after.jpg) |
-| Raptor Rider | unit | [Model packet](../../units/raptor-rider/) · [Optical before/after](../../units/raptor-rider/raptor-rider-battle-closeup-before-after.jpg) |
-| Goo Monster | unit | [Model packet](../../units/goo-monster/) · [Optical before/after](../../units/goo-monster/goo-monster-battle-closeup-before-after.jpg) |
-| Turret | building | [Model packet](../../units/turret/) · [Optical before/after](../../units/turret/turret-battle-closeup-before-after.jpg) |
-| Sewer Rats | unit | [Model packet](../../units/rat-pack/) · [Optical before/after](../../units/rat-pack/rat-pack-battle-closeup-before-after.jpg) |
-| Rocket Kid | unit | [Model packet](../../units/rocket-kid/) · [Optical before/after](../../units/rocket-kid/rocket-kid-battle-closeup-before-after.jpg) |
-| Tesla Coil | building | [Model packet](../../units/tesla-coil/) · [Optical before/after](../../units/tesla-coil/tesla-coil-battle-closeup-before-after.jpg) |
-| Cyber Yeti | unit | [PR #85](https://github.com/gsz9dypv4f-ship-it/Games/pull/85/files) · [Optical before/after](../units/cyber-yeti/cyber-yeti-battle-closeup-before-after.jpg) |
-| Octo Overlord | unit | [Model packet](../../units/octo-overlord/) · [Optical before/after](../../units/octo-overlord/octo-overlord-battle-closeup-before-after.jpg) |
-| Junk Golem | unit | [Model packet](../../units/junk-golem/) · [Optical before/after](../../units/junk-golem/junk-golem-battle-closeup-before-after.jpg) |
-| Storm Wyrm | unit | [Model packet](../../units/storm-wyrm/) · [Optical before/after](../../units/storm-wyrm/storm-wyrm-battle-closeup-before-after.jpg) |
-| Void Colossus | unit | [Model packet](../../units/void-colossus/) · [Optical before/after](../../units/void-colossus/void-colossus-battle-closeup-before-after.jpg) |
-| Raven Queen | unit | [Model packet](../../units/raven-queen/) · [Optical before/after](../../units/raven-queen/raven-queen-battle-closeup-before-after.jpg) |
-| Mecha Shark | unit | [Model packet](../../units/mecha-shark/) · [Optical before/after](../../units/mecha-shark/mecha-shark-battle-closeup-before-after.jpg) |
-| Graffiti Kid | unit | [Model packet](../../units/graffiti-kid/) · [Optical before/after](../../units/graffiti-kid/graffiti-kid-battle-closeup-before-after.jpg) |
-| Skate Goblins | unit | [Model packet](../../units/skate-goblins/) · [Optical before/after](../../units/skate-goblins/skate-goblins-battle-closeup-before-after.jpg) |
-| Bubble Cannon | building | [Model packet](../../units/bubble-cannon/) · [Optical before/after](../../units/bubble-cannon/bubble-cannon-battle-closeup-before-after.jpg) |
-| Firefly Drones | unit | [Model packet](../../units/firefly-drones/) · [Optical before/after](../../units/firefly-drones/firefly-drones-battle-closeup-before-after.jpg) |
-| Pogo Bot | unit | [Model packet](../../units/pogo-bot/) · [Optical before/after](../../units/pogo-bot/pogo-bot-battle-closeup-before-after.jpg) |
-| Sabre-tooth | unit | [Model packet](../../units/sabre-tooth/) · [Optical before/after](../../units/sabre-tooth/sabre-tooth-battle-closeup-before-after.jpg) |
-| Ninja Frog | unit | [PR #88](https://github.com/gsz9dypv4f-ship-it/Games/pull/88/files) · [Optical before/after](../units/ninja-frog/ninja-frog-battle-closeup-before-after.jpg) |
-| Boom Box | building | [Model packet](../../units/boom-box/) · [Optical before/after](../../units/boom-box/boom-box-battle-closeup-before-after.jpg) |
-| Jetpack Chimp | unit | [Model packet](../../units/jetpack-chimp/) · [Optical before/after](../../units/jetpack-chimp/jetpack-chimp-battle-closeup-before-after.jpg) |
-| Woolly Mammoth | unit | [Model packet](../../units/woolly-mammoth/) · [Optical before/after](../../units/woolly-mammoth/woolly-mammoth-battle-closeup-before-after.jpg) |
-| Thunder Rhino | unit | [PR #86](https://github.com/gsz9dypv4f-ship-it/Games/pull/86/files) |
-| Phoenix | unit | [Model packet](../../units/phoenix/) · [Optical before/after](../../units/phoenix/phoenix-battle-closeup-before-after.jpg) |
-| Mushroom Mob | unit | [Model packet](../../units/mushroom-mob/) · [Optical before/after](../../units/mushroom-mob/mushroom-mob-battle-closeup-before-after.jpg) |
-| Sky Harpoon | building | [Model packet](../../units/sky-harpoon/) · [Optical before/after](../../units/sky-harpoon/sky-harpoon-battle-closeup-before-after.jpg) |
-| Mirror Knight | unit | [Model packet](../../units/mirror-knight/) · [Optical before/after](../../units/mirror-knight/mirror-knight-battle-closeup-before-after.jpg) |
-| Snowball Roller | unit | [Model packet](../../units/snowball-roller/) · [Optical before/after](../../units/snowball-roller/snowball-roller-battle-closeup-before-after.jpg) |
-| Lantern Ghost | unit | [Model packet](../../units/lantern-ghost/) · [Optical before/after](../../units/lantern-ghost/lantern-ghost-battle-closeup-before-after.jpg) |
-| Beehive | building | [Model packet](../../units/beehive/) · [Optical before/after](../../units/beehive/beehive-battle-closeup-before-after.jpg) |
+| Scrap Bot | Approved | [Earlier art PR #86](https://github.com/gsz9dypv4f-ship-it/Games/pull/86/files) |
+| Laser Drone | Approved | [Earlier art PR #86](https://github.com/gsz9dypv4f-ship-it/Games/pull/86/files) |
+| Street Brawler | Approved | [Earlier art PR #85](https://github.com/gsz9dypv4f-ship-it/Games/pull/85/files) · [close-up](../units/street-brawler/street-brawler-battle-closeup-before-after.jpg) |
+| Turret | Clear improvement | [Art packet](../../units/turret/) · [close-up](../../units/turret/turret-battle-closeup-before-after.jpg) |
+| Tesla Coil | Approved | [Art packet](../../units/tesla-coil/) · [close-up](../../units/tesla-coil/tesla-coil-battle-closeup-before-after.jpg) |
+| Cyber Yeti | Approved | [Earlier art PR #85](https://github.com/gsz9dypv4f-ship-it/Games/pull/85/files) · [close-up](../units/cyber-yeti/cyber-yeti-battle-closeup-before-after.jpg) |
+| Junk Golem | Approved | [Art packet](../../units/junk-golem/) · [close-up](../../units/junk-golem/junk-golem-battle-closeup-before-after.jpg) |
+| Void Colossus | Approved | [Art packet](../../units/void-colossus/) · [close-up](../../units/void-colossus/void-colossus-battle-closeup-before-after.jpg) |
+| Raven Queen | Clear improvement | [Art packet](../../units/raven-queen/) · [close-up](../../units/raven-queen/raven-queen-battle-closeup-before-after.jpg) |
+| Mecha Shark | Approved | [Art packet](../../units/mecha-shark/) · [close-up](../../units/mecha-shark/mecha-shark-battle-closeup-before-after.jpg) |
+| Ninja Frog | Approved | [Earlier art PR #88](https://github.com/gsz9dypv4f-ship-it/Games/pull/88/files) · [close-up](../units/ninja-frog/ninja-frog-battle-closeup-before-after.jpg) |
+| Boom Box | Approved | [Art packet](../../units/boom-box/) · [close-up](../../units/boom-box/boom-box-battle-closeup-before-after.jpg) |
+| Woolly Mammoth | Approved | [Art packet](../../units/woolly-mammoth/) · [close-up](../../units/woolly-mammoth/woolly-mammoth-battle-closeup-before-after.jpg) |
+| Thunder Rhino | Approved | [Earlier art PR #86](https://github.com/gsz9dypv4f-ship-it/Games/pull/86/files) |
+| Mushroom Mob | Reworked | [Art packet](../../units/mushroom-mob/) · [close-up](../../units/mushroom-mob/mushroom-mob-battle-closeup-before-after.jpg) · [stock / first draft / revision](../../units/mushroom-mob/mushroom-mob-feedback-round-before-draft-revised.jpg) |
+| Mirror Knight | Reworked | [Art packet](../../units/mirror-knight/) · [close-up](../../units/mirror-knight/mirror-knight-battle-closeup-before-after.jpg) · [stock / first draft / revision](../../units/mirror-knight/mirror-knight-feedback-round-before-draft-revised.jpg) |
+| Snowball Roller | Reworked | [Art packet](../../units/snowball-roller/) · [close-up](../../units/snowball-roller/snowball-roller-battle-closeup-before-after.jpg) · [stock / first draft / revision](../../units/snowball-roller/snowball-roller-feedback-round-before-draft-revised.jpg) |
+| Lantern Ghost | Reworked | [Art packet](../../units/lantern-ghost/) · [close-up](../../units/lantern-ghost/lantern-ghost-battle-closeup-before-after.jpg) · [stock / first draft / revision](../../units/lantern-ghost/lantern-ghost-feedback-round-before-draft-revised.jpg) |
+
+## Keep current
+
+| Unit | Why stock stays |
+| --- | --- |
+| Alien Swarm | In the new swarm, backs have stronger color but individual eyes and legs disappear in clumps. |
+| Hacker | Stock’s large colored keyboard anchors the role and team better than the proposed cyan-heavy silhouette. |
+| Mech Titan | Three new contrast passes improved faction sorting over the pale draft, but stock still has the clearest heavy-unit silhouette and visor at true phone size. |
+| Raptor Rider | Stock’s rim, head and armor separation pick out the rider and its mount better at phone size. |
+| Goo Monster | Stock’s darker face outline and clear arm gaps break up the form against grass. |
+| Sewer Rats | The clearer tail and back shapes in stock separate the three rats. |
+| Rocket Kid | Stock’s broad, bright board and helmet give stronger rapid team recognition. |
+| Octo Overlord | The thick tentacles remain more distinguishable through the game’s cast glow in stock. |
+| Storm Wyrm | Stock maintains a stronger body/wing outline and separates the dragon from existing sparks. |
+| Graffiti Kid | Stock’s helmet and bright full outfit read more clearly at the fixed field scale. |
+| Skate Goblins | Stock separates two heads and two boards more sharply from the lanes. |
+| Bubble Cannon | Stock’s oversized aqua nozzle identifies the building immediately. The new tall shell hides that cue. |
+| Firefly Drones | The new wing shapes and fixed light merge together; stock outlines separate the four members. |
+| Pogo Bot | Stock’s more visible gold coil and eye contrast convey bouncing more clearly. |
+| Sabre-tooth | The stock head shape and outlined legs stand out more along the lane. |
+| Jetpack Chimp | Stock’s flares and limb edges are clearer against grass. |
+| Phoenix | Stock preserves a bright warm wing silhouette apart from the existing ground halo. |
+| Sky Harpoon | Stock has a more legible tall stake silhouette; proposed paint blocks obscure the main role cue. |
+| Beehive | Stock reads as a layered gold hive with an entrance; the new roof and sidewall make it look more like a barrel. |
+
+The original full set of proposed comparisons is available in the [first draft of the review](https://github.com/gsz9dypv4f-ship-it/Games/blob/b1c9ed355e258e81b2edd4eb2e0a3f368ac4a500/apps/chaos-clash/art-astra/review/roster/README.md). Those rejected assets are not part of this revision.
 
 ## Spell cards
 
-Plasma Bomb, Freeze Pulse, Portal, Meteor Strike, Gravity Well, Time Warp, Tar Pit, Healing Rain. These get painted card scenes and/or effect sheets in later sections; no fake character models are included.
+The eight spells will have painted scenes and effects: Plasma Bomb, Freeze Pulse, Portal, Meteor Strike, Gravity Well, Time Warp, Tar Pit, Healing Rain.
 
-Art only. No runtime code, balance, deployment or merge.
+No runtime, gameplay or balance changes. No deployment or merge.

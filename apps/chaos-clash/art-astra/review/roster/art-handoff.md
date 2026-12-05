@@ -1,6 +1,6 @@
 # Roster art handoff
 
-This is the art packet, not a gameplay implementation. The prior approved unit assets are linked from the section index; import those before selecting their final art for cards.
+This is the art packet, not a gameplay implementation. Use the selected asset manifest for the approved and clearly improved variants. Entries marked stock keep their current in-game art, including for the card portraits.
 
 ## Use the authored scale and slots
 

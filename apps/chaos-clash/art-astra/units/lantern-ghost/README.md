@@ -1,15 +1,22 @@
-# Lantern Ghost | Rare flyer
+# Lantern Ghost | Rare flyer · Goldlight encore
 
-Original production art for Chaos Clash. No shipped or source Tripo mesh exists for this unit. The native reference is the live game’s procedural high-tier Lantern Ghost (floppy nightcap, eye highlights, worried mouth, curling sheet and carried lantern). The new design keeps that character and enlarges its signature features: the nightcap and scalloped short mantle read the team from above and behind, the broad mint/opal body stays light, and the stand-off brass lantern holds an outsized gold light on both teams.
+The shipped procedural character is the reference: a playful sheet ghost in a crooked cap with an expressive little mouth and a lantern held out to the side. This pass restores the original's bouncy, scalloped silhouette and pushes the details that survive at phone size. Six sculpted hem lobes and a curled sheet-tail do the work of many little details. Large luminous eyes, pink cheeks, a curved cap with a chunky crescent pin and a broad mantle carry the personality. The pearly mint sheet and gold sparkle stay distinct from the high-saturation cobalt or raspberry team panels.
+
+The large brass lantern has a luminous amber-gold casing, a skylight, four shadowed frame rails and three oversized floating spark facets. These are opaque mesh accents that read without bloom, including from the battle camera. Only the cap, its main brim and the broad outer cape switch team tints. Inherent light, face, piping, pin and accents remain the same.
 
 | Asset | Geometry | Texture / skin |
 |---|---:|---|
-| `lantern-ghost.high.glb` | 7,070 triangles | One embedded 1024² atlas, one 10-joint skin |
-| `lantern-ghost.low.glb` | 3,270 triangles | One embedded 512² atlas, one 10-joint skin |
-| `lantern-ghost.blend` | Both LODs and texture variants packed | Neutral maps plus red and blue proofs; Blender Z-up, forward −Y |
+| `lantern-ghost.high.glb` | 9,712 triangles | One embedded 1024² atlas, one 10-joint skin |
+| `lantern-ghost.low.glb` | 3,899 triangles | One embedded 512² atlas, one 10-joint skin |
+| `lantern-ghost.blend` | Both LODs and all proof/neutral maps packed | Z-up authoring, forward −Y |
 
-GLBs face +Z, Y-up, centred at base with a rest display height of 1 (match the game's high-tier 2.0231 world-unit visual height and +1.56 hover in preview). Each has six 30 fps named clips: `idle` (float), `walk` (forward hover travel), `attack` (lantern swing), `hit` (wisp and body recoil), `death` (poof-ready scale collapse) and `deploy` (float-up and settle). They do not move the unit on the board or provide simulation events. The articulated hat, mantle, lantern hand, opposite sleeve and 2-joint tail work independently over the root/body/head. The occult reveal/visibility effect remains a runtime effect, not included in these art files.
+Portable GLBs face +Z, are Y-up and use a grounded origin with a rest height of 1. Native preview height is **2.0231** world units and hover is **+1.56**. Keep the game-owned footprint, ring and hover. Six 30 fps actions are `idle`, `walk` (airborne drift), `attack` (lantern swing), `hit`, `death` (collapse suitable for the existing poof) and `deploy`. These are illustrations of motion, not gameplay logic. The body/head, hat, two-piece wisp, cape, sleeve mitts and lantern are articulated independently where needed.
 
-The binary team map covers the entire cap, its binding and the broad mantle; it leaves the face, opal body, seams, pompom and lantern unchanged. The neutral RGB atlas is shared by three material groups (standard / gold emission / team paint). The `shade*` images add a prepainted shade mask to alpha; rendering is opaque. Use proof atlases as visual checks, not as additional textures for each unit on a phone. No transparent fabric, screen-space dependency or required dynamic light. The glowing material can read by itself; an optional bounded additive flash at the authored lantern marker can be used for skill impact without introducing a real light per unit. Prefer low LOD in the default crowded phone view.
+Neutral base RGB and positive shade in alpha are packed into one opaque atlas at each LOD, and the binary RGB team map selects paint only. The fixed-gold emitter and a low-intensity pearl fill use the same atlas. No transparent fabric, separate lightmap, GPU particles or per-unit lamp is required. A little bloom is optional on high quality. Use the low LOD in crowded phone scenes.
 
-`lantern-ghost-before-after.jpg` is a large, matched comparison: native mesh and both new team variants at the 22° vertical battle-camera transform and native hover, with an identical widened optical crop and shared lights in a proof studio. It is not an altered running game. The turnaround and team sheets show larger studio angles and differentiated paint. No game code is included.
+- `lantern-ghost-phone-read-before-after.jpg`: shipped, previous PR look and this revision from the same real Sunny Park renderer at the 390 CSS px viewport, showing both teams together.
+- `lantern-ghost-battle-closeup-before-after.jpg`: exact optical enlargement from that game camera; no angle, roster position or scale substituted.
+- `lantern-ghost-before-after.jpg`: separate matched neutral-studio optical close-ups at the native perspective, size and hover for both teams.
+- `lantern-ghost-team-proofs.jpg` and `lantern-ghost-turnaround.jpg`: authored form and team readability in a studio.
+
+No game code or runtime logic is included.
