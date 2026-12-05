@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="600" viewBox="0 0 480 600">
+<title>Epic Toy Enamel frame</title>
+<desc>Transparent card portrait border with no text, cost or labels.</desc>
+<!-- For editing: bevel, inset lip and badge are independent shapes. Interior intentionally has no paint. -->
+<defs>
+<linearGradient id="enamel" x2="0%" y2="100%"><stop offset="0.000" stop-color="#FFF0FE"/><stop offset="0.250" stop-color="#F2ACFF"/><stop offset="0.500" stop-color="#B96EFA"/><stop offset="0.750" stop-color="#8454EB"/><stop offset="1.000" stop-color="#5834AE"/></linearGradient>
+<linearGradient id="binding" x2="100%" y2="100%"><stop offset="0.000" stop-color="#342662"/><stop offset="0.333" stop-color="#5834AE"/><stop offset="0.667" stop-color="#8454EB"/><stop offset="1.000" stop-color="#FFF0FE"/></linearGradient>
+<linearGradient id="gem" x2="0%" y2="100%"><stop offset="0.000" stop-color="#FFF7DD"/><stop offset="0.333" stop-color="#F2ACFF"/><stop offset="0.667" stop-color="#B96EFA"/><stop offset="1.000" stop-color="#5834AE"/></linearGradient>
+<linearGradient id="inner" x2="100%" y2="100%"><stop offset="0.000" stop-color="#5834AE"/><stop offset="0.250" stop-color="#342662"/><stop offset="0.500" stop-color="#10244B"/><stop offset="0.750" stop-color="#5834AE"/><stop offset="1.000" stop-color="#CB8AF5"/></linearGradient>
+<clipPath id="band"><path d="M52 19 H428 Q461 19 461 52 V548 Q461 580 428 580 H52 Q19 580 19 548 V52 Q19 19 52 19 Z M61 42 H419 Q440 42 440 64 V537 Q440 558 417 558 H63 Q40 558 40 535 V65 Q40 42 61 42 Z" fill-rule="evenodd" clip-rule="evenodd"/></clipPath>
+</defs>
+<path d="M49 11 H431 Q469 11 469 48 V552 Q469 589 430 589 H50 Q11 589 11 551 V49 Q11 11 49 11 Z M61 42 H419 Q440 42 440 64 V537 Q440 558 417 558 H63 Q40 558 40 535 V65 Q40 42 61 42 Z" fill="#10244B" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill-rule="evenodd"/>
+<path d="M52 19 H428 Q461 19 461 52 V548 Q461 580 428 580 H52 Q19 580 19 548 V52 Q19 19 52 19 Z M61 42 H419 Q440 42 440 64 V537 Q440 558 417 558 H63 Q40 558 40 535 V65 Q40 42 61 42 Z" fill="url(#enamel)" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill-rule="evenodd"/>
+<g clip-path="url(#band)">
+<path d="M16 109 L16 47 Q16 19 53 19 H427 Q464 19 464 48 V92 Q455 58 446 50 L431 34 H53 Q34 37 25 51 Z" fill="#FFF0FE" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" opacity=".73"/>
+<path d="M21 393 Q32 431 32 462 V534 Q32 561 62 566 H418 Q449 566 449 536 V478 Q449 447 461 432 V549 Q461 582 429 582 H50 Q19 582 19 550 Z" fill="#5834AE" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" opacity=".78"/>
+<path d="M59 34 H421 Q448 34 448 63 V537 Q448 566 419 566 H61 Q32 566 32 536 V64 Q32 34 59 34 Z" fill="none" stroke="url(#binding)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M39 92 V496 M441 93 V407" fill="none" stroke="#FFF0FE" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" opacity=".60"/>
+<path d="M24 84 V358 M456 83 V318" fill="none" stroke="#F9CAFF" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" opacity=".60"/>
+<path d="M23 412 V494 M456 387 V476" fill="none" stroke="#8454EB" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".86"/>
+<path d="M180 21 H291" fill="none" stroke="#F9CAFF" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" opacity=".72"/>
+<path d="M62 24 Q118 19 184 22" fill="none" stroke="#FFF7DD" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".92"/><path d="M295 22 Q365 20 417 23" fill="none" stroke="#FFF0FE" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" opacity=".84"/>
+<path d="M76 573 H187 M293 573 H406" fill="none" stroke="#F9CAFF" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" opacity=".72"/>
+<path d="M445 62 L456 75 L456 127 L448 115 Z" fill="#342662" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" /><path d="M447 70 L453 78 L453 110 L447 100 Z" fill="#F9CAFF" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" /><path d="M21 499 L32 510 V535 L21 525 Z" fill="#5834AE" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" /><path d="M451 506 L459 496 V522 L451 532 Z" fill="#F9CAFF" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M61 42 H419 Q440 42 440 64 V537 Q440 558 417 558 H63 Q40 558 40 535 V65 Q40 42 61 42 Z" fill="none" stroke="url(#inner)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M54 47 Q47 53 46 67 V100 M427 47 Q435 52 436 65 V91" fill="none" stroke="#FFF0FE" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" opacity=".78"/>
+<path d="M240 555 L264 573 L240 593 L216 573 Z" fill="#172C5A" stroke="#10244B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 561 L257 573 L240 587 L223 573 Z" fill="url(#gem)" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 561 L240 574 L223 573 Z" fill="#FFF0FE" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 574 L257 573 L240 587 Z" fill="#5834AE" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+</svg>
