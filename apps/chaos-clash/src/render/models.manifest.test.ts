@@ -23,9 +23,8 @@ describe('scanned models', () => {
       expect(m.high.tris).toBeLessThanOrEqual(BUDGET[kind][0]);
       expect(m.low.tris).toBeLessThanOrEqual(BUDGET[kind][1]);
       expect(m.low.tris).toBeLessThan(m.high.tris);
-      // much smaller than the 3-6 MB sources (Blender models also carry a skeleton, skin weights and 7 clips: a fixed cap)
-      if ((m as { pipeline?: string }).pipeline === 'blender') { expect(m.high.bytes, kind).toBeLessThan(1_000_000); expect(m.low.bytes, kind).toBeLessThan(450_000); }
-      else expect(m.high.bytes).toBeLessThan(m.sourceBytes / 6);
+      // much smaller than the 3-4 MB sources
+      expect(m.high.bytes).toBeLessThan(m.sourceBytes / 6);
       expect(m.low.bytes).toBeLessThan(m.high.bytes);
     }
   });
@@ -36,21 +35,5 @@ describe('scanned models', () => {
     for (const k of ['turret', 'sideTower', 'mainTower']) expect(Object.keys(manifest[k].high.rig)).toEqual(['head']);
     // pivots are inside the normalised model (height 1, facing +Z)
     for (const m of Object.values(manifest)) for (const p of Object.values(m.high.rig)) { expect(p[1]).toBeGreaterThanOrEqual(0); expect(p[1]).toBeLessThanOrEqual(1); }
-  });
-});
-
-describe('Blender-made models (tools/blender)', () => {
-  const blender = Object.entries(manifest as Record<string, { pipeline?: string; rig: string; art?: string; anim?: { fps: number; stride: number; impact: number; clips: Record<string, { frames: number; loop: boolean }> } }>).filter(([, m]) => m.pipeline === 'blender');
-  it('the Street Brawler is one of them', () => expect(blender.map(([k]) => k)).toContain('streetBrawler'));
-  it('each has a skeleton, every clip, a stride, an impact moment and its card picture', () => {
-    for (const [kind, m] of blender) {
-      expect(m.rig, kind).toBe('skinned');
-      expect(Object.keys(m.anim!.clips).sort(), kind).toEqual(expect.arrayContaining(['attack', 'death', 'deploy', 'hit', 'idle', 'walk']));
-      expect(m.anim!.clips.idle.loop && m.anim!.clips.walk.loop && !m.anim!.clips.death.loop, kind).toBe(true);
-      expect(m.anim!.stride, kind).toBeGreaterThan(0.05);
-      expect(m.anim!.impact, kind).toBeGreaterThan(0.1);
-      expect(m.anim!.impact, kind).toBeLessThan((m.anim!.clips.attack.frames - 1) / m.anim!.fps);
-      expect(existsSync(new URL(m.art!, DIR)), kind).toBe(true);
-    }
   });
 });

@@ -290,8 +290,6 @@ try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')); } catch { /* ne
 for (const [name, cfg] of Object.entries(MODELS)) {
   if (ONLY && name !== ONLY) continue;
   if (cfg.optional && !existsSync(join(SRC, `${name}.glb`))) continue;
-  // models rebuilt by the Blender pipeline (tools/blender + scripts/pack-blender-models.mjs) are left alone
-  if (manifest[cfg.kind]?.pipeline === 'blender' && !process.env.FORCE_AUTORIG) { console.log(`${name.padEnd(15)} (Blender pipeline: skipped)`); continue; }
   const high = await build(name, cfg, 'high');
   const low = await build(name, cfg, 'low');
   const src = statSync(join(SRC, `${name}.glb`)).size;
