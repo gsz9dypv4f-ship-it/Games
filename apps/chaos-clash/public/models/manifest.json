@@ -1,90 +1,113 @@
 {
  "scrapBot": {
   "name": "scrap-bot",
-  "rig": "humanoid",
+  "rig": "skinned",
+  "pipeline": "blender",
   "sourceBytes": 3493816,
   "high": {
    "file": "scrap-bot.high.glb",
-   "tris": 10500,
+   "tris": 10000,
    "trisBefore": 38184,
-   "bytes": 276092,
+   "bytes": 499588,
    "rig": {
     "legL": [
-     0.135,
-     0.21,
-     -0.021809784695506096
+     0.12,
+     0.24,
+     0.0121
     ],
     "legR": [
-     -0.135,
-     0.21,
-     0.017706356942653656
+     -0.12,
+     0.24,
+     0.0004
     ],
     "armL": [
-     0.24,
-     0.5,
-     -0.025351444259285927
+     0.25,
+     0.53,
+     -0.0252
     ],
     "armR": [
-     -0.24,
-     0.5,
-     0.007945409044623375
+     -0.25,
+     0.53,
+     -0.0131
     ],
     "head": [
      0,
      0.56,
-     0.010136106982827187
+     -0.0062
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 0.9906385096258514,
-    "depth": 0.44476409666283084,
-    "srcHeight": 0.981231689453125
-   }
+   "bones": 19
   },
   "low": {
    "file": "scrap-bot.low.glb",
-   "tris": 4198,
+   "tris": 4000,
    "trisBefore": 38184,
-   "bytes": 117736,
+   "bytes": 270144,
    "rig": {
     "legL": [
-     0.135,
-     0.21,
-     -0.02902722917497158
+     0.12,
+     0.24,
+     0.0121
     ],
     "legR": [
-     -0.135,
-     0.21,
-     0.02823025919497013
+     -0.12,
+     0.24,
+     0.0004
     ],
     "armL": [
-     0.24,
-     0.5,
-     -0.025209544226527214
+     0.25,
+     0.53,
+     -0.0252
     ],
     "armR": [
-     -0.24,
-     0.5,
-     0.005430092103779316
+     -0.25,
+     0.53,
+     -0.0131
     ],
     "head": [
      0,
      0.56,
-     0.010136106982827187
+     -0.0062
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "bones": 19
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "attackL": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 0.9906385096258514,
-    "depth": 0.44476409666283084,
-    "srcHeight": 0.981231689453125
-   }
-  }
+   "stride": 0.1213,
+   "impact": 0.3
+  },
+  "art": "art/scrap-bot.webp"
  },
  "streetBrawler": {
   "name": "street-brawler",
@@ -95,7 +118,7 @@
    "file": "street-brawler.high.glb",
    "tris": 10000,
    "trisBefore": 37994,
-   "bytes": 514144,
+   "bytes": 480248,
    "rig": {
     "legL": [
      0.11,
@@ -129,7 +152,7 @@
    "file": "street-brawler.low.glb",
    "tris": 4000,
    "trisBefore": 37994,
-   "bytes": 276976,
+   "bytes": 267008,
    "rig": {
     "legL": [
      0.11,
@@ -198,437 +221,563 @@
  },
  "hacker": {
   "name": "hacker",
-  "rig": "humanoid",
+  "rig": "skinned",
+  "pipeline": "blender",
   "sourceBytes": 3849692,
   "high": {
    "file": "hacker.high.glb",
-   "tris": 10496,
+   "tris": 10000,
    "trisBefore": 37290,
-   "bytes": 334768,
+   "bytes": 588256,
    "rig": {
     "legL": [
      0.125,
      0.33,
-     0.013771851547062397
+     0.0039
     ],
     "legR": [
      -0.125,
      0.33,
-     0.05104197561740875
+     0.037
     ],
     "armL": [
-     0.25,
-     0.54,
-     0.007654659450054169
+     0.24,
+     0.55,
+     0.0012
     ],
     "armR": [
-     -0.25,
-     0.54,
-     0.017543403431773186
+     -0.24,
+     0.55,
+     0.0358
     ],
     "head": [
      0,
      0.64,
-     0.060730669647455215
+     0.0594
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 0.6555156521626873,
-    "depth": 0.3884923617777351,
-    "srcHeight": 0.9788205623626709
-   }
+   "bones": 19
   },
   "low": {
    "file": "hacker.low.glb",
-   "tris": 4198,
+   "tris": 4000,
    "trisBefore": 37290,
-   "bytes": 147868,
+   "bytes": 303496,
    "rig": {
     "legL": [
      0.125,
      0.33,
-     0.009999324567615986
+     0.0039
     ],
     "legR": [
      -0.125,
      0.33,
-     0.051353756338357925
+     0.037
     ],
     "armL": [
-     0.25,
-     0.54,
-     0.021616028621792793
+     0.24,
+     0.55,
+     0.0012
     ],
     "armR": [
-     -0.25,
-     0.54,
-     0.04871547222137451
+     -0.24,
+     0.55,
+     0.0358
     ],
     "head": [
      0,
      0.64,
-     0.06581656634807587
+     0.0594
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "bones": 19
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    },
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 0.6555156521626873,
-    "depth": 0.3884923617777351,
-    "srcHeight": 0.9788205623626709
-   }
-  }
+   "stride": 0.1945,
+   "impact": 0.3
+  },
+  "art": "art/hacker.webp"
  },
  "mechTitan": {
   "name": "mech-titan",
-  "rig": "humanoid",
+  "rig": "skinned",
+  "pipeline": "blender",
   "sourceBytes": 3658524,
   "high": {
    "file": "mech-titan.high.glb",
-   "tris": 16798,
+   "tris": 16000,
    "trisBefore": 39294,
-   "bytes": 377300,
+   "bytes": 623384,
    "rig": {
     "legL": [
-     0.16,
-     0.38,
-     0.018832383677363396
+     0.165,
+     0.39,
+     0.0323
     ],
     "legR": [
-     -0.16,
-     0.38,
-     -0.007948045618832111
+     -0.165,
+     0.39,
+     0.0064
     ],
     "armL": [
      0.3,
      0.72,
-     -0.0038987244479358196
+     -0.0683
     ],
     "armR": [
      -0.3,
      0.72,
-     -0.033797625452280045
+     -0.0654
     ],
     "head": [
      0,
      0.76,
-     0.12844350934028625
+     0.1312
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 0.9565015220796281,
-    "depth": 0.43486101610596356,
-    "srcHeight": 0.98150634765625
-   }
+   "bones": 19
   },
   "low": {
    "file": "mech-titan.low.glb",
-   "tris": 6298,
+   "tris": 6000,
    "trisBefore": 39294,
-   "bytes": 159708,
+   "bytes": 323476,
    "rig": {
     "legL": [
-     0.16,
-     0.38,
-     0.01971658319234848
+     0.165,
+     0.39,
+     0.0323
     ],
     "legR": [
-     -0.16,
-     0.38,
-     -0.024697234854102135
+     -0.165,
+     0.39,
+     0.0064
     ],
     "armL": [
      0.3,
      0.72,
-     0.02522580511868
+     -0.0683
     ],
     "armR": [
      -0.3,
      0.72,
-     -0.0053882235661149025
+     -0.0654
     ],
     "head": [
      0,
      0.76,
-     0.133480504155159
+     0.1312
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "bones": 19
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "attackL": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 0.9565015220796281,
-    "depth": 0.43486101610596356,
-    "srcHeight": 0.98150634765625
-   }
-  }
+   "stride": 0.2013,
+   "impact": 0.3
+  },
+  "art": "art/mech-titan.webp"
  },
  "raptorRider": {
   "name": "raptor-rider",
-  "rig": "raptor",
+  "rig": "skinned",
+  "pipeline": "blender",
   "sourceBytes": 3561092,
   "high": {
    "file": "raptor-rider.high.glb",
-   "tris": 12598,
+   "tris": 11998,
    "trisBefore": 39212,
-   "bytes": 309096,
+   "bytes": 521040,
    "rig": {
+    "head": [
+     0,
+     0.62,
+     0.42
+    ],
     "legL": [
      0.18,
-     0.38,
-     0
+     0.42,
+     -0.02
     ],
     "legR": [
      -0.18,
-     0.38,
-     0
-    ],
-    "head": [
-     0,
-     0.48,
-     0.3
+     0.42,
+     -0.02
     ],
     "tail": [
      0,
-     0.45,
-     -0.25
+     0.46,
+     -0.12
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 0.5898329368565122,
-    "depth": 1.6987418117963802,
-    "srcHeight": 0.5775148272514343
-   }
+   "bones": 14
   },
   "low": {
    "file": "raptor-rider.low.glb",
-   "tris": 5248,
+   "tris": 5000,
    "trisBefore": 39212,
-   "bytes": 137140,
+   "bytes": 267872,
    "rig": {
+    "head": [
+     0,
+     0.62,
+     0.42
+    ],
     "legL": [
      0.18,
-     0.38,
-     0
+     0.42,
+     -0.02
     ],
     "legR": [
      -0.18,
-     0.38,
-     0
-    ],
-    "head": [
-     0,
-     0.48,
-     0.3
+     0.42,
+     -0.02
     ],
     "tail": [
      0,
-     0.45,
-     -0.25
+     0.46,
+     -0.12
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "bones": 14
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 0.5898329368565122,
-    "depth": 1.6987418117963802,
-    "srcHeight": 0.5775148272514343
-   }
-  }
+   "stride": 0.3252,
+   "impact": 0.3
+  },
+  "art": "art/raptor-rider.webp"
  },
  "laserDrone": {
   "name": "laser-drone",
-  "rig": "drone",
+  "rig": "skinned",
+  "pipeline": "blender",
   "sourceBytes": 3171592,
   "high": {
    "file": "laser-drone.high.glb",
-   "tris": 8400,
+   "tris": 8000,
    "trisBefore": 38838,
-   "bytes": 225540,
+   "bytes": 338092,
    "rig": {
     "rotor0": [
-     0.5707058012485504,
-     0.8295035362243652,
-     -0.0583316832780838
+     0.55,
+     0.92,
+     0
     ],
     "rotor1": [
-     -0.5703818202018738,
-     0.8173162937164307,
-     -0.08057522028684616
+     -0.55,
+     0.92,
+     0
     ],
     "rotor2": [
-     0.5707431882619858,
-     0.2814026474952698,
-     -0.05596402287483215
+     0.55,
+     0.3,
+     0
     ],
     "rotor3": [
-     -0.5703568756580353,
-     0.2779882252216339,
-     -0.0754411369562149
+     -0.55,
+     0.3,
+     0
     ]
    },
-   "rigInfo": {
-    "pods": 4,
-    "centres": [
-     [
-      0.5707058012485504,
-      0.8295035362243652,
-      -0.0583316832780838
-     ],
-     [
-      -0.5703818202018738,
-      0.8173162937164307,
-      -0.08057522028684616
-     ],
-     [
-      0.5707431882619858,
-      0.2814026474952698,
-      -0.05596402287483215
-     ],
-     [
-      -0.5703568756580353,
-      0.2779882252216339,
-      -0.0754411369562149
-     ]
-    ]
-   },
-   "dims": {
-    "width": 1.6023327684179045,
-    "depth": 0.8988635230784567,
-    "srcHeight": 0.61224365234375
-   }
+   "bones": 5
   },
   "low": {
    "file": "laser-drone.low.glb",
-   "tris": 3146,
+   "tris": 3200,
    "trisBefore": 38838,
-   "bytes": 94516,
+   "bytes": 153876,
    "rig": {
     "rotor0": [
-     0.5708054900169373,
-     0.8371797204017639,
-     -0.08097399026155472
+     0.55,
+     0.92,
+     0
     ],
     "rotor1": [
-     -0.5703818202018738,
-     0.8179892301559448,
-     -0.08027613908052444
+     -0.55,
+     0.92,
+     0
     ],
     "rotor2": [
-     0.5702447444200516,
-     0.2804306745529175,
-     -0.0548175573348999
+     0.55,
+     0.3,
+     0
     ],
     "rotor3": [
-     -0.570880264043808,
-     0.275919646024704,
-     -0.0754411369562149
+     -0.55,
+     0.3,
+     0
     ]
    },
-   "rigInfo": {
-    "pods": 4,
-    "centres": [
-     [
-      0.5708054900169373,
-      0.8371797204017639,
-      -0.08097399026155472
-     ],
-     [
-      -0.5703818202018738,
-      0.8179892301559448,
-      -0.08027613908052444
-     ],
-     [
-      0.5702447444200516,
-      0.2804306745529175,
-      -0.0548175573348999
-     ],
-     [
-      -0.570880264043808,
-      0.275919646024704,
-      -0.0754411369562149
-     ]
-    ]
+   "bones": 5
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 1.6023327684179045,
-    "depth": 0.8988635230784567,
-    "srcHeight": 0.61224365234375
-   }
-  }
+   "stride": 0.3,
+   "impact": 0.3
+  },
+  "art": "art/laser-drone.webp"
  },
  "alienSwarm": {
   "name": "alien-swarm",
-  "rig": "alien",
+  "rig": "skinned",
+  "pipeline": "blender",
   "sourceBytes": 3259864,
   "high": {
    "file": "alien-swarm.high.glb",
-   "tris": 3150,
+   "tris": 3000,
    "trisBefore": 38740,
-   "bytes": 151300,
-   "rig": {},
-   "rigInfo": {},
-   "dims": {
-    "width": 1.1963091782988033,
-    "depth": 1.015255172536082,
-    "srcHeight": 0.8201904892921448
-   }
+   "bytes": 312352,
+   "rig": {
+    "body": [
+     0,
+     0.2,
+     0
+    ]
+   },
+   "bones": 13
   },
   "low": {
    "file": "alien-swarm.low.glb",
-   "tris": 1260,
+   "tris": 1200,
    "trisBefore": 38740,
-   "bytes": 62772,
-   "rig": {},
-   "rigInfo": {},
-   "dims": {
-    "width": 1.1963091782988033,
-    "depth": 1.015255172536082,
-    "srcHeight": 0.8201904892921448
-   }
-  }
+   "bytes": 163668,
+   "rig": {
+    "body": [
+     0,
+     0.2,
+     0
+    ]
+   },
+   "bones": 13
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    }
+   },
+   "stride": 0.25,
+   "impact": 0.3
+  },
+  "art": "art/alien-swarm.webp"
  },
  "gooMonster": {
   "name": "goo-monster",
-  "rig": "goo",
+  "rig": "skinned",
+  "pipeline": "blender",
   "sourceBytes": 3158044,
   "high": {
    "file": "goo-monster.high.glb",
-   "tris": 8400,
+   "tris": 8000,
    "trisBefore": 39154,
-   "bytes": 219952,
-   "rig": {},
-   "rigInfo": {},
-   "dims": {
-    "width": 1.4631583735104157,
-    "depth": 0.7110206495042299,
-    "srcHeight": 0.67095947265625
-   }
+   "bytes": 318712,
+   "rig": {
+    "body": [
+     0,
+     0,
+     0.199
+    ],
+    "upper": [
+     0,
+     0.45,
+     0.2755
+    ],
+    "top": [
+     0,
+     0.82,
+     0.2279
+    ]
+   },
+   "bones": 3
   },
   "low": {
    "file": "goo-monster.low.glb",
-   "tris": 3150,
+   "tris": 3200,
    "trisBefore": 39154,
-   "bytes": 88976,
-   "rig": {},
-   "rigInfo": {},
-   "dims": {
-    "width": 1.4631583735104157,
-    "depth": 0.7110206495042299,
-    "srcHeight": 0.67095947265625
-   }
-  }
+   "bytes": 147092,
+   "rig": {
+    "body": [
+     0,
+     0,
+     0.199
+    ],
+    "upper": [
+     0,
+     0.45,
+     0.2755
+    ],
+    "top": [
+     0,
+     0.82,
+     0.2279
+    ]
+   },
+   "bones": 3
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    }
+   },
+   "stride": 0.3,
+   "impact": 0.3
+  },
+  "art": "art/goo-monster.webp"
  },
  "turret": {
   "name": "turret",
@@ -773,265 +922,314 @@
  },
  "stormWyrm": {
   "name": "storm-wyrm",
-  "rig": "wyrm",
+  "rig": "skinned",
+  "pipeline": "blender",
   "sourceBytes": 10576340,
   "high": {
    "file": "storm-wyrm.high.glb",
-   "tris": 18896,
+   "tris": 16000,
    "trisBefore": 38618,
-   "bytes": 478316,
+   "bytes": 687520,
    "rig": {
-    "legL": [
-     0,
-     0.45,
-     0
-    ],
-    "armL": [
-     0.1464943289756775,
-     0.6,
-     0.43232473731040955
-    ],
-    "armR": [
-     -0.1464943289756775,
-     0.6,
-     0.43232473731040955
-    ],
     "head": [
      0,
-     0.58,
-     0.3123013734817505
+     0.62,
+     0.48
+    ],
+    "legL": [
+     0.2,
+     0.35,
+     -0.12
+    ],
+    "legR": [
+     -0.2,
+     0.35,
+     -0.12
     ],
     "tail": [
      0,
-     0.38,
-     -0.18738082408905032
+     0.42,
+     -0.15
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured",
-    "bodyHalf": 0.146
-   },
-   "dims": {
-    "width": 1.6314159782968167,
-    "depth": 1.5615068578002549,
-    "srcHeight": 0.6129644513130188
-   }
+   "bones": 19
   },
   "low": {
    "file": "storm-wyrm.low.glb",
-   "tris": 7350,
+   "tris": 6000,
    "trisBefore": 38618,
-   "bytes": 192948,
+   "bytes": 335936,
    "rig": {
-    "legL": [
-     0,
-     0.45,
-     0
-    ],
-    "armL": [
-     0.12877589464187622,
-     0.6,
-     0.4784739017486572
-    ],
-    "armR": [
-     -0.12877589464187622,
-     0.6,
-     0.4784739017486572
-    ],
     "head": [
      0,
-     0.58,
-     0.3123013734817505
+     0.62,
+     0.48
+    ],
+    "legL": [
+     0.2,
+     0.35,
+     -0.12
+    ],
+    "legR": [
+     -0.2,
+     0.35,
+     -0.12
     ],
     "tail": [
      0,
-     0.38,
-     -0.18738082408905032
+     0.42,
+     -0.15
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured",
-    "bodyHalf": 0.129
+   "bones": 19
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 1.6314159782968167,
-    "depth": 1.5615068578002549,
-    "srcHeight": 0.6129644513130188
-   }
-  }
+   "stride": 0.4,
+   "impact": 0.3
+  },
+  "art": "art/storm-wyrm.webp"
  },
  "voidColossus": {
   "name": "void-colossus",
-  "rig": "humanoid",
+  "rig": "skinned",
+  "pipeline": "blender",
   "sourceBytes": 6084644,
   "high": {
    "file": "void-colossus.high.glb",
-   "tris": 16800,
+   "tris": 16000,
    "trisBefore": 38272,
-   "bytes": 442964,
+   "bytes": 673028,
    "rig": {
     "legL": [
      0.13,
      0.42,
-     0.02033110335469246
+     -0.0011
     ],
     "legR": [
      -0.13,
      0.42,
-     -0.015293827280402184
+     -0.003
     ],
     "armL": [
      0.38,
-     0.82,
-     0.10160713642835617
+     0.8,
+     0.0041
     ],
     "armR": [
      -0.38,
-     0.82,
-     0.08539754152297974
+     0.8,
+     -0.0322
     ],
     "head": [
      0,
-     0.9,
-     0.13668951392173767
+     0.76,
+     0.1743
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 1.1844152014449483,
-    "depth": 0.4570938847727524,
-    "srcHeight": 0.827911376953125
-   }
+   "bones": 19
   },
   "low": {
    "file": "void-colossus.low.glb",
-   "tris": 6300,
+   "tris": 5998,
    "trisBefore": 38272,
-   "bytes": 171392,
+   "bytes": 333908,
    "rig": {
     "legL": [
      0.13,
      0.42,
-     0.023015039041638374
+     -0.0011
     ],
     "legR": [
      -0.13,
      0.42,
-     0.0023642827291041613
+     -0.003
     ],
     "armL": [
      0.38,
-     0.82,
-     0.1085185557603836
+     0.8,
+     0.0041
     ],
     "armR": [
      -0.38,
-     0.82,
-     -0.007037556730210781
+     0.8,
+     -0.0322
     ],
     "head": [
      0,
-     0.9,
-     0.13320615887641907
+     0.76,
+     0.1743
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "bones": 19
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "attackL": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 1.1844152014449483,
-    "depth": 0.4570938847727524,
-    "srcHeight": 0.827911376953125
-   }
-  }
+   "stride": 0.2122,
+   "impact": 0.3
+  },
+  "art": "art/void-colossus.webp"
  },
  "ravenQueen": {
   "name": "raven-queen",
-  "rig": "humanoid",
+  "rig": "skinned",
+  "pipeline": "blender",
   "sourceBytes": 6239560,
   "high": {
    "file": "raven-queen.high.glb",
-   "tris": 12594,
+   "tris": 12000,
    "trisBefore": 38096,
-   "bytes": 452288,
+   "bytes": 743172,
    "rig": {
-    "legL": [
-     0.05,
-     0.1,
-     -0.20599554479122162
-    ],
-    "legR": [
-     -0.05,
-     0.1,
-     -0.19829808175563812
-    ],
-    "armL": [
-     0.1,
-     0.72,
-     0.04953479766845703
-    ],
-    "armR": [
-     -0.1,
-     0.72,
-     0.040831007063388824
-    ],
     "head": [
      0,
-     0.8,
-     0.020947353914380074
+     0.78,
+     0.0318
+    ],
+    "legL": [
+     0,
+     0.3,
+     0.0017
+    ],
+    "legR": [
+     0,
+     0.3,
+     0.0017
+    ],
+    "armL": [
+     0.12,
+     0.72,
+     0.0243
+    ],
+    "armR": [
+     -0.12,
+     0.72,
+     0.0384
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 1.1369301931428974,
-    "depth": 0.6178807245506868,
-    "srcHeight": 0.864288330078125
-   }
+   "bones": 15
   },
   "low": {
    "file": "raven-queen.low.glb",
-   "tris": 5250,
+   "tris": 5000,
    "trisBefore": 38096,
-   "bytes": 202160,
+   "bytes": 380512,
    "rig": {
-    "legL": [
-     0.05,
-     0.1,
-     -0.2103915810585022
-    ],
-    "legR": [
-     -0.05,
-     0.1,
-     -0.2113979011774063
-    ],
-    "armL": [
-     0.1,
-     0.72,
-     0.053101055324077606
-    ],
-    "armR": [
-     -0.1,
-     0.72,
-     0.051591575145721436
-    ],
     "head": [
      0,
-     0.8,
-     0.012605487369000912
+     0.78,
+     0.0318
+    ],
+    "legL": [
+     0,
+     0.3,
+     0.0017
+    ],
+    "legR": [
+     0,
+     0.3,
+     0.0017
+    ],
+    "armL": [
+     0.12,
+     0.72,
+     0.0243
+    ],
+    "armR": [
+     -0.12,
+     0.72,
+     0.0384
     ]
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "bones": 15
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 1.1369301931428974,
-    "depth": 0.6178807245506868,
-    "srcHeight": 0.864288330078125
-   }
-  }
+   "stride": 0.3,
+   "impact": 0.3
+  },
+  "art": "art/raven-queen.webp"
  }
 }

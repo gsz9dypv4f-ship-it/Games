@@ -18,19 +18,28 @@ const BL = join(ROOT, 'tools/blender/out');
 const OUT = join(ROOT, 'apps/chaos-clash/public/models');
 const ONLY = process.argv[2] ?? null;
 const TEX = { high: 1024, low: 512 };
+// texture byte budgets: busy textures (feathers, fur) step their quality down until they fit
+const TEX_BYTES = { high: 380_000, low: 150_000 };
 
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 
 async function packLevel(name, level, meta) {
   const doc = await io.read(join(BL, name, `${level}.glb`));
-  const size = TEX[level];
+  const textures = doc.getRoot().listTextures();
+  // several materials (each with its own texture) share the size and byte budget
+  const size = textures.length >= 3 ? TEX[level] * 3 / 4 : TEX[level];
+  const budget = TEX_BYTES[level] / Math.max(1, textures.length);
   const shade = await sharp(join(BL, name, 'shade.png')).resize(size, size).greyscale().raw().toBuffer();
-  for (const tex of doc.getRoot().listTextures()) {
+  for (const tex of textures) {
     const rgb = await sharp(Buffer.from(tex.getImage())).resize(size, size).removeAlpha().raw().toBuffer();
     const rgba = Buffer.alloc(size * size * 4);
     for (let i = 0; i < size * size; i++) { rgba[i * 4] = rgb[i * 3]; rgba[i * 4 + 1] = rgb[i * 3 + 1]; rgba[i * 4 + 2] = rgb[i * 3 + 2]; rgba[i * 4 + 3] = shade[i]; }
-    const webp = await sharp(rgba, { raw: { width: size, height: size, channels: 4 } }).webp({ quality: level === 'high' ? 80 : 74, alphaQuality: 45, effort: 6 }).toBuffer();
+    let webp;
+    for (let q = level === 'high' ? 80 : 74; ; q -= 6) {
+      webp = await sharp(rgba, { raw: { width: size, height: size, channels: 4 } }).webp({ quality: q, alphaQuality: 30, effort: 6 }).toBuffer();
+      if (webp.length <= budget || q <= 50) break;
+    }
     tex.setImage(new Uint8Array(webp)).setMimeType('image/webp').setURI('');
   }
   doc.createExtension(EXTTextureWebP).setRequired(true);
