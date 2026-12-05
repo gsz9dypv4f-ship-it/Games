@@ -13,21 +13,27 @@ import * as TSL from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { PartPose } from '../models/kit';
+import type { ClipInfo, SkinAnim } from './skinClips';
 
 // the shader graph below uses TSL loosely typed (its typings don't model swizzles on mixed nodes)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const { abs, add, atan, attribute, cos, dot, float, max, min, mix, mrt, normalize, normalMap, normalView, positionLocal, normalLocal, positionViewDirection, pow, saturation, sin, smoothstep, step, texture, uniform, uv, vec3, vec4 } = TSL as any;
+const { abs, add, atan, attribute, cos, dot, float, floor, int, ivec2, max, min, mix, mrt, normalize, normalMap, normalView, positionLocal, normalLocal, positionViewDirection, pow, saturation, sin, smoothstep, step, texture, textureLoad, uniform, uv, vec3, vec4 } = TSL as any;
 import { bloomState, MODEL_SATURATION, OUTLINE_COLOR, RIM, TEAM_RIM } from './materials';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
-export type ScanRig = 'humanoid' | 'raptor' | 'drone' | 'alien' | 'goo' | 'turret' | 'tower' | 'wyrm';
+export type ScanRig = 'humanoid' | 'raptor' | 'drone' | 'alien' | 'goo' | 'turret' | 'tower' | 'wyrm' | 'skinned';
 
 /** what the pipeline wrote to public/models/manifest.json (per model + level) */
 interface ManifestEntry {
   name: string; rig: ScanRig;
   high: { file: string; tris: number; bytes: number; rig: Record<string, [number, number, number]> };
   low: { file: string; tris: number; bytes: number; rig: Record<string, [number, number, number]> };
+  /** Blender pipeline (tools/blender): a real skeleton + keyframed clips, baked light in the texture's alpha */
+  pipeline?: 'blender';
+  anim?: { fps: number; clips: Record<string, { frames: number; loop: boolean }>; stride: number; impact: number };
+  /** card picture rendered in Blender (models/art/<name>.webp, transparent) */
+  art?: string;
 }
 export type Manifest = Record<string, ManifestEntry>;
 
@@ -46,6 +52,12 @@ export interface Scan {
   bones: Record<string, [number, number, number]>;
   tris: number;
   bytes: number;
+  /** Blender-rigged: every clip sampled into a bone-matrix texture (3 texels per bone per frame) */
+  skin?: { tex: THREE.DataTexture; bones: number; anim: SkinAnim };
+  /** the texture's alpha holds baked soft light + ambient occlusion */
+  shaded?: boolean;
+  /** card picture rendered in Blender (URL) */
+  art?: string;
 }
 
 /** The loaded scans (main.ts fills this in the background; battles use whatever is ready).
@@ -77,6 +89,7 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
       g.scene.traverse((o) => { if (!mesh && (o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh; });
       if (!mesh) return;
       const mm = mesh as THREE.Mesh;
+      const skin = m.anim && (mm as THREE.SkinnedMesh).isSkinnedMesh ? bakeSkin(g, mm as THREE.SkinnedMesh, m.anim) : undefined;
       const map = (mm.material as THREE.MeshStandardMaterial).map;
       if (!map) return;
       map.colorSpace = THREE.SRGBColorSpace;
@@ -89,15 +102,66 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
         try {
           const lo = await loader.loadAsync(`${base()}models/${m.low.file}`);
           lo.scene.traverse((o) => { if (!outlineGeometry && (o as THREE.Mesh).isMesh) outlineGeometry = (o as THREE.Mesh).geometry; });
-          if (outlineGeometry && !outlineGeometry.getAttribute('_skin')) outlineGeometry = undefined;
+          if (outlineGeometry && !outlineGeometry.getAttribute(skin ? 'skinIndex' : '_skin')) outlineGeometry = undefined;
         } catch { /* the full model is used for the outline */ }
       }
-      out.set(kind, { kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, normalMap: std.normalMap ?? undefined, rmMap: std.roughnessMap ?? std.metalnessMap ?? undefined, bones: e.rig, tris: e.tris, bytes: e.bytes });
+      out.set(kind, { kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, normalMap: std.normalMap ?? undefined, rmMap: std.roughnessMap ?? std.metalnessMap ?? undefined, bones: e.rig, tris: e.tris, bytes: e.bytes, skin, shaded: m.pipeline === 'blender', art: m.art ? `${base()}models/${m.art}` : undefined });
     } catch (err) {
       console.warn(`scanned model ${kind} failed to load; using the built-in model`, err);
     }
   }));
   return out;
+}
+
+/** Sample every keyframed clip (at its own fps) into a float texture of bone matrices:
+ *  row = clip frame, 3 texels per bone = the top three rows of (bindInverse * bone * bindMatrix).
+ *  The vertex shader skins from it, so a crowd of one unit type is still one instanced draw. */
+function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, mesh: THREE.SkinnedMesh, meta: NonNullable<ManifestEntry['anim']>): Scan['skin'] {
+  const skel = mesh.skeleton;
+  const nb = skel.bones.length;
+  const clips: Record<string, ClipInfo> = {};
+  let rows = 0;
+  for (const [name, c] of Object.entries(meta.clips)) {
+    if (!g.animations.some((a) => a.name === name)) continue;
+    clips[name] = { frames: c.frames, loop: c.loop, row: rows };
+    rows += c.frames;
+  }
+  if (!rows) return undefined;
+  const data = new Float32Array(nb * 3 * 4 * rows);
+  const mixer = new THREE.AnimationMixer(g.scene);
+  const m = new THREE.Matrix4();
+  g.scene.updateMatrixWorld(true);
+  for (const [name, c] of Object.entries(clips)) {
+    const action = mixer.clipAction(g.animations.find((a) => a.name === name)!);
+    action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    action.reset().play();
+    for (let f = 0; f < c.frames; f++) {
+      mixer.setTime(f / meta.fps);
+      g.scene.updateMatrixWorld(true);
+      for (let i = 0; i < nb; i++) {
+        m.multiplyMatrices(skel.bones[i].matrixWorld, skel.boneInverses[i]).premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix);
+        const e = m.elements, o = ((c.row + f) * nb * 3 + i * 3) * 4;
+        data[o] = e[0]; data[o + 1] = e[4]; data[o + 2] = e[8]; data[o + 3] = e[12];
+        data[o + 4] = e[1]; data[o + 5] = e[5]; data[o + 6] = e[9]; data[o + 7] = e[13];
+        data[o + 8] = e[2]; data[o + 9] = e[6]; data[o + 10] = e[10]; data[o + 11] = e[14];
+      }
+    }
+    action.stop();
+  }
+  const tex = new THREE.DataTexture(data, nb * 3, rows, THREE.RGBAFormat, THREE.FloatType);
+  tex.minFilter = tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return { tex, bones: nb, anim: { fps: meta.fps, clips, stride: meta.stride, impact: meta.impact } };
+}
+
+/** pack a skinned unit's clip rows (see skinClips.ts) into its instance's pose floats */
+export function packSkin(out: Float32Array, i: number, row: number, prevRow: number, prevWeight: number, team: number) {
+  const o = i * POSE_FLOATS;
+  out.fill(0, o, o + POSE_FLOATS);
+  out[o] = row; out[o + 1] = prevRow; out[o + 2] = prevWeight;
+  out[o + 12] = team;
 }
 
 // ---------------------------------------------------------------- pose data
@@ -240,7 +304,42 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   let bendNormal: ((v: N) => N) | null = null;
   const rig = scan.rig;
   const g = (v: N, c: 'x' | 'y' | 'z' | 'w') => v[c];
-  if (rig === 'humanoid' || rig === 'raptor' || rig === 'turret' || rig === 'tower' || rig === 'drone' || rig === 'wyrm') {
+  if (scan.skin) {
+    // keyframed clips from Blender: 4-bone skinning from the baked bone texture, the current clip
+    // (interpolated between its frames) crossfaded with the previous one
+    const bt = scan.skin.tex;
+    const sIdx = attribute('skinIndex', 'vec4'), sW = attribute('skinWeight', 'vec4');
+    const rowA = g(p0, 'x'), rowB = g(p0, 'y'), kB = g(p0, 'z');
+    const r0 = floor(rowA), fr = rowA.sub(r0);
+    const ir0 = int(r0), ir1 = int(r0.add(1)), irB = int(floor(rowB.add(0.5)));
+    const rowsOf = (bi: N) => {
+      const out: N[] = [];
+      for (let k = 0; k < 3; k++) {
+        const x = int(bi).mul(3).add(k);
+        const a = mix(textureLoad(bt, ivec2(x, ir0)), textureLoad(bt, ivec2(x, ir1)), fr);
+        out.push(mix(a, textureLoad(bt, ivec2(x, irB)), kB));
+      }
+      return out;
+    };
+    const p4 = vec4(pos, 1), n4 = vec4(nor, 0);
+    let sp: N = vec3(0, 0, 0), sn: N = vec3(0, 0, 0);
+    const R: N[][] = [];
+    for (const c of ['x', 'y', 'z', 'w'] as const) {
+      const r = rowsOf(sIdx[c]);
+      R.push(r);
+      const w = sW[c];
+      sp = sp.add(vec3(dot(r[0], p4), dot(r[1], p4), dot(r[2], p4)).mul(w));
+      sn = sn.add(vec3(dot(r[0], n4), dot(r[1], n4), dot(r[2], n4)).mul(w));
+    }
+    position = sp;
+    normal = sn.normalize();
+    bendNormal = (v: N) => {
+      const v4 = vec4(v, 0);
+      let o: N = vec3(0, 0, 0);
+      (['x', 'y', 'z', 'w'] as const).forEach((c, j) => { const r = R[j]; o = o.add(vec3(dot(r[0], v4), dot(r[1], v4), dot(r[2], v4)).mul(sW[c])); });
+      return o;
+    };
+  } else if (rig === 'humanoid' || rig === 'raptor' || rig === 'turret' || rig === 'tower' || rig === 'drone' || rig === 'wyrm') {
     const pivot = add(pv(1, 'legL'), pv(2, 'legR'), pv(3, 'armL'), pv(4, 'armR'), pv(5, 'head'),
       rig === 'drone' ? add(pv(6, 'rotor0'), pv(7, 'rotor1'), pv(8, 'rotor2'), pv(9, 'rotor3')) : pv(6, 'tail'));
     const rx = add(is(1).mul(g(p0, 'x')), is(2).mul(g(p0, 'y')), is(3).mul(g(p0, 'z')), is(4).mul(g(p0, 'w')), is(5).mul(g(p1, 'z')),
@@ -287,6 +386,8 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   const glowMask = wyrm ? veins : max(cyan, redGlow);
   let col = mix(c, teamCol.mul(lum.mul(1.1).add(0.08)), grey.mul(wyrm ? 0.25 : 0.62));
   col = mix(col, teamCol.mul(1.15), glowMask.mul(0.85));
+  // Blender pipeline: soft light + ambient occlusion baked into the texture's alpha
+  if (scan.shaded) col = col.mul(mix(float(1), tex.a.mul(1.14), float(0.9)));
   // Update D look: brighter, more saturated colours (the glowing parts are already pure)
   mat.colorNode = vec4(saturation(col, MODEL_SATURATION), 1);
   // Ultra look (as on the cartoon troops): a rim light in team colour (cool blue / warm red) with a
