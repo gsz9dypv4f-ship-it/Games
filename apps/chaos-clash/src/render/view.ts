@@ -9,9 +9,9 @@
 import * as THREE from 'three/webgpu';
 import { ARENA, towerSpots } from '@games/chaos-core';
 import { createRenderer } from '@games/engine';
-import { float, length, mrt, output, pass, saturation, screenUV, smoothstep, vec3, vec4 } from 'three/tsl';
+import { float, length, mix, mrt, output, pass, saturation, screenUV, smoothstep, vec3, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { bloomState, gfx } from './materials';
+import { bloomState, gfx, gradeAmount } from './materials';
 import { fromWorld } from './coords';
 
 /** Overnight update: three render tiers (plus Auto in the settings).
@@ -29,7 +29,7 @@ function grade(c: any) {
   const con = sat.sub(0.5).mul(GRADE.contrast).add(0.5).max(0);
   const warm = con.mul(vec3(1.02, 1.0, 0.97));
   const v = float(1).sub(smoothstep(0.45, 0.95, length(screenUV.sub(0.5)).mul(1.25)).mul(GRADE.vignette));
-  return vec4(warm.mul(v), 1);
+  return vec4(mix(c.rgb, warm.mul(v), gradeAmount), 1);
 }
 const UP = new THREE.Vector3(0, 1, 0);
 

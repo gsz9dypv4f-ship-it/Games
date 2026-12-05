@@ -17,7 +17,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { abs, float, mix, normalLocal, positionLocal, step, texture, vec2 } from 'three/tsl';
 import { ARENA, towerSpots } from '@games/chaos-core';
-import { gfx } from './materials';
+import { gfx, gradeAmount } from './materials';
 import { viewer, type World } from './coords';
 import { propMaterial, type Prop, type PropName } from './props';
 
@@ -98,6 +98,8 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
   const { layout: L } = bake;
   const group = new THREE.Group();
   scene.add(group);
+  // Astra's colours are final (her colour transform is in the bake): no extra grade on Medium/High
+  gradeAmount.value = 0;
   // the scene is not symmetric (garden in front, wall and woods behind): online as the second
   // player the camera looks from the other end, so turn the whole park with it
   if (viewer.team === 1) group.rotation.y = Math.PI;

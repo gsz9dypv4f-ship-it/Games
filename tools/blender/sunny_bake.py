@@ -69,10 +69,14 @@ def top(o):
     return max((o.matrix_world @ Vector(c)).z for c in o.bound_box)
 
 
+def bottom(o):
+    return min((o.matrix_world @ Vector(c)).z for c in o.bound_box)
+
+
 tripo = [o for o in bpy.data.objects if key(o) in TRIPO and o.type == 'MESH']
 ground = [o for o in bpy.data.objects if key(o) in GROUND and o.type == 'MESH']
 props3d = [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE') and o not in tripo and key(o) not in GROUND
-           and (top(o) > 0.25 or key(o) in ALSO3D)]
+           and (top(o) > 0.25 or top(o) - bottom(o) > 0.3 or key(o) in ALSO3D)]
 # curves (branches, the arch, flower stems, fountain jets) become meshes so they can be baked
 for i, o in enumerate(props3d):
     if o.type == 'CURVE':

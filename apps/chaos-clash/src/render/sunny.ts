@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import { ARENA, towerSpots } from '@games/chaos-core';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bloomOn, gfx } from './materials';
+import { bloomOn, gfx, gradeAmount } from './materials';
 import { abs, color, float, mix, mx_noise_float, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
 
 /** shared clock for the water shader (updated by the world's update) */
@@ -162,6 +162,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   // Sunny Park baked from Astra's approved scene, once its files have loaded (render/sunnyBaked.ts)
   if (arena === 'sunny' && bakeStore.sunny) return buildBakedSunny(scene, quality, renderer, bakeStore.sunny, tripo);
   const T = THEMES[arena];
+  gradeAmount.value = 1;
   const group = new THREE.Group();
   scene.add(group);
   // Update D: a painted sky gradient (deeper colour overhead, the haze colour at the horizon)

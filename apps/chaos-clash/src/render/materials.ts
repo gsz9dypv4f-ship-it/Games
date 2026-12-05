@@ -111,3 +111,6 @@ export function makeMaterials(outlineWidth = OUTLINE_WIDTH, rim = RIM, bloom = t
 
 /** the current render tier (View.setQuality keeps it up to date; the arena reads it for its shadow map) */
 export const gfx: { tier: 'low' | 'medium' | 'high' } = { tier: 'high' };
+/** how much of the Medium/High colour grade (view.ts) to apply: 0 for an arena whose colours
+ *  are already final (the baked Sunny Park carries its Blender colour transform) */
+export const gradeAmount = uniform(1);
