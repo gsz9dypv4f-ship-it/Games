@@ -14,7 +14,7 @@ import { useIcons3d } from './ui/icons';
 import { useChests3d } from './ui/economyUi';
 import type { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
-import { bakeStore, loadSunnyBake } from './render/sunnyBaked';
+import { bakeStore, loadSunnyBake, sunnyTexTier } from './render/sunnyBaked';
 import { View, type Quality } from './render/view';
 import { autoStartTier, tierBelow } from './render/tiers';
 import { toWorld, viewer, type World } from './render/coords';
@@ -55,6 +55,8 @@ declare global {
       backend: () => string;
       quality: () => Quality;
       scene?: () => import('three/webgpu').Scene;
+      view?: () => View;
+      viewAs?: (team: 0 | 1) => void;
       closeup?: (x: number | null, y?: number, dist?: number) => void;
       artReady: () => boolean;
       backendInfo?: () => { backend: string; note: string; stored: unknown };
@@ -241,7 +243,11 @@ async function main() {
   // the arena you're in (by trophies) decides the battle world
   const ensureWorld = () => {
     const arena = ARENAS[arenaIndex(profile.trophies)].id;
-    const key = `${arena}|${viewer.team}|${propStore.arena ? 'props' : ''}|${arena === 'sunny' && bakeStore.sunny ? 'baked' : ''}`; // online as the second player: the arena is drawn from the other end, in your colours
+    // the baked Sunny Park also depends on the exact tier (its texture size and live shadows):
+    // its textures for this tier are fetched on first use, the nearest loaded tier stands in
+    const baked = arena === 'sunny' && bakeStore.sunny ? sunnyTexTier(view.quality) : null;
+    if (baked && baked !== view.quality) void loadSunnyBake(view.quality, view.renderer).then(() => setTimeout(() => { if (!match) ensureWorld(); }, 50));
+    const key = `${arena}|${viewer.team}|${propStore.arena ? 'props' : ''}|${baked ? `baked-${view.quality}-${baked}` : ''}`; // online as the second player: the arena is drawn from the other end, in your colours
     if (world && worldArena !== key) { world.group.removeFromParent(); world = null; }
     if (!world) { world = buildSunnyWorld(view.scene, worldQuality, view.renderer, arena, propStore.arena); worldArena = key; view.fitFog(); }
     return world;
@@ -315,7 +321,7 @@ async function main() {
         worldQuality = worldOf(q);
         world = null;
         ensureWorld();
-      }
+      } else if (!match) ensureWorld(); // (the baked Sunny Park: Medium <-> High changes its textures and shadows)
     },
     start: () => void startMatch(),
     online: {
@@ -514,7 +520,7 @@ async function main() {
   scanStore.enabled = wantScans;
   const once = <T,>(f: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= f()); };
   const artOnce = once(loadArt);
-  const propsOnce = once(() => Promise.all([loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; }), loadSunnyBake()]).then(() => {}));
+  const propsOnce = once(() => Promise.all([loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; }), loadSunnyBake(view.quality, view.renderer)]).then(() => {}));
   const scansOnce = once(() => (wantScans ? loadScans(scanLevel).then((m) => { scanStore.scans = m; scanStore.level = scanLevel; }) : Promise.resolve()));
   const audioOnce = once(() => audio.prefetch());
   /** card pictures drawn from the scanned models (borrows the main canvas: only while no battle runs) */
@@ -693,6 +699,10 @@ async function main() {
         return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
       },
       backend: () => view.backend,
+      // TEST HOOK: the view (camera matrices for the baked arena's off-screen culling, tools/)
+      view: () => view,
+      // TEST HOOK: see the arena from the second player's end (online player 2's view) in a bot battle
+      viewAs: (team: 0 | 1) => { viewer.team = team; view.setFlipped(team === 1); if (!match) ensureWorld(); },
       // TEST HOOK: the 3D scene (draw-call breakdowns in the graphics measurements)
       scene: () => view.scene,
       // TEST HOOK: close-up camera on an arena point (troop close-up screenshots)

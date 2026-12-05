@@ -17,7 +17,7 @@ import type { PartPose } from '../models/kit';
 // the shader graph below uses TSL loosely typed (its typings don't model swizzles on mixed nodes)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const { abs, add, atan, attribute, cos, dot, float, max, min, mix, mrt, normalize, normalMap, normalView, positionLocal, normalLocal, positionViewDirection, pow, saturation, sin, smoothstep, step, texture, uniform, uv, vec3, vec4 } = TSL as any;
-import { bloomState, MODEL_SATURATION, OUTLINE_COLOR, RIM, TEAM_RIM } from './materials';
+import { bloomState, MODEL_SATURATION, OUTLINE_COLOR, RIM, rimScale, TEAM_RIM, unitOutput } from './materials';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -300,7 +300,8 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   const L = normalize(vec3(-0.35, 0.85, 0.45));
   const H = normalize(L.add(positionViewDirection));
   const spec = smoothstep(0.6, 0.78, pow(max(dot(normalView, H), 0), 40)).mul(0.22);
-  mat.emissiveNode = teamCol.mul(glowMask.mul(wyrm ? 1.6 : 0.85)).add(rimCol.mul(rim).mul(lum.mul(0.6).add(0.5))).add(vec3(1.0, 0.98, 0.9).mul(spec));
+  mat.emissiveNode = teamCol.mul(glowMask.mul(wyrm ? 1.6 : 0.85)).add(rimCol.mul(rim).mul(rimScale).mul(lum.mul(0.6).add(0.5))).add(vec3(1.0, 0.98, 0.9).mul(spec));
+  mat.outputNode = unitOutput();
   // kept surface detail (the Storm Wyrm's scales): normal map, roughness / metalness map
   if (scan.normalMap) mat.normalNode = normalMap(texture(scan.normalMap, uv()));
   if (scan.rmMap) { const rm = texture(scan.rmMap, uv()); mat.roughnessNode = rm.g.mul(0.9).add(0.08); mat.metalnessNode = rm.b.mul(0.6); }

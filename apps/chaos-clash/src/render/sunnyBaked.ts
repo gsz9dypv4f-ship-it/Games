@@ -1,79 +1,135 @@
 // Sunny Park, baked from Astra's approved look-target scene
-// (apps/chaos-clash/art-astra/look-targets/01-sunny-park.blend, via tools/blender/sunny_bake.py).
+// (apps/chaos-clash/art-astra/look-targets/01-sunny-park.blend, via tools/blender/sunny_bake.py,
+// packed for the game by scripts/build-sunny.mjs).
 //
 // Everything static is lit offline in Cycles and drawn unlit here, so Low, Medium and High
 // all show the same sunshine, soft shadows and bounce light:
 //   - ground.glb: the ground's real shape (raised field, sunken river, terraces, plazas);
-//     two top-down renders (a detailed one around the field, a coarse wide one) are
-//     projected onto it by position
+//     two top-down renders (a detailed one of the part the battle camera sees, a coarse wide
+//     one) are projected onto it by position. They are GPU-compressed KTX2 textures, one size
+//     per tier (High and Medium 1024 x 2048, Low 512 x 1024; see build-sunny.mjs), so a phone
+//     only downloads and holds its own tier.
 //   - props.glb: hedges, flowers, the garden arch, fountains, benches, walls, bank stones...
-//     with the lighting baked into their vertex colours
+//     merged into ONE mesh with the lighting baked into its vertex colours; triangles no battle
+//     or results camera can see are cut at build time, the background is simplified
 //   - the Tripo trees, lamp posts, rocks and bridges are the game's own optimised copies,
-//     placed exactly where Astra put them (layout.json), lit by the same warm key
-// Moving things (troops, towers) are lit live by a sun matching Astra's key light and cast
-// real shadows onto a shadow-only layer over the field on Medium and High.
+//     instanced where Astra put them (layout.json; the ones never on screen are left out),
+//     with lighter versions (lod-*.glb) on Medium and Low
+// Moving things (troops, towers) are lit live by a sun matching Astra's key light. Real-time
+// shadows only on High (troops and towers only: the scenery's shadows are already baked);
+// Medium and Low use soft contact shadows, which the baked light makes hard to tell apart.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { abs, float, mix, normalLocal, positionLocal, step, texture, vec2 } from 'three/tsl';
+import { abs, float, length, mix, normalLocal, positionLocal, sin, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { ARENA, towerSpots } from '@games/chaos-core';
-import { gfx, gradeAmount } from './materials';
+import { gfx, gradeAmount, rimScale, troopDraw, unitGrade } from './materials';
 import { viewer, type World } from './coords';
 import { propMaterial, type Prop, type PropName } from './props';
 
+type Tier = 'low' | 'medium' | 'high';
 interface Region { x0: number; x1: number; z0: number; z1: number }
 interface Layout {
   inner: Region; outer: Region;
+  /** the ground texture files per tier (KTX2; tiers of the same size share a file) */
+  tex: Record<Tier, { inner: string; outer: string }>;
   sun: { dir: [number, number, number]; color: [number, number, number] };
   world: [number, number, number];
   tripo: Partial<Record<PropName, number[][]>>;
+  /** Tripo props with a lighter version (lod-<name>.glb) for Medium and Low */
+  lods?: PropName[];
+  /** fountain pools: centre (game x, z), water height y, radius r */
+  fountains?: Array<{ x: number; y: number; z: number; r: number }>;
 }
-export interface SunnyBake { layout: Layout; ground: THREE.BufferGeometry; props: THREE.BufferGeometry; inner: THREE.Texture; outer: THREE.Texture }
+interface Tex { inner: THREE.Texture; outer: THREE.Texture }
+export interface SunnyBake {
+  layout: Layout; ground: THREE.BufferGeometry; props: THREE.BufferGeometry;
+  /** the lighter Tripo props, one geometry per part (same order as the full prop's parts) */
+  lods: Map<PropName, THREE.BufferGeometry[]>;
+  tex: Partial<Record<Tier, Tex>>;
+}
 
-const base = () => `${(import.meta.env.BASE_URL ?? '/').replace(/\/?$/, '/')}arenas/sunny/`;
+/** Astra's look for troops on this arena (her render had a stronger rim and bigger troops) */
+export const SUNNY_LOOK = { rim: 1.5, troopScale: 1.12 };
+
+const base = () => `${(import.meta.env.BASE_URL ?? '/').replace(/\/?$/, '/')}`;
+const dir = () => `${base()}arenas/sunny/`;
 
 /** the baked Sunny Park (null until it has loaded) */
 export const bakeStore: { sunny: SunnyBake | null } = { sunny: null };
 let loading: Promise<SunnyBake | null> | null = null;
+const texLoading = new Map<Tier, Promise<void>>();
+let ktx2: KTX2Loader | null = null;
 
-export function loadSunnyBake(): Promise<SunnyBake | null> {
-  if (!loading) {
-    const tl = new THREE.TextureLoader();
-    const tex = (name: string, aniso: number) => tl.loadAsync(base() + name).then((t) => {
+const ORDER: Tier[] = ['high', 'medium', 'low'];
+/** the texture tier to draw with: this tier's if loaded, else the nearest loaded one */
+export function sunnyTexTier(want: Tier): Tier | null {
+  const t = bakeStore.sunny?.tex;
+  if (!t) return null;
+  if (t[want]) return want;
+  const i = ORDER.indexOf(want);
+  return [...ORDER].sort((a, b) => Math.abs(ORDER.indexOf(a) - i) - Math.abs(ORDER.indexOf(b) - i)).find((x) => t[x]) ?? null;
+}
+
+function loadTex(bake: SunnyBake, tier: Tier, renderer: THREE.WebGPURenderer): Promise<void> {
+  let p = texLoading.get(tier);
+  if (!p) {
+    if (!ktx2) ktx2 = new KTX2Loader().setTranscoderPath(`${base()}basis/`).detectSupport(renderer);
+    const files = bake.layout.tex[tier];
+    const one = (name: 'inner' | 'outer') => ktx2!.loadAsync(`${dir()}${files[name]}`).then((t) => {
       t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = aniso;
-      t.generateMipmaps = true;
+      t.anisotropy = name === 'inner' ? 8 : 4;
       t.minFilter = THREE.LinearMipmapLinearFilter;
       return t;
     });
+    p = Promise.all([one('inner'), one('outer')]).then(([inner, outer]) => {
+      bake.tex[tier] = { inner, outer };
+    });
+    p.catch(() => texLoading.delete(tier));
+    texLoading.set(tier, p);
+  }
+  return p;
+}
+
+/** Load the baked park (once) and its textures for `tier` (once per tier). Resolves to null if
+ *  anything fails: the code-built Sunny Park is drawn instead. */
+export function loadSunnyBake(tier: Tier, renderer: THREE.WebGPURenderer): Promise<SunnyBake | null> {
+  if (!loading) {
     const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const geo = (name: string) => gl.loadAsync(base() + name).then((g) => {
-      let out: THREE.BufferGeometry | null = null;
+    const parts = (name: string) => gl.loadAsync(dir() + name).then((g) => {
+      const out: THREE.BufferGeometry[] = [];
       g.scene.updateMatrixWorld(true);
       g.scene.traverse((o) => {
         const m = o as THREE.Mesh;
-        if (!m.isMesh || out) return;
+        if (!m.isMesh) return;
         // the files are quantised (small integers + a node scale): back to plain floats before
         // moving them into place, or the integer attributes would clamp
         const src = m.geometry, geo = new THREE.BufferGeometry();
-        for (const [name, a] of Object.entries(src.attributes) as Array<[string, THREE.BufferAttribute]>) {
+        for (const [k, a] of Object.entries(src.attributes) as Array<[string, THREE.BufferAttribute]>) {
           const f = new Float32Array(a.count * a.itemSize);
-          for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = a.getComponent(i, k);
-          geo.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize));
+          for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+          geo.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
         }
         if (src.index) geo.setIndex(src.index);
-        out = geo.applyMatrix4(m.matrixWorld);
+        out.push(geo.applyMatrix4(m.matrixWorld));
       });
-      if (!out) throw new Error(`${name}: no mesh`);
-      return out as THREE.BufferGeometry;
+      if (!out.length) throw new Error(`${name}: no mesh`);
+      return out;
     });
-    loading = Promise.all([
-      fetch(base() + 'layout.json').then((r) => { if (!r.ok) throw new Error(`layout ${r.status}`); return r.json() as Promise<Layout>; }),
-      geo('ground.glb'), geo('props.glb'), tex('ground-inner.webp', 8), tex('ground-outer.webp', 4),
-    ]).then(([layout, ground, props, inner, outer]) => (bakeStore.sunny = { layout, ground, props, inner, outer }))
-      .catch((err) => { console.warn('baked Sunny Park failed to load', err); return null; });
+    loading = fetch(dir() + 'layout.json').then((r) => { if (!r.ok) throw new Error(`layout ${r.status}`); return r.json() as Promise<Layout>; })
+      .then(async (layout) => {
+        const lods = new Map<PropName, THREE.BufferGeometry[]>();
+        const [[ground], [props]] = await Promise.all([parts('ground.glb'), parts('props.glb'),
+          ...(layout.lods ?? []).map((n) => parts(`lod-${n}.glb`).then((g) => { lods.set(n, g); }))]);
+        const bake: SunnyBake = { layout, ground, props, lods, tex: {} };
+        await loadTex(bake, tier, renderer);
+        return (bakeStore.sunny = bake); // usable once one tier's textures are in
+      })
+      .catch((err) => { console.warn('baked Sunny Park failed to load', err); bakeStore.sunny = null; return null; });
+    return loading;
   }
-  return loading;
+  return loading.then(async (b) => { if (b) await loadTex(b, tier, renderer).catch((err) => console.warn(`baked Sunny Park ${tier} textures failed`, err)); return b; });
 }
 
 function ripples(seed: number): THREE.CanvasTexture {
@@ -94,12 +150,26 @@ function ripples(seed: number): THREE.CanvasTexture {
   return t;
 }
 
+/** Restore the look switches the baked park turns on (any other arena calls this). */
+export function resetSunnyLook() {
+  gradeAmount.value = 1;
+  unitGrade.value = 0;
+  rimScale.value = 1;
+  troopDraw.scale = 1;
+}
+
 export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', renderer: THREE.WebGPURenderer | undefined, bake: SunnyBake, props: Map<PropName, Prop> | null): World {
   const { layout: L } = bake;
+  const tier: Tier = quality === 'low' ? 'low' : gfx.tier === 'high' ? 'high' : 'medium';
+  const tex = bake.tex[sunnyTexTier(tier) ?? tier]!;
   const group = new THREE.Group();
   scene.add(group);
-  // Astra's colours are final (her colour transform is in the bake): no extra grade on Medium/High
+  // Astra's colours are final (her colour transform is in the bake): no grade on the frame;
+  // troops and towers grade themselves on Medium/High so they keep their punch
   gradeAmount.value = 0;
+  unitGrade.value = quality === 'high' ? 1 : 0;
+  rimScale.value = SUNNY_LOOK.rim;
+  troopDraw.scale = SUNNY_LOOK.troopScale;
   // the scene is not symmetric (garden in front, wall and woods behind): online as the second
   // player the camera looks from the other end, so turn the whole park with it
   if (viewer.team === 1) group.rotation.y = Math.PI;
@@ -109,7 +179,8 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
   scene.background = sky.clone().lerp(new THREE.Color('#bfe3ff'), 0.35);
   scene.fog = new THREE.Fog(haze, 110, 220);
 
-  const shadows = quality === 'high';
+  // real-time sun shadows: High only (the baked light already has every scenery shadow)
+  const shadows = tier === 'high';
   if (renderer) {
     renderer.shadowMap.enabled = shadows;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -122,8 +193,7 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
   sun.target.position.set(0, 0, 0);
   sun.castShadow = shadows;
   if (shadows) {
-    const size = gfx.tier === 'high' ? 2048 : 1024;
-    sun.shadow.mapSize.set(size, size);
+    sun.shadow.mapSize.set(2048, 2048);
     const sc = sun.shadow.camera as THREE.OrthographicCamera;
     sc.left = -(ARENA.width / 2 + 2); sc.right = ARENA.width / 2 + 2; sc.top = ARENA.height / 2 + 2; sc.bottom = -(ARENA.height / 2 + 2); sc.near = 1; sc.far = 120;
     sun.shadow.bias = -0.0008;
@@ -133,25 +203,27 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
   group.add(sun, sun.target);
 
   // ---- ground: the two baked renders projected from above onto the real shape ----
-  const proj = (r: Region) => vec2(positionLocal.x.sub(r.x0).div(r.x1 - r.x0), float(r.z1).sub(positionLocal.z).div(r.z1 - r.z0));
+  // (KTX2 textures are stored top row first: no flip)
+  const proj = (r: Region, t: THREE.Texture) => vec2(positionLocal.x.sub(r.x0).div(r.x1 - r.x0),
+    t.flipY ? float(r.z1).sub(positionLocal.z).div(r.z1 - r.z0) : positionLocal.z.sub(r.z0).div(r.z1 - r.z0));
   const I = L.inner;
   const inside = step(float(I.x0), positionLocal.x).mul(step(positionLocal.x, float(I.x1))).mul(step(float(I.z0), positionLocal.z)).mul(step(positionLocal.z, float(I.z1)));
   const groundMat = new THREE.MeshBasicNodeMaterial();
-  const col = mix(texture(bake.outer, proj(L.outer)).rgb, texture(bake.inner, proj(I)).rgb, inside);
+  const col = mix(texture(tex.outer, proj(L.outer, tex.outer)).rgb, texture(tex.inner, proj(I, tex.inner)).rgb, inside);
   // walls (field edge, banks, terrace steps) take the edge colour of the render: shade them a bit
   groundMat.colorNode = col.mul(mix(float(0.62), float(1), abs(normalLocal.y)));
   const ground = new THREE.Mesh(bake.ground, groundMat);
   ground.name = 'baked-ground';
   group.add(ground);
-  // live shadows of troops and towers (the baked ones are already in the renders)
+  // live shadows of troops and towers (High), on a shadow-only layer over the field
   if (shadows) {
-    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width + 4, ARENA.height + 4).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: '#1d3412', opacity: 0.32 }));
+    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width + 1, ARENA.height + 1).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: '#1d3412', opacity: 0.32 }));
     catcher.position.y = 0.012;
     catcher.receiveShadow = true;
     catcher.renderOrder = 1;
     group.add(catcher);
   }
-  // soft contact shadows under the towers (all tiers)
+  // soft contact shadows under the towers (all tiers; troops have their own)
   {
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d')!;
@@ -159,24 +231,38 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
     gr.addColorStop(0, 'rgba(20,30,10,0.45)'); gr.addColorStop(0.55, 'rgba(20,30,10,0.22)'); gr.addColorStop(1, 'rgba(20,30,10,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(c);
-    const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false });
-    for (const s of [...towerSpots(0), ...towerSpots(1)]) {
-      const rad = s.type === 'main' ? 3.4 : 2.7;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(rad * 2, rad * 2).rotateX(-Math.PI / 2), mat);
-      m.position.set(s.x - ARENA.width / 2, 0.3, ARENA.riverCenter - s.y);
-      m.renderOrder = 2;
-      group.add(m);
-    }
+    const spots = [...towerSpots(0), ...towerSpots(1)];
+    const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }), spots.length);
+    const m = new THREE.Matrix4();
+    spots.forEach((s, i) => { const rad = s.type === 'main' ? 3.4 : 2.7; blobs.setMatrixAt(i, m.makeScale(rad, 1, rad).setPosition(s.x - ARENA.width / 2, 0.3, ARENA.riverCenter - s.y)); });
+    blobs.renderOrder = 2;
+    group.add(blobs);
   }
 
   // ---- river: the baked water with two layers of ripples drifting over it ----
   const rip = [ripples(11), ripples(29)];
   rip[0].repeat.set(6, 1); rip[1].repeat.set(9, 1);
   for (const [i, t] of rip.entries()) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(42, 2.1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: i ? 0.35 : 0.5, depthWrite: false }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width + 2, 2.1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: i ? 0.35 : 0.5, depthWrite: false }));
     m.position.y = -0.29 + i * 0.005;
     m.renderOrder = 3;
     group.add(m);
+  }
+
+  // ---- fountains: rings spreading over the baked water (one instanced draw) ----
+  const time = uniform(0);
+  if (L.fountains?.length) {
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const d = length(uv().sub(0.5)).mul(2);
+    const wave = sin(d.mul(22).sub(time.mul(3.2))).mul(0.5).add(0.5);
+    const rings = smoothstep(0.8, 0.97, wave).mul(float(1).sub(smoothstep(0.78, 0.97, d))).mul(smoothstep(0.08, 0.3, d));
+    mat.colorNode = vec3(0.75, 0.95, 1).mul(rings.mul(0.22));
+    const f = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), mat, L.fountains.length);
+    const m = new THREE.Matrix4();
+    L.fountains.forEach((p, i) => f.setMatrixAt(i, m.makeScale(p.r, 1, p.r).setPosition(p.x, p.y + 0.015, p.z)));
+    f.renderOrder = 3;
+    f.name = 'fountain-ripples';
+    group.add(f);
   }
 
   // ---- baked props: one mesh, one draw ----
@@ -190,15 +276,18 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
     for (const [name, mats] of Object.entries(L.tripo) as Array<[PropName, number[][]]>) {
       const prop = props.get(name);
       if (!prop || !mats.length) continue;
-      for (const part of prop.parts) {
+      const lod = tier !== 'high' ? bake.lods.get(name) : undefined;
+      prop.parts.forEach((part, k) => {
         const mat = propMaterial(part.material, { glow: name === 'lamp-post' ? 0.6 : 0 });
-        const mesh = new THREE.InstancedMesh(part.geometry, mat, mats.length);
+        const mesh = new THREE.InstancedMesh(lod?.[k] ?? part.geometry, mat, mats.length);
         mats.forEach((a, i) => mesh.setMatrixAt(i, m.fromArray(a)));
-        mesh.castShadow = shadows && name !== 'bridge';
+        mesh.computeBoundingSphere();
+        // their shadows are in the bake; only the bridges catch the troops' live shadows (High)
+        mesh.castShadow = false;
         mesh.receiveShadow = shadows && name === 'bridge';
         mesh.name = `tripo-${name}`;
         group.add(mesh);
-      }
+      });
     }
   }
 
@@ -206,10 +295,11 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
     group,
     setRain() { /* no rain in the park */ },
     setShadows(on: boolean) { sun.castShadow = on && shadows; },
-    update(_dt: number, time: number) {
-      rip[0].offset.x = (time * 0.03) % 1;
-      rip[1].offset.x = (-time * 0.045) % 1;
-      rip[1].offset.y = Math.sin(time * 0.7) * 0.04;
+    update(_dt: number, t: number) {
+      rip[0].offset.x = (t * 0.03) % 1;
+      rip[1].offset.x = (-t * 0.045) % 1;
+      rip[1].offset.y = Math.sin(t * 0.7) * 0.04;
+      time.value = t;
     },
   };
 }

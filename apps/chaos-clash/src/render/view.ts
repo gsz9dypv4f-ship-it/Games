@@ -9,9 +9,10 @@
 import * as THREE from 'three/webgpu';
 import { ARENA, towerSpots } from '@games/chaos-core';
 import { createRenderer } from '@games/engine';
-import { float, length, mix, mrt, output, pass, saturation, screenUV, smoothstep, vec3, vec4 } from 'three/tsl';
+import { float, length, mix, mrt, output, pass, screenUV, smoothstep, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { bloomState, gfx, gradeAmount } from './materials';
+import { bloomState, GRADE, gfx, gradeAmount, gradeRGB } from './materials';
+export { GRADE };
 import { fromWorld } from './coords';
 
 /** Overnight update: three render tiers (plus Auto in the settings).
@@ -20,16 +21,12 @@ import { fromWorld } from './coords';
  *  high: medium + selective bloom on glowing parts, 2048 shadows, pixel ratio up to 2. */
 export type Quality = 'low' | 'medium' | 'high';
 
-/** Update D colour grading (High only; it rides on the bloom pass, so Low pays nothing):
- *  a little more saturation and contrast, warm highlights and a soft dark vignette. */
-export const GRADE = { saturation: 1.12, contrast: 1.06, vignette: 0.22 };
+/** Update D colour grading (Medium/High: the output pass; Low pays nothing): the grade
+ *  itself (materials.ts gradeRGB) and a soft dark vignette */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function grade(c: any) {
-  const sat = saturation(c.rgb, GRADE.saturation);
-  const con = sat.sub(0.5).mul(GRADE.contrast).add(0.5).max(0);
-  const warm = con.mul(vec3(1.02, 1.0, 0.97));
   const v = float(1).sub(smoothstep(0.45, 0.95, length(screenUV.sub(0.5)).mul(1.25)).mul(GRADE.vignette));
-  return vec4(mix(c.rgb, warm.mul(v), gradeAmount), 1);
+  return vec4(mix(c.rgb, gradeRGB(c.rgb).mul(v), gradeAmount), 1);
 }
 const UP = new THREE.Vector3(0, 1, 0);
 

@@ -10,7 +10,7 @@
 //  - glow: unlit, extra bright, tagged for bloom on the high tier
 //  - outline: inverted hull, pushed out along smoothed normals (dark outline)
 import * as THREE from 'three/webgpu';
-import { attribute, saturation, vertexColor, dot, float, max, mrt, mx_noise_float, normalLocal, normalView, normalize, positionGeometry, positionLocal, positionViewDirection, pow, smoothstep, uniform, vec3 } from 'three/tsl';
+import { attribute, saturation, vertexColor, dot, float, max, mix, mrt, mx_noise_float, normalLocal, normalView, normalize, output, positionGeometry, positionLocal, positionViewDirection, pow, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 
 let gradient: THREE.DataTexture | null = null;
 
@@ -91,7 +91,8 @@ function litMaterial(rim: number, rimColor: [number, number, number]): THREE.Mes
   const L = normalize(vec3(-0.35, 0.85, 0.45));
   const H = normalize(L.add(positionViewDirection));
   const spec = smoothstep(0.6, 0.78, pow(max(dot(normalView, H), 0), 40)).mul(gloss).mul(0.3);
-  lit.emissiveNode = rimLight.add(vec3(1.0, 0.98, 0.9).mul(spec));
+  lit.emissiveNode = rimLight.mul(rimScale).add(vec3(1.0, 0.98, 0.9).mul(spec));
+  lit.outputNode = unitOutput();
   return lit;
 }
 
@@ -114,3 +115,23 @@ export const gfx: { tier: 'low' | 'medium' | 'high' } = { tier: 'high' };
 /** how much of the Medium/High colour grade (view.ts) to apply: 0 for an arena whose colours
  *  are already final (the baked Sunny Park carries its Blender colour transform) */
 export const gradeAmount = uniform(1);
+
+/** Update D colour grade (a little more saturation and contrast, warm highlights): view.ts
+ *  applies it to the whole frame; with an arena whose colours are final (gradeAmount 0) the
+ *  troops and towers apply it themselves (unitGrade), so they keep their punch */
+export const GRADE = { saturation: 1.12, contrast: 1.06, vignette: 0.22 };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function gradeRGB(c: any) {
+  const sat = saturation(c, GRADE.saturation);
+  return sat.sub(0.5).mul(GRADE.contrast).add(0.5).max(0).mul(vec3(1.02, 1.0, 0.97));
+}
+/** troops and towers: 1 = apply the colour grade in their own material (baked Sunny Park on
+ *  Medium/High, where the frame grade is off; they are drawn into the linear scene pass there) */
+export const unitGrade = uniform(0);
+/** troops and towers: rim-light strength multiplier (the baked Sunny Park uses a stronger rim,
+ *  like Astra's look target) */
+export const rimScale = uniform(1);
+/** troops: drawn this much bigger (baked Sunny Park: 1.12); collision circles are unchanged */
+export const troopDraw = { scale: 1 };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const unitOutput = (): any => vec4(mix(output.rgb, gradeRGB(output.rgb), unitGrade), output.a);

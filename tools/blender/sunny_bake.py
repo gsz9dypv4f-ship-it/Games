@@ -41,6 +41,16 @@ os.makedirs(OUT, exist_ok=True)
 
 bpy.ops.wm.open_mainfile(filepath=SRC)
 S = bpy.context.scene
+# fountain pools (the game draws moving ripples over their baked water): game x / z centre,
+# water height, radius; read before anything is joined
+FOUNTAIN_WATER = ('fountain turquoise pool', 'visible fountain water')
+fountains = []
+for o in S.objects:
+    if o.type == 'MESH' and any(k in o.name.lower() for k in FOUNTAIN_WATER):
+        bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        xs, ys, zs = [v.x for v in bb], [v.y for v in bb], [v.z for v in bb]
+        fountains.append({'x': round((min(xs) + max(xs)) / 2, 3), 'y': round(max(zs), 3), 'z': round(-(min(ys) + max(ys)) / 2, 3),
+                          'r': round(min(max(xs) - min(xs), max(ys) - min(ys)) / 2, 3)})
 
 
 def key(o):
@@ -328,6 +338,7 @@ layout = {
     'sun': {'dir': [round(v, 4) for v in sun_to], 'color': [round(c, 4) for c in key_light.data.color]},
     'world': [round(c, 4) for c in S.world.node_tree.nodes['Background'].inputs[0].default_value[:3]],
     'tripo': place,
+    'fountains': fountains,
 }
 with open(os.path.join(OUT, 'layout.json'), 'w') as f:
     json.dump(layout, f, indent=1)

@@ -4,6 +4,7 @@
 import * as THREE from 'three/webgpu';
 import { builtUnit, UNIT_MODELS, unitDef, type UnitModelKind } from '../models';
 import { scanStore, scansWanted, type Scan } from './scans';
+import { troopDraw } from './materials';
 
 /** footprint diameter / collision diameter (a touch over 1: bases meet, bodies don't pile up) */
 const FIT = 1.3;
@@ -63,7 +64,7 @@ export const DRAW_SCALE = 1.5;
 export const HOVER_SCALE = 1.3;
 /** team rings and ground shadows grow less than the bodies (crowds would turn into a carpet of rings) */
 export const RING_SCALE = 1.25;
-const footWorld = (radius: number) => Math.max(MIN_FOOT, 2 * radius * FIT) * DRAW_SCALE;
+const footWorld = (radius: number) => Math.max(MIN_FOOT, 2 * radius * FIT) * DRAW_SCALE * troopDraw.scale;
 /** how high a flyer floats (tiles) */
 export const hoverOf = (kind: UnitModelKind) => (unitDef(kind).hover ?? 0) * HOVER_SCALE;
 /** a few units are drawn bigger than their footprint on purpose: the Storm Wyrm's footprint is
