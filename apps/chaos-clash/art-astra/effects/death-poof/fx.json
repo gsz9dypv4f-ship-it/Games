@@ -1,0 +1,49 @@
+{
+  "id": "death-poof",
+  "label": "Death Poof",
+  "trigger": "unit-remove",
+  "layout": "row-major top-left",
+  "columns": 4,
+  "rows": 3,
+  "frames": 12,
+  "atlas": "death-poof-atlas.png",
+  "atlasWidth": 512,
+  "atlasHeight": 384,
+  "cellWidth": 128,
+  "cellHeight": 128,
+  "transparentPaddingMinPx": 7,
+  "low": {
+    "atlas": "death-poof-atlas-low.png",
+    "width": 256,
+    "height": 192,
+    "cellWidth": 64,
+    "cellHeight": 64,
+    "transparentPaddingMinPx": 4
+  },
+  "alpha": "straight",
+  "blend": "normal",
+  "loop": false,
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "durationMs": [
+    32,
+    34,
+    38,
+    42,
+    44,
+    45,
+    47,
+    48,
+    50,
+    48,
+    46,
+    46
+  ],
+  "ttlMs": 520,
+  "nominalCssPx": 56,
+  "nominalVisibleCssPxAtBloom": 40,
+  "playback": "advance by duration; remove after final frame; no persistent trail",
+  "reducedMotion": "show frame 2 for 75 ms then opacity-fade \u2264125 ms"
+}

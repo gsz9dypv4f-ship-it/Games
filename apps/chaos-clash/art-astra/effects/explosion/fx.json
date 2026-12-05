@@ -1,0 +1,56 @@
+{
+  "name": "explosion",
+  "frameCount": 12,
+  "columns": 4,
+  "rows": 3,
+  "order": "row-major, left-to-right / top-to-bottom",
+  "alpha": "straight",
+  "colorSpace": "sRGB",
+  "atlases": {
+    "high": {
+      "file": "explosion-atlas-high.png",
+      "width": 512,
+      "height": 384,
+      "cell": 128,
+      "bytes": 179473
+    },
+    "low": {
+      "file": "explosion-atlas-low.png",
+      "width": 256,
+      "height": 192,
+      "cell": 64,
+      "bytes": 57533
+    }
+  },
+  "paddingPx": {
+    "high": 3,
+    "low": 2
+  },
+  "frameTimeMs": [
+    33,
+    35,
+    42,
+    46,
+    48,
+    53,
+    54,
+    54,
+    58,
+    65,
+    70,
+    86
+  ],
+  "durationMs": 644,
+  "loop": false,
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "targetCssPx": {
+    "min": 24,
+    "preferred": 48,
+    "max": 72
+  },
+  "blend": "normal/source-over",
+  "preview": "explosion-preview.png"
+}

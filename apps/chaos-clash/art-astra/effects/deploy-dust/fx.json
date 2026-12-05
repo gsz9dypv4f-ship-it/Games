@@ -1,0 +1,58 @@
+{
+  "id": "deploy-dust",
+  "atlas": "deploy-dust-atlas.png",
+  "atlasLow": "deploy-dust-atlas-low.png",
+  "frameCount": 12,
+  "cellPx": [
+    128,
+    128
+  ],
+  "cellLowPx": [
+    64,
+    64
+  ],
+  "atlasPx": [
+    512,
+    384
+  ],
+  "atlasLowPx": [
+    256,
+    192
+  ],
+  "grid": [
+    4,
+    3
+  ],
+  "order": "row-major, top-left first",
+  "paddingPxPerCell": 8,
+  "paddingLowPxPerCell": 4,
+  "anchorUV": [
+    0.5,
+    0.5
+  ],
+  "frameDurationMs": [
+    28,
+    32,
+    37,
+    42,
+    44,
+    43,
+    41,
+    39,
+    36,
+    35,
+    34,
+    32
+  ],
+  "durationMs": 443,
+  "loop": false,
+  "alpha": "straight RGBA; sRGB PNG",
+  "blend": "normal source-over",
+  "direction": "symmetric ground placement; orbit and damage unrelated",
+  "referenceFramesOneBased": [
+    2,
+    5,
+    8,
+    10
+  ]
+}

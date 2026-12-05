@@ -1,0 +1,58 @@
+{
+  "id": "hit",
+  "atlas": "hit-atlas.png",
+  "atlasLow": "hit-atlas-low.png",
+  "frameCount": 12,
+  "cellPx": [
+    128,
+    128
+  ],
+  "cellLowPx": [
+    64,
+    64
+  ],
+  "atlasPx": [
+    512,
+    384
+  ],
+  "atlasLowPx": [
+    256,
+    192
+  ],
+  "grid": [
+    4,
+    3
+  ],
+  "order": "row-major, top-left first",
+  "paddingPxPerCell": 8,
+  "paddingLowPxPerCell": 4,
+  "anchorUV": [
+    0.5,
+    0.5
+  ],
+  "frameDurationMs": [
+    15,
+    15,
+    18,
+    18,
+    16,
+    15,
+    15,
+    14,
+    14,
+    14,
+    13,
+    13
+  ],
+  "durationMs": 180,
+  "loop": false,
+  "alpha": "straight RGBA; sRGB PNG",
+  "blend": "normal source-over",
+  "direction": "+X in local sprite; rotate to art-only attack travel heading when available",
+  "referenceFramesOneBased": [
+    2,
+    3,
+    6,
+    9
+  ]
+}
