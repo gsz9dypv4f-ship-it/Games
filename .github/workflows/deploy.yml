@@ -10,6 +10,10 @@ on:
         description: 'Quick deploy: type check, unit tests and build only, no browser test shards (run the full suite afterwards)'
         type: boolean
         default: false
+      preview_ref:
+        description: 'Branch built into the preview copy (/<repo>/chaos-clash-preview/)'
+        type: string
+        default: claude/pensive-lamport-ot7tjm
 
 permissions:
   contents: read
@@ -178,12 +182,38 @@ jobs:
           BASE_PATH: /${{ github.event.repository.name }}/chaos-clash/
           # the online relay's address (empty = "Online not switched on yet")
           VITE_RELAY_URL: ${{ needs.relay.outputs.url }}
+      # The preview copy: visual work waiting for approval, built from its own branch with its own
+      # save data (src/preview.ts). It never stops the live game from deploying: if it fails to
+      # build, the preview address shows a short note instead.
+      - name: Build the preview copy for /<repo>/chaos-clash-preview/
+        id: preview
+        continue-on-error: true
+        env:
+          PREVIEW_REF: ${{ inputs.preview_ref || 'claude/pensive-lamport-ot7tjm' }}
+          BASE_PATH: /${{ github.event.repository.name }}/chaos-clash-preview/
+          VITE_RELAY_URL: ${{ needs.relay.outputs.url }}
+          VITE_PREVIEW: '1'
+        run: |
+          git fetch --depth=1 origin "refs/heads/$PREVIEW_REF"
+          git worktree add ../preview FETCH_HEAD
+          echo "Preview: $PREVIEW_REF @ $(git -C ../preview rev-parse --short HEAD)"
+          cd ../preview
+          # without src/preview.ts the copy would share the live game's save: refuse to build it
+          test -f apps/chaos-clash/src/preview.ts || { echo "preview.ts missing on $PREVIEW_REF"; exit 1; }
+          npm ci
+          npm run build -w apps/chaos-clash
       - name: Assemble site (landing page + projects)
         run: |
           mkdir -p _site
           cp -r site/. _site/
           cp -r apps/room/dist _site/room
           cp -r apps/chaos-clash/dist _site/chaos-clash
+          if [ "${{ steps.preview.outcome }}" = "success" ]; then
+            cp -r ../preview/apps/chaos-clash/dist _site/chaos-clash-preview
+          else
+            mkdir -p _site/chaos-clash-preview
+            echo '<!doctype html><meta charset="utf-8"><title>Chaos Clash preview</title><p style="font:16px system-ui;padding:24px">The preview copy did not build this time. The live game is <a href="../chaos-clash/">here</a>.</p>' > _site/chaos-clash-preview/index.html
+          fi
           touch _site/.nojekyll
           big=$(find _site -type f -size +95M)
           if [ -n "$big" ]; then echo "Over the 100 MB GitHub Pages file limit: $big"; exit 1; fi
