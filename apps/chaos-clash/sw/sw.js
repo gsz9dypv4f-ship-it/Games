@@ -10,9 +10,12 @@
 const VERSION = '__VERSION__';
 /** path (relative to this file) -> content hash */
 const ASSETS = __ASSETS__;
-const CACHE = 'chaos-clash-assets';
-const PAGES = 'chaos-clash-pages';
-const FONTS = 'chaos-clash-fonts';
+// the preview copy (/chaos-clash-preview/) shares the origin with the live game: its own caches,
+// so neither one clears the other's files
+const SUFFIX = self.location.pathname.includes('/chaos-clash-preview/') ? '-preview' : '';
+const CACHE = `chaos-clash-assets${SUFFIX}`;
+const PAGES = `chaos-clash-pages${SUFFIX}`;
+const FONTS = `chaos-clash-fonts${SUFFIX}`;
 const scope = new URL(self.registration ? self.registration.scope : self.location.href);
 const rel = (url) => (url.origin === scope.origin && url.pathname.startsWith(scope.pathname) ? decodeURIComponent(url.pathname.slice(scope.pathname.length)) : null);
 const keyFor = (path) => new URL(`${path}?v=${ASSETS[path]}`, scope).href;

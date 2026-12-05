@@ -3,7 +3,9 @@
 // name (it has a content hash), so a new version of the game draws them afresh.
 import type { CardId } from '@games/chaos-core';
 
-const DB = 'chaos-clash-art', STORE = 'art';
+import { IS_PREVIEW } from '../preview';
+
+const DB = IS_PREVIEW ? 'chaos-clash-art-preview' : 'chaos-clash-art', STORE = 'art';
 export interface CachedArt { key: string; scans: boolean; art: Partial<Record<CardId, string>> }
 
 /** this build + graphics level (High and Low draw different models) */
