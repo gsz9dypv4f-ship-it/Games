@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, dayNumber, deckLevels, newProfile, MAX_MATCH_TICKS, profileFromProgress, progressOf,
-  Simulation, towerLevel, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
+  Simulation, towerLevel, TROPHY_ROAD, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
 } from '@games/chaos-core';
 import { PROTOCOL_VERSION, type Hello, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
@@ -66,6 +66,65 @@ describe('server-stored progress', () => {
     // trophies for the leaderboard still start at 0
     expect(again.vtrophies).toBe(0);
   });
+
+  it('keeps cosmetic unlocks and public badges authoritative across crafted migration and sync', async () => {
+    const a = newPlayer(), p = veteran(), b = newPlayer();
+    await api('name', { ...a, name: 'BadgeTester' });
+    const i = TROPHY_ROAD.findIndex((m) => m.reward.type === 'cosmetic');
+    p.trophies = p.bestTrophies = 5000;
+    p.road.claimed.push(i);
+    p.achievements.cosmeticChaos = { claimed: true };
+    p.cosmetics.owned.push('badge.chaos', 'skin.lab.reactor', 'back.bolt');
+    p.cosmetics.badge = 'badge.chaos';
+    p.cosmetics.arenaSkins.lab = 'skin.lab.reactor';
+    p.cosmetics.cardBack = 'back.bolt';
+    const first = await api('sync', { ...a, migrate: progressOf(p), ops: [] });
+    expect(first.progress.cosmeticsOwned).toEqual(['skin.classic', 'back.classic', 'badge.none']);
+    expect(first.progress.road.claimed).not.toContain(i);
+    expect(first.progress.achievements.cosmeticChaos).toBeUndefined();
+    const attempt = await api('sync', { ...a, ops: [
+      op({ t: 'cosmetic', id: 'badge.chaos' }),
+      op({ t: 'cosmetic', id: 'back.bolt' }),
+      op({ t: 'road', i }), op({ t: 'cosmetic', id: 'badge.none' }),
+    ] });
+    expect(attempt.rejected.map((m) => m.reason)).toEqual(['cosmetic not earned', 'cosmetic not earned', 'cosmetic needs verified trophies']);
+    expect(attempt.progress.cosmeticsEquipped?.badge).toBe('badge.none');
+    await api('me', { ...a, stats: { trophies: 9999, badge: 'badge.chaos' } });
+    expect(await api('profile', { ...b, who: a.id })).not.toHaveProperty('badge');
+  });
+
+  it('unlocks cosmetics after real relay-replayed wins and syncs an equipped badge', async () => {
+    const a = newPlayer(), b = newPlayer(), p = newProfile(42);
+    p.tutorial = 'done';
+    for (const c of p.deck) p.cards[c] ??= { level: 1, count: 0 };
+    p.chests[0] = { kind: 'gold', arena: 0, unlockStart: Date.now() - 60_000, unlockEnd: Date.now() - 500 };
+    const named = await api('name', { ...a, name: 'CupWinner' });
+    expect(named).toHaveProperty('tag');
+    const first = await api('sync', { ...a, migrate: progressOf(p), ops: [] });
+    expect(first.progress.cosmeticsOwned).not.toContain('badge.rival');
+    let verified = 0;
+    for (let i = 0; i < 12 && verified < 40; i++) {
+      const m = await api('match', a) as unknown as { match: string; seed: number; botTrophies: number };
+      const r = await api('result', { ...a, match: m.match, record: playBattle(p, m.seed, m.botTrophies) });
+      expect(r.verified).toBe(true);
+      verified = Number(r.vtrophies);
+    }
+    expect(verified).toBeGreaterThanOrEqual(40);
+    const road = (id: string) => TROPHY_ROAD.findIndex((m) => m.reward.type === 'cosmetic' && m.reward.id === id);
+    const actual = await api('sync', { ...a, ops: [
+      op({ t: 'road', i: road('badge.rival') }),
+      op({ t: 'road', i: road('skin.sunny.kite') }),
+      op({ t: 'open', slot: 0, gems: false }),
+      op({ t: 'cosmetic', id: 'badge.rival' }),
+      op({ t: 'cosmetic', id: 'skin.sunny.kite', arena: 'sunny' }),
+    ] });
+    expect(actual.rejected).toEqual([]);
+    expect(actual.progress.cosmeticsOwned).toEqual(expect.arrayContaining(['badge.rival', 'skin.sunny.kite', 'back.rally']));
+    expect(actual.progress.cosmeticsEquipped).toMatchObject({ badge: 'badge.rival', arenaSkins: { sunny: 'skin.sunny.kite' } });
+    expect(await api('profile', { ...b, who: a.id })).toHaveProperty('badge', 'badge.rival');
+    const reload = await api('sync', { ...a, ops: [] });
+    expect(reload.progress.cosmeticsEquipped).toEqual(actual.progress.cosmeticsEquipped);
+  }, 80_000);
 
   it('migration cuts impossible jumps (levels the XP can\'t explain, huge piles)', async () => {
     const a = newPlayer(), p = veteran();

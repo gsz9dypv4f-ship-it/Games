@@ -26,12 +26,12 @@
 // hibernation API, so an idle connection costs nothing.
 import { DurableObject } from 'cloudflare:workers';
 import {
-  applyOp, CARDS, cleanName, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
+  applyOp, CARDS, cleanName, ACHIEVEMENTS, TROPHY_ROAD, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
   TICK_RATE, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
 } from '@games/chaos-core';
 
 export interface PublicStats { trophies: number; best: number; level: number; fav: string | null; wins: number }
-export interface PublicProfile extends PublicStats { id: string; name: string; tag: string }
+export interface PublicProfile extends PublicStats { id: string; name: string; tag: string; badge?: string }
 export interface Account { id: string; name: string | null; tag: string | null; renamedAt: number | null; nextRename: number | null }
 
 type Body = Record<string, unknown>;
@@ -221,7 +221,7 @@ export class Directory extends DurableObject {
       ? this.sql.exec<PlayerRow>('SELECT * FROM players WHERE name_lc = ? AND tag = ?', nameKey(nt.name), nt.tag).toArray()[0]
       : ID.test(who) ? this.sql.exec<PlayerRow>('SELECT * FROM players WHERE id = ?', who).toArray()[0] : undefined;
     if (!r || !r.name || !r.tag) return null;
-    return { id: r.id, name: r.name, tag: r.tag, trophies: r.trophies, best: r.best, level: r.level, fav: r.fav, wins: r.wins };
+    return this.publicProfile(r);
   }
 
   // ------------------------------------------------------------------ friends
@@ -230,9 +230,15 @@ export class Directory extends DurableObject {
     return this.sql.exec<{ state: string }>('SELECT state FROM links WHERE a = ? AND b = ?', a, b).toArray()[0]?.state ?? null;
   }
 
+  private publicProfile(r: PlayerRow): PublicProfile {
+    const badge = this.loadProgress(r.id)?.p.cosmetics.badge;
+    return { id: r.id, name: r.name!, tag: r.tag!, trophies: r.trophies, best: r.best, level: r.level, fav: r.fav, wins: r.wins,
+      ...(badge && badge !== 'badge.none' ? { badge } : {}) };
+  }
+
   private profiles(sql: string, id: string): PublicProfile[] {
     return this.sql.exec<PlayerRow>(sql, id).toArray().filter((r) => r.name && r.tag)
-      .map((r) => ({ id: r.id, name: r.name!, tag: r.tag!, trophies: r.trophies, best: r.best, level: r.level, fav: r.fav, wins: r.wins }));
+      .map((r) => this.publicProfile(r));
   }
 
   friendsOf(id: string): FriendsList {
@@ -451,9 +457,13 @@ export class Directory extends DurableObject {
     if (!cur) {
       // first time: keep the progress the phone already has (cut down where it can't be real). The ops
       // sent along are already part of it.
-      const raw = b.migrate && typeof b.migrate === 'object' ? (b.migrate as Partial<Profile> & { cosmeticsOwned?: string[] }) : {};
+      const raw = b.migrate && typeof b.migrate === 'object' ? (b.migrate as Partial<Profile>) : {};
       const seed = typeof raw.seed === 'number' ? raw.seed : crypto.getRandomValues(new Uint32Array(1))[0];
-      const m = migrateProgress({ ...raw, cosmetics: { owned: Array.isArray(raw.cosmeticsOwned) ? raw.cosmeticsOwned : [], towerSkin: 'skin.classic', cardBack: 'back.classic' } } as Partial<Profile>, seed);
+      // A save code or first-sync body is not proof that a cosmetic was earned.
+      const m = migrateProgress({ ...raw, cosmetics: undefined }, seed);
+      // Only future verified claims may restore phone-only legacy Trophy Road cosmetics.
+      m.profile.road.claimed = m.profile.road.claimed.filter((i) => TROPHY_ROAD[i]?.reward.type !== 'cosmetic');
+      for (const a of ACHIEVEMENTS) if (a.stat === 'verifiedTrophies') delete m.profile.achievements[a.id];
       p = m.profile; cut = m.cut; migrated = true;
       at = now; lastBattle = 0; seeds = []; ver = 0;
       const prog = progressOf(p);
@@ -470,8 +480,10 @@ export class Directory extends DurableObject {
       // the server's clock decides: never in the future, never before the last change it accepted
       const op = { ...raw, at: Math.max(at, Math.min(now, int(raw.at, 0, now))), tz: int(raw.tz, -14 * 60, 14 * 60) } as TimedOp;
       const why = this.opProblem(me, p, op, lastBattle, seeds);
-      const r = why ? { ok: false as const, reason: why } : applyOp(p, op, { verify: true, minBotTrophies: op.t === 'battle' && !op.match ? p.trophies : undefined });
-      if (op.t === 'battle' || op.t === 'quit') this.leaderboardResult(me, op, r.ok, now);
+      const r = why ? { ok: false as const, reason: why } : applyOp(p, op, { verify: true, verifiedTrophies: this.verifiedTrophies(me.id), minBotTrophies: op.t === 'battle' && !op.match ? p.trophies : undefined });
+      if (op.t === 'battle' || op.t === 'quit') {
+        this.leaderboardResult(me, op, r.ok, now);
+      }
       if (!r.ok) rejected.push({ i, reason: r.reason });
       else {
         at = op.at;
@@ -491,6 +503,11 @@ export class Directory extends DurableObject {
 
   /** checks only the server can make (time, replays of old battles, the bot the server picked) */
   private opProblem(me: PlayerRow, p: Profile, op: TimedOp, lastBattle: number, seeds: number[]): string | null {
+    if (op.t === 'road') {
+      if (!Number.isInteger(op.i) || op.i < 0) return 'unknown milestone';
+      const m = TROPHY_ROAD[op.i];
+      if (m?.reward.type === 'cosmetic' && this.verifiedTrophies(me.id) < m.trophies) return 'cosmetic needs verified trophies';
+    }
     if (op.t !== 'battle') return null;
     const r = op.record;
     if (!r || typeof r !== 'object' || !r.result || !Number.isInteger(r.result.tick)) return 'missing record';
@@ -521,9 +538,12 @@ export class Directory extends DurableObject {
     this.applyOutcome(me.id, before, outcome, now);
   }
 
+  private verifiedTrophies(id: string) {
+    return this.sql.exec<{ v: number }>('SELECT vtrophies AS v FROM players WHERE id = ?', id).one().v;
+  }
+
   private verified(id: string) {
-    const r = this.sql.exec<{ v: number }>('SELECT vtrophies AS v FROM players WHERE id = ?', id).one();
-    return { vtrophies: r.v, rank: this.rankOf(id) };
+    return { vtrophies: this.verifiedTrophies(id), rank: this.rankOf(id) };
   }
 
   /**
@@ -551,10 +571,10 @@ export class Directory extends DurableObject {
       p.stats.bestTrophies = p.bestTrophies;
       p.stats.onlineBattles = (p.stats.onlineBattles ?? 0) + 1;
       if (outcome === 'win') p.stats.onlineWins = (p.stats.onlineWins ?? 0) + 1;
+      const before = this.verifiedTrophies(id);
+      this.applyOutcome(id, before, outcome, now);
       this.sql.exec('UPDATE progress SET data = ?, ver = ? WHERE id = ?', JSON.stringify(progressOf(p)), row.ver + 1, id);
       this.sql.exec('UPDATE players SET trophies = ?, best = ? WHERE id = ?', p.trophies, p.bestTrophies, id);
-      const before = this.sql.exec<{ v: number }>('SELECT vtrophies AS v FROM players WHERE id = ?', id).one().v;
-      this.applyOutcome(id, before, outcome, now);
       out.push({ change, trophies: p.trophies });
     }
     return { counted: true, players: out };

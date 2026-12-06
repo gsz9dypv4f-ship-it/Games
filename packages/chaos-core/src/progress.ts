@@ -12,7 +12,7 @@
 import { CARDS, deckProblem, LEVELS, type CardId } from './balance';
 import {
   applyBattle, claimAchievement, claimLogin, claimQuest, claimRoad, openChest, refreshQuests, startUnlock, upgradeCard,
-  PLAYER_MAX_LEVEL, PLAYER_XP, STARTER_DECK, towerLevel, upgradeCost, type BattleSummary, type Profile,
+  PLAYER_MAX_LEVEL, PLAYER_XP, STARTER_DECK, defaultCosmetics, equipCosmetic, grantChestCosmetics, towerLevel, upgradeCost, type BattleSummary, type CosmeticArena, type CosmeticLoadout, type Profile,
 } from './economy';
 import { buy } from './shop';
 import { claimPendingCards, redeemCode, SECRET_CODES } from './codes';
@@ -32,6 +32,7 @@ export type ProgressOp =
   | { t: 'open'; slot: number; gems: boolean }
   | { t: 'upgrade'; card: CardId }
   | { t: 'road'; i: number }
+  | { t: 'cosmetic'; id: string; arena?: CosmeticArena }
   | { t: 'quest'; id: string }
   | { t: 'ach'; id: string }
   | { t: 'login' }
@@ -45,21 +46,22 @@ export type TimedOp = ProgressOp & { at: number; tz: number };
 
 export type OpResult = { ok: true; value: unknown } | { ok: false; reason: string };
 
-/** the profile fields the server owns (everything else stays on the phone: name, deck, emotes, looks, identity) */
+/** the profile fields the server owns (identity, deck and regular emote selection stay on the phone) */
 export const SERVER_FIELDS = ['seed', 'coins', 'gems', 'xp', 'level', 'trophies', 'bestTrophies', 'cards', 'chests', 'cycle', 'road', 'quests', 'achievements', 'stats', 'tutorial', 'codes', 'pendingCards', 'codeFails', 'login', 'shop'] as const;
-export type ServerProgress = Pick<Profile, (typeof SERVER_FIELDS)[number]> & { cosmeticsOwned: string[] };
+export type ServerProgress = Pick<Profile, (typeof SERVER_FIELDS)[number]> & { cosmeticsOwned: string[]; cosmeticsEquipped?: CosmeticLoadout };
 
 export function progressOf(p: Profile): ServerProgress {
-  const out = { cosmeticsOwned: p.cosmetics.owned.slice() } as ServerProgress;
+  const { owned, ...equipped } = p.cosmetics;
+  const out = { cosmeticsOwned: owned.slice(), cosmeticsEquipped: structuredClone(equipped) } as ServerProgress;
   for (const k of SERVER_FIELDS) (out as unknown as Record<string, unknown>)[k] = structuredClone(p[k] as unknown);
   return out;
 }
 
 /** put the server's progress into the phone's profile (keeping the phone's own fields) */
 export function adoptProgress(p: Profile, s: ServerProgress) {
-  const merged = sanitize({ ...p, ...s, cosmetics: { ...p.cosmetics, owned: s.cosmeticsOwned } } as Partial<Profile>, p.seed);
+  const merged = sanitize({ ...p, ...s, cosmetics: { ...(s.cosmeticsEquipped ?? p.cosmetics), owned: s.cosmeticsOwned } } as Partial<Profile>, p.seed);
   for (const k of SERVER_FIELDS) (p as unknown as Record<string, unknown>)[k] = merged[k];
-  // the phone's own choices stay (deck, looks), unless they use something the server says isn't owned
+  // Old relays omitted the loadout; preserve a valid legacy selection only in that case.
   p.cosmetics = merged.cosmetics;
   if (p.tutorial === 'done' && p.deck.some((c) => !p.cards[c])) {
     const spare = (Object.keys(p.cards) as CardId[]).filter((c) => !p.deck.includes(c) && CARDS[c].rarity !== 'mythic' && CARDS[c].rarity !== 'god');
@@ -70,7 +72,7 @@ export function adoptProgress(p: Profile, s: ServerProgress) {
 
 /** a profile built from stored progress (server side: phone-only fields get defaults) */
 export function profileFromProgress(s: ServerProgress): Profile {
-  return sanitize({ ...s, cosmetics: { owned: s.cosmeticsOwned, towerSkin: 'skin.classic', cardBack: 'back.classic' } } as Partial<Profile>, s.seed);
+  return sanitize({ ...s, cosmetics: { ...defaultCosmetics(), ...s.cosmeticsEquipped, owned: s.cosmeticsOwned } } as Partial<Profile>, s.seed);
 }
 
 /** what the player did in a battle, read from the simulation (both sides count it the same way) */
@@ -124,6 +126,8 @@ export interface ApplyOptions {
   summary?: BattleSummary;
   /** server side: check the record (owned cards, levels, the bot's strength) and re-run it */
   verify?: boolean;
+  /** Trusted relay value; the phone's last confirmed snapshot only for its optimistic UI. */
+  verifiedTrophies?: number;
   /** server side: the smallest bot trophy count allowed (the player's trophies; or the server's match) */
   minBotTrophies?: number;
 }
@@ -165,11 +169,22 @@ export function applyOp(p: Profile, op: TimedOp, o: ApplyOptions = {}): OpResult
       if (p.tutorial === 'battle') return bad('tutorial first');
       return res(applyBattle(p, { result: 'loss', crowns: 0, elixir: 0, chaosPicks: 0, deployed: {} }, now, tz));
     case 'unlock': { const e = startUnlock(p, clampInt(op.slot, 0, 3), now); return e ? bad(e) : res(null); }
-    case 'open': { const r = openChest(p, clampInt(op.slot, 0, 3), now, !!op.gems); return r.ok ? res(r) : bad(r.reason); }
+    case 'open': {
+      const slot = clampInt(op.slot, 0, 3);
+      const kind = p.chests[slot]?.kind;
+      const r = openChest(p, slot, now, !!op.gems);
+      if (!r.ok) return bad(r.reason);
+      const unlockedCosmetics = kind ? grantChestCosmetics(p, kind, o.verifiedTrophies) : [];
+      return res({ ...r, unlockedCosmetics });
+    }
     case 'upgrade': { if (!(op.card in CARDS)) return bad('unknown card'); const r = upgradeCard(p, op.card); return r.ok ? res(r) : bad(r.reason); }
-    case 'road': { const r = claimRoad(p, clampInt(op.i, 0, 999), now); return r ? res(r) : bad('not ready'); }
+    case 'cosmetic': {
+      const e = equipCosmetic(p, op.id, op.arena);
+      return e ? bad(e) : res(null);
+    }
+    case 'road': { const r = claimRoad(p, clampInt(op.i, 0, 999), now, o.verifiedTrophies); return r ? res(r) : bad('not ready'); }
     case 'quest': { refreshQuests(p, now, tz); const r = claimQuest(p, String(op.id)); return r ? res(r) : bad('not done'); }
-    case 'ach': { const r = claimAchievement(p, String(op.id)); return r !== null ? res(r) : bad('not done'); }
+    case 'ach': { const r = claimAchievement(p, String(op.id), o.verifiedTrophies); return r !== null ? res(r) : bad('not done'); }
     case 'login': { const r = claimLogin(p, now, tz); return r ? res(r) : bad('already claimed'); }
     case 'buy': { const r = buy(p, String(op.item), now, tz); return r.ok ? res(r) : bad(r.reason); }
     // a wrong code still counts as a try (the rate limit lives in the progress too)

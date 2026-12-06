@@ -1,19 +1,31 @@
-// Battle emotes: 8 animated faces in the game's outlined style. The player
-// equips 4 (Settings); the bot uses them now and then.
-const O = 'stroke="#17203a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
-const face = (fill: string, inner: string) => `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="19" fill="${fill}" ${O}/>${inner}</svg>`;
-
+// Eight toy-enamel battle reactions. Stable IDs keep old loadouts and online emotes compatible.
+const O = 'stroke="#182d63" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"';
+const eye = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#182d63"/><circle cx="${x-.6}" cy="${y-.75}" r="1" fill="#fff"/>`;
+const glint = (d: string) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>`;
+const ink = (d: string, fill = 'none') => `<path d="${d}" fill="${fill}" ${O}/>`;
+const svg = (s: string) => `<svg viewBox="0 0 48 48" aria-hidden="true">${s}</svg>`;
+const helmet = (accent: string, enamel: string, expression: string) => svg(
+  ink('M6 33 4 22l4-4 2-8 8-5h12l8 5 2 8 4 4-2 11-7 6-11 4-11-4Z',accent)
+  + ink('M9 18 14 13h20l5 5v13l-6 6H15l-6-6Z',enamel)
+  + glint('M16 9h13 M12 19l4-3h5') + expression
+);
+const bubble = (shell: string, highlight: string, expression: string) => svg(
+  ink('M4 23C4 12 12 5 24 5s20 7 20 18-8 19-20 19S4 35 4 23Z',shell)
+  + `<path d="M8 29q8 8 16 8t16-8q-4 11-16 11T8 29" fill="${highlight}" opacity=".75"/>`
+  + glint('M10 19q2-6 9-9') + expression
+);
+const botChest = ink('M11 24h10l4-10h4l3 4-2 6h7l3 4-3 11-4 3H12Z','#ffd551');
 export interface Emote { id: string; text: string; anim: 'bounce' | 'shake' | 'spin' | 'pulse' | 'wobble'; svg: string }
 
 export const EMOTES: Emote[] = [
-  { id: 'laugh', text: 'Haha!', anim: 'bounce', svg: face('#ffd23d', `<path d="M14 20q3-4 6 0M28 20q3-4 6 0" fill="none" ${O}/><path d="M13 27h22q-2 10-11 10t-11-10z" fill="#7a1f2a" ${O}/><path d="M17 33q7 4 14 0" fill="#ff7a8a"/><path d="M8 18l-3-3M40 18l3-3" stroke="#3db1ff" stroke-width="3" stroke-linecap="round"/>`) },
-  { id: 'wow', text: 'Wow!', anim: 'pulse', svg: face('#ffd23d', `<circle cx="18" cy="21" r="4" fill="#fff" ${O}/><circle cx="30" cy="21" r="4" fill="#fff" ${O}/><circle cx="18" cy="21" r="1.6" fill="#17203a"/><circle cx="30" cy="21" r="1.6" fill="#17203a"/><ellipse cx="24" cy="33" rx="4" ry="5" fill="#7a1f2a" ${O}/>`) },
-  { id: 'angry', text: 'Grr!', anim: 'shake', svg: face('#ff6a4a', `<path d="M13 17l8 4M35 17l-8 4" ${O}/><circle cx="18" cy="23" r="2" fill="#17203a"/><circle cx="30" cy="23" r="2" fill="#17203a"/><path d="M16 35q8-6 16 0" fill="none" ${O}/>`) },
-  { id: 'gg', text: 'GG!', anim: 'wobble', svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 22h5l6-12q4 0 3 6l-1 6h9q4 1 3 5l-3 12q-1 3-4 3H14z" fill="#ffd23d" ${O}/><rect x="6" y="21" width="8" height="22" rx="2" fill="#3db1ff" ${O}/></svg>` },
-  { id: 'cry', text: 'Waah!', anim: 'shake', svg: face('#9fd0ff', `<path d="M14 21q4-3 8 0M26 21q4-3 8 0" fill="none" ${O}/><path d="M17 23v10M31 23v10" stroke="#2f86f0" stroke-width="3.5" stroke-linecap="round"/><path d="M17 36q7-5 14 0" fill="none" ${O}/>`) },
-  { id: 'cool', text: 'Cool.', anim: 'spin', svg: face('#ffd23d', `<path d="M9 19h30l-2 7q-4 3-8 0l-1-3h-4l-1 3q-4 3-8 0z" fill="#17203a"/><path d="M17 33q7 4 14 0" fill="none" ${O}/>`) },
-  { id: 'think', text: 'Hmm...', anim: 'wobble', svg: face('#ffd23d', `<circle cx="18" cy="21" r="2" fill="#17203a"/><circle cx="30" cy="20" r="2" fill="#17203a"/><path d="M15 16l6-1M27 14l6 2" ${O}/><path d="M18 33h10" ${O}/><path d="M30 38q6-2 6-6" fill="#ffb23d" ${O}/>`) },
-  { id: 'chaos', text: 'CHAOS!', anim: 'pulse', svg: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#6d2c9e" ${O}/><path d="M27 6L14 27h9l-4 15 15-22h-9z" fill="#ffe14d" ${O}/></svg>` },
+  { id:'laugh', text:'Haha!', anim:'bounce', svg:helmet('#f28a32','#ffe464',ink('M13 23q3-4 7 0m8 0q4-4 7 0') + ink('M14 28h20q-1 8-10 8t-10-8Z','#912850') + glint('M18 30h12')) },
+  { id:'wow', text:'Wow!', anim:'pulse', svg:bubble('#ad84ff','#7f63d9',eye(17,21)+eye(31,21)+ink('M21 30q3-5 6 0 2 5-3 6-5-1-3-6Z','#682d8c')+ink('M27 6l5-4 2 4-3 4Z','#ffe163')) },
+  { id:'angry', text:'Grr!', anim:'shake', svg:helmet('#ed6f73','#ffa878',ink('M13 20l8 4m14-4-8 4')+eye(17,24)+eye(31,24)+ink('M17 34q7-7 14 0','#a93055')) },
+  { id:'gg', text:'GG!', anim:'wobble', svg:svg(ink('M9 32 4 25l9-9 10 5 11-9 10 10-9 13-15 8Z','#7aeed2')+botChest+ink('M7 25h8v16H7Z','#49aaff')+glint('M12 27h1m15-2h8')+ink('M35 9l2-6 4 4-2 4Z','#fff0a3')) },
+  { id:'cry', text:'Waah!', anim:'shake', svg:bubble('#89d3ff','#5289e8',ink('M12 20q4-4 8 0m8 0q4-4 8 0')+ink('M17 35q7-8 14 0','#365fa9')+ink('M15 23 11 31q3 5 7 0Z M34 23l-3 8q4 5 7 0Z','#57f7ee')) },
+  { id:'cool', text:'Cool.', anim:'spin', svg:helmet('#66c8b7','#b2f66d',ink('M10 17h28l-3 9-6 2-4-6h-2l-4 6-6-2Z','#1d3572')+glint('M14 20l4 4m11-4 4 4')+ink('M21 32q5 3 10-2')) },
+  { id:'think', text:'Hmm...', anim:'wobble', svg:bubble('#ffdd74','#f1a845',eye(16,21)+eye(29,20)+ink('M13 14l6 1m7-4 7-2M17 31h9')+ink('M41 28l3 3v7l-7 3-9-3v-5l4-3h4l1-5Z','#ffa34d')+glint('M31 35h5')) },
+  { id:'chaos', text:'CHAOS!', anim:'pulse', svg:svg(ink('M24 3 32 9l9 1 1 10 4 7-6 6-3 9-9-1-8 4-6-7-9-3 2-8-4-9 8-5 5-7Z','#e887ff')+ink('M27 8 13 27h10l-3 13 16-21h-10Z','#ffe85c')+glint('M9 21l3-3m20-7 4 4')) },
 ];
 export const DEFAULT_EMOTES = ['laugh', 'wow', 'angry', 'gg'];
 export const emoteById = (id: string) => EMOTES.find((e) => e.id === id) ?? EMOTES[0];

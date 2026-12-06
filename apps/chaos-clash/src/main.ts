@@ -3,7 +3,7 @@ import './preview'; // first: the preview copy keeps its own save (no-op in the 
 import './ui/style.css';
 import './ui/enamel.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
+import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
@@ -391,8 +391,9 @@ async function main() {
         names: [teamName(mine), teamName(them)], levels: [tl[mine], tl[them]], cardLevels: [lv[you] ?? {}, lv[them] ?? {}],
         trophies: [profile.trophies, 0],
         muted: !settings.sound,
-        towerSkin: profile.cosmetics.towerSkin === 'skin.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.towerSkin)?.colors ?? null,
+        towerSkin: towerSkinFor(profile, ARENAS.findIndex((a) => a.id === currentArena()))?.colors ?? null,
         cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,
+        cardBackId: profile.cosmetics.cardBack,
         emotes: profile.emotes,
         toggleMute: () => { settings.sound = !settings.sound; saveSettings(settings); audio.setSound(settings.sound); return !settings.sound; },
         onQuit: () => online.leave(), // leaving an online match hands the win to your friend
@@ -453,8 +454,9 @@ async function main() {
       cardLevels: [myLevels, bot.levels],
       trophies: [profile.trophies, bot.trophies],
       muted: !settings.sound,
-      towerSkin: profile.cosmetics.towerSkin === 'skin.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.towerSkin)?.colors ?? null,
+      towerSkin: towerSkinFor(profile, ARENAS.findIndex((a) => a.id === currentArena()))?.colors ?? null,
       cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,
+      cardBackId: profile.cosmetics.cardBack,
       emotes: profile.emotes,
       toggleMute: () => {
         settings.sound = !settings.sound;

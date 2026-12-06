@@ -1,5 +1,5 @@
 // The Settings sheet (sound, music, quality, models, name, save code, ...).
-import { COSMETICS, exportCode, importCode } from '@games/chaos-core';
+import { exportCode, importCode } from '@games/chaos-core';
 import { redeemCode } from '../progressOps';
 import { progressSync } from '../online/progressSync';
 import { type Settings } from '../settings';
@@ -7,6 +7,7 @@ import { toast } from './economyUi';
 import { showCodeRewards } from './codeRewards';
 import { button, el } from './dom';
 import { canOfferInstall, showInstallGuide } from './install';
+import { cosmeticsControls } from './cosmetics';
 import { DEFAULT_EMOTES, EMOTES } from './emotes';
 import type { Menus } from './menus';
 import { openNameSheet } from './identity';
@@ -102,14 +103,7 @@ export function openSettings(m: Menus) {
   note('Auto picks Low graphics on phones and older devices (simpler models, no glow, smoother).');
   seg('Units', [['scans', 'Scanned'], ['classic', 'Cartoon']], () => m.s.models, (v) => { m.s.models = v as Settings['models']; }, 'Unit look');
   note('Use scanned or cartoon models. Owned tower / card looks appear here.');
-  // cosmetics from the trophy road
-  for (const kind of ['towerSkin', 'cardBack'] as const) {
-    const owned = COSMETICS.filter((c) => c.kind === kind && m.p.cosmetics.owned.includes(c.id));
-    if (owned.length < 2) continue;
-    seg(kind === 'towerSkin' ? 'Tower skin' : 'Card back', owned.map((c) => [c.id, c.name] as [string, string]),
-      () => (kind === 'towerSkin' ? m.p.cosmetics.towerSkin : m.p.cosmetics.cardBack),
-      (v) => { if (kind === 'towerSkin') m.p.cosmetics.towerSkin = v; else m.p.cosmetics.cardBack = v; m.save(); });
-  }
+  into.appendChild(cosmeticsControls(m));
   // battle emotes: pick 4 of 8
   const emo = section('emotes', kitIcon('spark'), 'Battle emotes', 'Choose reactions for the battle bubble.');
   emo.classList.add('cc-emotepick');

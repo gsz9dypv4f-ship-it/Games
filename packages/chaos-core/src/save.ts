@@ -2,7 +2,7 @@
 // a "save code" to move progress to another device. (No server: the checksum is
 // a basic tamper check that stops casual edits, not a security feature.)
 import { CARDS, deckProblem, type CardId } from './balance';
-import { ARENAS, arenaIndex, chestMs, CHEST_SLOTS, COSMETICS, newProfile, PROFILE_VERSION, STARTER_CARDS, STARTER_DECK, type ChestKind, type Profile } from './economy';
+import { ARENAS, arenaIndex, chestMs, CHEST_SLOTS, COSMETICS, equipCosmetic, newProfile, PROFILE_VERSION, STARTER_CARDS, STARTER_DECK, type ChestKind, type Profile } from './economy';
 
 const SALT = 'chaos-clash/v2/no-real-money';
 
@@ -81,9 +81,16 @@ export function sanitize(o: Partial<Profile>, seed: number): Profile {
   if (o.road && Array.isArray(o.road.claimed)) p.road.claimed = o.road.claimed.filter((x) => typeof x === 'number');
   if (o.cosmetics && Array.isArray(o.cosmetics.owned)) {
     const ids = new Set(COSMETICS.map((c) => c.id));
-    p.cosmetics.owned = Array.from(new Set(['skin.classic', 'back.classic', ...o.cosmetics.owned.filter((x) => ids.has(x))]));
-    if (p.cosmetics.owned.includes(o.cosmetics.towerSkin)) p.cosmetics.towerSkin = o.cosmetics.towerSkin;
-    if (p.cosmetics.owned.includes(o.cosmetics.cardBack)) p.cosmetics.cardBack = o.cosmetics.cardBack;
+    p.cosmetics.owned = [...new Set([...p.cosmetics.owned, ...o.cosmetics.owned.filter((x) => ids.has(x))])];
+    const fallback = o.cosmetics;
+    for (const kind of ['towerSkin', 'cardBack', 'badge'] as const) {
+      const c = COSMETICS.find((x) => x.id === fallback[kind] && x.kind === kind);
+      if (c) equipCosmetic(p, c.id);
+    }
+    for (const { id } of ARENAS) {
+      const skin = fallback.arenaSkins?.[id];
+      if (COSMETICS.some((c) => c.id === skin && c.kind === 'towerSkin')) equipCosmetic(p, skin, id);
+    }
   }
   if (o.quests && typeof o.quests.day === 'number' && Array.isArray(o.quests.list)) p.quests = { day: o.quests.day, list: o.quests.list.filter((q) => q && typeof q.id === 'string').map((q) => ({ id: q.id, base: num(q.base, 0, 1e9, 0), claimed: !!q.claimed })) };
   if (o.achievements && typeof o.achievements === 'object') for (const [k, v] of Object.entries(o.achievements)) if (v && (v as { claimed?: unknown }).claimed === true) p.achievements[k] = { claimed: true };

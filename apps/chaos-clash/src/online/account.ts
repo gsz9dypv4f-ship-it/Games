@@ -4,7 +4,7 @@
 import { CARDS, type CardId, type PlayerAccount, type Profile } from '@games/chaos-core';
 import { relayUrl } from './connection';
 
-export interface PublicProfile { id: string; name: string; tag: string; trophies: number; best: number; level: number; fav: string | null; wins: number }
+export interface PublicProfile { id: string; name: string; tag: string; trophies: number; best: number; level: number; fav: string | null; wins: number; badge?: string }
 interface AccountReply { id: string; name: string | null; tag: string | null; renamedAt: number | null; nextRename: number | null }
 export type ApiError = { error: string; message: string };
 
