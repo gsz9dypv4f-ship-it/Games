@@ -35,7 +35,7 @@ export interface Env {
 
 const VERSION = 1;
 /** API calls that change something (rate-limited per IP) */
-const WRITES = new Set(['/api/name', '/api/friend', '/api/invite', '/api/match']);
+const WRITES = new Set(['/api/name', '/api/friend', '/api/invite', '/api/match', '/api/result']);
 const MAX_MESSAGE = 300_000;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
