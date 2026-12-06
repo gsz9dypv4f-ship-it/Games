@@ -5,7 +5,7 @@
 import type { ChestKind } from '@games/chaos-core';
 
 const raw = import.meta.glob(['./kit/icons/*.svg', './kit/friends/*.svg', './kit/detail/*.svg'], { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
-const urls = import.meta.glob(['./kit/img/*.webp', './kit/dialog/icon-*.svg', './kit/bd/icon-*.svg', './kit/icons/chest-*.svg', './kit/icons/coin-pile.svg'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const urls = import.meta.glob(['./kit/img/*.webp', './kit/dialog/icon-*.svg', './kit/bd/icon-*.svg', './kit/icons/chest-*.svg', './kit/icons/coin-pile.svg', './kit/battle/icon-*.svg'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
 const inline = (path: string, cls = '') => {
   const s = raw[path];

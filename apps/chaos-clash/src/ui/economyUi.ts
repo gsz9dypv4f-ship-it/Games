@@ -8,8 +8,9 @@ import {
 import { cardEl } from './hud';
 import { infoOnTap } from './cardInfo';
 import { el } from './dom';
-import { ICON } from './icons';
-import { chestUrl } from './kit';
+import { CHEV, ICON } from './icons';
+import { astraHero } from './astraArt';
+import { chestUrl, COIN, GEM } from './kit';
 
 // ------------------------------------------------------------------ chest art
 
@@ -73,10 +74,17 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
   root.setAttribute('aria-label', kind ? `${CHESTS[kind].name} opening` : `${title ?? 'Rewards'}`);
   const stage = el('div', 'stage');
   const chest = el('div', 'chest drop', kind ? chestStage(kind) : '');
-  const hint = el('div', 'hint', kind ? 'Tap to open!' : '');
-  const titleEl = el('div', 'title outline', kind ? CHESTS[kind].name : title ?? '');
+  // Astra's rewards targets: eyebrow pill, title + subtitle, the chest / reveal, a "N more" pill,
+  // a gold action button and a tap hint (the whole screen still advances on tap)
+  const hint = el('div', 'hint', kind ? 'Tap to open' : '');
+  const eyebrow = el('div', 'eyebrow', kind ? 'REWARD WORKSHOP' : (title ?? 'REWARDS').toUpperCase());
+  const titleEl = el('div', 'title', kind ? CHESTS[kind].name : title ?? '');
+  const subEl = el('div', 'subt', kind ? 'Your rewards are inside' : '');
   const counter = el('div', 'left');
-  stage.append(titleEl, chest, hint, counter);
+  const act = el('button', 'cc-btn sun act', 'Open chest');
+  act.type = 'button';
+  stage.append(eyebrow, titleEl, subEl, chest, counter, act, hint);
+  const setHead = (t: string, sub: string) => { titleEl.textContent = t; subEl.textContent = sub; };
   // Ultra: a spotlight with slowly turning god rays behind the chest
   root.append(el('div', 'rays'), el('div', 'spot'));
   root.appendChild(stage);
@@ -99,25 +107,33 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
   parent.appendChild(root);
   type Item = { html: string; cls: string; label: string; sub?: string; rarity?: string };
   const items: Item[] = [];
-  if (reward.coins) items.push({ html: `<div class="big">${ICON.coin}</div>`, cls: 'coins', label: `+${reward.coins}`, sub: 'Coins' });
-  if (reward.gems) items.push({ html: `<div class="big">${ICON.gem}</div>`, cls: 'gems', label: `+${reward.gems}`, sub: 'Gems' });
-  for (const s of reward.cards) items.push({ html: cardEl(s.card).outerHTML, cls: `card r-${s.rarity}`, label: `x${s.count}`, sub: `${RARITY[s.rarity].name}${s.isNew ? ' · NEW!' : ''}`, rarity: s.rarity });
+  if (reward.coins) items.push({ html: `<div class="big"><img src="${COIN}" alt=""></div>`, cls: 'coins', label: `+${reward.coins}`, sub: 'Coins' });
+  if (reward.gems) items.push({ html: `<div class="big"><img src="${GEM}" alt=""></div>`, cls: 'gems', label: `+${reward.gems}`, sub: 'Gems' });
+  for (const s of reward.cards) {
+    const d = CARDS[s.card];
+    items.push({ html: `<div class="rframe r-${s.rarity}"><span class="tab">${RARITY[s.rarity].name.toUpperCase()}</span><span class="cost">${d.cost}</span><span class="win"><img src="${astraHero(s.card)}" alt=""></span><span class="nm">${d.name}</span><b class="x">x${s.count}</b>${s.isNew ? '<i class="new">NEW</i>' : ''}</div>`,
+      cls: `card r-${s.rarity}${s.isNew ? ' new' : ''}`, label: '', sub: `${RARITY[s.rarity].name}${s.isNew ? ' · NEW!' : ''}`, rarity: s.rarity });
+  }
   let i = -1;
   let opened = false;
   const showSummary = () => {
     stage.innerHTML = '';
-    stage.append(el('div', 'title outline', 'You got'));
+    root.classList.add('summary');
+    stage.append(eyebrow, titleEl, subEl);
+    setHead('You got!', 'All rewards added to your collection');
+    const cur = el('div', 'cur');
+    if (reward.coins) cur.appendChild(el('div', 'it coins', `<img src="${COIN}" alt=""><span><b>${reward.coins}</b><small>Coins</small></span>`));
+    if (reward.gems) cur.appendChild(el('div', 'it gems', `<img src="${GEM}" alt=""><span><b>${reward.gems}</b><small>Gems</small></span>`));
+    if (cur.children.length) stage.appendChild(cur);
     const grid = el('div', 'sum');
-    if (reward.coins) grid.appendChild(el('div', 'it', `${ICON.coin}<b>${reward.coins}</b>`));
-    if (reward.gems) grid.appendChild(el('div', 'it', `${ICON.gem}<b>${reward.gems}</b>`));
     for (const s of reward.cards) {
       const c = el('div', `it card r-${s.rarity}`);
-      c.innerHTML = cardEl(s.card).outerHTML + `<b>x${s.count}</b>${s.isNew ? '<i>NEW</i>' : ''}`;
+      c.innerHTML = cardEl(s.card).outerHTML + `<b>x${s.count}</b>${s.isNew ? '<i>NEW</i>' : ''}<small>${CARDS[s.card].name}</small>`;
       infoOnTap(c, s.card);
       grid.appendChild(c);
     }
     stage.appendChild(grid);
-    const ok = el('button', 'cc-btn green', 'OK');
+    const ok = el('button', 'cc-btn sun act', 'OK');
     ok.type = 'button';
     ok.addEventListener('click', (e) => { e.stopPropagation(); sound('click'); root.classList.add('out'); setTimeout(() => { root.remove(); done(); }, 220); });
     stage.appendChild(ok);
@@ -130,10 +146,15 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
     root.dataset.rarity = it.rarity ?? it.cls;
     burst(it.rarity === 'legendary' || it.rarity === 'mythic' || it.rarity === 'god' ? 28 : 12, RCOL[it.rarity ?? ''] ?? ['#ffe066', '#ffffff'], it.rarity === 'legendary' || it.rarity === 'mythic' || it.rarity === 'god' ? 1.3 : 0.8);
     chest.classList.remove('bump'); void chest.offsetWidth; chest.classList.add('bump');
-    const card = el('div', `reveal ${it.cls}`, `<div class="glow"></div>${it.html}<div class="lb outline">${it.label}</div>${it.sub ? `<div class="sub">${it.sub}</div>` : ''}`);
+    const card = el('div', `reveal ${it.cls}`, `<div class="glow"></div>${it.html}${it.label ? `<div class="lb">${it.label}</div>` : ''}`);
     stage.querySelector('.reveal')?.remove();
-    stage.appendChild(card);
-    counter.textContent = items.length - i - 1 > 0 ? `${items.length - i - 1} more` : '';
+    counter.before(card);
+    const isCard = it.cls.startsWith('card');
+    setHead(isCard ? (it.cls.includes('new') ? 'Card unlocked!' : 'Card reward') : it.sub ?? '', isCard ? (it.cls.includes('new') ? 'A new unit joins your collection' : 'Copies added to your collection') : `Added to your wallet`);
+    const more = items.length - i - 1;
+    counter.textContent = more > 0 ? `${more} more reward${more > 1 ? 's' : ''}` : '';
+    act.innerHTML = `Next reward ${CHEV.right}`;
+    hint.textContent = 'Tap to continue';
     if (it.rarity === 'legendary' || it.rarity === 'mythic' || it.rarity === 'god') sound('win');
     else if (it.rarity === 'epic') sound('pick');
     else sound('click');
@@ -149,7 +170,7 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
       } else if (kind) chest.innerHTML = chestSvg(kind, true);
       chest.classList.remove('drop');
       chest.classList.add('pop');
-      hint.remove();
+      if (kind) eyebrow.textContent = CHESTS[kind].name.toUpperCase();
       stage.appendChild(el('div', 'flash'));
       burst(30, ['#fff6c8', '#ffe066', '#ffffff', '#9fe8ff'], 1.4);
       sound('offer');
@@ -160,7 +181,7 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
   });
   setTimeout(() => sound('click'), 260);
   // no chest (shop card deals): go straight to the reveals
-  if (!kind) { opened = true; root.classList.add('opened'); chest.remove(); hint.remove(); setTimeout(next, 250); }
+  if (!kind) { opened = true; root.classList.add('opened'); chest.remove(); setTimeout(next, 250); }
 }
 
 /** coins (or gems) fly from a point to the top bar counter */

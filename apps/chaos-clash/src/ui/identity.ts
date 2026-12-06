@@ -75,7 +75,7 @@ export function openProfile(m: Menus, who: PublicProfile | 'me', extra?: (box: H
     : who;
   const box = el('div', 'box cc-profilebox');
   const fav = d.fav && d.fav in CARDS ? (d.fav as CardId) : null;
-  box.innerHTML = `<div class="pf-head"><span class="pf-lvl"><small>Level</small><b>${d.level}</b></span>
+  box.innerHTML = `<h2>Player profile</h2><div class="pf-head"><span class="pf-lvl"><small>Level</small><b>${d.level}</b></span>
       <div class="pf-name"><b>${esc(d.name)}</b>${d.tag ? `<span class="tag">#${d.tag}</span>` : ''}</div></div>
     <div class="pf-stats">
       <div class="st"><span>Trophies</span><b>${ICON.trophy}${d.trophies.toLocaleString('en-GB')}</b></div>
@@ -90,7 +90,7 @@ export function openProfile(m: Menus, who: PublicProfile | 'me', extra?: (box: H
   }
   box.appendChild(row);
   extra?.(row);
-  row.appendChild(button('Close', 'small', () => { m.cb.click(); m.closeSheet(); }));
+  row.appendChild(button('Close', 'sun', () => { m.cb.click(); m.closeSheet(); }));
   m.openSheet(box, `Profile of ${d.name}`);
 }
 

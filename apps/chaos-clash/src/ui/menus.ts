@@ -17,18 +17,17 @@ import {
   ARENAS, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, COSMETICS,
   isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
   gemsToOpen, chestTimeText, loginStatus, LOGIN_CALENDAR, PLAYER_XP, RARITY, setDeckCard,
-  type BattleRewards, type CardId, type MatchResult, type Profile, type Simulation, type Team,
+  type BattleRewards, type CardId, type ChestKind, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
 import { buy, claimAchievement, claimLogin, claimQuest, claimRoad, nowServer, openChest, refreshQuests, startUnlock } from '../progressOps';
 import { Diorama } from '../render/diorama';
 import { type Settings } from '../settings';
-import { cardArt } from './art';
 import { astraHero } from './astraArt';
 import { buildQuests, buildRoad, chestSvg, flyCurrency, fmtTime, openChestSequence, setBadge, toast } from './economyUi';
 import { button, el } from './dom';
 import { infoOnTap, openCardInfo, setCardInfoHandler, type CardInfoHost } from './cardInfo';
 import { CHEV, ICON } from './icons';
-import { COIN, GEM, kitIcon, medal } from './kit';
+import { COIN, GEM, kitIcon, kitUrl, medal } from './kit';
 import { ONLINE_OFF_TEXT } from '../online/flow';
 import { EQUAL_LEVEL } from '@games/chaos-online';
 import { openSettings as openSettingsSheet } from './settingsSheet';
@@ -73,6 +72,11 @@ const TAB_TITLES: Record<TabId, [string, string]> = {
   friends: ['FRIENDS', 'FIELD TERMINAL'],
   events: ['QUESTS', 'FIELD TERMINAL'],
 };
+
+/** a shop section header: big outlined title, optional clock + timer */
+const shopHead = (title: string, timer: string) => `<div class="cc-shead"><h3>${title}</h3>${timer ? `<span>${kitIcon('clock')}${timer}</span>` : ''}</div>`;
+/** a gold price pill: currency picture + live amount */
+const priceHtml = (n: number, cur: 'coin' | 'gem') => `<div class="price"><img src="${cur === 'coin' ? COIN : GEM}" alt=""><b>${n.toLocaleString('en-GB')}</b></div>`;
 
 const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -319,7 +323,7 @@ export class Menus {
     const maxed = p.level > PLAYER_XP.length;
     const xpPct = maxed ? 100 : Math.min(100, (p.xp / need) * 100);
     const xpTxt = maxed ? 'MAX' : `${p.xp} / ${need}`;
-    const full = tab === 'battle' || tab === 'shop' || tab === 'friends';
+    const full = tab === 'battle' || tab === 'shop';
     const [title, caption] = TAB_TITLES[tab];
     this.topbar.innerHTML = '';
     this.topbar.className = `cc-mtop ${full ? 'full' : 'compact'}`;
@@ -633,27 +637,28 @@ export class Menus {
     const now = nowServer(), tz = new Date().getTimezoneOffset();
     const items = shopItems(p, now, tz);
     const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
-    page.insertAdjacentHTML('beforeend', `${ribbon('Daily Deals')}<div class="cc-subline">New deals in <b class="cc-shopreset">${fmtTime(midnight.getTime() - now)}</b></div>`);
+    page.insertAdjacentHTML('beforeend', shopHead('Daily Deals', `New deals in <b class="cc-shopreset">${fmtTime(midnight.getTime() - now)}</b>`));
     const deals = el('div', 'cc-deals');
     for (const it of items.filter((i) => i.kind === 'gift' || i.kind === 'card')) {
       const bought = isBought(p, it, now, tz);
       if (it.kind === 'gift') {
-        const reward = 'coins' in it.reward ? `<div class="pic">${ICON.bag}<b>${it.reward.coins}</b></div>` : `<div class="pic">${chestSvg(it.reward.chest)}<b>Chest</b></div>`;
-        const d = el('button', `cc-deal free${bought ? ' sold' : ''}`, `<div class="t">Free Gift</div>${reward}<div class="price">${bought ? 'Claimed' : 'FREE!'}</div>`);
+        const coins = 'coins' in it.reward;
+        const reward = coins ? `<div class="pic"><img src="${kitUrl('icons/coin-pile.svg')}" alt=""></div><div class="what">+${(it.reward as { coins: number }).coins} coins</div>`
+          : `<div class="pic">${chestSvg((it.reward as { chest: ChestKind }).chest)}</div><div class="what">${CHESTS[(it.reward as { chest: ChestKind }).chest].name}</div>`;
+        const d = el('button', `cc-deal free${bought ? ' sold' : ''}`, `<div class="t">Free Gift<small>DAILY</small></div>${reward}<div class="price free">${bought ? 'Claimed' : 'FREE!'}</div>`);
         d.setAttribute('aria-label', bought ? 'Free gift (claimed)' : 'Claim free gift');
         d.addEventListener('click', () => { if (!bought) this.purchase(it.id, d); });
         deals.appendChild(d);
       } else if (it.kind === 'card') {
         const def = CARDS[it.card];
         const pr = cardProgress(p, it.card);
-        const art = cardArt(it.card);
         const fill = pr.max ? 100 : Math.min(100, ((pr.count + it.count) / Math.max(1, pr.need)) * 100);
-        const d = el('button', `cc-deal r-${def.rarity}${bought ? ' sold' : ''}`, `<div class="t">${def.name}<small class="${def.rarity}">${RARITY[def.rarity].name}</small></div>
-          <div class="pic card">${art ? `<img src="${art}" alt="">` : ''}<b>x${it.count}</b></div>
-          <div class="cc-prog${pr.count + it.count >= pr.need ? ' full' : ''}"><span class="ar">${ICON.up}</span><div class="bar"><i style="width:${fill}%"></i><b>${pr.count}/${pr.need}</b></div></div>
-          <div class="price">${bought ? 'Sold' : `${it.price.coins} ${ICON.coin}`}</div>`);
+        const d = el('button', `cc-deal r-${def.rarity}${bought ? ' sold' : ''}`, `<div class="t">${def.name}<small class="${def.rarity}">${RARITY[def.rarity].name.toUpperCase()}</small></div>
+          <div class="pic card"><img src="${astraHero(it.card)}" alt="" loading="lazy"><b>x${it.count}</b></div>
+          <div class="cc-prog${pr.count + it.count >= pr.need ? ' full' : ''}"><div class="bar"><i style="width:${fill}%"></i><b>${pr.count}/${pr.need}</b></div></div>
+          ${bought ? '<div class="price sold">Sold</div>' : priceHtml(it.price.coins, 'coin')}`);
         d.setAttribute('aria-label', bought ? `${def.name} (sold)` : `Buy ${it.count} ${def.name} for ${it.price.coins} coins`);
-        d.addEventListener('click', () => { if (!bought) this.confirmBuy(it.id, `${it.count} × ${def.name}`, `${it.price.coins} ${ICON.coin}`, d); });
+        d.addEventListener('click', () => { if (!bought) this.confirmBuy(it.id, `${it.count} × ${def.name}`, it.price.coins, 'coin', d); });
         // the little "i": the card's info page (doesn't buy)
         const info = el('span', 'ci-i', 'i');
         infoOnTap(info, it.card);
@@ -666,51 +671,64 @@ export class Menus {
     const off = items.find((i) => i.kind === 'offer');
     if (off && off.kind === 'offer') {
       const bought = isBought(p, off, now, tz);
-      page.insertAdjacentHTML('beforeend', `${ribbon('Special Offer!')}<div class="cc-subline">Ends in <b>${fmtTime(msToWeekEnd(now, tz))}</b></div>`);
+      page.insertAdjacentHTML('beforeend', shopHead('Special Offer', `Ends in <b>${fmtTime(msToWeekEnd(now, tz))}</b>`));
       const o = el('div', 'cc-offerpanel');
-      o.innerHTML = `<div class="oname outline">${off.name}</div><div class="items"><div class="it gold">${ICON.coin}<b>${off.coins.toLocaleString('en-GB')}</b></div><div class="it">${chestSvg(off.chest)}<b>${CHESTS[off.chest].name}</b></div></div>`;
-      const bb = button(bought ? 'Bought!' : `Buy · ${off.price.gems} ${ICON.gem}`, 'green', () => this.confirmBuy(off.id, off.name, `${off.price.gems} ${ICON.gem}`, bb));
+      o.innerHTML = `<div class="art"><img class="coins" src="${kitUrl('icons/coin-pile.svg')}" alt="">${chestSvg(off.chest)}<span class="cap">${off.coins.toLocaleString('en-GB')} coins</span></div><div class="side"><div class="oname">${off.name}</div><div class="plus">+ ${CHESTS[off.chest].name}</div></div>`;
+      const bb = button(bought ? 'Bought!' : `<img src="${GEM}" alt="">Buy · ${off.price.gems}`, 'sun', () => this.confirmBuy(off.id, off.name, off.price.gems, 'gem', bb));
       bb.disabled = bought;
       bb.setAttribute('aria-label', bought ? `${off.name} (bought)` : `Buy ${off.name} for ${off.price.gems} gems`);
-      o.appendChild(bb);
+      o.querySelector('.side')!.appendChild(bb);
       page.appendChild(o);
     }
     // chests and coins for gems
-    page.insertAdjacentHTML('beforeend', ribbon('Chests', 'blue'));
+    page.insertAdjacentHTML('beforeend', shopHead('Chests', ''));
     const ch = el('div', 'cc-shoprow');
     for (const it of items) if (it.kind === 'chest') {
-      const b = el('button', 'cc-shopitem', `${chestSvg(it.chest)}<div class="n">${CHESTS[it.chest].name}</div><div class="price">${it.price.gems} ${ICON.gem}</div>`);
+      const b = el('button', `cc-shopitem ${it.chest}`, `<div class="n">${CHESTS[it.chest].name}</div>${chestSvg(it.chest)}${priceHtml(it.price.gems, 'gem')}`);
       b.setAttribute('aria-label', `Buy ${CHESTS[it.chest].name} for ${it.price.gems} gems`);
-      b.addEventListener('click', () => this.confirmBuy(it.id, CHESTS[it.chest].name, `${it.price.gems} ${ICON.gem}`, b));
+      b.addEventListener('click', () => this.confirmBuy(it.id, CHESTS[it.chest].name, it.price.gems, 'gem', b));
       ch.appendChild(b);
     }
     page.appendChild(ch);
-    page.insertAdjacentHTML('beforeend', ribbon('Coins', 'blue'));
+    page.insertAdjacentHTML('beforeend', shopHead('Coins', ''));
     const co = el('div', 'cc-shoprow');
     items.filter((i) => i.kind === 'coins').forEach((it, k) => {
       if (it.kind !== 'coins') return;
-      const b = el('button', 'cc-shopitem coins', `<div class="pile p${k}">${ICON.coin}${k > 0 ? ICON.coin : ''}${k > 1 ? ICON.coin : ''}</div><div class="n">${it.coins.toLocaleString('en-GB')} coins</div><div class="price">${it.price.gems} ${ICON.gem}</div>`);
+      const coin = `<img src="${COIN}" alt="">`;
+      const b = el('button', `cc-shopitem coins c${k}`, `<div class="n">${it.coins.toLocaleString('en-GB')} coins</div><div class="pile p${k}">${coin}${k > 0 ? coin : ''}${k > 1 ? coin : ''}</div>${priceHtml(it.price.gems, 'gem')}`);
       b.setAttribute('aria-label', `Buy ${it.coins} coins for ${it.price.gems} gems`);
-      b.addEventListener('click', () => this.confirmBuy(it.id, `${it.coins.toLocaleString('en-GB')} coins`, `${it.price.gems} ${ICON.gem}`, b));
+      b.addEventListener('click', () => this.confirmBuy(it.id, `${it.coins.toLocaleString('en-GB')} coins`, it.price.gems, 'gem', b));
       co.appendChild(b);
     });
     page.appendChild(co);
-    page.appendChild(el('div', 'cc-foot', 'Coins and gems are earned by playing. There is no real money in Chaos Clash.'));
+    page.appendChild(el('div', 'cc-foot cc-infonote', `${medal('gem')}<span>Coins and gems are earned by playing.<br>There is no real money in Chaos Clash.</span>`));
     page.scrollTop = scroll;
   }
 
-  private confirmBuy(id: string, what: string, price: string, from: HTMLElement) {
+  /** Astra's buy dialog: medal + "Buy X?" band, the currency medallion, live price, Cancel / Buy! */
+  private confirmBuy(id: string, what: string, n: number, cur: 'coin' | 'gem', from: HTMLElement) {
     const box = el('div', 'box cc-buy');
-    box.innerHTML = `<h2>Buy ${what}?</h2><div class="cc-subline">Price: <b>${price}</b></div>`;
+    box.innerHTML = `<h2>Buy ${what}?</h2><div class="cc-bigmedal">${medal(cur)}</div><div class="cc-price">Price: ${n.toLocaleString('en-GB')} ${cur === 'coin' ? 'coins' : 'gems'}</div><div class="cc-subline">Uses in-game currency only.</div>`;
     const row = el('div', 'cc-row');
-    row.append(button('Buy!', 'green', () => { this.closeSheet(); this.purchase(id, from); }), button('Cancel', 'small', () => this.closeSheet()));
+    row.append(button('Cancel', 'blue', () => this.closeSheet()), button('Buy!', 'sun', () => { this.closeSheet(); this.purchase(id, from); }));
     box.appendChild(row);
-    this.openSheet(box, `Buy ${what.replace(/<[^>]+>/g, '')}`);
+    this.openSheet(box, `Buy ${what}`);
+  }
+
+  /** Astra's buy-error dialog ("Not enough gems"): warn medal, the reason, Close */
+  private buyError(reason: string) {
+    const cur = /gems/i.test(reason) ? 'gem' : /coins/i.test(reason) ? 'coin' : null;
+    const box = el('div', 'box cc-buy');
+    box.innerHTML = `<h2>${reason.replace(/\.$/, '')}</h2>${cur ? `<div class="cc-bigmedal">${medal(cur)}</div>` : ''}<div class="cc-subline">${cur ? `You need more ${cur === 'gem' ? 'gems' : 'coins'} for this. Your balance hasn't changed.` : "Your balance hasn't changed."}</div>`;
+    const row = el('div', 'cc-row');
+    row.append(button('Close', 'sun', () => this.closeSheet()));
+    box.appendChild(row);
+    this.openSheet(box, 'Shop: not bought');
   }
 
   private purchase(id: string, from: HTMLElement) {
     const r = buy(this.p, id, nowServer(), new Date().getTimezoneOffset());
-    if (!r.ok) { this.snd('deny'); toast(this.overlayParent, r.reason); return; }
+    if (!r.ok) { this.snd('deny'); this.buyError(r.reason); return; }
     this.save();
     this.snd('pick');
     from.classList.add('bought-pop');
@@ -896,6 +914,7 @@ export class Menus {
 /** Dialog medallion + eyebrow per sheet (Astra's dialogs: a gold medal over the blue title band) */
 const DIALOGS: [RegExp, string, string][] = [
   [/^Buy /, 'coin', 'SHOP'],
+  [/^Shop: not bought$/, 'warn', 'SHOP'],
   [/^(Choose your name|Change name)$/, 'pen', 'PLAYER IDENTITY'],
   [/^Profile of /, 'id', 'PLAYER IDENTITY'],
   [/^Daily reward$/, 'gift', 'DAILY'],

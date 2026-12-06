@@ -173,6 +173,7 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', { tag: '@
   await page.waitForFunction(() => window.__chaos!.screen() === 'match' && window.__chaos!.match()!.sim.tick < 200);
   await page.getByRole('button', { name: 'Match options' }).click();
   await page.getByRole('button', { name: 'Leave match' }).click();
+  await page.getByRole('alertdialog', { name: 'Leave this match?' }).getByRole('button', { name: 'Leave', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Battle vs Bot' })).toBeVisible();
 
   expect(errors).toEqual([]);
