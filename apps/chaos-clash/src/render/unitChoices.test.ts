@@ -26,21 +26,21 @@ function sourceOf(card: string): Source {
   return !m ? 'built-in' : m.pipeline === 'astra' ? 'astra' : 'scan';
 }
 
-/** the 37 choices: Astra's rigged model for the 18 selected, the existing model for the 19 kept */
+/** the 37 choices: Astra's rigged model for the 19 selected, the existing model for the 18 kept */
 const EXPECTED: Record<string, Source> = {
   // selected (art)
-  scrapBot: 'astra', laserDrone: 'astra', streetBrawler: 'astra', turret: 'astra', teslaCoil: 'astra', cyberYeti: 'astra',
+  mechTitan: 'astra', scrapBot: 'astra', laserDrone: 'astra', streetBrawler: 'astra', turret: 'astra', teslaCoil: 'astra', cyberYeti: 'astra',
   junkGolem: 'astra', voidColossus: 'astra', ravenQueen: 'astra', mechaShark: 'astra', ninjaFrog: 'astra', boomBox: 'astra',
   woollyMammoth: 'astra', thunderRhino: 'astra', mushroomMob: 'astra', mirrorKnight: 'astra', snowballRoller: 'astra', lanternGhost: 'astra',
   // kept (stock): scans
-  alienSwarm: 'scan', hacker: 'scan', mechTitan: 'scan', raptorRider: 'scan', gooMonster: 'scan', stormWyrm: 'scan',
+  alienSwarm: 'scan', hacker: 'scan', raptorRider: 'scan', gooMonster: 'scan', stormWyrm: 'scan',
 };
 
 describe('the 37 roster choices', () => {
-  it('cover every unit card the roster lists, 18 new and 19 kept', () => {
+  it('cover every unit card the roster lists, 19 new and 18 kept', () => {
     expect(roster.models).toHaveLength(37);
-    expect(roster.models.filter((m) => m.selection === 'art')).toHaveLength(18);
-    expect(roster.models.filter((m) => m.selection === 'stock')).toHaveLength(19);
+    expect(roster.models.filter((m) => m.selection === 'art')).toHaveLength(19);
+    expect(roster.models.filter((m) => m.selection === 'stock')).toHaveLength(18);
     const ids = new Set(Object.keys(CARDS));
     for (const m of roster.models) {
       expect(ids.has(m.id), m.id).toBe(true);

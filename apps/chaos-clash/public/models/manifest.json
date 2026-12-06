@@ -220,89 +220,68 @@
  },
  "mechTitan": {
   "name": "mech-titan",
-  "rig": "humanoid",
-  "sourceBytes": 3658524,
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 909680,
+  "heightK": 1.5519643193,
   "high": {
    "file": "mech-titan.high.glb",
-   "tris": 16798,
-   "trisBefore": 39294,
-   "bytes": 377300,
-   "rig": {
-    "legL": [
-     0.16,
-     0.38,
-     0.018832383677363396
-    ],
-    "legR": [
-     -0.16,
-     0.38,
-     -0.007948045618832111
-    ],
-    "armL": [
-     0.3,
-     0.72,
-     -0.0038987244479358196
-    ],
-    "armR": [
-     -0.3,
-     0.72,
-     -0.033797625452280045
-    ],
-    "head": [
-     0,
-     0.76,
-     0.12844350934028625
-    ]
+   "tris": 5432,
+   "bytes": 255220,
+   "bones": 16,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 14788,
+    "mask": 512,
+    "maskBytes": 602
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 0.9565015220796281,
-    "depth": 0.43486101610596356,
-    "srcHeight": 0.98150634765625
-   }
+   "rig": {}
   },
   "low": {
    "file": "mech-titan.low.glb",
-   "tris": 6298,
-   "trisBefore": 39294,
-   "bytes": 159708,
-   "rig": {
-    "legL": [
-     0.16,
-     0.38,
-     0.01971658319234848
-    ],
-    "legR": [
-     -0.16,
-     0.38,
-     -0.024697234854102135
-    ],
-    "armL": [
-     0.3,
-     0.72,
-     0.02522580511868
-    ],
-    "armR": [
-     -0.3,
-     0.72,
-     -0.0053882235661149025
-    ],
-    "head": [
-     0,
-     0.76,
-     0.133480504155159
-    ]
+   "tris": 3920,
+   "bytes": 201404,
+   "bones": 16,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 6318,
+    "mask": 256,
+    "maskBytes": 230
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 65,
+     "loop": true
+    },
+    "walk": {
+     "frames": 35,
+     "loop": true
+    },
+    "attack": {
+     "frames": 41,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "death": {
+     "frames": 52,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 35,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 0.9565015220796281,
-    "depth": 0.43486101610596356,
-    "srcHeight": 0.98150634765625
-   }
+   "stride": 0.231,
+   "impact": 0.5,
+   "impactSource": "readme"
   }
  },
  "raptorRider": {
