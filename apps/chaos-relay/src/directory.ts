@@ -498,6 +498,11 @@ export class Directory extends DurableObject {
       const why = this.opProblem(me, p, op, lastBattle, seeds);
       const r = why ? { ok: false as const, reason: why } : applyOp(p, op, { verify: true, verifiedTrophies: this.verifiedTrophies(me.id), minBotTrophies: op.t === 'battle' && !op.match ? p.trophies : undefined,
         onVerifiedBattle: op.t === 'battle' ? (won, counters) => {
+          // Offline battles still earn the ordinary economy. Timed quest progress needs a
+          // live ticket issued by this relay; a valid player-selected replay is not enough.
+          if (!op.match) return;
+          const ticket = this.sql.exec<{ player: string; seed: number; bot_trophies: number }>('SELECT player, seed, bot_trophies FROM matches WHERE id = ? AND created >= ?', String(op.match), now - MATCH_TTL).toArray()[0];
+          if (!ticket || ticket.player !== me.id || ticket.seed !== op.record.seed || ticket.bot_trophies !== op.record.botTrophies) return;
           const inserted = this.sql.exec('INSERT OR IGNORE INTO quest_bot_receipts (player, seed) VALUES (?, ?) RETURNING seed', me.id, op.record.seed).toArray().length > 0;
           if (inserted) recordQuestBattle(p, now, won, false, counters);
         } : undefined });
