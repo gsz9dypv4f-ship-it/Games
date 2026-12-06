@@ -1,0 +1,434 @@
+[
+  {
+    "role": "king",
+    "state": "intact",
+    "lod": "high",
+    "path": "junkyard-king-intact-high.glb",
+    "triangles": 17998,
+    "webpBytes": 177294,
+    "fileBytes": 781552,
+    "mapPx": 1024,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.5303744673728943,
+        9.117495937971398e-05,
+        -0.3661936819553375
+      ],
+      [
+        0.5303745269775391,
+        0.9999999403953552,
+        0.3661936819553375
+      ]
+    ]
+  },
+  {
+    "role": "king",
+    "state": "intact",
+    "lod": "low",
+    "path": "junkyard-king-intact-low.glb",
+    "triangles": 6944,
+    "webpBytes": 74116,
+    "fileBytes": 318356,
+    "mapPx": 512,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.5299552083015442,
+        0.0004961597151122987,
+        -0.3661936819553375
+      ],
+      [
+        0.5303745269775391,
+        1.0,
+        0.3661936819553375
+      ]
+    ]
+  },
+  {
+    "role": "king",
+    "state": "chipped",
+    "lod": "high",
+    "path": "junkyard-king-chipped-high.glb",
+    "triangles": 17997,
+    "webpBytes": 177294,
+    "fileBytes": 798448,
+    "mapPx": 1024,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.5303744673728943,
+        9.117495937971398e-05,
+        -0.3661936819553375
+      ],
+      [
+        0.5303745269775391,
+        0.9999999403953552,
+        0.3661936819553375
+      ]
+    ]
+  },
+  {
+    "role": "king",
+    "state": "chipped",
+    "lod": "low",
+    "path": "junkyard-king-chipped-low.glb",
+    "triangles": 6998,
+    "webpBytes": 74116,
+    "fileBytes": 326492,
+    "mapPx": 512,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.5299552083015442,
+        0.0004961597151122987,
+        -0.3661936819553375
+      ],
+      [
+        0.5303745269775391,
+        1.0,
+        0.3661936819553375
+      ]
+    ]
+  },
+  {
+    "role": "king",
+    "state": "major",
+    "lod": "high",
+    "path": "junkyard-king-major-high.glb",
+    "triangles": 17997,
+    "webpBytes": 177294,
+    "fileBytes": 836600,
+    "mapPx": 1024,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.5303744673728943,
+        0.0,
+        -0.3661936819553375
+      ],
+      [
+        0.5303745269775391,
+        0.9657812118530273,
+        0.3661936819553375
+      ]
+    ]
+  },
+  {
+    "role": "king",
+    "state": "major",
+    "lod": "low",
+    "path": "junkyard-king-major-low.glb",
+    "triangles": 6998,
+    "webpBytes": 74116,
+    "fileBytes": 341652,
+    "mapPx": 512,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.5299552083015442,
+        0.0,
+        -0.3661936819553375
+      ],
+      [
+        0.5303745269775391,
+        0.9657812118530273,
+        0.3661936819553375
+      ]
+    ]
+  },
+  {
+    "role": "king",
+    "state": "rubble",
+    "lod": "high",
+    "path": "junkyard-king-rubble-high.glb",
+    "triangles": 14497,
+    "webpBytes": 177294,
+    "fileBytes": 655444,
+    "mapPx": 1024,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.5303744673728943,
+        0.0,
+        -0.3661936819553375
+      ],
+      [
+        0.5303745269775391,
+        0.2657008171081543,
+        0.3661936819553375
+      ]
+    ]
+  },
+  {
+    "role": "king",
+    "state": "rubble",
+    "lod": "low",
+    "path": "junkyard-king-rubble-low.glb",
+    "triangles": 6670,
+    "webpBytes": 74116,
+    "fileBytes": 292204,
+    "mapPx": 512,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.5303744673728943,
+        0.0,
+        -0.3661936819553375
+      ],
+      [
+        0.5303745269775391,
+        0.26358479261398315,
+        0.3661936819553375
+      ]
+    ]
+  },
+  {
+    "role": "princess",
+    "state": "intact",
+    "lod": "high",
+    "path": "junkyard-princess-intact-high.glb",
+    "triangles": 15998,
+    "webpBytes": 173666,
+    "fileBytes": 714928,
+    "mapPx": 1024,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.4415040910243988,
+        5.210881136008538e-05,
+        -0.26804330945014954
+      ],
+      [
+        0.44152146577835083,
+        0.9999533295631409,
+        0.2681238353252411
+      ]
+    ]
+  },
+  {
+    "role": "princess",
+    "state": "intact",
+    "lod": "low",
+    "path": "junkyard-princess-intact-low.glb",
+    "triangles": 5898,
+    "webpBytes": 70698,
+    "fileBytes": 283668,
+    "mapPx": 512,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.44152146577835083,
+        0.00027340746601112187,
+        -0.2678278088569641
+      ],
+      [
+        0.44152146577835083,
+        0.9999651312828064,
+        0.2681238353252411
+      ]
+    ]
+  },
+  {
+    "role": "princess",
+    "state": "chipped",
+    "lod": "high",
+    "path": "junkyard-princess-chipped-high.glb",
+    "triangles": 15998,
+    "webpBytes": 173666,
+    "fileBytes": 730800,
+    "mapPx": 1024,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.4415040910243988,
+        5.210881136008538e-05,
+        -0.26804330945014954
+      ],
+      [
+        0.44152146577835083,
+        0.9999533295631409,
+        0.2681238353252411
+      ]
+    ]
+  },
+  {
+    "role": "princess",
+    "state": "chipped",
+    "lod": "low",
+    "path": "junkyard-princess-chipped-low.glb",
+    "triangles": 5998,
+    "webpBytes": 70698,
+    "fileBytes": 294416,
+    "mapPx": 512,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.44152146577835083,
+        0.00027340746601112187,
+        -0.2678278088569641
+      ],
+      [
+        0.44152146577835083,
+        0.9999651312828064,
+        0.2681238353252411
+      ]
+    ]
+  },
+  {
+    "role": "princess",
+    "state": "major",
+    "lod": "high",
+    "path": "junkyard-princess-major-high.glb",
+    "triangles": 15997,
+    "webpBytes": 173666,
+    "fileBytes": 769108,
+    "mapPx": 1024,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.4415040910243988,
+        0.0,
+        -0.26810625195503235
+      ],
+      [
+        0.4415135979652405,
+        0.9999999403953552,
+        0.2680998146533966
+      ]
+    ]
+  },
+  {
+    "role": "princess",
+    "state": "major",
+    "lod": "low",
+    "path": "junkyard-princess-major-low.glb",
+    "triangles": 5998,
+    "webpBytes": 70698,
+    "fileBytes": 313972,
+    "mapPx": 512,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.44152146577835083,
+        0.0,
+        -0.2679421007633209
+      ],
+      [
+        0.44152146577835083,
+        0.9999999403953552,
+        0.2681238353252411
+      ]
+    ]
+  },
+  {
+    "role": "princess",
+    "state": "rubble",
+    "lod": "high",
+    "path": "junkyard-princess-rubble-high.glb",
+    "triangles": 11573,
+    "webpBytes": 173666,
+    "fileBytes": 563304,
+    "mapPx": 1024,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.44152146577835083,
+        0.0,
+        -0.2681238353252411
+      ],
+      [
+        0.44152146577835083,
+        0.2657008171081543,
+        0.2681238353252411
+      ]
+    ]
+  },
+  {
+    "role": "princess",
+    "state": "rubble",
+    "lod": "low",
+    "path": "junkyard-princess-rubble-low.glb",
+    "triangles": 5669,
+    "webpBytes": 70698,
+    "fileBytes": 255944,
+    "mapPx": 512,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "boundsGltf": [
+      [
+        -0.4415040910243988,
+        0.0,
+        -0.2681238353252411
+      ],
+      [
+        0.4415135979652405,
+        0.26358479261398315,
+        0.2681238353252411
+      ]
+    ]
+  }
+]

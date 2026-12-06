@@ -1,0 +1,728 @@
+{
+  "towers": {
+    "sunny-park": {
+      "king": {
+        "intact": {
+          "high": {
+            "asset": "sunny-king-intact-high.glb",
+            "triangles": 6212,
+            "atlas": 1024,
+            "sha": "6c3103d15974df"
+          },
+          "low": {
+            "asset": "sunny-king-intact-low.glb",
+            "triangles": 3852,
+            "atlas": 512,
+            "sha": "6bc46223393ce6"
+          }
+        },
+        "chipped": {
+          "high": {
+            "asset": "sunny-king-chipped-high.glb",
+            "triangles": 6444,
+            "atlas": 1024,
+            "sha": "08e22d79e40442"
+          },
+          "low": {
+            "asset": "sunny-king-chipped-low.glb",
+            "triangles": 3944,
+            "atlas": 512,
+            "sha": "d1bb1bf23a1d6f"
+          }
+        },
+        "major": {
+          "high": {
+            "asset": "sunny-king-major-high.glb",
+            "triangles": 2818,
+            "atlas": 1024,
+            "sha": "5533c12d01b1e1"
+          },
+          "low": {
+            "asset": "sunny-king-major-low.glb",
+            "triangles": 1830,
+            "atlas": 512,
+            "sha": "4c2620488f5646"
+          }
+        },
+        "rubble": {
+          "high": {
+            "asset": "sunny-king-rubble-high.glb",
+            "triangles": 1476,
+            "atlas": 1024,
+            "sha": "470c576f4ec5b8"
+          },
+          "low": {
+            "asset": "sunny-king-rubble-low.glb",
+            "triangles": 832,
+            "atlas": 512,
+            "sha": "bdcb79585b95e6"
+          }
+        }
+      },
+      "princess": {
+        "intact": {
+          "high": {
+            "asset": "sunny-princess-intact-high.glb",
+            "triangles": 5660,
+            "atlas": 1024,
+            "sha": "6eb8df959b797a"
+          },
+          "low": {
+            "asset": "sunny-princess-intact-low.glb",
+            "triangles": 3292,
+            "atlas": 512,
+            "sha": "c22b101cadb6de"
+          }
+        },
+        "chipped": {
+          "high": {
+            "asset": "sunny-princess-chipped-high.glb",
+            "triangles": 6000,
+            "atlas": 1024,
+            "sha": "d2007201984ea2"
+          },
+          "low": {
+            "asset": "sunny-princess-chipped-low.glb",
+            "triangles": 3480,
+            "atlas": 512,
+            "sha": "c21340a4c52df0"
+          }
+        },
+        "major": {
+          "high": {
+            "asset": "sunny-princess-major-high.glb",
+            "triangles": 2818,
+            "atlas": 1024,
+            "sha": "9be30be8d96de2"
+          },
+          "low": {
+            "asset": "sunny-princess-major-low.glb",
+            "triangles": 1830,
+            "atlas": 512,
+            "sha": "5e8111e77cedb7"
+          }
+        },
+        "rubble": {
+          "high": {
+            "asset": "sunny-princess-rubble-high.glb",
+            "triangles": 1416,
+            "atlas": 1024,
+            "sha": "0a6c76d57e7e77"
+          },
+          "low": {
+            "asset": "sunny-princess-rubble-low.glb",
+            "triangles": 772,
+            "atlas": 512,
+            "sha": "7087e565985b6b"
+          }
+        }
+      }
+    },
+    "neon-rooftop": {
+      "king": {
+        "intact": {
+          "high": {
+            "asset": "neon-king-intact-high.glb",
+            "triangles": 10736,
+            "atlas": 1024,
+            "sha": "918553d52f5252"
+          },
+          "low": {
+            "asset": "neon-king-intact-low.glb",
+            "triangles": 6968,
+            "atlas": 512,
+            "sha": "0a5c4e6a2a6722"
+          }
+        },
+        "chipped": {
+          "high": {
+            "asset": "neon-king-chipped-high.glb",
+            "triangles": 10936,
+            "atlas": 1024,
+            "sha": "f15ddc356e6ea6"
+          },
+          "low": {
+            "asset": "neon-king-chipped-low.glb",
+            "triangles": 6968,
+            "atlas": 512,
+            "sha": "99c56894aef4f1"
+          }
+        },
+        "major": {
+          "high": {
+            "asset": "neon-king-major-high.glb",
+            "triangles": 9430,
+            "atlas": 1024,
+            "sha": "86763d340e4706"
+          },
+          "low": {
+            "asset": "neon-king-major-low.glb",
+            "triangles": 6968,
+            "atlas": 512,
+            "sha": "50c2c5aa1c2b6a"
+          }
+        },
+        "rubble": {
+          "high": {
+            "asset": "neon-king-rubble-high.glb",
+            "triangles": 2154,
+            "atlas": 1024,
+            "sha": "79572d57494804"
+          },
+          "low": {
+            "asset": "neon-king-rubble-low.glb",
+            "triangles": 1834,
+            "atlas": 512,
+            "sha": "a0ccf2da2b0415"
+          }
+        }
+      },
+      "princess": {
+        "intact": {
+          "high": {
+            "asset": "neon-princess-intact-high.glb",
+            "triangles": 6754,
+            "atlas": 1024,
+            "sha": "a2f3c8013c7c54"
+          },
+          "low": {
+            "asset": "neon-princess-intact-low.glb",
+            "triangles": 4730,
+            "atlas": 512,
+            "sha": "e15e0fa298e422"
+          }
+        },
+        "chipped": {
+          "high": {
+            "asset": "neon-princess-chipped-high.glb",
+            "triangles": 6954,
+            "atlas": 1024,
+            "sha": "2f0127acb0434b"
+          },
+          "low": {
+            "asset": "neon-princess-chipped-low.glb",
+            "triangles": 4894,
+            "atlas": 512,
+            "sha": "d7103c1a060339"
+          }
+        },
+        "major": {
+          "high": {
+            "asset": "neon-princess-major-high.glb",
+            "triangles": 6604,
+            "atlas": 1024,
+            "sha": "c1019e832ea0a9"
+          },
+          "low": {
+            "asset": "neon-princess-major-low.glb",
+            "triangles": 4812,
+            "atlas": 512,
+            "sha": "eb056720fa4be6"
+          }
+        },
+        "rubble": {
+          "high": {
+            "asset": "neon-princess-rubble-high.glb",
+            "triangles": 1602,
+            "atlas": 1024,
+            "sha": "7056d60d80d237"
+          },
+          "low": {
+            "asset": "neon-princess-rubble-low.glb",
+            "triangles": 1370,
+            "atlas": 512,
+            "sha": "419de6125405a6"
+          }
+        }
+      }
+    },
+    "junkyard": {
+      "king": {
+        "intact": {
+          "high": {
+            "asset": "junkyard-king-intact-high.glb",
+            "triangles": 17998,
+            "atlas": 1024,
+            "sha": "f3191fabca4b79"
+          },
+          "low": {
+            "asset": "junkyard-king-intact-low.glb",
+            "triangles": 6944,
+            "atlas": 512,
+            "sha": "54e593f55e7650"
+          }
+        },
+        "chipped": {
+          "high": {
+            "asset": "junkyard-king-chipped-high.glb",
+            "triangles": 17997,
+            "atlas": 1024,
+            "sha": "fe35c1233b7954"
+          },
+          "low": {
+            "asset": "junkyard-king-chipped-low.glb",
+            "triangles": 6998,
+            "atlas": 512,
+            "sha": "597ec8fe8d35d5"
+          }
+        },
+        "major": {
+          "high": {
+            "asset": "junkyard-king-major-high.glb",
+            "triangles": 17997,
+            "atlas": 1024,
+            "sha": "ea337f3be285f1"
+          },
+          "low": {
+            "asset": "junkyard-king-major-low.glb",
+            "triangles": 6998,
+            "atlas": 512,
+            "sha": "d1e59b51808e6d"
+          }
+        },
+        "rubble": {
+          "high": {
+            "asset": "junkyard-king-rubble-high.glb",
+            "triangles": 14497,
+            "atlas": 1024,
+            "sha": "86a30dc5ff9873"
+          },
+          "low": {
+            "asset": "junkyard-king-rubble-low.glb",
+            "triangles": 6670,
+            "atlas": 512,
+            "sha": "865d3c63bed296"
+          }
+        }
+      },
+      "princess": {
+        "intact": {
+          "high": {
+            "asset": "junkyard-princess-intact-high.glb",
+            "triangles": 15998,
+            "atlas": 1024,
+            "sha": "1996af8a32bdf0"
+          },
+          "low": {
+            "asset": "junkyard-princess-intact-low.glb",
+            "triangles": 5898,
+            "atlas": 512,
+            "sha": "c5a374c5945aa3"
+          }
+        },
+        "chipped": {
+          "high": {
+            "asset": "junkyard-princess-chipped-high.glb",
+            "triangles": 15998,
+            "atlas": 1024,
+            "sha": "32b48a98413d9c"
+          },
+          "low": {
+            "asset": "junkyard-princess-chipped-low.glb",
+            "triangles": 5998,
+            "atlas": 512,
+            "sha": "6dece1bb7dc8dc"
+          }
+        },
+        "major": {
+          "high": {
+            "asset": "junkyard-princess-major-high.glb",
+            "triangles": 15997,
+            "atlas": 1024,
+            "sha": "d624d735bf7b59"
+          },
+          "low": {
+            "asset": "junkyard-princess-major-low.glb",
+            "triangles": 5998,
+            "atlas": 512,
+            "sha": "88071acae7da9e"
+          }
+        },
+        "rubble": {
+          "high": {
+            "asset": "junkyard-princess-rubble-high.glb",
+            "triangles": 11573,
+            "atlas": 1024,
+            "sha": "dea2ed301e60fc"
+          },
+          "low": {
+            "asset": "junkyard-princess-rubble-low.glb",
+            "triangles": 5669,
+            "atlas": 512,
+            "sha": "a01bf1f95b7a60"
+          }
+        }
+      }
+    },
+    "alien-world": {
+      "king": {
+        "intact": {
+          "high": {
+            "asset": "king-intact.high.glb",
+            "triangles": 6412,
+            "atlas": 1024,
+            "sha": "b88d68932c754b"
+          },
+          "low": {
+            "asset": "king-intact.low.glb",
+            "triangles": 3964,
+            "atlas": 512,
+            "sha": "59fcf97b3b8fed"
+          }
+        },
+        "chipped": {
+          "high": {
+            "asset": "king-chipped.high.glb",
+            "triangles": 6756,
+            "atlas": 1024,
+            "sha": "dcd1b586fafeb5"
+          },
+          "low": {
+            "asset": "king-chipped.low.glb",
+            "triangles": 4220,
+            "atlas": 512,
+            "sha": "cfae89729b0dc5"
+          }
+        },
+        "major": {
+          "high": {
+            "asset": "king-severe.high.glb",
+            "triangles": 6608,
+            "atlas": 1024,
+            "sha": "c1a1db02ac3c01"
+          },
+          "low": {
+            "asset": "king-severe.low.glb",
+            "triangles": 4084,
+            "atlas": 512,
+            "sha": "2ca94dd233e360"
+          }
+        },
+        "rubble": {
+          "high": {
+            "asset": "king-rubble.high.glb",
+            "triangles": 2184,
+            "atlas": 1024,
+            "sha": "0d6d23c75802d0"
+          },
+          "low": {
+            "asset": "king-rubble.low.glb",
+            "triangles": 1324,
+            "atlas": 512,
+            "sha": "251eb74cf231d3"
+          }
+        }
+      },
+      "princess": {
+        "intact": {
+          "high": {
+            "asset": "princess-intact.high.glb",
+            "triangles": 4812,
+            "atlas": 1024,
+            "sha": "19f0e408ae8cf5"
+          },
+          "low": {
+            "asset": "princess-intact.low.glb",
+            "triangles": 3058,
+            "atlas": 512,
+            "sha": "30cc4aaefc362e"
+          }
+        },
+        "chipped": {
+          "high": {
+            "asset": "princess-chipped.high.glb",
+            "triangles": 5156,
+            "atlas": 1024,
+            "sha": "ea7ab3040de7ee"
+          },
+          "low": {
+            "asset": "princess-chipped.low.glb",
+            "triangles": 3314,
+            "atlas": 512,
+            "sha": "b4f90f2064d923"
+          }
+        },
+        "major": {
+          "high": {
+            "asset": "princess-severe.high.glb",
+            "triangles": 5564,
+            "atlas": 1024,
+            "sha": "436e6ceca7c965"
+          },
+          "low": {
+            "asset": "princess-severe.low.glb",
+            "triangles": 3478,
+            "atlas": 512,
+            "sha": "96c9766eb650ab"
+          }
+        },
+        "rubble": {
+          "high": {
+            "asset": "princess-rubble.high.glb",
+            "triangles": 1928,
+            "atlas": 1024,
+            "sha": "e16f84dcb4c5a7"
+          },
+          "low": {
+            "asset": "princess-rubble.low.glb",
+            "triangles": 1124,
+            "atlas": 512,
+            "sha": "c47e4d3a257efe"
+          }
+        }
+      }
+    },
+    "lab": {
+      "king": {
+        "intact": {
+          "high": {
+            "asset": "lab-king-intact-high.glb",
+            "triangles": 7216,
+            "atlas": 1024,
+            "sha": "e19b2b427b769a"
+          },
+          "low": {
+            "asset": "lab-king-intact-low.glb",
+            "triangles": 4224,
+            "atlas": 512,
+            "sha": "99276ed04aa179"
+          }
+        },
+        "chipped": {
+          "high": {
+            "asset": "lab-king-chipped-high.glb",
+            "triangles": 7512,
+            "atlas": 1024,
+            "sha": "40c842fd6ee434"
+          },
+          "low": {
+            "asset": "lab-king-chipped-low.glb",
+            "triangles": 4434,
+            "atlas": 512,
+            "sha": "2539e9a10e4de6"
+          }
+        },
+        "major": {
+          "high": {
+            "asset": "lab-king-major-high.glb",
+            "triangles": 6380,
+            "atlas": 1024,
+            "sha": "1f622b400a3fa2"
+          },
+          "low": {
+            "asset": "lab-king-major-low.glb",
+            "triangles": 3708,
+            "atlas": 512,
+            "sha": "d5450938e8a24b"
+          }
+        },
+        "rubble": {
+          "high": {
+            "asset": "lab-king-rubble-high.glb",
+            "triangles": 860,
+            "atlas": 1024,
+            "sha": "38dbeabe84766b"
+          },
+          "low": {
+            "asset": "lab-king-rubble-low.glb",
+            "triangles": 636,
+            "atlas": 512,
+            "sha": "e58faa56839211"
+          }
+        }
+      },
+      "princess": {
+        "intact": {
+          "high": {
+            "asset": "lab-princess-intact-high.glb",
+            "triangles": 3884,
+            "atlas": 1024,
+            "sha": "89ab486cc67416"
+          },
+          "low": {
+            "asset": "lab-princess-intact-low.glb",
+            "triangles": 2228,
+            "atlas": 512,
+            "sha": "69ee0943ec811c"
+          }
+        },
+        "chipped": {
+          "high": {
+            "asset": "lab-princess-chipped-high.glb",
+            "triangles": 3986,
+            "atlas": 1024,
+            "sha": "4a52038ea50cc6"
+          },
+          "low": {
+            "asset": "lab-princess-chipped-low.glb",
+            "triangles": 2300,
+            "atlas": 512,
+            "sha": "b47e5090860357"
+          }
+        },
+        "major": {
+          "high": {
+            "asset": "lab-princess-major-high.glb",
+            "triangles": 3564,
+            "atlas": 1024,
+            "sha": "d3b624cb7b1eec"
+          },
+          "low": {
+            "asset": "lab-princess-major-low.glb",
+            "triangles": 2062,
+            "atlas": 512,
+            "sha": "387416a7daba6b"
+          }
+        },
+        "rubble": {
+          "high": {
+            "asset": "lab-princess-rubble-high.glb",
+            "triangles": 724,
+            "atlas": 1024,
+            "sha": "914224fe42082a"
+          },
+          "low": {
+            "asset": "lab-princess-rubble-low.glb",
+            "triangles": 548,
+            "atlas": 512,
+            "sha": "403e6f6d5a3c62"
+          }
+        }
+      }
+    }
+  },
+  "smallRewards": {
+    "coin": {
+      "high": {
+        "asset": "coin-high.glb",
+        "triangles": 3240,
+        "atlas": 512,
+        "sha": "86919d7240a4b7"
+      },
+      "low": {
+        "asset": "coin-low.glb",
+        "triangles": 1568,
+        "atlas": 256,
+        "sha": "d4cb760214f25e"
+      }
+    },
+    "elixir-drop": {
+      "high": {
+        "asset": "elixir-drop-high.glb",
+        "triangles": 1486,
+        "atlas": 512,
+        "sha": "774ff640b33f27"
+      },
+      "low": {
+        "asset": "elixir-drop-low.glb",
+        "triangles": 866,
+        "atlas": 256,
+        "sha": "cce97d186e2dbb"
+      }
+    },
+    "trophy": {
+      "high": {
+        "asset": "trophy-high.glb",
+        "triangles": 3624,
+        "atlas": 512,
+        "sha": "8dfda4e4049442"
+      },
+      "low": {
+        "asset": "trophy-low.glb",
+        "triangles": 2444,
+        "atlas": 256,
+        "sha": "2acd7d0e0d8666"
+      }
+    },
+    "crown": {
+      "high": {
+        "asset": "crown-high.glb",
+        "triangles": 2788,
+        "atlas": 512,
+        "sha": "0aaab1b0322637"
+      },
+      "low": {
+        "asset": "crown-low.glb",
+        "triangles": 2260,
+        "atlas": 256,
+        "sha": "5befe9654d32ef"
+      }
+    },
+    "gem": {
+      "high": {
+        "asset": "gem-high.glb",
+        "triangles": 600,
+        "atlas": 512,
+        "sha": "12d60aee5cc660"
+      },
+      "low": {
+        "asset": "gem-low.glb",
+        "triangles": 408,
+        "atlas": 256,
+        "sha": "8c256be65ab543"
+      }
+    }
+  },
+  "chests": [
+    {
+      "asset": "chest-gold-high.glb",
+      "triangles": 3140,
+      "atlas": 1024,
+      "sha": "c77cec38b784c2"
+    },
+    {
+      "asset": "chest-wooden-low.glb",
+      "triangles": 2390,
+      "atlas": 512,
+      "sha": "4095b9c4a58d7f"
+    },
+    {
+      "asset": "chest-legendary-high.glb",
+      "triangles": 2804,
+      "atlas": 1024,
+      "sha": "6ef79ccd144995"
+    },
+    {
+      "asset": "chest-chaos-low.glb",
+      "triangles": 2390,
+      "atlas": 512,
+      "sha": "61e241d8f171d4"
+    },
+    {
+      "asset": "chest-wooden-high.glb",
+      "triangles": 2840,
+      "atlas": 1024,
+      "sha": "c7ffa92f01e839"
+    },
+    {
+      "asset": "chest-chaos-high.glb",
+      "triangles": 3040,
+      "atlas": 1024,
+      "sha": "b809836b0897b1"
+    },
+    {
+      "asset": "chest-legendary-low.glb",
+      "triangles": 2390,
+      "atlas": 512,
+      "sha": "9754ce9413c9ee"
+    },
+    {
+      "asset": "chest-gold-low.glb",
+      "triangles": 2390,
+      "atlas": 512,
+      "sha": "a624302ab9d94d"
+    },
+    {
+      "asset": "chest-silver-high.glb",
+      "triangles": 3080,
+      "atlas": 1024,
+      "sha": "22cf6a5cb1fcef"
+    },
+    {
+      "asset": "chest-silver-low.glb",
+      "triangles": 2390,
+      "atlas": 512,
+      "sha": "874389988aa0de"
+    }
+  ]
+}

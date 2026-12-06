@@ -1,0 +1,370 @@
+[
+  {
+    "file": "sunny-king-intact-high.glb",
+    "role": "king",
+    "state": "intact",
+    "lod": "high",
+    "triangles": 6212,
+    "atlas": 1024,
+    "bytes": 1244664,
+    "aabb_blender": [
+      [
+        -0.4896561522309821,
+        -0.3372160293666196,
+        0
+      ],
+      [
+        0.489656152230982,
+        0.33721602936661965,
+        1.0
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-king-intact-low.glb",
+    "role": "king",
+    "state": "intact",
+    "lod": "low",
+    "triangles": 3852,
+    "atlas": 512,
+    "bytes": 536552,
+    "aabb_blender": [
+      [
+        -0.4896561522309821,
+        -0.3372160293666196,
+        0
+      ],
+      [
+        0.489656152230982,
+        0.33721602936661965,
+        1.0
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-king-chipped-high.glb",
+    "role": "king",
+    "state": "chipped",
+    "lod": "high",
+    "triangles": 6444,
+    "atlas": 1024,
+    "bytes": 1261012,
+    "aabb_blender": [
+      [
+        -0.4896561522309821,
+        -0.3372160293666196,
+        0
+      ],
+      [
+        0.489656152230982,
+        0.33721602936661965,
+        1.0
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-king-chipped-low.glb",
+    "role": "king",
+    "state": "chipped",
+    "lod": "low",
+    "triangles": 3944,
+    "atlas": 512,
+    "bytes": 542548,
+    "aabb_blender": [
+      [
+        -0.4896561522309821,
+        -0.3372160293666196,
+        0
+      ],
+      [
+        0.489656152230982,
+        0.33721602936661965,
+        1.0
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-king-major-high.glb",
+    "role": "king",
+    "state": "major",
+    "lod": "high",
+    "triangles": 2818,
+    "atlas": 1024,
+    "bytes": 1026528,
+    "aabb_blender": [
+      [
+        -0.4896561522309821,
+        -0.3372160293666196,
+        0
+      ],
+      [
+        0.489656152230982,
+        0.33721602936661965,
+        0.5831549822862686
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-king-major-low.glb",
+    "role": "king",
+    "state": "major",
+    "lod": "low",
+    "triangles": 1830,
+    "atlas": 512,
+    "bytes": 402228,
+    "aabb_blender": [
+      [
+        -0.5002912297429802,
+        -0.3372160293666196,
+        0
+      ],
+      [
+        0.489656152230982,
+        0.33721602936661965,
+        0.5831549822862686
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-king-rubble-high.glb",
+    "role": "king",
+    "state": "rubble",
+    "lod": "high",
+    "triangles": 1476,
+    "atlas": 1024,
+    "bytes": 938024,
+    "aabb_blender": [
+      [
+        -0.4896561522309821,
+        -0.3372160293666196,
+        0
+      ],
+      [
+        0.489656152230982,
+        0.33721602936661965,
+        0.2579015662812279
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-king-rubble-low.glb",
+    "role": "king",
+    "state": "rubble",
+    "lod": "low",
+    "triangles": 832,
+    "atlas": 512,
+    "bytes": 336848,
+    "aabb_blender": [
+      [
+        -0.4896561522309821,
+        -0.3372160293666196,
+        0
+      ],
+      [
+        0.489656152230982,
+        0.33721602936661965,
+        0.2579015662812279
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-princess-intact-high.glb",
+    "role": "princess",
+    "state": "intact",
+    "lod": "high",
+    "triangles": 5660,
+    "atlas": 1024,
+    "bytes": 1209436,
+    "aabb_blender": [
+      [
+        -0.40650699430496623,
+        -0.24759971471302483,
+        0
+      ],
+      [
+        0.4065069943049662,
+        0.24759971471302486,
+        1.0
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-princess-intact-low.glb",
+    "role": "princess",
+    "state": "intact",
+    "lod": "low",
+    "triangles": 3292,
+    "atlas": 512,
+    "bytes": 497240,
+    "aabb_blender": [
+      [
+        -0.40650699430496623,
+        -0.24759971471302483,
+        0
+      ],
+      [
+        0.4065069943049662,
+        0.24759971471302486,
+        1.0
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-princess-chipped-high.glb",
+    "role": "princess",
+    "state": "chipped",
+    "lod": "high",
+    "triangles": 6000,
+    "atlas": 1024,
+    "bytes": 1232600,
+    "aabb_blender": [
+      [
+        -0.40650699430496623,
+        -0.24759971471302483,
+        0
+      ],
+      [
+        0.4065069943049662,
+        0.24759971471302486,
+        1.0
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-princess-chipped-low.glb",
+    "role": "princess",
+    "state": "chipped",
+    "lod": "low",
+    "triangles": 3480,
+    "atlas": 512,
+    "bytes": 509828,
+    "aabb_blender": [
+      [
+        -0.40650699430496623,
+        -0.24759971471302483,
+        0
+      ],
+      [
+        0.4065069943049662,
+        0.24759971471302486,
+        1.0
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-princess-major-high.glb",
+    "role": "princess",
+    "state": "major",
+    "lod": "high",
+    "triangles": 2818,
+    "atlas": 1024,
+    "bytes": 1026540,
+    "aabb_blender": [
+      [
+        -0.40650699430496623,
+        -0.25138469973178507,
+        0
+      ],
+      [
+        0.413070181870705,
+        0.260931158654323,
+        0.5470868635236632
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-princess-major-low.glb",
+    "role": "princess",
+    "state": "major",
+    "lod": "low",
+    "triangles": 1830,
+    "atlas": 512,
+    "bytes": 402244,
+    "aabb_blender": [
+      [
+        -0.40650699430496623,
+        -0.2497546972859863,
+        0
+      ],
+      [
+        0.4065069943049662,
+        0.24759971471302486,
+        0.5470868635236632
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-princess-rubble-high.glb",
+    "role": "princess",
+    "state": "rubble",
+    "lod": "high",
+    "triangles": 1416,
+    "atlas": 1024,
+    "bytes": 934096,
+    "aabb_blender": [
+      [
+        -0.4092965814776544,
+        -0.27128639016452794,
+        0
+      ],
+      [
+        0.4065069943049662,
+        0.24759971471302486,
+        0.2587733213178655
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  },
+  {
+    "file": "sunny-princess-rubble-low.glb",
+    "role": "princess",
+    "state": "rubble",
+    "lod": "low",
+    "triangles": 772,
+    "atlas": 512,
+    "bytes": 332920,
+    "aabb_blender": [
+      [
+        -0.40650699430496623,
+        -0.24759971471302483,
+        0
+      ],
+      [
+        0.4065069943049662,
+        0.24759971471302486,
+        0.2587733213178655
+      ]
+    ],
+    "ground_z": 0,
+    "textureCount": 1
+  }
+]
