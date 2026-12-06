@@ -170,9 +170,15 @@ describe('relay on the local Cloudflare runtime', () => {
     const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
     const api = async (path: string, body: unknown) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify(body) })).json()) as Record<string, any>;
     const ids = [{ id: hex(16), key: hex(32) }, { id: hex(16), key: hex(32) }];
-    for (const acc of ids) {
+    for (const [seat, acc] of ids.entries()) {
       const p = newProfile(7); p.tutorial = 'done'; p.trophies = p.bestTrophies = 1200;
-      await api('sync', { ...acc, ops: [], migrate: progressOf(p) });
+      const deck = seat === 0 ? DECK_A : DECK_B;
+      for (const card of deck) p.cards[card] ??= { level: 1, count: 0 };
+      const synced = await api('sync', { ...acc, ops: [], migrate: progressOf(p) });
+      expect(synced.migrated).toBe(true);
+      expect(synced.progress.cards).toEqual(expect.objectContaining(
+        Object.fromEntries(deck.map((card) => [card, expect.objectContaining({ level: 1 })])),
+      ));
     }
     const a = new Phone('Ana', DECK_A), b = new Phone('Ben', DECK_B);
     await a.open('/ws/create', { mode: 'create', account: ids[0] });
