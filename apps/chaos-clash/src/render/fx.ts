@@ -2,9 +2,12 @@
 // particles are one InstancedMesh per blend mode, bursts/meshes are reused.
 import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
-import { CARDS, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
+import { CARDS, TICK_RATE, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
 import { BattleFlipbooks } from './battleFlipbooks';
+import { MythicSignatures } from './mythicSignatures';
+import { MYTHIC_SIGNATURES } from './mythicSignatureData';
+import { UnstoppableAura } from './unstoppableAura';
 import { WorldsplitterOverlay } from './worldsplitter';
 import { spellFlipbookSize } from './battleFlipbookData';
 import { DRAW_SCALE } from './unitSize';
@@ -246,6 +249,7 @@ interface Debris { mesh: THREE.InstancedMesh; items: Array<{ p: THREE.Vector3; v
 interface Num { el: HTMLDivElement; pos: THREE.Vector3; age: number; active: boolean }
 
 const rnd = (a = 1) => (Math.random() - 0.5) * 2 * a;
+const SIGNATURE_CARDS = new Set(['octoOverlord', 'junkGolem', 'stormWyrm', 'voidColossus', 'phoenix']);
 
 export class FxRenderer {
   /** units trapped in a Bubble Cannon bubble: id -> seconds left */
@@ -253,6 +257,11 @@ export class FxRenderer {
   private add: ParticleSystem;
   private smoke: ParticleSystem;
   private bigFx: BattleFlipbooks;
+  private signatures: MythicSignatures;
+  private upgradeAura: UnstoppableAura;
+  private effectTime = 0;
+  private signatureDeckChecked = false;
+  private announcedHoles = new Set<number>();
   private riftFx: WorldsplitterOverlay | null = null;
   private lastRiftTrace = -1;
   private announcedStorms = new Set<number>();
@@ -292,6 +301,8 @@ export class FxRenderer {
     this.add = new ParticleSystem(scene, quality === 'high' ? 900 : 380, true, true);
     this.smoke = new ParticleSystem(scene, quality === 'high' ? 260 : 110, false, false);
     this.bigFx = new BattleFlipbooks(scene, flipbooks?.quality ?? quality, flipbooks?.warm);
+    this.signatures = new MythicSignatures(scene, (flipbooks?.quality ?? quality) === 'low' ? 8 : 12, flipbooks?.warm);
+    this.upgradeAura = new UnstoppableAura(scene);
     if (flipbooks?.worldsplitter) this.riftFx = new WorldsplitterOverlay(uiRoot, flipbooks.quality);
     const debrisMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.7 }), 220);
     debrisMesh.count = 0; debrisMesh.frustumCulled = false; debrisMesh.castShadow = quality === 'high'; debrisMesh.setColorAt(0, new THREE.Color());
@@ -421,14 +432,24 @@ export class FxRenderer {
       if (!e) continue;
       const p = toWorld(e.x, e.y, 0.06);
       this.burst('ring', p, '#ffe14d', 0.3, 2.2, 0.5, 1);
-      if (ab?.effect.kind === 'shockwave') { this.explosion(e.x, e.y, ab.effect.radius * 0.6, '#b05cff'); this.burst('ring', p, '#b05cff', 0.5, ab.effect.radius * 1.3, 0.5, 1); this.shake = Math.max(this.shake, 0.6); }
-      else if (ab?.effect.kind === 'shield') this.burst('dome', toWorld(e.x, e.y, 0), '#3df0ff', 0.6, 1.8, 0.6, 0.6);
-      else if (ab?.effect.kind === 'dive') { // Tempest Dive take-off: a gust ring, dust and a flash of lightning
+      if (ab?.effect.kind === 'shockwave') {
+        const r = ab.effect.radius;
+        const custom = ev.card === 'octoOverlord' && this.signatures.emit('ink', toWorld(e.x, e.y, 0.9), r);
+        if (!custom) this.explosion(e.x, e.y, r * 0.6, '#b05cff');
+        else this.sparks(toWorld(e.x, e.y, 0.7), this.quality === 'high' ? 9 : 4, '#45e8de', 4, 0.25, 0.35);
+        this.burst('ring', p, '#b05cff', 0.5, r * 1.3, 0.5, 1);
+        this.shake = Math.max(this.shake, 0.6);
+      } else if (ab?.effect.kind === 'shield') {
+        const custom = ev.card === 'junkGolem' && this.signatures.emit('armor', toWorld(e.x, e.y, 2.0), e.radius, e.id);
+        if (!custom) this.burst('dome', toWorld(e.x, e.y, 0), '#3df0ff', 0.6, 1.8, 0.6, 0.6);
+        else this.burst('ring', p, '#ffd77b', 0.5, 2.5, 0.6, 0.78);
+      } else if (ab?.effect.kind === 'dive') { // Tempest Dive take-off: a gust ring, dust and a flash of lightning
         this.burst('ring', p, '#bff6ff', 0.5, 3.4, 0.5, 0.8);
         this.puff(toWorld(e.x, e.y, 0.3), 6, '#c8d6e6', 1.2, 0.9, 0.6);
         this.bolt(toWorld(e.x, e.y, 9), toWorld(e.x, e.y, 2.5), 0.25, 0.3, 6);
       }
-      else this.burst('dome', toWorld(e.x, e.y, 0), '#8ff07c', 0.6, 1.6, 0.6, 0.6);
+      else if (ab?.effect.kind === 'blackhole') this.burst('ring', p, '#c888ff', 0.40, 2.25, 0.50, 0.75);
+      else if (ab?.effect.kind !== 'nova') this.burst('dome', toWorld(e.x, e.y, 0), '#8ff07c', 0.6, 1.6, 0.6, 0.6);
     }
   }
 
@@ -920,7 +941,10 @@ export class FxRenderer {
         }
         case 'nova': {
           this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#ff7a1a', 0.5, ev.radius, 0.45, 0.95);
-          const authored = this.bigFx.emit('fire', toWorld(ev.x, ev.y, 0.6), spellFlipbookSize('nova', ev.radius));
+          // Nova is emitted by the Phoenix's activated Rebirth Flare and its
+          // hatch burst. The packed stock fire remains the loading fallback.
+          const authored = this.signatures.emit('rebirth', toWorld(ev.x, ev.y, 1.0), ev.radius)
+            || this.bigFx.emit('fire', toWorld(ev.x, ev.y, 0.6), spellFlipbookSize('nova', ev.radius));
           if (!authored) this.burst('dome', toWorld(ev.x, ev.y, 0), '#ffb02e', 0.4, ev.radius * 0.85, 0.4, 0.55);
           for (let i = 0; i < (authored ? 0 : this.quality === 'high' ? 18 : 9); i++) {
             const a = (i / 9) * Math.PI;
@@ -951,6 +975,13 @@ export class FxRenderer {
     const camQ = camera.quaternion;
     this.frameNo++;
     this.bigFx.update(dt, camera, width, height);
+    this.effectTime += Math.max(0, dt);
+    if (!this.signatureDeckChecked) {
+      this.signatureDeckChecked = true;
+      if (sim.players.some(p => p.deck.some(card => SIGNATURE_CARDS.has(card)))) void this.signatures.prepare();
+    }
+    this.signatures.update(dt, sim, alpha, camera, width, height);
+    this.upgradeAura.update(sim, alpha, this.effectTime);
     this.riftFx?.update(dt, camera, width, height);
     if (this.riftFx && this.lastRiftTrace !== sim.tick) {
       this.lastRiftTrace = sim.tick;
@@ -1052,7 +1083,18 @@ export class FxRenderer {
       if (z.kind === 'storm' && z.card === 'stormWyrm' && !this.announcedStorms.has(z.id)) {
         // One landing accent per storm, not one for every periodic lightning tick.
         this.announcedStorms.add(z.id);
-        this.bigFx.emit('electricity', toWorld(z.x, z.y, 1.3), spellFlipbookSize('tempest', z.radius));
+        if (!this.signatures.emit('tempest', toWorld(z.x, z.y, 2.0), z.radius)) {
+          this.bigFx.emit('electricity', toWorld(z.x, z.y, 1.3), spellFlipbookSize('tempest', z.radius));
+        } else {
+          this.burst('ring', toWorld(z.x, z.y, 0.06), '#91eeff', z.radius * 0.45, z.radius * 1.28, 0.52, 0.86);
+        }
+      }
+      if (z.kind === 'blackhole' && z.card === 'voidColossus' && !this.announcedHoles.has(z.id)) {
+        // Use authoritative remaining time, including join/replay snapshots.
+        const phase = Math.max(0, MYTHIC_SIGNATURES.hole.seconds - (z.ticksLeft / TICK_RATE + 0.25));
+        if (this.signatures.emit('hole', toWorldInto(this.v, z.x, z.y, 1.0), z.radius, -1, phase)) {
+          this.announcedHoles.add(z.id);
+        }
       }
       // Update F: Healing Rain keeps raining while its cloud lasts
       if (z.kind === 'heal' && z.card === 'healingRain' && Math.random() < (this.quality === 'low' ? 0.25 : 0.7)) {
@@ -1190,6 +1232,9 @@ export class FxRenderer {
 
   dispose() {
     this.bigFx.dispose();
+    this.signatures.dispose();
+    this.upgradeAura.dispose();
+    this.announcedHoles.clear();
     this.riftFx?.dispose();
     for (const im of [this.shots, this.rockets, this.beams, this.zones, this.spikes, this.ice, this.scorch, this.debris.mesh, this.add.mesh, this.smoke.mesh]) this.scene.remove(im);
     for (const b of this.bursts) this.scene.remove(b.mesh);
