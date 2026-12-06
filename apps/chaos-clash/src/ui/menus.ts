@@ -32,6 +32,7 @@ import { CHEV, ICON } from './icons';
 import { COIN, GEM, kitIcon, kitUrl, medal } from './kit';
 import { ONLINE_OFF_TEXT } from '../online/flow';
 import { EQUAL_LEVEL } from '@games/chaos-online';
+import type { Sfx } from '../audio';
 import { openSettings as openSettingsSheet } from './settingsSheet';
 import { showResults as showResultsScreen } from './resultsScreen';
 
@@ -44,7 +45,7 @@ export interface MenuCallbacks {
   click(): void;
   tab(): void;
   /** named UI sounds */
-  sound?(n: 'offer' | 'pick' | 'win' | 'click' | 'deny' | 'crown'): void;
+  sound?(n: Sfx): void;
   /** frames of a card's 3D model turning (card info pages) */
   spin?(id: CardId): Promise<string[]>;
   /** online 1v1 with a friend */
@@ -254,7 +255,7 @@ export class Menus {
   /** @internal (settings / results modules) */
   save() { this.cb.saveProfile(); }
   /** @internal (settings / results modules) */
-  snd(n: 'offer' | 'pick' | 'win' | 'click' | 'deny' | 'crown') { if (this.cb.sound) this.cb.sound(n); else this.cb.click(); }
+  snd(n: Sfx) { if (this.cb.sound) this.cb.sound(n); else this.cb.click(); }
 
   /** the battle-tab diorama: shown when the main menu is on the Battle tab with nothing on top */
   get dioramaShown() { return this.current === 'main' && this.tab === 'battle' && this.sheet.hidden && this.modes.hidden && this.road.hidden && this.duel.hidden && !this.overlayParent.querySelector('.cc-chestopen'); }

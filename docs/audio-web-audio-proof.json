@@ -1,0 +1,246 @@
+{
+  "interface": "Actual AudioEngine in Chromium with native WebAudio and local servers at 390x845, no full battle renderer loaded",
+  "errors": [],
+  "proof": {
+    "viewport": [
+      390,
+      845
+    ],
+    "starts": [
+      {
+        "bytes": 154412,
+        "hash": 1823795294,
+        "channels": 2,
+        "rate": 32000,
+        "duration": 19.2,
+        "peak": 0.40039488673210144,
+        "loop": true,
+        "loopEnd": 19.2,
+        "args": [
+          0.14,
+          0
+        ]
+      },
+      {
+        "bytes": 1311704,
+        "hash": 2714359069,
+        "channels": 1,
+        "rate": 32000,
+        "duration": 187.28409375,
+        "peak": 0.5671125054359436,
+        "loop": false,
+        "loopEnd": 0,
+        "args": [
+          0.48,
+          18.915,
+          0.82
+        ]
+      },
+      {
+        "bytes": 1311704,
+        "hash": 2714359069,
+        "channels": 1,
+        "rate": 32000,
+        "duration": 187.28409375,
+        "peak": 0.5671125054359436,
+        "loop": false,
+        "loopEnd": 0,
+        "args": [
+          0.492,
+          74.720594,
+          0.485656
+        ]
+      },
+      {
+        "bytes": 1311704,
+        "hash": 2714359069,
+        "channels": 1,
+        "rate": 32000,
+        "duration": 187.28409375,
+        "peak": 0.5671125054359436,
+        "loop": false,
+        "loopEnd": 0,
+        "args": [
+          0.492,
+          75.57425,
+          0.19
+        ]
+      },
+      {
+        "bytes": 1311704,
+        "hash": 2714359069,
+        "channels": 1,
+        "rate": 32000,
+        "duration": 187.28409375,
+        "peak": 0.5671125054359436,
+        "loop": false,
+        "loopEnd": 0,
+        "args": [
+          0.492,
+          76.480156,
+          0.847906
+        ]
+      },
+      {
+        "bytes": 1311704,
+        "hash": 2714359069,
+        "channels": 1,
+        "rate": 32000,
+        "duration": 187.28409375,
+        "peak": 0.5671125054359436,
+        "loop": false,
+        "loopEnd": 0,
+        "args": [
+          0.492,
+          123.627156,
+          0.555406
+        ]
+      },
+      {
+        "bytes": 1311704,
+        "hash": 2714359069,
+        "channels": 1,
+        "rate": 32000,
+        "duration": 187.28409375,
+        "peak": 0.5671125054359436,
+        "loop": false,
+        "loopEnd": 0,
+        "args": [
+          0.492,
+          47.568125,
+          0.659406
+        ]
+      },
+      {
+        "bytes": 1311704,
+        "hash": 2714359069,
+        "channels": 1,
+        "rate": 32000,
+        "duration": 187.28409375,
+        "peak": 0.5671125054359436,
+        "loop": false,
+        "loopEnd": 0,
+        "args": [
+          0.492,
+          48.291531,
+          0.45
+        ]
+      },
+      {
+        "bytes": 1311704,
+        "hash": 2714359069,
+        "channels": 1,
+        "rate": 32000,
+        "duration": 187.28409375,
+        "peak": 0.5671125054359436,
+        "loop": false,
+        "loopEnd": 0,
+        "args": [
+          0.492,
+          22.031,
+          0.87
+        ]
+      },
+      {
+        "bytes": 1311704,
+        "hash": 2714359069,
+        "channels": 1,
+        "rate": 32000,
+        "duration": 187.28409375,
+        "peak": 0.5671125054359436,
+        "loop": false,
+        "loopEnd": 0,
+        "args": [
+          0.492,
+          1.443,
+          1.29
+        ]
+      },
+      {
+        "bytes": 128780,
+        "hash": 701946539,
+        "channels": 2,
+        "rate": 32000,
+        "duration": 16,
+        "peak": 0.4208934009075165,
+        "loop": true,
+        "loopEnd": 16,
+        "args": [
+          0.532,
+          0
+        ]
+      },
+      {
+        "bytes": 128780,
+        "hash": 2997975926,
+        "channels": 2,
+        "rate": 32000,
+        "duration": 16,
+        "peak": 0.44377994537353516,
+        "loop": true,
+        "loopEnd": 16,
+        "args": [
+          1.08,
+          0.5480000000000018
+        ]
+      },
+      {
+        "bytes": 128780,
+        "hash": 2335588236,
+        "channels": 2,
+        "rate": 32000,
+        "duration": 16,
+        "peak": 0.47678422927856445,
+        "loop": true,
+        "loopEnd": 16,
+        "args": [
+          1.68,
+          1.1479999999999997
+        ]
+      }
+    ],
+    "decode": [
+      {
+        "bytes": 154412,
+        "hash": 1823795294,
+        "channels": 2,
+        "rate": 32000,
+        "duration": 19.2,
+        "peak": 0.40039488673210144
+      },
+      {
+        "bytes": 1311704,
+        "hash": 2714359069,
+        "channels": 1,
+        "rate": 32000,
+        "duration": 187.28409375,
+        "peak": 0.5671125054359436
+      },
+      {
+        "bytes": 128780,
+        "hash": 701946539,
+        "channels": 2,
+        "rate": 32000,
+        "duration": 16,
+        "peak": 0.4208934009075165
+      },
+      {
+        "bytes": 128780,
+        "hash": 2335588236,
+        "channels": 2,
+        "rate": 32000,
+        "duration": 16,
+        "peak": 0.47678422927856445
+      },
+      {
+        "bytes": 128780,
+        "hash": 2997975926,
+        "channels": 2,
+        "rate": 32000,
+        "duration": 16,
+        "peak": 0.44377994537353516
+      }
+    ],
+    "ready": false
+  }
+}
