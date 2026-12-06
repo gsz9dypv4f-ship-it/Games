@@ -71,4 +71,8 @@ ICON.crown = (fill = '#ffcf33') => fill.toLowerCase() === '#9aa3bd'
   ? pic(CROWN, ' style="filter:grayscale(1) brightness(0.8)" opacity="0.55"') // not earned
   : pic(CROWN);
 /** kept for main.ts: the 3D-lit icons arrive after start-up; Astra's art already covers them */
-export function useIcons3d(_i: { coin?: string; gem?: string; trophy?: string; crown: Partial<Record<'gold' | 'blue' | 'red', string>> }) { /* her art wins */ }
+export function useIcons3d(i: { coin?: string; gem?: string; trophy?: string; elixir?: string; crown: Partial<Record<'gold' | 'blue' | 'red', string>> }) {
+  // her art wins for coins / gems / trophies / crowns; the approved baked elixir drop (PR #94)
+  // goes on the battle HUD's elixir counter (enamel.css reads --elixir-pic, else her kit drop)
+  if (i.elixir && /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(i.elixir)) document.documentElement.style.setProperty('--elixir-pic', `url("${i.elixir}")`);
+}

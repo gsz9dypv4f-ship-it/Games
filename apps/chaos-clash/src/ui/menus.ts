@@ -14,7 +14,7 @@ import { buildLeaderboardPanel } from './leaderboard';
 import type { TopList } from '../online/ranked';
 import type { Friend, Social } from '../online/social';
 import {
-  ARENAS, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, COSMETICS,
+  ARENAS, TROPHY_ROAD, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, COSMETICS,
   isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
   gemsToOpen, chestTimeText, loginStatus, LOGIN_CALENDAR, PLAYER_XP, RARITY, setDeckCard,
   type BattleRewards, type CardId, type ChestKind, type MatchResult, type Profile, type Simulation, type Team,
@@ -506,7 +506,11 @@ export class Menus {
     close.setAttribute('aria-label', 'Close');
     close.addEventListener('click', () => { this.cb.click(); r.hidden = true; this.refreshAll(); });
     const body = el('div', 'cc-roadbody');
-    r.append(close, el('div', 'cc-modes-title', 'Trophy Road'), body);
+    const head = el('div', 'cc-roadhead');
+    head.append(close, el('h2', 'cc-modes-title', 'Trophy Road'));
+    const nextM = TROPHY_ROAD.find((m) => m.trophies > this.p.trophies);
+    const sum = el('div', 'cc-roadsum', `<span class="medal"><img src="${kitUrl('img/trophy.webp')}" alt=""></span><span class="you"><small>YOU ARE HERE</small><b>${this.p.trophies} trophies</b></span>${nextM ? `<span class="nx"><small>NEXT REWARD</small><b>${nextM.trophies} trophies</b></span>` : ''}`);
+    r.append(head, sum, el('div', 'cc-roadmile', '<span>MILESTONES</span><span>↑ Scroll to climb</span>'), body);
     const draw = () => buildRoad(body, this.p, (index, node) => {
       const reward = claimRoad(this.p, index, nowServer());
       if (!reward) return;

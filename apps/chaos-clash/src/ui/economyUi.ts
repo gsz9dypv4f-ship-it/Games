@@ -211,15 +211,20 @@ export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, n
   const top = TROPHY_ROAD[TROPHY_ROAD.length - 1].trophies;
   // highest first (the road climbs up the screen)
   const nodes = TROPHY_ROAD.map((m, i) => ({ m, i })).reverse();
+  const nextIdx = TROPHY_ROAD.findIndex((m) => m.trophies > p.trophies);
+  let hereDone = false;
   for (const { m, i } of nodes) {
     const reached = p.bestTrophies >= m.trophies;
     const claimed = p.road.claimed.includes(i);
     const r = rewardHtml(m.reward);
     const arena = m.reward.type === 'arena' ? ARENAS[m.reward.arena] : null;
-    const node = el('div', `node ${reached ? 'reached' : 'locked'}${claimed ? ' claimed' : ''}${arena ? ' arena' : ''}`);
+    // the "you are here" marker sits between the last milestone above and the first one below the player
+    if (!hereDone && m.trophies <= p.trophies) { list.appendChild(el('div', 'here', `<b>${p.trophies}</b>`)); hereDone = true; }
+    const node = el('div', `node ${reached ? 'reached' : 'locked'}${claimed ? ' claimed' : ''}${arena ? ' arena' : ''}${i === nextIdx ? ' next' : ''}`);
     node.dataset.index = String(i);
-    node.innerHTML = `<div class="tro">${ICON.trophy}<b>${m.trophies}</b></div>
-      <div class="rw">${arena ? `<div class="ar outline">${arena.name}</div><div class="cards">${arena.cards.map((c) => `<span title="${CARDS[c].name}">${cardEl(c).outerHTML}</span>`).join('')}</div>` : `<span class="ic">${r.icon}</span><span class="tx">${r.text}</span>`}</div>`;
+    const state = claimed ? 'Claimed' : reached ? 'Milestone reached' : i === nextIdx ? 'Next reward' : 'Future milestone';
+    node.innerHTML = `<div class="tro"><b>${m.trophies}</b></div>
+      <div class="rw">${arena ? `<div class="ar"><small>ARENA ${String(m.reward.type === 'arena' ? m.reward.arena + 1 : 0).padStart(2, '0')}</small><span>${arena.name}</span></div><div class="cards">${arena.cards.map((c) => `<span title="${CARDS[c].name}">${cardEl(c).outerHTML}</span>`).join('')}</div>` : `<span class="ic">${r.icon}</span><span class="tx"><b>${r.text}</b><small>${state}</small></span>`}</div>`;
     const act = el('div', 'act');
     if (claimed) act.innerHTML = '<span class="done" aria-label="Claimed">✓</span>';
     else if (reached) {
@@ -228,7 +233,7 @@ export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, n
       b.setAttribute('aria-label', `Claim ${r.text}`);
       b.addEventListener('click', () => claim(i, node));
       act.appendChild(b);
-    } else act.innerHTML = `<span class="lock">${ICON.lock}</span>`;
+    } else act.innerHTML = `<span class="lock">${ICON.lock}<small>Locked</small></span>`;
     node.appendChild(act);
     list.appendChild(node);
   }

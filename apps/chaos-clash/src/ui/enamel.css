@@ -45,7 +45,7 @@
 .cc-menu { background: linear-gradient(180deg, var(--e-sky-top) 0, var(--e-sky) 55%, var(--e-sky-low) 100%) !important; }
 .cc-menu::before { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(60% 9% at 30% 6%, rgba(171, 237, 255, 0.32), transparent 70%), radial-gradient(70% 7% at 60% 26%, rgba(185, 235, 255, 0.26), transparent 70%), radial-gradient(80% 6% at 50% 96%, rgba(34, 90, 183, 0.45), transparent 70%); }
-.cc-menu > * { position: relative; }
+:where(.cc-menu > *) { position: relative; } /* zero specificity: the full-screen overlays (.cc-modes) stay absolute */
 
 /* ---------------------------------------------------------------- buttons (her 9-slice skins) */
 .cc-btn { border: solid transparent; border-width: 13px 14px 15px; border-radius: 0; padding: 0 6px; min-height: 52px;
@@ -490,7 +490,7 @@
 .cc-battle .cc-next .cc-card .cost { width: 16px; height: 18px; font-size: 10px; padding-top: 3px; bottom: -6px; }
 .cc-battle .cc-slot .cc-card.selected { box-shadow: 0 0 0 3px #85f2ad, 0 0 0 5px var(--e-key); }
 .cc-battle .cc-elixir { margin: 4px 0 0; height: 24px; }
-.cc-battle .cc-elixir .drop { width: 26px; height: 30px; margin-right: -6px; background: url('./kit/battle/elixir-cost.svg') center / 100% 100% no-repeat; filter: none; clip-path: none; border: 0; box-shadow: none; }
+.cc-battle .cc-elixir .drop { width: 30px; height: 32px; margin-right: -7px; background: var(--elixir-pic, url('./kit/battle/elixir-cost.svg')) center / contain no-repeat; filter: none; clip-path: none; border: 0; box-shadow: none; }
 .cc-battle .cc-elixir .num { font-weight: 700; font-size: 15px; color: var(--e-cream); margin-top: 3px; text-shadow: 0 1px 0 #392766, 1px 0 0 #392766, -1px 0 0 #392766; }
 .cc-battle .cc-elixir .bar { height: 14px; border: 2px solid var(--e-key); border-radius: 7px; background: #23468f; margin-right: 20px; }
 .cc-battle .cc-elixir .fill { background: linear-gradient(180deg, var(--e-elixir), var(--e-elixir-d)); box-shadow: none; border-radius: 5px; }
@@ -673,3 +673,97 @@
 
 /* full-screen lists scroll inside the screen (Fredoka buttons are taller: flex items must be allowed to shrink) */
 .cc-duelbody, .cc-roadbody, .cc-modes-list { min-height: 0; }
+
+/* review fixes (docs/art-review.md): the old two-class gradient fills showed as a rectangle behind her 9-slice buttons */
+.cc-btn.sun, .cc-btn.green, .cc-btn.red, .cc-btn.blue, .cc-btn.grey { background: none; }
+/* chest findings 3/4/6: a bigger grounded chest, a ~210px single reveal, a 150ms entrance (the old fly-in keyframe pulled the card up-left) */
+.cc-chestopen .chest svg { width: 270px; height: 250px; }
+.cc-chestopen .reveal { animation: cc-revealin 0.15s ease-out both; }
+@keyframes cc-revealin { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+.cc-chestopen .rframe { width: min(210px, 56vw); }
+.cc-chestopen .stage { padding-bottom: calc(var(--sab) + 30px); }
+@media (prefers-reduced-motion: reduce) { .cc-chestopen .reveal, .cc-chestopen .rframe { animation: none; } }
+
+/* ---------------------------------------------------------------- Trophy Road (progression/trophy-road-target; review UI-05) */
+.cc-roadscreen { background: linear-gradient(180deg, var(--e-sky-top), var(--e-sky) 55%, var(--e-sky-low)); padding: calc(var(--sat) + 10px) 16px 0; gap: 10px; }
+.cc-roadhead { display: flex; align-items: center; gap: 14px; }
+.cc-roadscreen .cc-modes-close { flex: none; align-self: auto; margin: 0; width: 48px; height: 48px; border-radius: 13px; border: 2.4px solid var(--e-key); background: var(--e-case); box-shadow: var(--e-depth), var(--e-gloss); color: var(--e-cream); }
+.cc-roadscreen .cc-modes-close svg { width: 26px; height: 26px; }
+.cc-roadscreen .cc-modes-title { margin: 0; padding: 0; background: none; border: 0; font: 700 32px/1 var(--title); text-transform: uppercase; color: var(--e-cream); text-shadow: var(--ol), 0 3px 0 var(--e-key); text-align: left; }
+.cc-roadsum { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; border: 2.4px solid var(--e-key); background: linear-gradient(180deg, #a9e4ff, #6fc0fb 55%, #4fa6f2); box-shadow: var(--e-depth), var(--e-gloss); }
+.cc-roadsum .medal { flex: none; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 14px; border: 2.2px solid var(--e-key); background: var(--e-brass-face); box-shadow: 0 3px 0 #b8741f, 0 5px 0 var(--e-key); }
+.cc-roadsum .medal img { width: 40px; height: 40px; }
+.cc-roadsum .you { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.05; }
+.cc-roadsum small { font: 600 11px var(--title); letter-spacing: 0.4px; color: var(--e-key); }
+.cc-roadsum .you b { font: 700 24px var(--title); color: var(--e-cream); text-shadow: var(--ol); white-space: nowrap; }
+.cc-roadsum .nx { flex: none; display: flex; flex-direction: column; align-items: center; padding: 5px 10px; border-radius: 12px; border: 2px solid var(--e-key); background: #3d86e0; line-height: 1.1; }
+.cc-roadsum .nx small { color: var(--e-cream); font-size: 9px; }
+.cc-roadsum .nx b { font: 700 13px var(--title); color: var(--e-cream); text-shadow: var(--ol1); white-space: nowrap; }
+.cc-roadmile { display: flex; justify-content: space-between; align-items: center; height: 34px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--e-key); background: #4f9ff0; font: 600 12px var(--title); color: var(--e-key); }
+.cc-roadmile span:first-child { font-weight: 700; letter-spacing: 0.4px; }
+.cc-roadbody { padding: 6px 2px calc(var(--sab) + 30px) 54px; }
+.cc-roadtrack { display: none; }
+.cc-roadlist { gap: 12px; }
+.cc-roadlist::before { content: ''; position: absolute; left: -36px; top: 0; bottom: 0; width: 10px; border-radius: 5px; border: 2px solid var(--e-key); background: #2a5fb8; z-index: -2; }
+.cc-roadlist .node { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; min-height: 74px; padding: 8px 12px 8px 10px; border-radius: 18px; border: 2.4px solid var(--e-key); color: var(--e-ink); filter: none;
+  background: linear-gradient(180deg, #a6dcff, #73bdf8 55%, #5aa9f0); box-shadow: 0 3px 0 #2d5dae, 0 5px 0 var(--e-key); }
+.cc-roadlist .node.locked { filter: none; }
+.cc-roadlist .node.reached { background: linear-gradient(180deg, #d4ffe6, #9cf3c0 55%, #7be6a9); box-shadow: 0 3px 0 #319a83, 0 5px 0 var(--e-key); }
+.cc-roadlist .node.claimed { background: linear-gradient(180deg, #e9f2ff, #c7daf3); box-shadow: 0 3px 0 #8aa4c8, 0 5px 0 var(--e-key); }
+/* the track dot (and a mint segment down from every reached milestone) */
+.cc-roadlist .node::before { left: -40px; width: 18px; height: 18px; margin-top: -9px; border: 2.4px solid var(--e-key); background: #dff2ff; box-shadow: inset 0 0 0 4px #5aa9f0; }
+.cc-roadlist .node.reached::before { background: #e9fff1; border-color: var(--e-key); box-shadow: inset 0 0 0 4px #3fcf86; }
+.cc-roadlist .node.reached::after { content: ''; position: absolute; left: -34px; top: 50%; height: calc(100% + 12px); width: 6px; background: #5fe09b; z-index: -1; }
+.cc-roadlist .tro { position: absolute; left: -56px; top: calc(50% + 11px); width: 50px; justify-content: center; font: 700 12px var(--title); color: var(--e-cream); text-shadow: var(--ol1); }
+.cc-roadlist .rw { gap: 10px; color: var(--e-ink); }
+.cc-roadlist .rw .ic { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 13px; border: 2px solid var(--e-key); background: #dff2ff; }
+.cc-roadlist .rw .ic svg { width: 38px; height: 38px; }
+.cc-roadlist .rw .tx { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.cc-roadlist .rw .tx b { font: 700 17px var(--title); color: var(--e-ink); }
+.cc-roadlist .rw .tx small { font: 600 12px var(--title); color: #2f5a93; }
+.cc-roadlist .act { display: grid; place-items: center; min-width: 64px; }
+.cc-roadlist .act .lock { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--e-ink); }
+.cc-roadlist .act .lock svg { width: 22px; height: 22px; opacity: 1; }
+.cc-roadlist .act .lock small { font: 600 12px var(--title); }
+.cc-roadlist .act .done { font-size: 26px; color: #2fae6b; text-shadow: none; }
+.cc-roadlist .act .cc-btn { min-height: 44px; font-size: 18px; }
+/* arena rows: a dark world inset with the name, its full card strip kept inside the row (scrolls sideways when wide) */
+.cc-roadlist .node.arena { min-height: 0; padding: 8px 10px; grid-template-columns: minmax(0, 1fr) auto; align-items: end; background: linear-gradient(180deg, #4b4fb8, #2c2f86); box-shadow: 0 3px 0 #1d1f5c, 0 5px 0 var(--e-key); }
+.cc-roadlist .node.arena.reached { background: linear-gradient(180deg, #5b62d0, #34389c); }
+.cc-roadlist .node.arena .rw { min-width: 0; overflow: hidden; }
+.cc-roadlist .rw .ar { display: flex; flex-direction: column; line-height: 1.05; }
+.cc-roadlist .rw .ar small { font: 700 11px var(--title); color: var(--e-cream); text-shadow: var(--ol1); }
+.cc-roadlist .rw .ar span { font: 700 22px var(--title); color: var(--e-cream); text-shadow: var(--ol); }
+.cc-roadlist .rw .cards { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scrollbar-width: none; padding: 2px 0 4px; }
+.cc-roadlist .rw .cards::-webkit-scrollbar { display: none; }
+.cc-roadlist .rw .cards > span { flex: none; }
+.cc-roadlist .rw .cards .cc-card { width: 38px; }
+.cc-roadlist .node.arena .act .lock, .cc-roadlist .node.arena .act .done { color: var(--e-cream); }
+/* you are here */
+.cc-roadlist .here { position: relative; height: 26px; margin: -4px 0; }
+.cc-roadlist .here b { position: absolute; left: -62px; top: 0; min-width: 52px; height: 26px; padding: 0 8px; display: grid; place-items: center; border-radius: 13px; border: 2.2px solid var(--e-key); background: var(--e-brass-face); font: 700 14px var(--title); color: var(--e-brown); }
+.cc-roadlist .here::after { content: ''; position: absolute; left: 0; right: 0; top: 12px; border-top: 2px dashed rgba(24, 45, 99, 0.45); }
+
+/* shop (review UI-04): the info mark sits on the tile's top-right corner, clear of the title (44px hit area), and every price is her brass pill */
+.cc-deal .ci-i { left: auto; top: -7px; right: -7px; z-index: 4; font-style: normal; box-shadow: 0 2px 0 var(--e-key); }
+.cc-deal .ci-i::after { content: ''; position: absolute; inset: -11px; }
+.cc-deal .price, .cc-shopitem .price { color: var(--e-brown); text-shadow: none; background: var(--e-brass-face); border: 2px solid var(--e-key); box-shadow: 0 2px 0 #b66a2a, 0 3.5px 0 var(--e-key), inset 0 2px 0 -0.5px #fffbd0; border-radius: 15px; font-size: 16px; }
+.cc-deal .price.free { background: var(--e-mint-face); box-shadow: 0 2px 0 #319a83, 0 3.5px 0 var(--e-key), inset 0 2px 0 -0.5px #eafff2; color: #14604f; font-size: 17px; }
+.cc-deal.sold .price { background: #c8d4e3; box-shadow: 0 2px 0 #8a9cb7, 0 3.5px 0 var(--e-key); color: #4a6384; }
+
+/* card info (review UI-03 grouping): one-line stat rows like her target, the odd last row spans both columns */
+.cc-cardinfo .ci-stats .st { flex-direction: row; text-align: left; }
+.cc-cardinfo .ci-stats .st span { opacity: 1; font-size: 13px; line-height: 1.1; min-width: 0; }
+.cc-cardinfo .ci-stats .st:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.cc-cardinfo .ci-note { margin: 6px 4px 0; text-align: left; font: 600 12px var(--title); color: var(--e-key); text-shadow: none; opacity: 1; }
+.cc-cardinfo .ci-note .up { text-shadow: none; }
+
+/* 2v2 invite picker (review S02): name on top, both team actions below it, on screen and 44px tall */
+.cc-invitepick .cc-social .row { flex-wrap: wrap; }
+.cc-invitepick .cc-social .row .who { flex: 1; min-width: 0; }
+.cc-invitepick .cc-social .acts { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+.cc-invitepick .cc-social .acts .cc-btn { min-height: 44px; min-width: 0; font-size: 15px; }
+/* every tiny enamel button keeps a 44px hit height */
+.cc-btn.tiny { min-height: 44px; }
+.cc-deal .t small.epic { color: #6a2fc0; } .cc-deal .t small.legendary { color: #0f7f78; }
+.cc-chestopen .left { position: static; text-shadow: none; font-size: 12px; } /* the old layout parked it below the screen */
