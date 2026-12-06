@@ -140,9 +140,10 @@ test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards,
   await finish(a, b);
   // ---- online 1v1 counts: once the server has confirmed it, both see their trophy change ----
   for (const p of [a, b]) await expect(p.locator('.cc-onl-results .note.tro')).toContainText('Trophies', { timeout: 30_000 });
-  const changes = await Promise.all([a, b].map((p) => p.locator('.cc-onl-results .note.tro b').textContent()));
   const res = await a.evaluate(() => window.__chaos!.online!().lock!.sim.result!.winner);
-  if (res !== null) expect(changes.map(Number)).toEqual(res === 0 ? [30, -20] : [-20, 30]);
+  // the shown number counts up (Battle Moments), so wait for where it lands
+  const shown = () => Promise.all([a, b].map((p) => p.locator('.cc-onl-results .note.tro b').textContent())).then((t) => t.map(Number));
+  if (res !== null) await expect.poll(shown, { timeout: 15_000 }).toEqual(res === 0 ? [30, -20] : [-20, 30]);
   expect([...A.errors, ...B.errors]).toEqual([]);
   await a.screenshot({ path: 'screenshots/online-results-desktop.png' });
   await b.screenshot({ path: 'screenshots/online-results-iphone.png' });
