@@ -4,6 +4,7 @@
 import { ARENA, clamp, dist, dist2, forward, inRiver, laneOf, onBridge, sideOf, towerSpots, type Team } from './arena';
 import { CARDS, CHAOS_MID_SECONDS, CHAOS_ODDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type CardId, type ExpansionCardId, type ChaosAura, type ChaosZone, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
 import { Rng } from './rng';
+import { isChaosEventRules, type ChaosEventRules } from './events';
 
 export * from './simTypes';
 import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, MAX_MATCH_TICKS, TICK_RATE, ticks, type Command, type Entity, type MatchResult, type PlayerState, type Projectile, type SimEvent, type SimOptions, type Variant, type Zone, type Seat, seatTeam, type ChaosFxKind, type ExpansionCue } from './simTypes';
@@ -40,6 +41,7 @@ export function mergeEffects(list: ModEffect[]): ModEffect {
 }
 
 export class Simulation {
+  readonly event?: ChaosEventRules;
   tick = 0;
   readonly rng: Rng;
   /** one per seat: 2 in 1v1, 4 in 2v2 (seat % 2 = team) */
@@ -64,12 +66,17 @@ export class Simulation {
   readonly log: Command[] = [];
 
   constructor(opts: SimOptions) {
+    if (opts.event && (!isChaosEventRules(opts.event) || opts.decks.length !== 2)) throw new Error('Invalid event rules');
+    this.event = opts.event ? { ...opts.event } : undefined;
     this.rng = new Rng(opts.seed);
+    let mirroredOrder: CardId[] | undefined;
     const mk = (seat: Seat): PlayerState => {
       const deck = opts.decks[seat].slice(0, 8);
       const problem = deckProblem(deck);
       if (problem) throw new Error(`Deck for seat ${seat}: ${problem}`);
-      const order = this.rng.shuffle(deck.slice());
+      if (this.event?.id === 'mirrorMatch' && seat === 1 && deck.some((c,i) => c !== opts.decks[0][i])) throw new Error('Mirror decks must match');
+      const order = this.event?.id === 'mirrorMatch' && mirroredOrder ? mirroredOrder.slice() : this.rng.shuffle(deck.slice());
+      mirroredOrder = order;
       return {
         team: seatTeam(seat), seat, energy: RULES.energyStart * ENERGY_UNIT, deck, hand: order.slice(0, 4), queue: order.slice(4),
         mods: {}, offer: null, stars: 0, cardsPlayed: 0, energySpent: 0,
@@ -78,6 +85,10 @@ export class Simulation {
     };
     if (opts.decks.length !== 2 && opts.decks.length !== 4) throw new Error('2 or 4 decks');
     this.players = opts.decks.map((_, i) => mk(i as Seat));
+    if (this.event?.id === 'allUnstoppable') for (const p of this.players) for (const c of p.deck) {
+      const m = CARDS[c].modifiers.find(up => up.rarity === 'unstoppable');
+      if (m) this.grantMod(p.seat,m.id);
+    }
     for (const team of [0, 1] as Team[]) {
       for (const t of towerSpots(team)) {
         const s = TOWERS[t.type];
@@ -109,6 +120,8 @@ export class Simulation {
   get overtimeTicks(): number {
     return this.overtime ? this.tick - MATCH_TICKS : 0;
   }
+
+  get elixirRate(): number { return this.event?.id === 'tripleElixir' ? 3 : this.overtime ? RULES.overtimeEnergyRate : this.doubleEnergy ? 2 : 1; }
 
   get doubleEnergy(): boolean {
     return this.tick >= DOUBLE_START;
@@ -826,6 +839,11 @@ export class Simulation {
     if (e.kind === 'tower') {
       this.events.push({ type: 'towerDestroyed', id: e.id, team: e.team, towerType: e.towerType!, x: e.x, y: e.y });
       const other = this.players[e.team === 0 ? 1 : 0];
+      if (this.event?.id === 'suddenDeath') {
+        other.stars = 1;
+        this.finish(other.team, 'first tower');
+        return;
+      }
       if (e.towerType === 'main') {
         other.stars = 3;
         // the remaining towers fall with the main tower
@@ -1153,12 +1171,13 @@ export class Simulation {
   }
 
   private updateEnergy() {
-    const gain = this.overtime ? RULES.overtimeEnergyRate : this.doubleEnergy ? 2 : 1;
+    const gain = this.elixirRate;
     for (const p of this.players) p.energy = Math.min(RULES.energyMax * ENERGY_UNIT, p.energy + gain);
-    if (this.tick === DOUBLE_START) this.events.push({ type: 'doubleEnergy' });
+    if (this.tick === DOUBLE_START && this.event?.id !== 'tripleElixir') this.events.push({ type: 'doubleEnergy' });
   }
 
   private updateOffers() {
+    if (this.event?.id === 'allUnstoppable') return;
     const t = this.tick;
     if (t > 0 && t % MOD_INTERVAL === 0) {
       for (const p of this.players) {
@@ -2003,6 +2022,7 @@ export class Simulation {
       for (let i = 0; i < 8; i++) { h ^= buf.getUint8(i); h = Math.imul(h, 0x01000193) >>> 0; }
     };
     num(this.tick); num(this.rng.state);
+    if (this.event) { num(this.event.rotation); num(this.event.v); }
     for (const p of this.players) {
       num(p.energy); num(p.stars);
       for (const c of [...p.hand, ...p.queue]) for (let i = 0; i < c.length; i++) num(c.charCodeAt(i));
