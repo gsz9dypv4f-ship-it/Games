@@ -1,0 +1,55 @@
+{
+  "viewport": [
+    390,
+    845
+  ],
+  "fit": {
+    "action": {
+      "x": 291.6875,
+      "y": 590.4375,
+      "width": 76.3125,
+      "height": 44,
+      "top": 590.4375,
+      "right": 368,
+      "bottom": 634.4375,
+      "left": 291.6875
+    },
+    "banner": {
+      "x": 66,
+      "y": 678.4375,
+      "width": 302,
+      "height": 112.734375,
+      "top": 678.4375,
+      "right": 368,
+      "bottom": 791.171875,
+      "left": 66
+    },
+    "cards": {
+      "x": 132,
+      "y": 602.4375,
+      "width": 151.6875,
+      "height": 68,
+      "top": 602.4375,
+      "right": 283.6875,
+      "bottom": 670.4375,
+      "left": 132
+    },
+    "q": "medium"
+  },
+  "unlock": {
+    "url": "/trophy-road/arenas/neon/unlock.webp",
+    "width": 720,
+    "height": 720
+  },
+  "neonClaimButtonAfter": 0,
+  "state": {
+    "claimed": [
+      7
+    ],
+    "saves": 1,
+    "focus": "Close"
+  },
+  "externalBlocked": 0,
+  "errors": [],
+  "limitation": "Production Menus, CSS, progression and assets; fixture replaces only Diorama and boot, no gameplay renderer."
+}
