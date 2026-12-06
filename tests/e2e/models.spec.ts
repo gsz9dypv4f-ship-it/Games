@@ -7,6 +7,8 @@ const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 const ASTRA = ['mechTitan', 'scrapBot', 'laserDrone', 'streetBrawler', 'turret', 'teslaCoil', 'cyberYeti', 'junkGolem', 'voidColossus', 'ravenQueen',
   'mechaShark', 'ninjaFrog', 'boomBox', 'woollyMammoth', 'thunderRhino', 'mushroomMob', 'mirrorKnight', 'snowballRoller', 'lanternGhost',
   'riftjawLeviathan', 'pinballPunk', 'grudgeGorilla', 'wreckingDuchess', 'mimicMuncher', 'boomerangBakery'];
+/** rigged models made in the repo's own Blender pipeline (GOD cards) */
+const BLENDER = ['reactorRex'];
 const SCANNED = [...ASTRA, 'alienSwarm', 'hacker', 'raptorRider', 'gooMonster', 'stormWyrm'];
 /** draw-call budget for a busy board (owner decision P1, option A): desktop High has room for more
  *  (towers, shadows and post effects), phones keep a tighter limit */
@@ -24,7 +26,7 @@ test('scanned models in battle', { tag: '@smoke' }, async ({ page }, info) => {
   await page.waitForFunction((count) => (window.__chaos!.scansReady?.() ?? 0) >= count, SCANNED.length + 2, { timeout: 120_000 });
   // every selected unit loaded as its rigged model (none fell back to the built-in one)
   const skins = await page.evaluate(() => Object.keys(window.__chaos!.scanSkins?.() ?? {}).sort());
-  expect(skins).toEqual([...ASTRA].sort());
+  expect(skins).toEqual([...ASTRA, ...BLENDER].sort());
   // starting a battle builds the arena and warms up every model, which can freeze a software-GPU test browser for
   // several seconds right after the tap; Playwright's click then fails its own after-checks, so dispatch the tap
   const battle = page.getByRole('button', { name: 'Battle vs Bot' });
