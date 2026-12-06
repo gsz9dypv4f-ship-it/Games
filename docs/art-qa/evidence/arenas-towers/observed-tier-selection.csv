@@ -1,0 +1,11 @@
+arena,requested_quality,fetched_inner_ktx2,fetched_outer_ktx2,fetched_tower_geometry_tier,named_ambient_overlay_groups,intact_draws_single_frame,intact_triangles_single_frame
+sunny,medium,1024x2048,1024x1024,low,2,31,214429
+neon,medium,1024x2048,1024x1024,low,1,42,182119
+junkyard,medium,1024x2048,1024x1024,low,1,24,178844
+alien,medium,1024x2048,1024x1024,low,1,54,207526
+lab,medium,1024x2048,1024x1024,low,1,54,155408
+sunny,low,512x1024,512x512,low,1,27,191767
+neon,low,512x1024,512x512,low,0,38,161037
+junkyard,low,512x1024,512x512,low,0,20,157762
+alien,low,512x1024,512x512,low,0,50,186444
+lab,low,512x1024,512x512,low,0,50,134326

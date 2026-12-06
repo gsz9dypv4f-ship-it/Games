@@ -1,0 +1,1298 @@
+{
+  "pack": {
+    "jsonBytes": 367101,
+    "gzipBytes": 270756,
+    "sha256": "7726d41bf3af7839a40b7947e38700adf715f85bdbd97e1673e98316c6c264cc",
+    "frames": {
+      "wooden": {
+        "closed": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 4102,
+          "imageSHA256": "9f5ded5229eaac044950fb2e99a950966554d589e8f0dd00003c99e29d14f905",
+          "alphaBox": [
+            31,
+            90,
+            186,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-1": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5250,
+          "imageSHA256": "f444afbfa4631d49536ec18a776d50ee550a8e8400434784a83eae15808e95ce",
+          "alphaBox": [
+            33,
+            64,
+            187,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-2": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5178,
+          "imageSHA256": "77d9cd062ceb3271096353f77837f261c565e5ea3718a062c251333334f2fd0c",
+          "alphaBox": [
+            33,
+            39,
+            192,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-3": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5136,
+          "imageSHA256": "22fe068cc24026806a1d01f1f083f806c660c056d5d36087922e30f785807659",
+          "alphaBox": [
+            33,
+            21,
+            198,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-4": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5354,
+          "imageSHA256": "383db194db1d2e87c736857266d4fd3c46299e6e052857293c6f7e0872a5d0ed",
+          "alphaBox": [
+            33,
+            15,
+            203,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-5": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5234,
+          "imageSHA256": "d8492de86e08b153cd35fdb4980a283dbf8fab1554a534127392fbbd0c83c8bb",
+          "alphaBox": [
+            33,
+            13,
+            207,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-6": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5214,
+          "imageSHA256": "b8d52544b28efc0f1051f147621fb57320c094a498d2ef0f10754cc6808bea74",
+          "alphaBox": [
+            33,
+            13,
+            209,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-7": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5200,
+          "imageSHA256": "e8521581c387b6e7c67e088b5820b86b9f92b5e2fe0296426f1b48c339fdc775",
+          "alphaBox": [
+            33,
+            13,
+            209,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-8": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5196,
+          "imageSHA256": "c0d2c02833c15623b00536f9c627df63191b7b4780605814f7d2677c58d7c57d",
+          "alphaBox": [
+            33,
+            13,
+            209,
+            213
+          ],
+          "hasTransparency": true
+        }
+      },
+      "silver": {
+        "closed": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 4480,
+          "imageSHA256": "e60c8fcc0640e566abc4e7454055bcae4aed46b1776b79b606329daa99c02137",
+          "alphaBox": [
+            32,
+            88,
+            182,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-1": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5326,
+          "imageSHA256": "50abac4a73372bd03262d2401f8dde1621a6792ef0527f5897f365756a0ff652",
+          "alphaBox": [
+            34,
+            64,
+            185,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-2": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5382,
+          "imageSHA256": "2dff5e1c218965c1ce135700fec1316b71ed3ae39fe8a1c84e6bfc748f5a1f66",
+          "alphaBox": [
+            34,
+            39,
+            191,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-3": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5258,
+          "imageSHA256": "f24ed197cb72bc6fd8181745f20884052909530709aabcbdc5983d6923929229",
+          "alphaBox": [
+            34,
+            22,
+            195,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-4": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5296,
+          "imageSHA256": "314601b31058c09989c8baa811b6936c9bb790868d6c7483e80dbd14a80a5055",
+          "alphaBox": [
+            34,
+            15,
+            201,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-5": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5358,
+          "imageSHA256": "1d34b77a5d2c945e7776860d3aea7fe5d2a13bc95834301865562f013f1d479b",
+          "alphaBox": [
+            34,
+            13,
+            205,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-6": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5300,
+          "imageSHA256": "9b0d0e2c7e758706be4b398eacd2e1830611c6f48a600ae9b822fff58c71bffd",
+          "alphaBox": [
+            34,
+            13,
+            207,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-7": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5340,
+          "imageSHA256": "0d41c5ca5324b407591a195e9254d9b90e91727a9ea6ec7ebee0c4a57b328652",
+          "alphaBox": [
+            34,
+            13,
+            208,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-8": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5328,
+          "imageSHA256": "0fd94c2ee75c7f2f03f185790270d655d82e85b5d8c6a63bb198cfb18389858e",
+          "alphaBox": [
+            34,
+            13,
+            208,
+            212
+          ],
+          "hasTransparency": true
+        }
+      },
+      "gold": {
+        "closed": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 4554,
+          "imageSHA256": "fdcf79706c248ad59aa6d9648d47193f905c72558243de79e7b8c668281d5ada",
+          "alphaBox": [
+            27,
+            88,
+            188,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-1": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5728,
+          "imageSHA256": "c0a143c629166022721cf936b127f1b6078d68390a4e2a609b36083a2babc2dd",
+          "alphaBox": [
+            29,
+            63,
+            190,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-2": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5776,
+          "imageSHA256": "3910d6b9277a5190972442536009e5b5c8a0aabf078dc10a424f927035e9f422",
+          "alphaBox": [
+            29,
+            39,
+            195,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-3": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5566,
+          "imageSHA256": "5945e933c0093a67f6dc56b7bc0e5d7e478e19c9dd9a1fe78f12d7880deb3760",
+          "alphaBox": [
+            29,
+            22,
+            201,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-4": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5698,
+          "imageSHA256": "b4dfd24067e143bc43ef2f702385e71685e38898a1ca320b02b274a5f55e39f3",
+          "alphaBox": [
+            29,
+            15,
+            207,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-5": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5516,
+          "imageSHA256": "3019d2df28b02703595e6e965028941d446a4f76e48d49e6f3bc6ae835b33fc0",
+          "alphaBox": [
+            29,
+            13,
+            210,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-6": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5612,
+          "imageSHA256": "5e7f483eedf9c8bfd2e6854d97d51b49d4998e13f2a01c3c331c32b2b5d26037",
+          "alphaBox": [
+            29,
+            13,
+            212,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-7": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5610,
+          "imageSHA256": "d4b4bc6b3ca2750f35bf10dda695402b9a89680630541c524143c8b4a74f2a6a",
+          "alphaBox": [
+            29,
+            13,
+            213,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-8": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5652,
+          "imageSHA256": "60164147913631083c2f8db64a8bd8356a38d49287118fbeb1fcde67ca1272c2",
+          "alphaBox": [
+            29,
+            13,
+            213,
+            212
+          ],
+          "hasTransparency": true
+        }
+      },
+      "legendary": {
+        "closed": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 4872,
+          "imageSHA256": "4ce7f1c11cfe01da31f8a532de685cf399cc9a47f87bc59f606bf3d8bed1dc64",
+          "alphaBox": [
+            28,
+            86,
+            185,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-1": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 6010,
+          "imageSHA256": "b73fbc3df123c70a9344cf65ac6ed904fe9eb7ff4746211087a6c3355dab5bdf",
+          "alphaBox": [
+            29,
+            58,
+            187,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-2": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5922,
+          "imageSHA256": "957d6e693193c83279297787882a3f9432d8466069dc215d2361ef30c8e30a90",
+          "alphaBox": [
+            29,
+            41,
+            194,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-3": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5568,
+          "imageSHA256": "466e6f0f9255196c63b44b51fc68529e554748eb3b1c27ff220795c490eb9ab2",
+          "alphaBox": [
+            29,
+            22,
+            202,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-4": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5578,
+          "imageSHA256": "00b1603b599721f195224e1de6e8d6b04bcd9c811e582c9e942b37cb02f89a4d",
+          "alphaBox": [
+            29,
+            15,
+            208,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-5": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5552,
+          "imageSHA256": "320f792b1c4f31f0f1e0c1be637deb25b6de202b25ed544fe3fd16c0a120a608",
+          "alphaBox": [
+            29,
+            13,
+            210,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-6": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5540,
+          "imageSHA256": "c5bd8907b7450fcf29c6249a53892ddabd09fb91a6302b52f1dfef5a2eea0bde",
+          "alphaBox": [
+            29,
+            13,
+            212,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-7": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5552,
+          "imageSHA256": "5f7f97702ea7b756c9164e6106809d0bb50c6f23997901512106413be5123748",
+          "alphaBox": [
+            29,
+            13,
+            212,
+            213
+          ],
+          "hasTransparency": true
+        },
+        "frame-8": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5560,
+          "imageSHA256": "8e73bb435f22cecc4711c458207df6afbb44c8182cb8e8f5a202f979b9c7537f",
+          "alphaBox": [
+            29,
+            13,
+            212,
+            213
+          ],
+          "hasTransparency": true
+        }
+      },
+      "chaos": {
+        "closed": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 4906,
+          "imageSHA256": "4c223581f31545acc4399212ba88d11ce8aec0fb4188caa1bdd1cd0d437b75d8",
+          "alphaBox": [
+            29,
+            81,
+            187,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-1": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 6170,
+          "imageSHA256": "07f3533e9e1fe214e98c5412de1178b08b4bcca9d58658e53846b50d5e9201e7",
+          "alphaBox": [
+            31,
+            59,
+            188,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-2": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5914,
+          "imageSHA256": "db48bb65ac9ec83b194317d00784f21d21aec0ed833d7f3839d79c17dfd1cd9e",
+          "alphaBox": [
+            31,
+            42,
+            193,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-3": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5816,
+          "imageSHA256": "54ff01c42bba2c3de55f9c52d0dd3f8d6bd427e8592fde1e3c62383b7dc4f699",
+          "alphaBox": [
+            31,
+            22,
+            200,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-4": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5816,
+          "imageSHA256": "8aa3d440deb5db6464983417d8b4c8f7d3b7fe3019774c9b4c2e0af23280ece4",
+          "alphaBox": [
+            31,
+            15,
+            206,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-5": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5850,
+          "imageSHA256": "e0ebdf5c546c4c0d8134a305a8b46eb8f565fba47fc7cf82a532459f753c0de3",
+          "alphaBox": [
+            31,
+            13,
+            209,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-6": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5796,
+          "imageSHA256": "59bb1d367585156f695e6e6f97b31b7c0d8c2d980649c161073c7a5c26f2e99f",
+          "alphaBox": [
+            31,
+            13,
+            210,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-7": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5834,
+          "imageSHA256": "81e8b1aa4017709e4f3c61449281f18be1a1e39bc7e089686ebba26fceded9a4",
+          "alphaBox": [
+            31,
+            13,
+            211,
+            212
+          ],
+          "hasTransparency": true
+        },
+        "frame-8": {
+          "name": null,
+          "size": [
+            240,
+            225
+          ],
+          "bytes": 5866,
+          "imageSHA256": "965daaa11b52a7d408a70abced54c6ff1da916319344661c7ca88f343920ad53",
+          "alphaBox": [
+            31,
+            13,
+            211,
+            212
+          ],
+          "hasTransparency": true
+        }
+      }
+    },
+    "icons": {
+      "coin": {
+        "name": null,
+        "size": [
+          128,
+          128
+        ],
+        "bytes": 4080,
+        "imageSHA256": "517416ad3d7c65742ad6a7087be835b04a64ee068decb6fc272169123d8b4abc",
+        "alphaBox": [
+          11,
+          8,
+          116,
+          120
+        ],
+        "hasTransparency": true
+      },
+      "gem": {
+        "name": null,
+        "size": [
+          128,
+          128
+        ],
+        "bytes": 3218,
+        "imageSHA256": "be058340eeb9a97dd778ce555792358e47f77a8919ae7f5f608637cb7d38a3c7",
+        "alphaBox": [
+          14,
+          8,
+          113,
+          120
+        ],
+        "hasTransparency": true
+      },
+      "trophy": {
+        "name": null,
+        "size": [
+          128,
+          128
+        ],
+        "bytes": 5500,
+        "imageSHA256": "2865822c9fd15656b77c4da970d9a44f51ebadd1606085a0a4479f73e7c947df",
+        "alphaBox": [
+          8,
+          11,
+          120,
+          117
+        ],
+        "hasTransparency": true
+      },
+      "elixir": {
+        "name": null,
+        "size": [
+          128,
+          128
+        ],
+        "bytes": 2624,
+        "imageSHA256": "613e2a1040b411a8c3078f6401bff5769efc6a37256aa4bdfbdbd720b2da1502",
+        "alphaBox": [
+          22,
+          8,
+          106,
+          120
+        ],
+        "hasTransparency": true
+      },
+      "crown-gold": {
+        "name": null,
+        "size": [
+          128,
+          128
+        ],
+        "bytes": 4702,
+        "imageSHA256": "8bfb1cbabb350d9090c2368d2cae26ccc6900eec65233310165153a402473b49",
+        "alphaBox": [
+          8,
+          17,
+          120,
+          111
+        ],
+        "hasTransparency": true
+      },
+      "crown-red": {
+        "name": null,
+        "size": [
+          128,
+          128
+        ],
+        "bytes": 4508,
+        "imageSHA256": "061a75e4c8228dcab1a91b90b85f0c7e1c1c3982ba93201ee1b142f361f2eb35",
+        "alphaBox": [
+          8,
+          17,
+          120,
+          111
+        ],
+        "hasTransparency": true
+      },
+      "crown-blue": {
+        "name": null,
+        "size": [
+          128,
+          128
+        ],
+        "bytes": 4692,
+        "imageSHA256": "41aa478dfba94f5b7feec1b0a1d07bae3cb5a52c6f2f99093aa7dfb1d2386e4b",
+        "alphaBox": [
+          8,
+          17,
+          120,
+          111
+        ],
+        "hasTransparency": true
+      }
+    }
+  },
+  "brand": {
+    "apple-touch-icon.png": {
+      "size": [
+        180,
+        180
+      ],
+      "mode": "RGB",
+      "bytes": 33841,
+      "approvedSha": "900fb35189278fcf19efeae3b028c65a5ffd0bfea1a71a0d71b2b6351b9cc28d",
+      "runtimeSha": "bdb9a4e6023da0c19f3eafe25c53ac8700645d243a02743588619358f831b13c",
+      "sameActualArt": false
+    },
+    "favicon-32.png": {
+      "size": [
+        32,
+        32
+      ],
+      "mode": "RGBA",
+      "bytes": 2459,
+      "approvedSha": "d4c98a2f1cce468e83f1bb5ae6ed299a370343b30b672341f2e57bd5f7ceee75",
+      "runtimeSha": "29f1bc1052ebf7cae1903eec797b9e8b8cdec009ad10ea1b30de3366a61f21a1",
+      "sameActualArt": false
+    },
+    "icon-192.png": {
+      "size": [
+        192,
+        192
+      ],
+      "mode": "RGBA",
+      "bytes": 41959,
+      "approvedSha": "d852a73424684f63a3ff1ced343dbc09453370676ccac82e70dbc8d771647081",
+      "runtimeSha": "f200284678f0d62c7ff5f7e1b9ace7e1401f05d1d158741bc630bcf1d2ff8bee",
+      "sameActualArt": false
+    },
+    "icon-512.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "bytes": 203822,
+      "approvedSha": "bad255a726e9296360d008eca874f49e6d84633b3d0b9e061a9007eae577c511",
+      "runtimeSha": "484dc59f55fa2985cc9d2cfcb9086ff30fa1fb5349284cc288b791611266c721",
+      "sameActualArt": false
+    },
+    "icon-maskable-512.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "bytes": 199681,
+      "approvedSha": "b4e06b941561ad427f35ae4a51598b3987a8c91e7f3fa55a7d9c6057c9ef07b1",
+      "runtimeSha": "0119c03b3442669c89f75d1b86b14fe1ddfc316815bc00c5a33a926c668d0135",
+      "sameActualArt": false
+    },
+    "splash-1080x2340.png": {
+      "size": [
+        1080,
+        2340
+      ],
+      "mode": "P",
+      "bytes": 523458,
+      "approvedSha": "45b0c8d3bf55d356dcc6d8025313b1a228e56e4a3c18724875b6caaa20f2dd9a",
+      "runtimeSha": "24cde21e3f308d9040811990e6add229ba0af6c7789806b936afcd600a379015",
+      "sameActualArt": false
+    },
+    "splash-1125x2436.png": {
+      "size": [
+        1125,
+        2436
+      ],
+      "mode": "P",
+      "bytes": 554574,
+      "approvedSha": "21df67d4ae23b82ff5efeb269c7c577b5cee8636649f9689bffc2134705960a2",
+      "runtimeSha": "96e95428c7a7455e3cc81def0ee69fe2a16a826575e5051f0f22ca20e4dace0c",
+      "sameActualArt": false
+    },
+    "splash-1170x2532.png": {
+      "size": [
+        1170,
+        2532
+      ],
+      "mode": "P",
+      "bytes": 587067,
+      "approvedSha": "ba8ce7585d057168a91140d3326acb4e00532775f10df197745cdb61ec02a207",
+      "runtimeSha": "d446d636eea7304639b571dcf0777acf43027e6183e4630a7789ff4143ec0fa6",
+      "sameActualArt": false
+    },
+    "splash-1179x2556.png": {
+      "size": [
+        1179,
+        2556
+      ],
+      "mode": "P",
+      "bytes": 591676,
+      "approvedSha": "cd7b66f7741f83f5874e917891f108e7078cd739f81a964716f488a7ef76e686",
+      "runtimeSha": "0f2b8748c53ef0655afec7f3bb324b48a980ace7cb639fcb1baa2d0339297877",
+      "sameActualArt": false
+    },
+    "splash-1206x2622.png": {
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "P",
+      "bytes": 610880,
+      "approvedSha": "202944dda657cb233a20707480dfc87d76f4a403ea8c9cbab97fc0b5c87a329c",
+      "runtimeSha": "0115f17b761b567c663dcbc8012ebe4d13731953d829334a04e58fc6297fa979",
+      "sameActualArt": false
+    },
+    "splash-1242x2208.png": {
+      "size": [
+        1242,
+        2208
+      ],
+      "mode": "P",
+      "bytes": 640284,
+      "approvedSha": "13891e31ecd8a5be3146d681fcf23c54f42872a2ab0742956215f62ab5981cc9",
+      "runtimeSha": "4692578d6f0b0d2367f02992295c04bfc674b08bb5b10dd2282653e650a2211e",
+      "sameActualArt": false
+    },
+    "splash-1242x2688.png": {
+      "size": [
+        1242,
+        2688
+      ],
+      "mode": "P",
+      "bytes": 638648,
+      "approvedSha": "66626456064fb8d9aca928c3ab68d73cb2aa06600414c58efff4f7ce1d869e75",
+      "runtimeSha": "b05e73abbba29e264d745f8181a1ae7fda11e8d1a4447bcbc25702c1717719cc",
+      "sameActualArt": false
+    },
+    "splash-1284x2778.png": {
+      "size": [
+        1284,
+        2778
+      ],
+      "mode": "P",
+      "bytes": 666167,
+      "approvedSha": "5827afc7149436a8981178918c16395a1d782ca5dd1db1840b884c5f540f8ea1",
+      "runtimeSha": "553a6188f050cca72e05d5759a1718e83441bf98dc69628c0485e10173d6358b",
+      "sameActualArt": false
+    },
+    "splash-1290x2796.png": {
+      "size": [
+        1290,
+        2796
+      ],
+      "mode": "P",
+      "bytes": 670653,
+      "approvedSha": "aac87011dae3babcfde851facbf00970efc263212cf8ed924a56b37394ba4793",
+      "runtimeSha": "533ca0c4f39d6d9585b4982e866a5a2d712df3c9e808c47e7a302bcf320652c1",
+      "sameActualArt": false
+    },
+    "splash-1320x2868.png": {
+      "size": [
+        1320,
+        2868
+      ],
+      "mode": "P",
+      "bytes": 690650,
+      "approvedSha": "53e931c2d11e08160d89a9a1e1a452572a27dcfc0b11fda57ee62232a3bdb182",
+      "runtimeSha": "70f037fc5a22d92e98d27a670b3cf55e12852369710c04cd2495e5823cfea862",
+      "sameActualArt": false
+    },
+    "splash-1536x2048.png": {
+      "size": [
+        1536,
+        2048
+      ],
+      "mode": "P",
+      "bytes": 840146,
+      "approvedSha": "cd510b654f4efc66915637fda1f7e9d521afa87e471121dabd904466f3e53d4a",
+      "runtimeSha": "3a320dd22accbafb7877f467cf515124766d6bf1aacb00c9dd224a06353f80dc",
+      "sameActualArt": false
+    },
+    "splash-1668x2388.png": {
+      "size": [
+        1668,
+        2388
+      ],
+      "mode": "P",
+      "bytes": 944633,
+      "approvedSha": "09b1afb47277424194037fc8a764e29597c2eeec65583622f78f40f611daa475",
+      "runtimeSha": "8639ff6e1a9ec395b8fb280cfa581e8baa24b3bc6ea93afb7188e9ef9e8b52c4",
+      "sameActualArt": false
+    },
+    "splash-2048x2732.png": {
+      "size": [
+        2048,
+        2732
+      ],
+      "mode": "P",
+      "bytes": 1215626,
+      "approvedSha": "aecb592ce9054f5f08bc81b060aaed85cd6d373ee4626b6f9fdc6a23cae6092b",
+      "runtimeSha": "125274448709a65b1fd51d62fd5d4b2e0c3d91484f18f758b742519604295840",
+      "sameActualArt": false
+    },
+    "splash-750x1334.png": {
+      "size": [
+        750,
+        1334
+      ],
+      "mode": "P",
+      "bytes": 302778,
+      "approvedSha": "b685f25b786ba3b3cde7e816d15580e3ab3e0dad8f147836310fdc37729b6982",
+      "runtimeSha": "d2c86773f58b8f03747afa64ce2f3d31adf1a399fb762caad88c48c635098881",
+      "sameActualArt": false
+    },
+    "splash-828x1792.png": {
+      "size": [
+        828,
+        1792
+      ],
+      "mode": "P",
+      "bytes": 350015,
+      "approvedSha": "c28c50a8e2ca17ec0d0577e5f3ef964e3510efe72665d3c10fb85650ca7f4222",
+      "runtimeSha": "3605a7dc315c492dd7ca8a3aff290440ec54c98f5ae9015c13eadf4aa573435d",
+      "sameActualArt": false
+    }
+  },
+  "road": {
+    "sunny": {
+      "roadBanner": {
+        "bytes": 41646,
+        "size": [
+          600,
+          224
+        ]
+      },
+      "unlock": {
+        "bytes": 169816,
+        "size": [
+          720,
+          720
+        ]
+      },
+      "crest": {
+        "bytes": 1021,
+        "size": "0 0 76 76"
+      }
+    },
+    "neon": {
+      "roadBanner": {
+        "bytes": 33632,
+        "size": [
+          600,
+          224
+        ]
+      },
+      "unlock": {
+        "bytes": 137934,
+        "size": [
+          720,
+          720
+        ]
+      },
+      "crest": {
+        "bytes": 986,
+        "size": "0 0 76 76"
+      }
+    },
+    "junkyard": {
+      "roadBanner": {
+        "bytes": 38318,
+        "size": [
+          600,
+          224
+        ]
+      },
+      "unlock": {
+        "bytes": 147710,
+        "size": [
+          720,
+          720
+        ]
+      },
+      "crest": {
+        "bytes": 1001,
+        "size": "0 0 76 76"
+      }
+    },
+    "alien": {
+      "roadBanner": {
+        "bytes": 37694,
+        "size": [
+          600,
+          224
+        ]
+      },
+      "unlock": {
+        "bytes": 145682,
+        "size": [
+          720,
+          720
+        ]
+      },
+      "crest": {
+        "bytes": 1070,
+        "size": "0 0 76 76"
+      }
+    },
+    "lab": {
+      "roadBanner": {
+        "bytes": 38614,
+        "size": [
+          600,
+          224
+        ]
+      },
+      "unlock": {
+        "bytes": 147218,
+        "size": [
+          720,
+          720
+        ]
+      },
+      "crest": {
+        "bytes": 1029,
+        "size": "0 0 76 76"
+      }
+    }
+  },
+  "tiles": {
+    "coins": {
+      "file": "tiles/coins.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 2033,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "gems": {
+      "file": "tiles/gems.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 1946,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "chest.silver": {
+      "file": "tiles/chest-silver.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 6998,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "chest.gold": {
+      "file": "tiles/chest-gold.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 7187,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "chest.legendary": {
+      "file": "tiles/chest-legendary.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 7146,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "chest.chaos": {
+      "file": "tiles/chest-chaos.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 7302,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "back.bolt": {
+      "file": "tiles/back-bolt.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 1721,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "back.circuit": {
+      "file": "tiles/back-circuit.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 1968,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "back.lab": {
+      "file": "tiles/back-lab.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 1898,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "skin.gold": {
+      "file": "tiles/skin-gold.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 2031,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "skin.neon": {
+      "file": "tiles/skin-neon.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 1856,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "skin.alien": {
+      "file": "tiles/skin-alien.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 1958,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "arena.sunny": {
+      "file": "tiles/arena-sunny.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 2090,
+      "embeddedRaster": false,
+      "earned": false
+    },
+    "arena.neon": {
+      "file": "tiles/arena-neon.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 1989,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "arena.junkyard": {
+      "file": "tiles/arena-junkyard.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 2328,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "arena.alien": {
+      "file": "tiles/arena-alien.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 2028,
+      "embeddedRaster": false,
+      "earned": true
+    },
+    "arena.lab": {
+      "file": "tiles/arena-lab.svg",
+      "viewBox": "0 0 100 100",
+      "bytes": 2153,
+      "embeddedRaster": false,
+      "earned": true
+    }
+  }
+}

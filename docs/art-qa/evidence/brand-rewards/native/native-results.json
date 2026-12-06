@@ -1,0 +1,678 @@
+{
+  "viewport": [
+    390,
+    845
+  ],
+  "driver": "Chromium SwiftShader, iPhone-sized build, not device perf",
+  "kinds": {
+    "wooden": {
+      "nativeStates": [
+        {
+          "state": "cc-chestslot wooden locked",
+          "label": "Wooden Chest: locked",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot wooden unlocking",
+          "label": "Wooden Chest: unlocking, 7m 38s left",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot wooden ready",
+          "label": "Wooden Chest: ready to open",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot empty",
+          "label": "Empty chest slot",
+          "asset": null
+        }
+      ],
+      "openingFrames": [
+        [
+          2,
+          "528bbed4f27c3ffe"
+        ],
+        [
+          6,
+          "7c10ab86258940be"
+        ],
+        [
+          39,
+          "7428b172dda80906"
+        ],
+        [
+          77,
+          "3f4dec9dda403822"
+        ],
+        [
+          115,
+          "91084c2f7b240cc7"
+        ],
+        [
+          154,
+          "1b57955e30402077"
+        ],
+        [
+          201,
+          "979634fc79c9d2dd"
+        ],
+        [
+          229,
+          "3027c1a5e3fde228"
+        ],
+        [
+          398,
+          "65de04209756972c"
+        ]
+      ],
+      "baselineRAF": {
+        "n": 34,
+        "p50": 16.69999999999709,
+        "p95": 16.700000000004366,
+        "max": 16.799999999995634,
+        "over33": 0
+      },
+      "burstRAF": {
+        "n": 4,
+        "p50": 233.40000000000146,
+        "p95": 299.90000000000146,
+        "max": 649.9000000000015,
+        "over33": 3
+      },
+      "rawRAF": {
+        "baseline": [
+          16.599999999998545,
+          16.60000000000582,
+          16.69999999999709,
+          16.69999999999709,
+          16.700000000004366,
+          16.69999999999709,
+          16.599999999998545,
+          16.60000000000582,
+          16.69999999999709,
+          16.69999999999709,
+          16.700000000004366,
+          16.69999999999709,
+          16.599999999998545,
+          16.700000000004366,
+          16.599999999998545,
+          16.69999999999709,
+          16.700000000004366,
+          16.599999999998545,
+          16.69999999999709,
+          16.60000000000582,
+          16.799999999995634,
+          16.599999999998545,
+          16.700000000004366,
+          16.599999999998545,
+          16.69999999999709,
+          16.60000000000582,
+          16.69999999999709,
+          16.69999999999709,
+          16.700000000004366,
+          16.599999999998545,
+          16.69999999999709,
+          16.700000000004366,
+          16.599999999998545,
+          16.69999999999709
+        ],
+        "opening": [
+          33.299999999995634,
+          299.90000000000146,
+          233.40000000000146,
+          649.9000000000015
+        ]
+      },
+      "nativeReveals": [
+        "reveal coins",
+        "reveal card r-common"
+      ]
+    },
+    "silver": {
+      "nativeStates": [
+        {
+          "state": "cc-chestslot silver locked",
+          "label": "Silver Chest: locked",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot silver unlocking",
+          "label": "Silver Chest: unlocking, 7m 38s left",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot silver ready",
+          "label": "Silver Chest: ready to open",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot empty",
+          "label": "Empty chest slot",
+          "asset": null
+        }
+      ],
+      "openingFrames": [
+        [
+          2,
+          "ebf920d13cf2b2d1"
+        ],
+        [
+          7,
+          "e1174039c4416cc9"
+        ],
+        [
+          39,
+          "eb236634e0f4bf4b"
+        ],
+        [
+          78,
+          "4ff539519d8ad28c"
+        ],
+        [
+          115,
+          "8277726db4a3fcf4"
+        ],
+        [
+          153,
+          "8f77b3317ec6cd12"
+        ],
+        [
+          192,
+          "0ad812007861f1e6"
+        ],
+        [
+          239,
+          "a0cd05ebd56688bc"
+        ],
+        [
+          383,
+          "ed8e1ba3bbfe09e0"
+        ]
+      ],
+      "baselineRAF": {
+        "n": 31,
+        "p50": 16.69999999999709,
+        "p95": 16.80000000000291,
+        "max": 33.30000000000291,
+        "over33": 0
+      },
+      "burstRAF": {
+        "n": 1,
+        "p50": 866.6999999999971,
+        "p95": 866.6999999999971,
+        "max": 866.6999999999971,
+        "over33": 1
+      },
+      "rawRAF": {
+        "baseline": [
+          16.69999999999709,
+          16.59999999999127,
+          16.70000000001164,
+          16.69999999999709,
+          16.59999999999127,
+          16.70000000001164,
+          16.69999999999709,
+          16.59999999999127,
+          16.70000000001164,
+          16.59999999999127,
+          33.30000000000291,
+          16.69999999999709,
+          16.69999999999709,
+          16.70000000001164,
+          33.29999999998836,
+          16.70000000001164,
+          16.69999999999709,
+          16.59999999999127,
+          16.60000000000582,
+          16.69999999999709,
+          16.69999999999709,
+          16.60000000000582,
+          16.80000000000291,
+          16.59999999999127,
+          16.70000000001164,
+          16.59999999999127,
+          16.69999999999709,
+          16.60000000000582,
+          16.69999999999709,
+          16.69999999999709,
+          16.70000000001164
+        ],
+        "opening": [
+          866.6999999999971
+        ]
+      },
+      "nativeReveals": [
+        "reveal coins",
+        "reveal gems",
+        "reveal card r-common",
+        "reveal card r-rare"
+      ]
+    },
+    "gold": {
+      "nativeStates": [
+        {
+          "state": "cc-chestslot gold locked",
+          "label": "Gold Chest: locked",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot gold unlocking",
+          "label": "Gold Chest: unlocking, 7m 38s left",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot gold ready",
+          "label": "Gold Chest: ready to open",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot empty",
+          "label": "Empty chest slot",
+          "asset": null
+        }
+      ],
+      "openingFrames": [
+        [
+          1,
+          "c8657145ec30362f"
+        ],
+        [
+          5,
+          "e0fe150d480ba603"
+        ],
+        [
+          39,
+          "0e8a30da17ff0c00"
+        ],
+        [
+          77,
+          "9161524a32db7b6e"
+        ],
+        [
+          115,
+          "bef7fcb93ffde53b"
+        ],
+        [
+          157,
+          "04cf407701165ea8"
+        ],
+        [
+          191,
+          "2d9996e4e0c2ff40"
+        ],
+        [
+          229,
+          "865802f18bfe9cc4"
+        ],
+        [
+          388,
+          "f6a1793802b5a670"
+        ]
+      ],
+      "baselineRAF": {
+        "n": 27,
+        "p50": 16.70000000001164,
+        "p95": 33.29999999998836,
+        "max": 166.70000000001164,
+        "over33": 2
+      },
+      "burstRAF": {
+        "n": 3,
+        "p50": 283.19999999998254,
+        "p95": 283.19999999998254,
+        "max": 400,
+        "over33": 2
+      },
+      "rawRAF": {
+        "baseline": [
+          16.70000000001164,
+          33.29999999998836,
+          16.60000000000582,
+          16.70000000001164,
+          16.599999999976717,
+          16.70000000001164,
+          16.70000000001164,
+          16.599999999976717,
+          16.70000000001164,
+          16.79999999998836,
+          83.30000000001746,
+          16.60000000000582,
+          16.699999999982538,
+          16.60000000000582,
+          16.70000000001164,
+          16.699999999982538,
+          16.60000000000582,
+          16.70000000001164,
+          16.699999999982538,
+          16.60000000000582,
+          16.70000000001164,
+          16.599999999976717,
+          16.70000000001164,
+          16.70000000001164,
+          16.699999999982538,
+          16.60000000000582,
+          166.70000000001164
+        ],
+        "opening": [
+          16.70000000001164,
+          283.19999999998254,
+          400
+        ]
+      },
+      "nativeReveals": [
+        "reveal coins",
+        "reveal gems",
+        "reveal card r-common",
+        "reveal card r-rare"
+      ]
+    },
+    "legendary": {
+      "nativeStates": [
+        {
+          "state": "cc-chestslot legendary locked",
+          "label": "Legendary Chest: locked",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot legendary unlocking",
+          "label": "Legendary Chest: unlocking, 7m 38s left",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot legendary ready",
+          "label": "Legendary Chest: ready to open",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot empty",
+          "label": "Empty chest slot",
+          "asset": null
+        }
+      ],
+      "openingFrames": [
+        [
+          2,
+          "9f9d35f523a9fb82"
+        ],
+        [
+          9,
+          "3eac5bab3cec01ec"
+        ],
+        [
+          39,
+          "3c35f1465f07447a"
+        ],
+        [
+          78,
+          "09c227c1db172679"
+        ],
+        [
+          115,
+          "d3a1fb906e7815cc"
+        ],
+        [
+          153,
+          "d551bc53384f287d"
+        ],
+        [
+          195,
+          "2c74998334c1884f"
+        ],
+        [
+          229,
+          "8cd1713dcc3c5e14"
+        ],
+        [
+          384,
+          "80b02381a255fe95"
+        ]
+      ],
+      "baselineRAF": {
+        "n": 23,
+        "p50": 16.70000000001164,
+        "p95": 33.29999999998836,
+        "max": 100,
+        "over33": 2
+      },
+      "burstRAF": {
+        "n": 5,
+        "p50": 183.30000000001746,
+        "p95": 200,
+        "max": 216.70000000001164,
+        "over33": 3
+      },
+      "rawRAF": {
+        "baseline": [
+          16.70000000001164,
+          33.29999999998836,
+          16.70000000001164,
+          16.699999999982538,
+          16.70000000001164,
+          16.60000000000582,
+          16.599999999976717,
+          16.70000000001164,
+          100,
+          16.70000000001164,
+          16.699999999982538,
+          16.60000000000582,
+          16.70000000001164,
+          16.699999999982538,
+          16.60000000000582,
+          16.60000000000582,
+          16.79999999998836,
+          16.60000000000582,
+          83.39999999999418,
+          16.60000000000582,
+          16.70000000001164,
+          16.599999999976717,
+          16.70000000001164
+        ],
+        "opening": [
+          16.599999999976717,
+          200,
+          183.30000000001746,
+          16.699999999982538,
+          216.70000000001164
+        ]
+      },
+      "nativeReveals": [
+        "reveal coins",
+        "reveal gems",
+        "reveal card r-common",
+        "reveal card r-rare",
+        "reveal card r-epic",
+        "reveal card r-legendary"
+      ]
+    },
+    "chaos": {
+      "nativeStates": [
+        {
+          "state": "cc-chestslot chaos locked",
+          "label": "Chaos Chest: locked",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot chaos unlocking",
+          "label": "Chaos Chest: unlocking, 7m 38s left",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot chaos ready",
+          "label": "Chaos Chest: ready to open",
+          "asset": "data:image/webp;base64,U"
+        },
+        {
+          "state": "cc-chestslot empty",
+          "label": "Empty chest slot",
+          "asset": null
+        }
+      ],
+      "openingFrames": [
+        [
+          1,
+          "7801b0ef2e3e2602"
+        ],
+        [
+          6,
+          "ef1f206fdcd74970"
+        ],
+        [
+          39,
+          "29e7684878a6646a"
+        ],
+        [
+          77,
+          "eee00e56d3854160"
+        ],
+        [
+          126,
+          "747e3215bdd72894"
+        ],
+        [
+          153,
+          "c9bb583262acd42c"
+        ],
+        [
+          191,
+          "143b5f9249de0f13"
+        ],
+        [
+          229,
+          "ecc9d10ef80db38b"
+        ],
+        [
+          384,
+          "09cd761fca1f6a8c"
+        ]
+      ],
+      "baselineRAF": {
+        "n": 32,
+        "p50": 16.699999999953434,
+        "p95": 16.79999999998836,
+        "max": 200,
+        "over33": 1
+      },
+      "burstRAF": {
+        "n": 6,
+        "p50": 16.70000000001164,
+        "p95": 266.5999999999767,
+        "max": 266.70000000001164,
+        "over33": 3
+      },
+      "rawRAF": {
+        "baseline": [
+          16.70000000001164,
+          16.599999999976717,
+          16.79999999998836,
+          16.600000000034925,
+          16.599999999976717,
+          16.70000000001164,
+          16.599999999976717,
+          16.79999999998836,
+          16.600000000034925,
+          16.70000000001164,
+          16.699999999953434,
+          16.70000000001164,
+          16.600000000034925,
+          16.699999999953434,
+          16.600000000034925,
+          16.70000000001164,
+          16.699999999953434,
+          16.600000000034925,
+          16.70000000001164,
+          16.599999999976717,
+          16.70000000001164,
+          16.70000000001164,
+          16.599999999976717,
+          16.70000000001164,
+          16.70000000001164,
+          16.699999999953434,
+          16.600000000034925,
+          16.70000000001164,
+          16.599999999976717,
+          16.70000000001164,
+          16.70000000001164,
+          200
+        ],
+        "opening": [
+          16.70000000001164,
+          166.70000000001164,
+          266.5999999999767,
+          16.70000000001164,
+          16.599999999976717,
+          266.70000000001164
+        ]
+      },
+      "nativeReveals": [
+        "reveal coins",
+        "reveal gems",
+        "reveal card r-common",
+        "reveal card r-rare",
+        "reveal card r-epic",
+        "reveal card r-legendary",
+        "reveal card r-mythic"
+      ]
+    }
+  },
+  "boot": {
+    "quality": "medium",
+    "backend": "webgpu-webgl2-fallback",
+    "width": 390,
+    "height": 845,
+    "icon": "/app/favicon-32.png",
+    "touchIcon": "/app/apple-touch-icon.png",
+    "appLinks": 15,
+    "bootUsesAuthoredArt": false
+  },
+  "packCalls": [
+    [
+      "/src/render/assets/reward-pictures.json",
+      200
+    ]
+  ],
+  "errors": [],
+  "propCalls": [],
+  "externalBlocked": [
+    "fonts.googleapis.com"
+  ],
+  "roadProfiles": {
+    "sunny": {
+      "trophies": 0,
+      "best": 0,
+      "topLabel": null,
+      "scroll": 0
+    },
+    "neon": {
+      "trophies": 400,
+      "best": 400,
+      "topLabel": "400",
+      "scroll": 1070
+    },
+    "junkyard": {
+      "trophies": 1000,
+      "best": 1000,
+      "topLabel": "1000",
+      "scroll": 676
+    },
+    "alien": {
+      "trophies": 2000,
+      "best": 2000,
+      "topLabel": "2000",
+      "scroll": 282
+    },
+    "lab": {
+      "trophies": 3500,
+      "best": 3500,
+      "topLabel": "3500",
+      "scroll": 0
+    }
+  },
+  "crownMappings": {
+    "defaultGold": true,
+    "hudBlue": true,
+    "hudRed": true,
+    "unearnedStyledGrey": true
+  },
+  "roadProbeErrors": []
+}

@@ -1,0 +1,41 @@
+arena,role,role_grade,stage,grade,reason
+sunny,king,Great,intact,Great,"Broad octagonal base, readable ochre crown and strong warm/cool band. Identifies King before any text."
+sunny,king,Great,chipped,OK,"Actual notched shell mounts, but camera mostly sees the roof and team ring. The new marks are easy to miss without HP."
+sunny,king,Great,major,Great,Removal of the ochre cap and visible dark open crown reduce height/structure clearly on both colours.
+sunny,king,Great,rubble,Great,Flat terracotta footprint with two obvious dark chunks reads destroyed and no longer looks like a functional turret.
+sunny,princess,Great,intact,Great,Slim cylinder and saturated top/rim distinguish this role from the wide King beside it.
+sunny,princess,Great,chipped,OK,Only small own-side face marks; an otherwise identical silhouette has essentially no change at first glance.
+sunny,princess,Great,major,Great,Head has been visibly removed and inside exposed; short remaining cup is distinguishable from both intact and rubble.
+sunny,princess,Great,rubble,Great,Floor-level broken terracotta ring is easy to distinguish from the nearby active tower and matches the theme.
+neon,king,Great,intact,Great,Stacked stepped arcade housing and crown ring look deliberate; clean blue/red above the violet base.
+neon,king,Great,chipped,OK,"Fine dents are physically there, but viewed down the same bright rings the shape still reads intact."
+neon,king,Great,major,OK,"The top lens changes and loses height, but cobalt tiers and lit frame remain almost as prominent. Stage three needs a missing rim section."
+neon,king,Great,rubble,Great,Flat scattered machinery and open deck read unambiguously dead. Bright colour is theatrical and contained in the tower pad.
+neon,princess,OK,intact,OK,"Correct slim role, readable red. Cobalt silhouette and saturated violet lane have little value separation for the smaller blue one."
+neon,princess,OK,chipped,OK,"No robust visible break at phone distance. Lower priority than the weak major break, but shared decal can make both legible."
+neon,princess,OK,major,OK,Small broken upper emitter changes; the front ring/top silhouette persists. Remove one asymmetric bracket or large ring section.
+neon,princess,OK,rubble,Great,Tall coil goes away and a flat segmented debris circle reads clearly as the end state.
+junkyard,king,Great,intact,Great,"Gold cage and blue/orange support legs stand out on the matte dirt and use a larger, distinct industrial silhouette."
+junkyard,king,Great,chipped,OK,Minor side rust/dent remains dependent on tilt and does not register without the health bar.
+junkyard,king,Great,major,Great,"The rack breaks and the central top collapses to an off-centre machine stub, with the wide skirt still readable."
+junkyard,king,Great,rubble,Great,Low cluster of scrap is clearly separate from both lane and live turret silhouette.
+junkyard,princess,OK,intact,OK,"Grey girders and pale foot have near-lane values, especially on the blue side. Read is mostly the gold post and HUD."
+junkyard,princess,OK,chipped,OK,Fine flaking on grey package does not survive the matching colour and pattern underfoot.
+junkyard,princess,OK,major,OK,Missing post changes the read but cold grey silhouette loses the path edge; add broad enamel damage facing camera.
+junkyard,princess,OK,rubble,OK,"Stage is unmistakably shorter, but isolated pebbles merge into the grey tile pattern. A pale scrap edge would separate it."
+alien,king,Great,intact,Great,"Wide squared stone support, distinct turret and light tips read as a building, not the old mushroom silhouette."
+alien,king,Great,chipped,OK,Small notches on the palace base barely move colour or outline in normal use.
+alien,king,Great,major,OK,The larger build still reads very nearly intact at 24% health. Drop one of the upper horns and expose a pale fractured crown.
+alien,king,Great,rubble,Great,Splayed stone and form depth sell the collapse. Footprint remains visible away from the lane without looking functional.
+alien,princess,OK,intact,OK,"Functional glow-tipped compact tower, but the cool feet and dark top can merge into lilac paving near the camera."
+alien,princess,OK,chipped,OK,Barely distinguishable from intact without the exposed HP tag. Add a single bright split visible from above.
+alien,princess,OK,major,OK,"Weakest major-state change in the set; team rim and top silhouette persist. Make one big lower collapsed turret facet, not extra hairline cracks."
+alien,princess,OK,rubble,OK,"Actual flattened mesh replaces whole ring, but dull violet chunks nearly disappear into the dark side of the lane."
+lab,king,Great,intact,Great,Cyan reactor crown above broad porcelain enclosure reads first; cap and side livery make a clear King.
+lab,king,Great,chipped,OK,"Small scratches/lost lip are visible in crops, not a confident normal-phone cue."
+lab,king,Great,major,Great,"Bright reactor tip becomes a subdued recessed centre, with a real negative hole and surviving outer shell."
+lab,king,Great,rubble,Great,Pale flattening and distinct dark inset on teal floor communicate fully destroyed without glowing like a live reactor.
+lab,princess,OK,intact,OK,White/blue guards use the same cyan value family as the pale lane; red version contrasts more naturally.
+lab,princess,OK,chipped,OK,Minor light/casing details just soften into the lane. Needs an obvious interrupt in the front porcelain edge.
+lab,princess,OK,major,OK,Head becomes flatter but cobalt on cyan remains understated; open one large section of the top enamel.
+lab,princess,OK,rubble,OK,"Square pad is shorter but nearly blends into its square pale tile lane. Keep shape, give a cool ink inset or clean warm fragment."

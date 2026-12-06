@@ -1,0 +1,4645 @@
+{
+  "source": {
+    "head": "20edf0febd30351235e08e1840382bd4ebdcb631",
+    "branch": "render/astra-arena-life",
+    "rendererSha256": {
+      "view.ts": "fb0b858571dfc374833d308532a7b216c309fe59e37fc7c9f7001294fa0d25a1",
+      "sunny.ts": "72e19af86850f9e6319d2b4a89e1197934e477778f07e79b79d6fcffdbc905cc",
+      "sunnyBaked.ts": "bf061c3d4e4a2ee9b38729b01f1b57bb86bc9cde96272cd0678c9527c9ce7d98",
+      "arenaBaked.ts": "98d4de30f12c3ae290b1b08bb8a693b5f3df28e54bcebfcd44cd52c20cac9485",
+      "arenaLife.ts": "4a1e6d50f30198a8ad5ff2fdf30830dadd61a795d00880eed2391c1bac7dd79c",
+      "arenaLifeAnchors.ts": "cdadc923b4ebdd19a507e8b1f55caa1a7d4ff50f8a8ffef594ca4010d8e63fa0",
+      "sunnyLife.ts": "4b921ec40c888ee9d8d79b818d089027161056cb4bca43a0ce4054c67b347901",
+      "units.ts": "5042c8e323df1c3baabb865822223c56ec8ca81de6f5e414b6a2cbc2a6aa8df2",
+      "materials.ts": "4c0631ae42bd50145302a8c85b6c063a3aabd0edc8cda752d3f23dfb2933fc78",
+      "skinClips.ts": "2b68d3cca3c345e85c4ac7ee039923f66ba61734fadfa44bad8bb22dc2eb1c55"
+    },
+    "arenaPackSha256": {
+      "sunny": "d4ab58047334f56c8c76a58864821ec79264e65c94863ef3b4ffac089636d2ab",
+      "neon": "f05e6c04623d255dcee59cf163c71f16f91ee3612778e33ff9a925b2ab3f676c",
+      "junkyard": "27e704381bb827baf8227d393839d864e271546972f39aeb9ee4b976f1407396",
+      "alien": "cfa9e499dea57c844f493265d43fef3f159bd5edea9e9dac4c88e051a32e89d2",
+      "lab": "62be0e60b540b15c5e48ad7a4df51dd467cb652d41a1316fa1995bcca948b5ac"
+    }
+  },
+  "towerManifestSHA256": "30aea31d7ce8da77d453834379e05dfd30d5f45814d1197597f8a8794ac4c066",
+  "towerRendererSHA256": "6dab6232c9782087865c49257fe139c04d8ba44c2a50467adff318599715767b",
+  "runs": {
+    "medium-sunny": {
+      "layout": {
+        "arena": "sunny",
+        "tier": "medium",
+        "viewport": [
+          390,
+          845
+        ],
+        "camera": [
+          0,
+          129.90060389614212,
+          113.19643514880332
+        ],
+        "aim": [
+          -0.42261826174069944,
+          0,
+          0,
+          0.90630778703665
+        ],
+        "fov": 22,
+        "props": 5,
+        "scans": 26,
+        "towers": 6,
+        "overlayNames": [
+          "sunny-life-flags",
+          "sunny-life-fountain-jets"
+        ],
+        "treeProof": {
+          "times": [
+            1,
+            4
+          ],
+          "coefficients": [
+            [
+              -0.06719052791595459,
+              -0.11013980954885483
+            ],
+            [
+              0.1528337299823761,
+              0.12807774543762207
+            ]
+          ],
+          "rootPositions": [
+            [
+              -19.881919860839844,
+              -0.5699999928474426,
+              4.173679828643799
+            ],
+            [
+              -19.881919860839844,
+              -0.5699999928474426,
+              4.173679828643799
+            ]
+          ],
+          "exactRoot": true,
+          "skewsChange": true
+        },
+        "entityCount": 20,
+        "state": "[[7,0,\"alienSwarm\",7.9114,20.0428,68],[8,0,\"alienSwarm\",8.2959,19.7474,68],[9,0,\"alienSwarm\",8.3431,19.2616,68],[10,0,\"alienSwarm\",7.9326,19.0054,68],[11,0,\"alienSwarm\",7.5433,19.2985,68],[12,0,\"alienSwarm\",7.5015,19.7883,68],[13,0,\"streetBrawler\",20.2379,21.4686,950],[14,0,\"laserDrone\",22.4257,19.2496,290],[15,0,\"hacker\",17.7533,15.4311,480],[16,0,\"scrapBot\",9.5754,22.7038,430],[17,1,\"alienSwarm\",7.9114,31.9572,68],[18,1,\"alienSwarm\",8.2959,32.2526,68],[19,1,\"alienSwarm\",8.3431,32.7384,68],[20,1,\"alienSwarm\",7.9326,32.9946,68],[21,1,\"alienSwarm\",7.5433,32.7015,68],[22,1,\"alienSwarm\",7.5015,32.2117,68],[23,1,\"streetBrawler\",20.2379,30.5314,950],[24,1,\"laserDrone\",18.9392,32.763,290],[25,1,\"hacker\",20.2522,36.5237,480],[26,1,\"scrapBot\",7.4175,29.1148,430]]",
+        "renderer": {
+          "driver": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "context": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "dpr": 1,
+          "mode": "webgpu-webgl2-fallback"
+        },
+        "root": "",
+        "stage": [
+          "baked-ground",
+          "fountain-ripples",
+          "sunny-life-fountain-jets",
+          "sunny-life-flags",
+          "baked-props",
+          "tripo-bridge",
+          "tripo-lamp-post",
+          "tripo-rock-cluster",
+          "tripo-tree"
+        ]
+      },
+      "states": {
+        "intact": {
+          "stage": "intact",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.8000000007450581,
+            "submit": 1.699999999254942,
+            "cpu": 2.5,
+            "drawCalls": 31,
+            "triangles": 214429
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "sunny"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ]
+          ]
+        },
+        "chipped": {
+          "stage": "chipped",
+          "quality": "medium",
+          "stats": {
+            "world": 0.10000000055879354,
+            "update": 1.1000000005587935,
+            "submit": 2.199999999254942,
+            "cpu": 3.2999999998137355,
+            "drawCalls": 31,
+            "triangles": 215365
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "sunny"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ]
+          ]
+        },
+        "major": {
+          "stage": "major",
+          "quality": "medium",
+          "stats": {
+            "world": 0.09999999962747097,
+            "update": 0.6999999992549419,
+            "submit": 3.5,
+            "cpu": 4.199999999254942,
+            "drawCalls": 31,
+            "triangles": 204537
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "sunny"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ]
+          ]
+        },
+        "rubble": {
+          "stage": "rubble",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.40000000037252903,
+            "submit": 4.2000000001862645,
+            "cpu": 4.6000000005587935,
+            "drawCalls": 31,
+            "triangles": 198309
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "sunny"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ]
+          ]
+        }
+      },
+      "assets": [
+        "/arenas/sunny/ground-inner-1024x2048.ktx2",
+        "/arenas/sunny/ground-outer-1024.ktx2",
+        "/arenas/sunny/ground.glb",
+        "/arenas/sunny/layout.json",
+        "/arenas/sunny/lod-lamp-post.glb",
+        "/arenas/sunny/lod-rock-cluster.glb",
+        "/arenas/sunny/lod-tree.glb",
+        "/arenas/sunny/props.glb",
+        "/themed-towers/sunny/low/king-chipped.glb",
+        "/themed-towers/sunny/low/king-intact.glb",
+        "/themed-towers/sunny/low/king-major.glb",
+        "/themed-towers/sunny/low/king-rubble.glb",
+        "/themed-towers/sunny/low/princess-chipped.glb",
+        "/themed-towers/sunny/low/princess-intact.glb",
+        "/themed-towers/sunny/low/princess-major.glb",
+        "/themed-towers/sunny/low/princess-rubble.glb",
+        "/themed-towers/sunny/low/shared-blue.ktx2",
+        "/themed-towers/sunny/low/shared-red.ktx2"
+      ]
+    },
+    "medium-neon": {
+      "layout": {
+        "arena": "neon",
+        "tier": "medium",
+        "viewport": [
+          390,
+          845
+        ],
+        "camera": [
+          0,
+          129.90060389614212,
+          113.19643514880332
+        ],
+        "aim": [
+          -0.42261826174069944,
+          0,
+          0,
+          0.90630778703665
+        ],
+        "fov": 22,
+        "props": 5,
+        "scans": 26,
+        "towers": 6,
+        "overlayNames": [
+          "arena-life-neon"
+        ],
+        "entityCount": 20,
+        "state": "[[7,0,\"alienSwarm\",7.9114,20.0428,68],[8,0,\"alienSwarm\",8.2959,19.7474,68],[9,0,\"alienSwarm\",8.3431,19.2616,68],[10,0,\"alienSwarm\",7.9326,19.0054,68],[11,0,\"alienSwarm\",7.5433,19.2985,68],[12,0,\"alienSwarm\",7.5015,19.7883,68],[13,0,\"streetBrawler\",20.2379,21.4686,950],[14,0,\"laserDrone\",22.4257,19.2496,290],[15,0,\"hacker\",17.7533,15.4311,480],[16,0,\"scrapBot\",9.5754,22.7038,430],[17,1,\"alienSwarm\",7.9114,31.9572,68],[18,1,\"alienSwarm\",8.2959,32.2526,68],[19,1,\"alienSwarm\",8.3431,32.7384,68],[20,1,\"alienSwarm\",7.9326,32.9946,68],[21,1,\"alienSwarm\",7.5433,32.7015,68],[22,1,\"alienSwarm\",7.5015,32.2117,68],[23,1,\"streetBrawler\",20.2379,30.5314,950],[24,1,\"laserDrone\",18.9392,32.763,290],[25,1,\"hacker\",20.2522,36.5237,480],[26,1,\"scrapBot\",7.4175,29.1148,430]]",
+        "renderer": {
+          "driver": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "context": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "dpr": 1,
+          "mode": "webgpu-webgl2-fallback"
+        },
+        "root": "baked-arena-neon",
+        "stage": [
+          "baked-arena-neon",
+          "baked-ground",
+          "baked-props",
+          "baked-river-flow",
+          "arena-life-neon"
+        ]
+      },
+      "states": {
+        "intact": {
+          "stage": "intact",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.599999999627471,
+            "submit": 2.2000000001862645,
+            "cpu": 2.7999999998137355,
+            "drawCalls": 42,
+            "triangles": 182119
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "neon"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ]
+          ]
+        },
+        "chipped": {
+          "stage": "chipped",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.7000000001862645,
+            "submit": 1.2000000001862645,
+            "cpu": 1.900000000372529,
+            "drawCalls": 42,
+            "triangles": 182775
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "neon"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ]
+          ]
+        },
+        "major": {
+          "stage": "major",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.40000000037252903,
+            "submit": 1.2999999998137355,
+            "cpu": 1.7000000001862645,
+            "drawCalls": 42,
+            "triangles": 182447
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "neon"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ]
+          ]
+        },
+        "rubble": {
+          "stage": "rubble",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.6000000005587935,
+            "submit": 1.3999999994412065,
+            "cpu": 2,
+            "drawCalls": 30,
+            "triangles": 158411
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "neon"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ]
+          ]
+        }
+      },
+      "assets": [
+        "/arenas/neon/ground-inner-1024x2048.ktx2",
+        "/arenas/neon/ground-outer-1024.ktx2",
+        "/arenas/neon/ground.glb",
+        "/arenas/neon/layout.json",
+        "/arenas/neon/props.glb",
+        "/themed-towers/neon/low/king-chipped.glb",
+        "/themed-towers/neon/low/king-intact.glb",
+        "/themed-towers/neon/low/king-major.glb",
+        "/themed-towers/neon/low/king-rubble.glb",
+        "/themed-towers/neon/low/princess-chipped.glb",
+        "/themed-towers/neon/low/princess-intact.glb",
+        "/themed-towers/neon/low/princess-major.glb",
+        "/themed-towers/neon/low/princess-rubble.glb",
+        "/themed-towers/neon/low/shared-blue.ktx2",
+        "/themed-towers/neon/low/shared-red.ktx2"
+      ]
+    },
+    "medium-junkyard": {
+      "layout": {
+        "arena": "junkyard",
+        "tier": "medium",
+        "viewport": [
+          390,
+          845
+        ],
+        "camera": [
+          0,
+          129.90060389614212,
+          113.19643514880332
+        ],
+        "aim": [
+          -0.42261826174069944,
+          0,
+          0,
+          0.90630778703665
+        ],
+        "fov": 22,
+        "props": 5,
+        "scans": 26,
+        "towers": 6,
+        "overlayNames": [
+          "arena-life-junkyard"
+        ],
+        "entityCount": 20,
+        "state": "[[7,0,\"alienSwarm\",7.9114,20.0428,68],[8,0,\"alienSwarm\",8.2959,19.7474,68],[9,0,\"alienSwarm\",8.3431,19.2616,68],[10,0,\"alienSwarm\",7.9326,19.0054,68],[11,0,\"alienSwarm\",7.5433,19.2985,68],[12,0,\"alienSwarm\",7.5015,19.7883,68],[13,0,\"streetBrawler\",20.2379,21.4686,950],[14,0,\"laserDrone\",22.4257,19.2496,290],[15,0,\"hacker\",17.7533,15.4311,480],[16,0,\"scrapBot\",9.5754,22.7038,430],[17,1,\"alienSwarm\",7.9114,31.9572,68],[18,1,\"alienSwarm\",8.2959,32.2526,68],[19,1,\"alienSwarm\",8.3431,32.7384,68],[20,1,\"alienSwarm\",7.9326,32.9946,68],[21,1,\"alienSwarm\",7.5433,32.7015,68],[22,1,\"alienSwarm\",7.5015,32.2117,68],[23,1,\"streetBrawler\",20.2379,30.5314,950],[24,1,\"laserDrone\",18.9392,32.763,290],[25,1,\"hacker\",20.2522,36.5237,480],[26,1,\"scrapBot\",7.4175,29.1148,430]]",
+        "renderer": {
+          "driver": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "context": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "dpr": 1,
+          "mode": "webgpu-webgl2-fallback"
+        },
+        "root": "baked-arena-junkyard",
+        "stage": [
+          "baked-arena-junkyard",
+          "baked-ground",
+          "baked-props",
+          "baked-river-flow",
+          "arena-life-junkyard"
+        ]
+      },
+      "states": {
+        "intact": {
+          "stage": "intact",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.5,
+            "submit": 1.8999999994412065,
+            "cpu": 2.3999999994412065,
+            "drawCalls": 24,
+            "triangles": 178844
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "junkyard"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ]
+          ]
+        },
+        "chipped": {
+          "stage": "chipped",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.599999999627471,
+            "submit": 5.300000000745058,
+            "cpu": 5.900000000372529,
+            "drawCalls": 24,
+            "triangles": 179352
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "junkyard"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ]
+          ]
+        },
+        "major": {
+          "stage": "major",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.39999999944120646,
+            "submit": 3.1000000005587935,
+            "cpu": 3.5,
+            "drawCalls": 26,
+            "triangles": 179376
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "junkyard"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ]
+          ]
+        },
+        "rubble": {
+          "stage": "rubble",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.7000000001862645,
+            "submit": 1.599999999627471,
+            "cpu": 2.2999999998137355,
+            "drawCalls": 26,
+            "triangles": 177404
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "junkyard"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ]
+          ]
+        }
+      },
+      "assets": [
+        "/arenas/junkyard/ground-inner-1024x2048.ktx2",
+        "/arenas/junkyard/ground-outer-1024.ktx2",
+        "/arenas/junkyard/ground.glb",
+        "/arenas/junkyard/layout.json",
+        "/arenas/junkyard/props.glb",
+        "/themed-towers/junkyard/low/king-blue.ktx2",
+        "/themed-towers/junkyard/low/king-chipped.glb",
+        "/themed-towers/junkyard/low/king-intact.glb",
+        "/themed-towers/junkyard/low/king-major.glb",
+        "/themed-towers/junkyard/low/king-red.ktx2",
+        "/themed-towers/junkyard/low/king-rubble.glb",
+        "/themed-towers/junkyard/low/princess-blue.ktx2",
+        "/themed-towers/junkyard/low/princess-chipped.glb",
+        "/themed-towers/junkyard/low/princess-intact.glb",
+        "/themed-towers/junkyard/low/princess-major.glb",
+        "/themed-towers/junkyard/low/princess-red.ktx2",
+        "/themed-towers/junkyard/low/princess-rubble.glb"
+      ]
+    },
+    "medium-alien": {
+      "layout": {
+        "arena": "alien",
+        "tier": "medium",
+        "viewport": [
+          390,
+          845
+        ],
+        "camera": [
+          0,
+          129.90060389614212,
+          113.19643514880332
+        ],
+        "aim": [
+          -0.42261826174069944,
+          0,
+          0,
+          0.90630778703665
+        ],
+        "fov": 22,
+        "props": 5,
+        "scans": 26,
+        "towers": 6,
+        "overlayNames": [
+          "arena-life-alien"
+        ],
+        "entityCount": 20,
+        "state": "[[7,0,\"alienSwarm\",7.9114,20.0428,68],[8,0,\"alienSwarm\",8.2959,19.7474,68],[9,0,\"alienSwarm\",8.3431,19.2616,68],[10,0,\"alienSwarm\",7.9326,19.0054,68],[11,0,\"alienSwarm\",7.5433,19.2985,68],[12,0,\"alienSwarm\",7.5015,19.7883,68],[13,0,\"streetBrawler\",20.2379,21.4686,950],[14,0,\"laserDrone\",22.4257,19.2496,290],[15,0,\"hacker\",17.7533,15.4311,480],[16,0,\"scrapBot\",9.5754,22.7038,430],[17,1,\"alienSwarm\",7.9114,31.9572,68],[18,1,\"alienSwarm\",8.2959,32.2526,68],[19,1,\"alienSwarm\",8.3431,32.7384,68],[20,1,\"alienSwarm\",7.9326,32.9946,68],[21,1,\"alienSwarm\",7.5433,32.7015,68],[22,1,\"alienSwarm\",7.5015,32.2117,68],[23,1,\"streetBrawler\",20.2379,30.5314,950],[24,1,\"laserDrone\",18.9392,32.763,290],[25,1,\"hacker\",20.2522,36.5237,480],[26,1,\"scrapBot\",7.4175,29.1148,430]]",
+        "renderer": {
+          "driver": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "context": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "dpr": 1,
+          "mode": "webgpu-webgl2-fallback"
+        },
+        "root": "baked-arena-alien",
+        "stage": [
+          "baked-arena-alien",
+          "baked-ground",
+          "baked-props",
+          "baked-river-flow",
+          "arena-life-alien"
+        ]
+      },
+      "states": {
+        "intact": {
+          "stage": "intact",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.6000000005587935,
+            "submit": 2.2999999998137355,
+            "cpu": 2.900000000372529,
+            "drawCalls": 54,
+            "triangles": 207526
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "alien"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ]
+          ]
+        },
+        "chipped": {
+          "stage": "chipped",
+          "quality": "medium",
+          "stats": {
+            "world": 0.09999999962747097,
+            "update": 0.5,
+            "submit": 3.8999999994412065,
+            "cpu": 4.3999999994412065,
+            "drawCalls": 54,
+            "triangles": 209062
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "alien"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ]
+          ]
+        },
+        "major": {
+          "stage": "major",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 1.900000000372529,
+            "submit": 12,
+            "cpu": 13.900000000372529,
+            "drawCalls": 56,
+            "triangles": 209476
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "alien"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ]
+          ]
+        },
+        "rubble": {
+          "stage": "rubble",
+          "quality": "medium",
+          "stats": {
+            "world": 0.10000000055879354,
+            "update": 0.900000000372529,
+            "submit": 2.7999999998137355,
+            "cpu": 3.7000000001862645,
+            "drawCalls": 38,
+            "triangles": 194540
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "alien"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ]
+          ]
+        }
+      },
+      "assets": [
+        "/arenas/alien/ground-inner-1024x2048.ktx2",
+        "/arenas/alien/ground-outer-1024.ktx2",
+        "/arenas/alien/ground.glb",
+        "/arenas/alien/layout.json",
+        "/arenas/alien/props.glb",
+        "/themed-towers/alien/low/king-blue.ktx2",
+        "/themed-towers/alien/low/king-chipped.glb",
+        "/themed-towers/alien/low/king-intact.glb",
+        "/themed-towers/alien/low/king-major.glb",
+        "/themed-towers/alien/low/king-red.ktx2",
+        "/themed-towers/alien/low/king-rubble.glb",
+        "/themed-towers/alien/low/princess-blue.ktx2",
+        "/themed-towers/alien/low/princess-chipped.glb",
+        "/themed-towers/alien/low/princess-intact.glb",
+        "/themed-towers/alien/low/princess-major.glb",
+        "/themed-towers/alien/low/princess-red.ktx2",
+        "/themed-towers/alien/low/princess-rubble.glb"
+      ]
+    },
+    "medium-lab": {
+      "layout": {
+        "arena": "lab",
+        "tier": "medium",
+        "viewport": [
+          390,
+          845
+        ],
+        "camera": [
+          0,
+          129.90060389614212,
+          113.19643514880332
+        ],
+        "aim": [
+          -0.42261826174069944,
+          0,
+          0,
+          0.90630778703665
+        ],
+        "fov": 22,
+        "props": 5,
+        "scans": 26,
+        "towers": 6,
+        "overlayNames": [
+          "arena-life-lab"
+        ],
+        "entityCount": 20,
+        "state": "[[7,0,\"alienSwarm\",7.9114,20.0428,68],[8,0,\"alienSwarm\",8.2959,19.7474,68],[9,0,\"alienSwarm\",8.3431,19.2616,68],[10,0,\"alienSwarm\",7.9326,19.0054,68],[11,0,\"alienSwarm\",7.5433,19.2985,68],[12,0,\"alienSwarm\",7.5015,19.7883,68],[13,0,\"streetBrawler\",20.2379,21.4686,950],[14,0,\"laserDrone\",22.4257,19.2496,290],[15,0,\"hacker\",17.7533,15.4311,480],[16,0,\"scrapBot\",9.5754,22.7038,430],[17,1,\"alienSwarm\",7.9114,31.9572,68],[18,1,\"alienSwarm\",8.2959,32.2526,68],[19,1,\"alienSwarm\",8.3431,32.7384,68],[20,1,\"alienSwarm\",7.9326,32.9946,68],[21,1,\"alienSwarm\",7.5433,32.7015,68],[22,1,\"alienSwarm\",7.5015,32.2117,68],[23,1,\"streetBrawler\",20.2379,30.5314,950],[24,1,\"laserDrone\",18.9392,32.763,290],[25,1,\"hacker\",20.2522,36.5237,480],[26,1,\"scrapBot\",7.4175,29.1148,430]]",
+        "renderer": {
+          "driver": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "context": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "dpr": 1,
+          "mode": "webgpu-webgl2-fallback"
+        },
+        "root": "baked-arena-lab",
+        "stage": [
+          "baked-arena-lab",
+          "baked-ground",
+          "baked-props",
+          "baked-river-flow",
+          "arena-life-lab"
+        ]
+      },
+      "states": {
+        "intact": {
+          "stage": "intact",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.6000000005587935,
+            "submit": 5.2000000001862645,
+            "cpu": 5.800000000745058,
+            "drawCalls": 54,
+            "triangles": 155408
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "lab"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ]
+          ]
+        },
+        "chipped": {
+          "stage": "chipped",
+          "quality": "medium",
+          "stats": {
+            "world": 0.10000000055879354,
+            "update": 0.6000000005587935,
+            "submit": 1.8999999994412065,
+            "cpu": 2.5,
+            "drawCalls": 66,
+            "triangles": 156116
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "lab"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ]
+          ]
+        },
+        "major": {
+          "stage": "major",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 0.5,
+            "submit": 8.700000000186265,
+            "cpu": 9.200000000186265,
+            "drawCalls": 66,
+            "triangles": 153712
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "lab"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ]
+          ]
+        },
+        "rubble": {
+          "stage": "rubble",
+          "quality": "medium",
+          "stats": {
+            "world": 0,
+            "update": 1.099999999627471,
+            "submit": 2.5,
+            "cpu": 3.599999999627471,
+            "drawCalls": 36,
+            "triangles": 141512
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "lab"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ]
+          ]
+        }
+      },
+      "assets": [
+        "/arenas/lab/ground-inner-1024x2048.ktx2",
+        "/arenas/lab/ground-outer-1024.ktx2",
+        "/arenas/lab/ground.glb",
+        "/arenas/lab/layout.json",
+        "/arenas/lab/props.glb",
+        "/themed-towers/lab/low/king-chipped.glb",
+        "/themed-towers/lab/low/king-intact.glb",
+        "/themed-towers/lab/low/king-major.glb",
+        "/themed-towers/lab/low/king-rubble.glb",
+        "/themed-towers/lab/low/princess-chipped.glb",
+        "/themed-towers/lab/low/princess-intact.glb",
+        "/themed-towers/lab/low/princess-major.glb",
+        "/themed-towers/lab/low/princess-rubble.glb",
+        "/themed-towers/lab/low/shared-blue.ktx2",
+        "/themed-towers/lab/low/shared-red.ktx2"
+      ]
+    },
+    "low-sunny": {
+      "layout": {
+        "arena": "sunny",
+        "tier": "low",
+        "viewport": [
+          390,
+          845
+        ],
+        "camera": [
+          0,
+          129.90060389614212,
+          113.19643514880332
+        ],
+        "aim": [
+          -0.42261826174069944,
+          0,
+          0,
+          0.90630778703665
+        ],
+        "fov": 22,
+        "props": 5,
+        "scans": 26,
+        "towers": 6,
+        "overlayNames": [
+          "sunny-life-flags"
+        ],
+        "treeProof": {
+          "times": [
+            1,
+            4
+          ],
+          "coefficients": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "rootPositions": [
+            [
+              -19.881919860839844,
+              -0.5699999928474426,
+              4.173679828643799
+            ],
+            [
+              -19.881919860839844,
+              -0.5699999928474426,
+              4.173679828643799
+            ]
+          ],
+          "exactRoot": true,
+          "skewsChange": false
+        },
+        "entityCount": 20,
+        "state": "[[7,0,\"alienSwarm\",7.9114,20.0428,68],[8,0,\"alienSwarm\",8.2959,19.7474,68],[9,0,\"alienSwarm\",8.3431,19.2616,68],[10,0,\"alienSwarm\",7.9326,19.0054,68],[11,0,\"alienSwarm\",7.5433,19.2985,68],[12,0,\"alienSwarm\",7.5015,19.7883,68],[13,0,\"streetBrawler\",20.2379,21.4686,950],[14,0,\"laserDrone\",22.4257,19.2496,290],[15,0,\"hacker\",17.7533,15.4311,480],[16,0,\"scrapBot\",9.5754,22.7038,430],[17,1,\"alienSwarm\",7.9114,31.9572,68],[18,1,\"alienSwarm\",8.2959,32.2526,68],[19,1,\"alienSwarm\",8.3431,32.7384,68],[20,1,\"alienSwarm\",7.9326,32.9946,68],[21,1,\"alienSwarm\",7.5433,32.7015,68],[22,1,\"alienSwarm\",7.5015,32.2117,68],[23,1,\"streetBrawler\",20.2379,30.5314,950],[24,1,\"laserDrone\",18.9392,32.763,290],[25,1,\"hacker\",20.2522,36.5237,480],[26,1,\"scrapBot\",7.4175,29.1148,430]]",
+        "renderer": {
+          "driver": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "context": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "dpr": 1,
+          "mode": "webgpu-webgl2-fallback"
+        },
+        "root": "",
+        "stage": [
+          "baked-ground",
+          "fountain-ripples",
+          "sunny-life-flags",
+          "baked-props",
+          "tripo-bridge",
+          "tripo-lamp-post",
+          "tripo-rock-cluster",
+          "tripo-tree"
+        ]
+      },
+      "states": {
+        "intact": {
+          "stage": "intact",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 5.900000000372529,
+            "submit": 2.599999999627471,
+            "cpu": 8.5,
+            "drawCalls": 27,
+            "triangles": 191767
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "sunny"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ]
+          ]
+        },
+        "chipped": {
+          "stage": "chipped",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 2.900000000372529,
+            "submit": 0.8999999994412065,
+            "cpu": 3.7999999998137355,
+            "drawCalls": 27,
+            "triangles": 192703
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "sunny"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ]
+          ]
+        },
+        "major": {
+          "stage": "major",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.5,
+            "submit": 2.3999999994412065,
+            "cpu": 2.8999999994412065,
+            "drawCalls": 27,
+            "triangles": 181875
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "sunny"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ]
+          ]
+        },
+        "rubble": {
+          "stage": "rubble",
+          "quality": "low",
+          "stats": {
+            "world": 0.09999999962747097,
+            "update": 0.599999999627471,
+            "submit": 1.400000000372529,
+            "cpu": 2,
+            "drawCalls": 27,
+            "triangles": 175647
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "sunny"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "sunny"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ]
+          ]
+        }
+      },
+      "assets": [
+        "/arenas/sunny/ground-inner-512x1024.ktx2",
+        "/arenas/sunny/ground-outer-512.ktx2",
+        "/arenas/sunny/ground.glb",
+        "/arenas/sunny/layout.json",
+        "/arenas/sunny/lod-lamp-post.glb",
+        "/arenas/sunny/lod-rock-cluster.glb",
+        "/arenas/sunny/lod-tree.glb",
+        "/arenas/sunny/props.glb",
+        "/themed-towers/sunny/low/king-chipped.glb",
+        "/themed-towers/sunny/low/king-intact.glb",
+        "/themed-towers/sunny/low/king-major.glb",
+        "/themed-towers/sunny/low/king-rubble.glb",
+        "/themed-towers/sunny/low/princess-chipped.glb",
+        "/themed-towers/sunny/low/princess-intact.glb",
+        "/themed-towers/sunny/low/princess-major.glb",
+        "/themed-towers/sunny/low/princess-rubble.glb",
+        "/themed-towers/sunny/low/shared-blue.ktx2",
+        "/themed-towers/sunny/low/shared-red.ktx2"
+      ]
+    },
+    "low-neon": {
+      "layout": {
+        "arena": "neon",
+        "tier": "low",
+        "viewport": [
+          390,
+          845
+        ],
+        "camera": [
+          0,
+          129.90060389614212,
+          113.19643514880332
+        ],
+        "aim": [
+          -0.42261826174069944,
+          0,
+          0,
+          0.90630778703665
+        ],
+        "fov": 22,
+        "props": 5,
+        "scans": 26,
+        "towers": 6,
+        "overlayNames": [],
+        "entityCount": 20,
+        "state": "[[7,0,\"alienSwarm\",7.9114,20.0428,68],[8,0,\"alienSwarm\",8.2959,19.7474,68],[9,0,\"alienSwarm\",8.3431,19.2616,68],[10,0,\"alienSwarm\",7.9326,19.0054,68],[11,0,\"alienSwarm\",7.5433,19.2985,68],[12,0,\"alienSwarm\",7.5015,19.7883,68],[13,0,\"streetBrawler\",20.2379,21.4686,950],[14,0,\"laserDrone\",22.4257,19.2496,290],[15,0,\"hacker\",17.7533,15.4311,480],[16,0,\"scrapBot\",9.5754,22.7038,430],[17,1,\"alienSwarm\",7.9114,31.9572,68],[18,1,\"alienSwarm\",8.2959,32.2526,68],[19,1,\"alienSwarm\",8.3431,32.7384,68],[20,1,\"alienSwarm\",7.9326,32.9946,68],[21,1,\"alienSwarm\",7.5433,32.7015,68],[22,1,\"alienSwarm\",7.5015,32.2117,68],[23,1,\"streetBrawler\",20.2379,30.5314,950],[24,1,\"laserDrone\",18.9392,32.763,290],[25,1,\"hacker\",20.2522,36.5237,480],[26,1,\"scrapBot\",7.4175,29.1148,430]]",
+        "renderer": {
+          "driver": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "context": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "dpr": 1,
+          "mode": "webgpu-webgl2-fallback"
+        },
+        "root": "baked-arena-neon",
+        "stage": [
+          "baked-arena-neon",
+          "baked-ground",
+          "baked-props"
+        ]
+      },
+      "states": {
+        "intact": {
+          "stage": "intact",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.7000000001862645,
+            "submit": 1.5,
+            "cpu": 2.2000000001862645,
+            "drawCalls": 38,
+            "triangles": 161037
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "neon"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ]
+          ]
+        },
+        "chipped": {
+          "stage": "chipped",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.5,
+            "submit": 1.5,
+            "cpu": 2,
+            "drawCalls": 38,
+            "triangles": 161693
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "neon"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ]
+          ]
+        },
+        "major": {
+          "stage": "major",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.599999999627471,
+            "submit": 7.1000000005587935,
+            "cpu": 7.7000000001862645,
+            "drawCalls": 38,
+            "triangles": 161365
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "neon"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ]
+          ]
+        },
+        "rubble": {
+          "stage": "rubble",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.39999999944120646,
+            "submit": 1.300000000745058,
+            "cpu": 1.7000000001862645,
+            "drawCalls": 26,
+            "triangles": 137329
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "neon"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "neon"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ]
+          ]
+        }
+      },
+      "assets": [
+        "/arenas/neon/ground-inner-512x1024.ktx2",
+        "/arenas/neon/ground-outer-512.ktx2",
+        "/arenas/neon/ground.glb",
+        "/arenas/neon/layout.json",
+        "/arenas/neon/props.glb",
+        "/themed-towers/neon/low/king-chipped.glb",
+        "/themed-towers/neon/low/king-intact.glb",
+        "/themed-towers/neon/low/king-major.glb",
+        "/themed-towers/neon/low/king-rubble.glb",
+        "/themed-towers/neon/low/princess-chipped.glb",
+        "/themed-towers/neon/low/princess-intact.glb",
+        "/themed-towers/neon/low/princess-major.glb",
+        "/themed-towers/neon/low/princess-rubble.glb",
+        "/themed-towers/neon/low/shared-blue.ktx2",
+        "/themed-towers/neon/low/shared-red.ktx2"
+      ]
+    },
+    "low-junkyard": {
+      "layout": {
+        "arena": "junkyard",
+        "tier": "low",
+        "viewport": [
+          390,
+          845
+        ],
+        "camera": [
+          0,
+          129.90060389614212,
+          113.19643514880332
+        ],
+        "aim": [
+          -0.42261826174069944,
+          0,
+          0,
+          0.90630778703665
+        ],
+        "fov": 22,
+        "props": 5,
+        "scans": 26,
+        "towers": 6,
+        "overlayNames": [],
+        "entityCount": 20,
+        "state": "[[7,0,\"alienSwarm\",7.9114,20.0428,68],[8,0,\"alienSwarm\",8.2959,19.7474,68],[9,0,\"alienSwarm\",8.3431,19.2616,68],[10,0,\"alienSwarm\",7.9326,19.0054,68],[11,0,\"alienSwarm\",7.5433,19.2985,68],[12,0,\"alienSwarm\",7.5015,19.7883,68],[13,0,\"streetBrawler\",20.2379,21.4686,950],[14,0,\"laserDrone\",22.4257,19.2496,290],[15,0,\"hacker\",17.7533,15.4311,480],[16,0,\"scrapBot\",9.5754,22.7038,430],[17,1,\"alienSwarm\",7.9114,31.9572,68],[18,1,\"alienSwarm\",8.2959,32.2526,68],[19,1,\"alienSwarm\",8.3431,32.7384,68],[20,1,\"alienSwarm\",7.9326,32.9946,68],[21,1,\"alienSwarm\",7.5433,32.7015,68],[22,1,\"alienSwarm\",7.5015,32.2117,68],[23,1,\"streetBrawler\",20.2379,30.5314,950],[24,1,\"laserDrone\",18.9392,32.763,290],[25,1,\"hacker\",20.2522,36.5237,480],[26,1,\"scrapBot\",7.4175,29.1148,430]]",
+        "renderer": {
+          "driver": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "context": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "dpr": 1,
+          "mode": "webgpu-webgl2-fallback"
+        },
+        "root": "baked-arena-junkyard",
+        "stage": [
+          "baked-arena-junkyard",
+          "baked-ground",
+          "baked-props"
+        ]
+      },
+      "states": {
+        "intact": {
+          "stage": "intact",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.8999999994412065,
+            "submit": 1.800000000745058,
+            "cpu": 2.7000000001862645,
+            "drawCalls": 20,
+            "triangles": 157762
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "junkyard"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ]
+          ]
+        },
+        "chipped": {
+          "stage": "chipped",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.5,
+            "submit": 2.1000000005587935,
+            "cpu": 2.6000000005587935,
+            "drawCalls": 20,
+            "triangles": 158270
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "junkyard"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ]
+          ]
+        },
+        "major": {
+          "stage": "major",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.40000000037252903,
+            "submit": 1.5,
+            "cpu": 1.900000000372529,
+            "drawCalls": 20,
+            "triangles": 158270
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "junkyard"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ]
+          ]
+        },
+        "rubble": {
+          "stage": "rubble",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.599999999627471,
+            "submit": 1.400000000372529,
+            "cpu": 2,
+            "drawCalls": 20,
+            "triangles": 156298
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "junkyard"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "junkyard"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ]
+          ]
+        }
+      },
+      "assets": [
+        "/arenas/junkyard/ground-inner-512x1024.ktx2",
+        "/arenas/junkyard/ground-outer-512.ktx2",
+        "/arenas/junkyard/ground.glb",
+        "/arenas/junkyard/layout.json",
+        "/arenas/junkyard/props.glb",
+        "/themed-towers/junkyard/low/king-blue.ktx2",
+        "/themed-towers/junkyard/low/king-chipped.glb",
+        "/themed-towers/junkyard/low/king-intact.glb",
+        "/themed-towers/junkyard/low/king-major.glb",
+        "/themed-towers/junkyard/low/king-red.ktx2",
+        "/themed-towers/junkyard/low/king-rubble.glb",
+        "/themed-towers/junkyard/low/princess-blue.ktx2",
+        "/themed-towers/junkyard/low/princess-chipped.glb",
+        "/themed-towers/junkyard/low/princess-intact.glb",
+        "/themed-towers/junkyard/low/princess-major.glb",
+        "/themed-towers/junkyard/low/princess-red.ktx2",
+        "/themed-towers/junkyard/low/princess-rubble.glb"
+      ]
+    },
+    "low-alien": {
+      "layout": {
+        "arena": "alien",
+        "tier": "low",
+        "viewport": [
+          390,
+          845
+        ],
+        "camera": [
+          0,
+          129.90060389614212,
+          113.19643514880332
+        ],
+        "aim": [
+          -0.42261826174069944,
+          0,
+          0,
+          0.90630778703665
+        ],
+        "fov": 22,
+        "props": 5,
+        "scans": 26,
+        "towers": 6,
+        "overlayNames": [],
+        "entityCount": 20,
+        "state": "[[7,0,\"alienSwarm\",7.9114,20.0428,68],[8,0,\"alienSwarm\",8.2959,19.7474,68],[9,0,\"alienSwarm\",8.3431,19.2616,68],[10,0,\"alienSwarm\",7.9326,19.0054,68],[11,0,\"alienSwarm\",7.5433,19.2985,68],[12,0,\"alienSwarm\",7.5015,19.7883,68],[13,0,\"streetBrawler\",20.2379,21.4686,950],[14,0,\"laserDrone\",22.4257,19.2496,290],[15,0,\"hacker\",17.7533,15.4311,480],[16,0,\"scrapBot\",9.5754,22.7038,430],[17,1,\"alienSwarm\",7.9114,31.9572,68],[18,1,\"alienSwarm\",8.2959,32.2526,68],[19,1,\"alienSwarm\",8.3431,32.7384,68],[20,1,\"alienSwarm\",7.9326,32.9946,68],[21,1,\"alienSwarm\",7.5433,32.7015,68],[22,1,\"alienSwarm\",7.5015,32.2117,68],[23,1,\"streetBrawler\",20.2379,30.5314,950],[24,1,\"laserDrone\",18.9392,32.763,290],[25,1,\"hacker\",20.2522,36.5237,480],[26,1,\"scrapBot\",7.4175,29.1148,430]]",
+        "renderer": {
+          "driver": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "context": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "dpr": 1,
+          "mode": "webgpu-webgl2-fallback"
+        },
+        "root": "baked-arena-alien",
+        "stage": [
+          "baked-arena-alien",
+          "baked-ground",
+          "baked-props"
+        ]
+      },
+      "states": {
+        "intact": {
+          "stage": "intact",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.5,
+            "submit": 1.099999999627471,
+            "cpu": 1.599999999627471,
+            "drawCalls": 50,
+            "triangles": 186444
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "alien"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ]
+          ]
+        },
+        "chipped": {
+          "stage": "chipped",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.7000000001862645,
+            "submit": 2.2999999998137355,
+            "cpu": 3,
+            "drawCalls": 50,
+            "triangles": 187980
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "alien"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ]
+          ]
+        },
+        "major": {
+          "stage": "major",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.5,
+            "submit": 1.7999999998137355,
+            "cpu": 2.2999999998137355,
+            "drawCalls": 52,
+            "triangles": 188394
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "alien"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ]
+          ]
+        },
+        "rubble": {
+          "stage": "rubble",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.7000000001862645,
+            "submit": 2.2000000001862645,
+            "cpu": 2.900000000372529,
+            "drawCalls": 34,
+            "triangles": 173458
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "alien"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "alien"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ]
+          ]
+        }
+      },
+      "assets": [
+        "/arenas/alien/ground-inner-512x1024.ktx2",
+        "/arenas/alien/ground-outer-512.ktx2",
+        "/arenas/alien/ground.glb",
+        "/arenas/alien/layout.json",
+        "/arenas/alien/props.glb",
+        "/themed-towers/alien/low/king-blue.ktx2",
+        "/themed-towers/alien/low/king-chipped.glb",
+        "/themed-towers/alien/low/king-intact.glb",
+        "/themed-towers/alien/low/king-major.glb",
+        "/themed-towers/alien/low/king-red.ktx2",
+        "/themed-towers/alien/low/king-rubble.glb",
+        "/themed-towers/alien/low/princess-blue.ktx2",
+        "/themed-towers/alien/low/princess-chipped.glb",
+        "/themed-towers/alien/low/princess-intact.glb",
+        "/themed-towers/alien/low/princess-major.glb",
+        "/themed-towers/alien/low/princess-red.ktx2",
+        "/themed-towers/alien/low/princess-rubble.glb"
+      ]
+    },
+    "low-lab": {
+      "layout": {
+        "arena": "lab",
+        "tier": "low",
+        "viewport": [
+          390,
+          845
+        ],
+        "camera": [
+          0,
+          129.90060389614212,
+          113.19643514880332
+        ],
+        "aim": [
+          -0.42261826174069944,
+          0,
+          0,
+          0.90630778703665
+        ],
+        "fov": 22,
+        "props": 5,
+        "scans": 26,
+        "towers": 6,
+        "overlayNames": [],
+        "entityCount": 20,
+        "state": "[[7,0,\"alienSwarm\",7.9114,20.0428,68],[8,0,\"alienSwarm\",8.2959,19.7474,68],[9,0,\"alienSwarm\",8.3431,19.2616,68],[10,0,\"alienSwarm\",7.9326,19.0054,68],[11,0,\"alienSwarm\",7.5433,19.2985,68],[12,0,\"alienSwarm\",7.5015,19.7883,68],[13,0,\"streetBrawler\",20.2379,21.4686,950],[14,0,\"laserDrone\",22.4257,19.2496,290],[15,0,\"hacker\",17.7533,15.4311,480],[16,0,\"scrapBot\",9.5754,22.7038,430],[17,1,\"alienSwarm\",7.9114,31.9572,68],[18,1,\"alienSwarm\",8.2959,32.2526,68],[19,1,\"alienSwarm\",8.3431,32.7384,68],[20,1,\"alienSwarm\",7.9326,32.9946,68],[21,1,\"alienSwarm\",7.5433,32.7015,68],[22,1,\"alienSwarm\",7.5015,32.2117,68],[23,1,\"streetBrawler\",20.2379,30.5314,950],[24,1,\"laserDrone\",18.9392,32.763,290],[25,1,\"hacker\",20.2522,36.5237,480],[26,1,\"scrapBot\",7.4175,29.1148,430]]",
+        "renderer": {
+          "driver": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "context": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "dpr": 1,
+          "mode": "webgpu-webgl2-fallback"
+        },
+        "root": "baked-arena-lab",
+        "stage": [
+          "baked-arena-lab",
+          "baked-ground",
+          "baked-props"
+        ]
+      },
+      "states": {
+        "intact": {
+          "stage": "intact",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.6999999992549419,
+            "submit": 1.7000000001862645,
+            "cpu": 2.3999999994412065,
+            "drawCalls": 50,
+            "triangles": 134326
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "king",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "intact",
+              "tier": "low",
+              "arena": "lab"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              6202,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              3633,
+              3633,
+              true
+            ]
+          ]
+        },
+        "chipped": {
+          "stage": "chipped",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.900000000372529,
+            "submit": 3.7999999998137355,
+            "cpu": 4.7000000001862645,
+            "drawCalls": 62,
+            "triangles": 135034
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "king",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "chipped",
+              "tier": "low",
+              "arena": "lab"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              3721,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              2180,
+              3633,
+              true
+            ]
+          ]
+        },
+        "major": {
+          "stage": "major",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.5,
+            "submit": 2.699999999254942,
+            "cpu": 3.199999999254942,
+            "drawCalls": 62,
+            "triangles": 132630
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "king",
+              "stage": "major",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "major",
+              "tier": "low",
+              "arena": "lab"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              0,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "main",
+              1488,
+              6202,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ],
+            [
+              1,
+              "side",
+              872,
+              3633,
+              true
+            ]
+          ]
+        },
+        "rubble": {
+          "stage": "rubble",
+          "quality": "low",
+          "stats": {
+            "world": 0,
+            "update": 0.5,
+            "submit": 2,
+            "cpu": 2.5,
+            "drawCalls": 32,
+            "triangles": 120430
+          },
+          "art": [
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "king",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "lab"
+            },
+            {
+              "role": "princess",
+              "stage": "rubble",
+              "tier": "low",
+              "arena": "lab"
+            }
+          ],
+          "viewport": [
+            390,
+            845
+          ],
+          "hp": [
+            [
+              0,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              0,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "main",
+              0,
+              6202,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ],
+            [
+              1,
+              "side",
+              0,
+              3633,
+              false
+            ]
+          ]
+        }
+      },
+      "assets": [
+        "/arenas/lab/ground-inner-512x1024.ktx2",
+        "/arenas/lab/ground-outer-512.ktx2",
+        "/arenas/lab/ground.glb",
+        "/arenas/lab/layout.json",
+        "/arenas/lab/props.glb",
+        "/themed-towers/lab/low/king-chipped.glb",
+        "/themed-towers/lab/low/king-intact.glb",
+        "/themed-towers/lab/low/king-major.glb",
+        "/themed-towers/lab/low/king-rubble.glb",
+        "/themed-towers/lab/low/princess-chipped.glb",
+        "/themed-towers/lab/low/princess-intact.glb",
+        "/themed-towers/lab/low/princess-major.glb",
+        "/themed-towers/lab/low/princess-rubble.glb",
+        "/themed-towers/lab/low/shared-blue.ktx2",
+        "/themed-towers/lab/low/shared-red.ktx2"
+      ]
+    }
+  }
+}
