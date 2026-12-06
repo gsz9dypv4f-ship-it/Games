@@ -16,6 +16,7 @@ import { dressArena, tripoBridges, type Prop, type PropName } from './props';
 import { paintField } from './ground';
 import { airLife, backdrop, riverBanks } from './scenery';
 import { bakeStore, buildBakedSunny, resetSunnyLook } from './sunnyBaked';
+import { buildBakedArena, getArenaBake } from './arenaBaked';
 
 const W = ARENA.width, H = ARENA.height;
 
@@ -163,6 +164,10 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   const tripo = props && props.size ? props : null;
   // Sunny Park baked from Astra's approved scene, once its files have loaded (render/sunnyBaked.ts)
   if (arena === 'sunny' && bakeStore.sunny) return buildBakedSunny(scene, quality, renderer, bakeStore.sunny, tripo);
+  if (arena !== 'sunny') {
+    const bake = getArenaBake(arena, quality === 'low' ? 'low' : gfx.tier === 'high' ? 'high' : 'medium');
+    if (bake) return buildBakedArena(scene, arena, quality, renderer, bake, tripo);
+  }
   const T = THEMES[arena];
   resetSunnyLook();
   const group = new THREE.Group();
