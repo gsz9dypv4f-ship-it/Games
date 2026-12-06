@@ -11,6 +11,7 @@ import { THEMES } from './arenaThemes';
 import { gradeAmount, gfx, unitGrade } from './materials';
 import { viewer, type World } from './coords';
 import { resetSunnyLook } from './sunnyBaked';
+import { mountArenaLife, sceneryMotionAllowed } from './arenaLife';
 import { propMaterial, type Prop, type PropName } from './props';
 
 type TexturePair = { inner: THREE.Texture; outer: THREE.Texture };
@@ -183,7 +184,7 @@ function waterStamp() {
   const g = c.getContext('2d')!;
   for (let i = 0; i < 24; i++) {
     const x = (73 * i) % 256, y = 3 + (17 * i) % 26;
-    g.strokeStyle = i % 2 ? 'rgba(255,255,255,.33)' : 'rgba(255,255,255,.18)';
+    g.strokeStyle = i % 2 ? 'rgba(255,255,255,.51)' : 'rgba(255,255,255,.27)';
     g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6, y - 1, x + 13, y + 0.3); g.stroke();
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
@@ -267,13 +268,16 @@ export function buildBakedArena(
   contacts.renderOrder = 2;
   group.add(contacts);
 
+  const motion = sceneryMotionAllowed();
   let ripples: THREE.Texture | null = null;
+  let river: THREE.Mesh | null = null;
   if (quality === 'high' && L.waterRipples !== false) {
     ripples = own(waterStamp());
-    const river = new THREE.Mesh(plane(ARENA.width + 8, ARENA.riverMax - ARENA.riverMin), own(new THREE.MeshBasicMaterial({
-      map: ripples, color: theme.water[0], opacity: 0.32, transparent: true, depthWrite: false,
+    river = new THREE.Mesh(plane(ARENA.width + 8, ARENA.riverMax - ARENA.riverMin), own(new THREE.MeshBasicMaterial({
+      map: ripples, color: new THREE.Color(theme.water[0]).lerp(new THREE.Color('#daf2ff'), 0.7), opacity: 0.40, transparent: true, depthWrite: false,
     })));
     river.position.y = -0.283; river.renderOrder = 3;
+    river.name = 'baked-river-flow';
     group.add(river);
   }
 
@@ -290,14 +294,23 @@ export function buildBakedArena(
     }
   }
 
+  const atmosphere = mountArenaLife(group, arena, quality);
   return {
     group,
     setRain() { /* baked arenas do not replace simulation/weather rules */ },
     setShadows(on) { sun.castShadow = shadows && on; },
-    update(_dt, time) { if (ripples) ripples.offset.x = (time * 0.032) % 1; },
+    update(_dt, time) {
+      if (river) river.visible = gfx.tier !== 'low';
+      if (motion && ripples) {
+        ripples.offset.x = (time * (arena === 'junkyard' ? 0.026 : 0.046)) % 1;
+        ripples.offset.y = Math.sin(time * 0.5) * 0.022;
+      }
+      atmosphere?.update(time);
+    },
     dispose() {
       group.removeFromParent();
       sun.shadow.dispose();
+      atmosphere?.dispose();
       for (const resource of owned) resource.dispose();
     },
   };
