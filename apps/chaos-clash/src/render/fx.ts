@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
 import { CARDS, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
+import { BattleFlipbooks } from './battleFlipbooks';
 import { DRAW_SCALE } from './unitSize';
 import { troopDraw } from './materials';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
@@ -249,6 +250,7 @@ export class FxRenderer {
   private bubbles = new Map<number, number>();
   private add: ParticleSystem;
   private smoke: ParticleSystem;
+  private bigFx: BattleFlipbooks;
   private bursts: Burst[] = [];
   private hackPairs = Array.from({ length: 16 }, () => [new THREE.Vector3(), new THREE.Vector3()] as [THREE.Vector3, THREE.Vector3]);
   private free: Record<BurstKind, THREE.Mesh[]> = { ring: [], dome: [], flash: [], disc: [], swirl: [] };
@@ -279,9 +281,12 @@ export class FxRenderer {
   private s = new THREE.Vector3();
   private v = new THREE.Vector3();
 
-  constructor(private scene: THREE.Scene, uiRoot: HTMLElement, private quality: 'low' | 'high') {
+  constructor(private scene: THREE.Scene, uiRoot: HTMLElement, private quality: 'low' | 'high',
+    flipbooks?: { quality: 'low' | 'high'; warm: (mesh: THREE.Object3D) => Promise<void> },
+  ) {
     this.add = new ParticleSystem(scene, quality === 'high' ? 900 : 380, true, true);
     this.smoke = new ParticleSystem(scene, quality === 'high' ? 260 : 110, false, false);
+    this.bigFx = new BattleFlipbooks(scene, flipbooks?.quality ?? quality, flipbooks?.warm);
     const debrisMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.7 }), 220);
     debrisMesh.count = 0; debrisMesh.frustumCulled = false; debrisMesh.castShadow = quality === 'high'; debrisMesh.setColorAt(0, new THREE.Color());
     scene.add(debrisMesh);
@@ -369,28 +374,36 @@ export class FxRenderer {
   private explosion(x: number, y: number, scale: number, ringColor: THREE.ColorRepresentation) {
     const hi = this.quality === 'high';
     const p = toWorld(x, y, 0.6);
-    this.burst('flash', p, '#fff6d0', 0.3, scale * 1.1, 0.2, 1);
-    this.burst('flash', p, '#ff9a2a', 0.5, scale * 1.6, 0.4, 0.75);
-    this.burst('disc', toWorld(x, y, 0.05), '#ff7a1a', scale * 0.5, scale * 1.5, 0.6, 0.7);
-    this.add.emit(p, this.v.set(0, 0, 0), 0.24, scale * 2.6, scale * 3.6, '#ffffff', 0, 0, FRAME.impact, 1, 0.5);
-    this.chunks(toWorld(x, y, 0.3), ['#6b4a2a', '#8a6a48', '#4f7a2a', '#3a2a1a'], hi ? 12 : 6, 4 + scale * 1.5, 0.18 + scale * 0.04);
-    const fire = hi ? 18 : 8;
-    for (let i = 0; i < fire; i++) {
-      const a = (i / fire) * Math.PI * 2 + Math.random(), r = Math.random() * scale * 0.5;
-      this.add.emit(toWorld(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4, 0.5 + Math.random() * 0.6),
-        new THREE.Vector3(Math.cos(a) * (1.5 + r * 2), 1.5 + Math.random() * 2.5, Math.sin(a) * (1.5 + r * 2)),
-        0.55 + Math.random() * 0.3, scale * 0.9, scale * 1.5, '#ffffff', -1, 2.5, FRAME.fire, 4, rnd(2));
+    const authored = this.bigFx.emit('explosion', p, THREE.MathUtils.clamp(144 * scale / 2.52, 48, 168));
+    if (!authored) {
+      this.burst('flash', p, '#fff6d0', 0.3, scale * 1.1, 0.2, 1);
+      this.burst('flash', p, '#ff9a2a', 0.5, scale * 1.6, 0.4, 0.75);
+      this.burst('disc', toWorld(x, y, 0.05), '#ff7a1a', scale * 0.5, scale * 1.5, 0.6, 0.7);
+      this.add.emit(p, this.v.set(0, 0, 0), 0.24, scale * 2.6, scale * 3.6, '#ffffff', 0, 0, FRAME.impact, 1, 0.5);
     }
+    this.chunks(toWorld(x, y, 0.3), ['#6b4a2a', '#8a6a48', '#4f7a2a', '#3a2a1a'], hi ? 12 : 6, 4 + scale * 1.5, 0.18 + scale * 0.04);
+    if (!authored) {
+      const fire = hi ? 18 : 8;
+      for (let i = 0; i < fire; i++) {
+        const a = (i / fire) * Math.PI * 2 + Math.random(), r = Math.random() * scale * 0.5;
+        this.add.emit(toWorld(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4, 0.5 + Math.random() * 0.6),
+          new THREE.Vector3(Math.cos(a) * (1.5 + r * 2), 1.5 + Math.random() * 2.5, Math.sin(a) * (1.5 + r * 2)),
+          0.55 + Math.random() * 0.3, scale * 0.9, scale * 1.5, '#ffffff', -1, 2.5, FRAME.fire, 4, rnd(2));
+      }
+    }
+    // Keep the existing ground cue and impact debris; the atlas replaces the
+    // duplicate bright flashes and fire particles, not the range indication.
     this.burst('ring', toWorld(x, y, 0.06), ringColor, 0.4, scale * 1.4, 0.45, 0.9);
-    this.burst('ring', toWorld(x, y, 0.08), '#ffffff', 0.3, scale * 1.0, 0.3, 0.7);
-    const sm = hi ? 9 : 5;
+    if (!authored) this.burst('ring', toWorld(x, y, 0.08), '#ffffff', 0.3, scale * 1.0, 0.3, 0.7);
+    const sm = authored ? (hi ? 4 : 2) : (hi ? 9 : 5);
     for (let i = 0; i < sm; i++) {
       const a = Math.random() * Math.PI * 2;
       this.smoke.emit(toWorld(x + Math.cos(a) * scale * 0.3, y + Math.sin(a) * scale * 0.3, 0.5), new THREE.Vector3(Math.cos(a) * 1.2, 1.4 + Math.random() * 1.6, Math.sin(a) * 1.2),
         1.2 + Math.random() * 0.8, scale * 0.8, scale * 1.9, '#8c827a', -0.3, 1.2, FRAME.smoke, 4, rnd(0.6));
     }
-    const em = hi ? 18 : 8;
+    const em = authored ? (hi ? 6 : 3) : (hi ? 18 : 8);
     for (let i = 0; i < em; i++) this.add.emit(p, new THREE.Vector3(rnd(5), 4 + Math.random() * 6, rnd(5)), 0.9 + Math.random() * 0.6, 0.3, 0.1, '#ffd27a', 9, 0.8, FRAME.ember, 1);
+    return authored;
   }
 
   /** Mythic ability: a gold flash on the unit, plus the effect's own look */
@@ -567,10 +580,10 @@ export class FxRenderer {
         }
         case 'spell':
           if (ev.card === 'plasmaBomb' && ev.phase === 'impact') {
-            this.explosion(ev.x, ev.y, ev.radius * 0.9, '#ffb13d');
+            const authored = this.explosion(ev.x, ev.y, ev.radius * 0.9, '#ffb13d');
             this.burst('disc', toWorld(ev.x, ev.y, 0.04), '#3a1a08', ev.radius * 0.6, ev.radius * 0.9, 2.2, 0.5); // scorch mark
             this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#fff0b0', ev.radius * 0.4, ev.radius * 1.5, 0.45, 0.9); // shockwave
-            this.burst('flash', toWorld(ev.x, ev.y, 1.2), '#ffe08a', 0.4, ev.radius * 1.1, 0.25, 0.9);
+            if (!authored) this.burst('flash', toWorld(ev.x, ev.y, 1.2), '#ffe08a', 0.4, ev.radius * 1.1, 0.25, 0.9);
             this.addScorch(ev.x, ev.y, ev.radius * 0.95);
             this.shake = Math.max(this.shake, 0.6);
           } else if (ev.card === 'plasmaBomb') {
@@ -618,26 +631,28 @@ export class FxRenderer {
             for (let i = 0; i < 8; i++) this.add.emit(toWorld(ev.x + Math.cos(i) * ev.radius * 0.5, ev.y + Math.sin(i) * ev.radius * 0.5, 0.4), vv(0, 1.6, 0), 1.0, 0.35, 0.2, '#7dffb0', 0, 0, FRAME.spark, 1);
           } else if (ev.card === 'portal') {
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#ff3df2', 0.3, 1.6, 0.6, 0.9, 8);
-            this.add.emit(toWorld(ev.x, ev.y, 0.9), this.v.set(0, 0, 0), 0.7, 0.6, 2.4, '#ffffff', 0, 0, FRAME.swirl, 1, 9);
+            const p = toWorld(ev.x, ev.y, 0.9);
+            if (!this.bigFx.emit('magic', p, 104)) this.add.emit(p, this.v.set(0, 0, 0), 0.7, 0.6, 2.4, '#ffffff', 0, 0, FRAME.swirl, 1, 9);
           }
           break;
         case 'freeze': {
           const p = toWorld(ev.x, ev.y, 0.05);
           this.burst('disc', p, '#bdf2ff', ev.radius * 0.3, ev.radius, 1.0, 0.55);
           this.burst('dome', toWorld(ev.x, ev.y, 0), '#5ac8ff', ev.radius * 0.3, ev.radius, 0.45, 0.22);
+          const authored = this.bigFx.emit('ice', toWorld(ev.x, ev.y, 0.8), THREE.MathUtils.clamp(128 * ev.radius / 3, 72, 160));
           const n = this.quality === 'high' ? 20 : 10;
           for (let i = 0; i < n; i++) {
             const a = (i / n) * Math.PI * 2;
             const r = ev.radius * (0.55 + Math.random() * 0.4);
             this.spikeList.push({ p: toWorld(ev.x + Math.cos(a) * r, ev.y + Math.sin(a) * r, 0), age: 0, life: 1.1, h: 0.6 + Math.random() * 0.7, tilt: (Math.random() - 0.5) * 0.6, yaw: a });
           }
-          for (let i = 0; i < n * 2; i++) this.add.emit(toWorld(ev.x + rnd(ev.radius), ev.y + rnd(ev.radius), 2.5), new THREE.Vector3(rnd(0.3), -1.2, rnd(0.3)), 1.4, 0.3, 0.12, '#ffffff', 0, 0, FRAME.spark + (i % 3), 1, rnd(3));
+          for (let i = 0; i < (authored ? n : n * 2); i++) this.add.emit(toWorld(ev.x + rnd(ev.radius), ev.y + rnd(ev.radius), 2.5), new THREE.Vector3(rnd(0.3), -1.2, rnd(0.3)), 1.4, 0.3, 0.12, '#ffffff', 0, 0, FRAME.spark + (i % 3), 1, rnd(3));
           for (let i = 0; i < n; i++) this.add.emit(toWorld(ev.x + rnd(ev.radius * 0.7), ev.y + rnd(ev.radius * 0.7), 0.4), new THREE.Vector3(rnd(1.5), 2 + Math.random() * 2, rnd(1.5)), 0.9, 0.55, 0.2, '#e8fbff', 3, 0.6, FRAME.ice, 1, rnd(5));
-          this.add.emit(toWorld(ev.x, ev.y, 0.3), this.v.set(0, 0, 0), 0.2, ev.radius * 0.8, ev.radius * 1.6, '#7fd8ff', 0, 0, FRAME.impact, 1, 0.3);
+          if (!authored) this.add.emit(toWorld(ev.x, ev.y, 0.3), this.v.set(0, 0, 0), 0.2, ev.radius * 0.8, ev.radius * 1.6, '#7fd8ff', 0, 0, FRAME.impact, 1, 0.3);
           this.burst('ring', toWorld(ev.x, ev.y, 0.12), '#4fc8ff', ev.radius * 0.5, ev.radius * 1.8, 0.55, 1);
           for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; this.add.emit(toWorld(ev.x, ev.y, 0.5), vv(Math.cos(a) * ev.radius * 2.6, 1.2, Math.sin(a) * ev.radius * 2.6), 0.45, 0.5, 0.2, '#dff8ff', 2, 2.5, FRAME.ice, 1, rnd(6)); }
           this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#e8fbff', ev.radius * 0.3, ev.radius * 1.4, 0.4, 0.9); // cold shockwave
-          this.burst('flash', toWorld(ev.x, ev.y, 1.0), '#dff8ff', 0.3, ev.radius, 0.22, 0.8);
+          if (!authored) this.burst('flash', toWorld(ev.x, ev.y, 1.0), '#dff8ff', 0.3, ev.radius, 0.22, 0.8);
           this.shake = Math.max(this.shake, 0.3);
           break;
         }
@@ -660,8 +675,13 @@ export class FxRenderer {
           if (!a || !t) break;
           if (a.card !== 'stormWyrm') { this.attackFx(a, t); break; }
           const up = a.variant === 'normal' ? 3.0 : 2.3;
-          this.bolt(toWorld(a.x + (t.x - a.x) * 0.12, a.y + (t.y - a.y) * 0.12, up), toWorld(t.x, t.y, t.flying ? 2.0 : t.kind === 'tower' ? 2.2 : 0.8), 0.25, a.variant === 'normal' ? 0.3 : 0.2, 6);
-          this.sparks(toWorld(t.x, t.y, t.flying ? 2.0 : 0.8), this.quality === 'high' ? 6 : 3, '#bff6ff', 4, 0.22, 0.35, 4);
+          const hit = toWorld(t.x, t.y, t.flying ? 2.0 : t.kind === 'tower' ? 2.2 : 0.8);
+          // Keep the actual directional connection visible. The painted atlas is
+          // a local strike at its existing target, not a replacement targeting cue.
+          this.bolt(toWorld(a.x + (t.x - a.x) * 0.12, a.y + (t.y - a.y) * 0.12, up), hit, 0.25, a.variant === 'normal' ? 0.3 : 0.2, 6);
+          if (!this.bigFx.emit('electricity', hit, a.variant === 'normal' ? 80 : 62)) {
+            this.sparks(toWorld(t.x, t.y, t.flying ? 2.0 : 0.8), this.quality === 'high' ? 6 : 3, '#bff6ff', 4, 0.22, 0.35, 4);
+          }
           break;
         }
         case 'stomp':
@@ -773,7 +793,10 @@ export class FxRenderer {
         }
         case 'reveal': {
           const e = sim.entity(ev.id);
-          if (e) this.puff(toWorld(e.x, e.y, 0.4), 6, '#4a4a5a', 0.9, 0.7, 0.6);
+          if (e) {
+            const p = toWorld(e.x, e.y, 0.4);
+            if (!this.bigFx.emit('smoke', p, 42)) this.puff(p, 6, '#4a4a5a', 0.9, 0.7, 0.6);
+          }
           break;
         }
         case 'wave': {
@@ -818,8 +841,9 @@ export class FxRenderer {
         }
         case 'nova': {
           this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#ff7a1a', 0.5, ev.radius, 0.45, 0.95);
-          this.burst('dome', toWorld(ev.x, ev.y, 0), '#ffb02e', 0.4, ev.radius * 0.85, 0.4, 0.55);
-          for (let i = 0; i < (this.quality === 'high' ? 18 : 9); i++) {
+          const authored = this.bigFx.emit('fire', toWorld(ev.x, ev.y, 0.6), THREE.MathUtils.clamp(94 * ev.radius / 3.2, 56, 128));
+          if (!authored) this.burst('dome', toWorld(ev.x, ev.y, 0), '#ffb02e', 0.4, ev.radius * 0.85, 0.4, 0.55);
+          for (let i = 0; i < (authored ? 0 : this.quality === 'high' ? 18 : 9); i++) {
             const a = (i / 9) * Math.PI;
             this.add.emit(toWorld(ev.x, ev.y, 0.6), vv(Math.cos(a) * 6, 1.5, Math.sin(a) * 6), 0.5, 0.6, 0.2, i % 2 ? '#ffd23d' : '#ff6a1f', 0, 0, FRAME.fire + (i % 4), 1);
           }
@@ -847,6 +871,7 @@ export class FxRenderer {
   update(dt: number, sim: Simulation, alpha: number, camera: THREE.Camera, width: number, height: number) {
     const camQ = camera.quaternion;
     this.frameNo++;
+    this.bigFx.update(dt, camera, height);
     // melee slashes land with the swing
     for (let i = this.slashes.length - 1; i >= 0; i--) {
       const sl = this.slashes[i];
@@ -1068,6 +1093,7 @@ export class FxRenderer {
   }
 
   dispose() {
+    this.bigFx.dispose();
     for (const im of [this.shots, this.rockets, this.beams, this.zones, this.spikes, this.ice, this.scorch, this.debris.mesh, this.add.mesh, this.smoke.mesh]) this.scene.remove(im);
     for (const b of this.bursts) this.scene.remove(b.mesh);
     for (const pool of Object.values(this.free)) for (const m of pool) this.scene.remove(m);
