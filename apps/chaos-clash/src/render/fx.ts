@@ -11,7 +11,8 @@ import { MYTHIC_SIGNATURES } from './mythicSignatureData';
 import { UnstoppableAura } from './unstoppableAura';
 import { WorldsplitterOverlay } from './worldsplitter';
 import { spellFlipbookSize } from './battleFlipbookData';
-import { DRAW_SCALE } from './unitSize';
+import { DRAW_SCALE, unitHeight } from './unitSize';
+import { modelKind } from '../models';
 import { troopDraw } from './materials';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 
@@ -252,6 +253,15 @@ interface Num { el: HTMLDivElement; pos: THREE.Vector3; age: number; active: boo
 const rnd = (a = 1) => (Math.random() - 0.5) * 2 * a;
 const SIGNATURE_CARDS = new Set(['octoOverlord', 'junkGolem', 'stormWyrm', 'voidColossus', 'phoenix']);
 
+/** where Atomic Breath leaves the model: near the top of the unit as drawn (the model is far
+ *  taller than its footprint, so a fixed height would start the beam inside its chest) */
+/** tiles from Rex where the drawn beam meets the ground (looks only) */
+const BREATH_VISUAL_REACH = 13;
+const breathMouthHeight = (u: Entity) => {
+  const kind = modelKind(u);
+  return kind ? unitHeight(kind, u.baseRadius ?? u.radius) * (u.scale ?? 1) * 0.82 : 2.6 + u.radius * 1.3;
+};
+
 export class FxRenderer {
   /** units trapped in a Bubble Cannon bubble: id -> seconds left */
   private bubbles = new Map<number, number>();
@@ -273,6 +283,9 @@ export class FxRenderer {
   private shots: THREE.InstancedMesh;
   private rockets: THREE.InstancedMesh;
   private beams: THREE.InstancedMesh;
+  /** Atomic Breath's beam, drawn over everything: the model is so tall that, from the battle
+   *  camera, its own head and shoulders cover the ground it breathes on */
+  private breathBeams: THREE.InstancedMesh;
   private beamList: Array<{ a: THREE.Vector3; b: THREE.Vector3; age: number; life: number; color: THREE.Color; width: number }> = [];
   private zones: THREE.InstancedMesh;
   private spikes: THREE.InstancedMesh;
@@ -315,7 +328,9 @@ export class FxRenderer {
     this.beams = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 60);
     this.zones = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false }), 60);
     this.spikes = new THREE.InstancedMesh(new THREE.ConeGeometry(0.16, 1, 5).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#bff3ff', emissive: '#4fc8ff', emissiveIntensity: 0.6, flatShading: true, transparent: true, opacity: 0.9 }), 120);
-    for (const im of [this.shots, this.rockets, this.beams, this.zones, this.spikes]) { im.count = 0; im.frustumCulled = false; im.setColorAt(0, new THREE.Color()); scene.add(im); }
+    this.breathBeams = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false }), 12);
+    this.breathBeams.renderOrder = 20;
+    for (const im of [this.shots, this.rockets, this.beams, this.breathBeams, this.zones, this.spikes]) { im.count = 0; im.frustumCulled = false; im.setColorAt(0, new THREE.Color()); scene.add(im); }
     this.zones.renderOrder = 2;
     this.ice = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1).translate(0, 0.8, 0), new THREE.MeshStandardMaterial({ color: '#c8f4ff', emissive: '#5ad2ff', emissiveIntensity: 0.45, flatShading: true, transparent: true, opacity: 0.55, roughness: 0.15, depthWrite: false }), 80);
     this.scorch = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: scorchTexture(), transparent: true, depthWrite: false, toneMapped: false }), 24);
@@ -501,7 +516,7 @@ export class FxRenderer {
     const hi = this.quality === 'high', lo = this.quality === 'low';
     const ab = CARDS[z.card!]?.ability?.effect;
     const total = ab && ab.kind === 'breath' ? ab.charge * TICK_RATE : 24;
-    const height = 2.6 + u.radius * 1.3;
+    const height = breathMouthHeight(u);
     const charging = (z.charge ?? 0) > 0;
     const fill = charging ? 1 - (z.charge ?? 0) / total : 1;
     this.plateGlow.set(u.id, fill);
@@ -1110,12 +1125,15 @@ export class FxRenderer {
     for (const im of [this.shots, this.rockets]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     // beams: chain lasers + live hack beams (zigzag)
     let nb = 0;
-    const beam = (a: THREE.Vector3, b: THREE.Vector3, color: THREE.Color, width: number) => {
-      if (nb >= 60) return;
+    let nbb = 0;
+    const beam = (a: THREE.Vector3, b: THREE.Vector3, color: THREE.Color, width: number, onTop = false) => {
+      const im = onTop ? this.breathBeams : this.beams, i = onTop ? nbb : nb;
+      if (i >= (onTop ? 12 : 60)) return;
       const len = a.distanceTo(b);
       this.q.setFromUnitVectors(Z_AXIS, this.v.subVectors(b, a).normalize());
-      this.beams.setMatrixAt(nb, this.m.compose(this.v.copy(a).add(b).multiplyScalar(0.5), this.q, this.s.set(width, width, len)));
-      this.beams.setColorAt(nb++, color);
+      im.setMatrixAt(i, this.m.compose(this.v.copy(a).add(b).multiplyScalar(0.5), this.q, this.s.set(width, width, len)));
+      im.setColorAt(i, color);
+      if (onTop) nbb++; else nb++;
     };
     for (let i = this.beamList.length - 1; i >= 0; i--) {
       const b = this.beamList[i];
@@ -1128,13 +1146,20 @@ export class FxRenderer {
       if (z.kind !== 'breath' || (z.charge ?? 0) > 0 || z.owner === undefined) continue;
       const u = sim.entity(z.owner);
       if (!u) continue;
-      const ax = z.aimX ?? u.x, ay = z.aimY ?? u.y, h = 2.6 + u.radius * 1.3;
-      const mouth = toWorldInto(vv(), u.x + (ax - u.x) * 0.12, u.y + (ay - u.y) * 0.12, h);
-      const end = toWorldInto(vv(), ax, ay, 0.25);
+      // from the jaws at the top of the (tall) model, a little ahead of the body, so the beam
+      // arcs down over Rex onto its targets instead of hiding behind its own head and shoulders
+      const ax = z.aimX ?? u.x, ay = z.aimY ?? u.y, h = breathMouthHeight(u) * 0.7;
+      const d = Math.hypot(ax - u.x, ay - u.y) || 1, ahead = Math.min(d * 0.45, u.radius * 1.6) / d;
+      const mouth = toWorldInto(vv(), u.x + (ax - u.x) * ahead, u.y + (ay - u.y) * ahead, h);
+      // the beam carries on past its target and ploughs into the ground further out: from the
+      // battle camera a beam that stops a few tiles in front of a model this tall would point
+      // almost straight away from the viewer and look like a short stub (damage is unchanged)
+      const reach = Math.max(d, BREATH_VISUAL_REACH) / d;
+      const end = toWorldInto(vv(), u.x + (ax - u.x) * reach, u.y + (ay - u.y) * reach, 0.25);
       const w = (z.width ?? 1) * (0.55 + Math.random() * 0.12);
-      beam(mouth, end, tmpCol.set('#1f7bff').multiplyScalar(2.2), w * 2.8);
-      beam(mouth, end, tmpCol.set('#57d0ff').multiplyScalar(2.6), w * 1.4);
-      if (this.quality !== 'low') beam(mouth, end, tmpCol.set('#ffffff').multiplyScalar(1.8), w * 0.55);
+      beam(mouth, end, tmpCol.set('#1f7bff').multiplyScalar(1.4), w * 2.8, true);
+      beam(mouth, end, tmpCol.set('#57d0ff').multiplyScalar(2.2), w * 1.4, true);
+      if (this.quality !== 'low') beam(mouth, end, tmpCol.set('#ffffff').multiplyScalar(1.6), w * 0.55, true);
     }
     const hackColor = COL.hack;
     for (let h = 0; h < nh; h++) {
@@ -1148,7 +1173,7 @@ export class FxRenderer {
         prev = next;
       }
     }
-    this.beams.count = nb; this.beams.instanceMatrix.needsUpdate = true; if (this.beams.instanceColor) this.beams.instanceColor.needsUpdate = true;
+    for (const [im, c] of [[this.beams, nb], [this.breathBeams, nbb]] as const) { im.count = c; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     // zones: bombs-in-flight, burning ground, slime
     let nz = 0;
     // Reactor Rex's plates fade back down after a breath (breathFx below keeps them lit while it lasts)
@@ -1311,7 +1336,7 @@ export class FxRenderer {
     this.upgradeAura.dispose();
     this.announcedHoles.clear();
     this.riftFx?.dispose();
-    for (const im of [this.shots, this.rockets, this.beams, this.zones, this.spikes, this.ice, this.scorch, this.debris.mesh, this.add.mesh, this.smoke.mesh]) this.scene.remove(im);
+    for (const im of [this.shots, this.rockets, this.beams, this.breathBeams, this.zones, this.spikes, this.ice, this.scorch, this.debris.mesh, this.add.mesh, this.smoke.mesh]) this.scene.remove(im);
     for (const b of this.bursts) this.scene.remove(b.mesh);
     for (const pool of Object.values(this.free)) for (const m of pool) this.scene.remove(m);
     this.numLayer.remove();
