@@ -6,6 +6,7 @@ import { ARENAS, CHESTS, type BattleRewards, type MatchResult, type Simulation, 
 import { chestSvg } from './economyUi';
 import { button, el } from './dom';
 import { kitUrl } from './kit';
+import { decorateBattleResults } from '../game/battleMoments';
 import type { Menus } from './menus';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -48,4 +49,5 @@ export function showResults(m: Menus, result: MatchResult, sim: Simulation, me: 
   box.append(row);
   d.append(box);
   m.show('results');
+  decorateBattleResults(d, kind, rw.trophies);
 }

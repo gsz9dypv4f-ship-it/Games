@@ -9,6 +9,7 @@ import type { Match } from '../game/match';
 import { ICON } from '../ui/icons';
 import { Connection, relayUrl, savedSession, type ConnState, type Me } from './connection';
 import { el, esc } from '../ui/dom';
+import { decorateBattleResults } from '../game/battleMoments';
 import { drawDraft, setDraftClock } from '../ui/chaosEvents';
 
 export interface OnlineContext {
@@ -53,6 +54,8 @@ export class OnlineFlow {
   /** 1v1: the trophy change the server counted for the last match */
   private trophies: { match: number; change: number } | null = null;
   private voided = false;
+  private presentedWin?: MatchStart;
+  private presentedTrophies?: MatchStart;
   private event?: EventRoomConfig;
   private draft?: Extract<ServerMsg,{type:'eventDraft'}>;
   private draftDeadline=0;
@@ -466,6 +469,15 @@ export class OnlineFlow {
       : tro !== null ? `<p class="note tro ${tro > 0 ? 'up' : tro < 0 ? 'down' : ''}">Trophies: <b>${tro > 0 ? '+' : ''}${tro}</b></p>`
         : this.voided ? '' : '<p class="note">Trophies change once the server confirms the result.</p>';
     card.innerHTML = `<h2>${title}</h2><p class="sub">${sub}</p>${lineup}${stars}${check}${note}`;
+    // Server messages redraw this card. Present each real result and awarded delta at most once.
+    if (s && res && !this.voided) {
+      const celebrate = cls === 'win' && res.r.reason !== 'opponent left' && this.presentedWin !== s;
+      const trophies = !two && tro !== null && this.presentedTrophies !== s ? tro : null;
+      decorateBattleResults(card, cls === 'win' ? 'win' : cls === 'lose' ? 'lose' : 'draw', trophies, celebrate);
+      if (celebrate) this.presentedWin = s;
+      if (trophies !== null) this.presentedTrophies = s;
+    }
+
     const row = el('div', 'cc-duelbtns');
     const wantMe = this.rematchWant[seat] ?? false, wantThem = this.rematchWant.some((w, i) => w && i !== seat);
     const label = this.opponentGone ? `${them} left` : wantMe ? `Waiting for ${them}...` : wantThem ? 'Rematch!' : 'Rematch';
