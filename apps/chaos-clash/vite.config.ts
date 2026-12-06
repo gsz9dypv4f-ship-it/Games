@@ -2,16 +2,19 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { installLocalReactorOverride } from './reactorModelSwap';
 
 /** Update D: writes dist/sw.js (from sw/sw.js) with every build file and a hash of its
  *  contents, so phones keep the game cached and fetch only what changed in an update. */
 export function swPlugin(): Plugin {
   let outDir = 'dist';
+  let root = '';
   return {
     name: 'chaos-clash-sw',
     apply: 'build',
-    configResolved(c) { outDir = join(c.root, c.build.outDir); },
-    closeBundle() {
+    configResolved(c) { root = c.root; outDir = join(c.root, c.build.outDir); },
+    async closeBundle() {
+      await installLocalReactorOverride(root, outDir);
       const assets: Record<string, string> = {};
       const walk = (dir: string) => {
         for (const name of readdirSync(dir)) {

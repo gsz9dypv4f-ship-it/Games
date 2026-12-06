@@ -14,3 +14,9 @@ The final frozen baseline was tested against Void Colossus, Woolly Mammoth, Mech
 Held-out seeds: base `408631162` (offsets 0/60/120/180, 60 pairs per shard), holder `84220608` (offsets 0/40, 40 pairs per shard). This measures bot decks, not live-player balance. The initial, overtuned trials were not included in these final runs.
 
 Reproduce locally: bundle `scripts/verify-reactor-balance.ts` with esbuild for Node, then pass `seed pair_offset pairs [unstoppable]`. Raw aggregate per-shard JSON is included.
+
+## Art and audio
+
+The user reference was a 4-second turntable. The original creature preserves the heavy stance and tail motion while using its own angular slate-scaled head, vent-like electrical fins and team-coloured scutes. The renderer streams whichever LOD the match needs. High/Low are 13,162/5,758 triangles and 751,660/399,572 bytes, with the same rig and seven named animation clips. The 390×845 and 1366×768 shots are viewport tests, not physical-device frame-rate measurements.
+
+Roar, stomp, charge and sustained beam cues were synthesized for this build, with no samples from the supplied video or an external library. Audio decodes lazily only for matches with Reactor Rex. See `apps/chaos-clash/docs/reactor-renderer.md` for the local, ignored import route.

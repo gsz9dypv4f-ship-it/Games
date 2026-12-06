@@ -78,7 +78,7 @@ describe('Reactor Rex Atomic Breath', () => {
     sim.step();
     expect(sim.events.some(e => e.type === 'atomicBreath' && e.phase === 'fire')).toBe(true);
     expect(ground.hp).toBe(original.troop - effect.damage);
-    expect(tower.hp).toBe(original.tower - effect.damage / 2);
+    expect(tower.hp).toBe(original.tower - Math.round(effect.damage / 2));
     expect(air.hp).toBe(original.air);
   });
 

@@ -8,6 +8,7 @@ import { FxRenderer } from '../render/fx';
 import { PlacementView } from '../render/placement';
 import { UnitRenderer } from '../render/units';
 import { ModelUnitRenderer } from '../render/modelUnits';
+import { ReactorRexFx } from '../render/reactorRexFx';
 import { hitStopFor } from '../render/tiers';
 import { scansWanted, scanStore } from '../render/scans';
 import type { View } from '../render/view';
@@ -64,6 +65,7 @@ export class Match {
   readonly hud: Hud;
   private units: UnitRenderer;
   private modelUnits: ModelUnitRenderer;
+  private reactorRex: ReactorRexFx | null;
   private fx: FxRenderer;
   private placement: PlacementView;
   private acc = 0;
@@ -88,7 +90,11 @@ export class Match {
     this.bot = new Bot(1, opts.botSkill ?? BOT_PRESETS.average, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
     this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null, scansWanted() ? scanStore.scans : null, view.quality === 'high' ? 'high' : 'low');
-    this.modelUnits = new ModelUnitRenderer(view.scene, this.sim, (o) => view.warmObject(o));
+    const modelLod = view.quality === 'high' ? 'high' : 'low';
+    this.modelUnits = new ModelUnitRenderer(view.scene, this.sim, (o) => view.warmObject(o), modelLod);
+    this.reactorRex = this.sim.players.some((p) => p.deck.includes('reactorRex'))
+      ? new ReactorRexFx(view.scene, modelLod === 'low') : null;
+    if (this.reactorRex) audio.prepareReactor();
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality, {
       quality: view.quality === 'high' ? 'high' : 'low',
@@ -200,7 +206,8 @@ export class Match {
     this.hitStop = Math.max(0, this.hitStop - dt);
     this.animTime += animDt;
     this.units.update(this.sim, alpha, this.animTime, animDt, this.view.camera);
-    this.modelUnits.update(this.sim, alpha, this.animTime, animDt);
+    this.modelUnits.update(this.sim, alpha, this.animTime, animDt, this.reactorRex?.charge);
+    this.reactorRex?.update(dt, this.modelUnits);
     this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
     this.hud.update(dt, alpha);
   }
@@ -238,6 +245,7 @@ export class Match {
 
   private onEvents(events: SimEvent[]) {
     this.fx.onEvents(events, this.sim, this.myTeam);
+    this.reactorRex?.onEvents(events);
     this.units.onEvents(events, this.animTime); // the pose clock (see hit-stop)
     this.hud.onEvents(events);
     for (const ev of events) {
@@ -246,7 +254,7 @@ export class Match {
           if (CARDS[ev.card].rarity === 'god') {
             // GOD card: dim, title, then a slam landing with a shockwave
             this.hud.godMoment(CARDS[ev.card].name, ev.team === this.myTeam);
-            audio.play('overtime');
+            if (ev.card !== 'reactorRex') audio.play('overtime');
             const { x, y } = ev;
             setTimeout(() => { this.fx.godSlam(x, y); audio.play('boomFall'); }, 450);
           }
@@ -278,7 +286,8 @@ export class Match {
           break;
         }
         case 'spell': audio.spell(ev.card, ev.phase); break;
-        case 'ability': audio.unit(ev.card, 'ability'); this.fx.ability(ev, this.sim); break;
+        case 'ability': if (ev.card !== 'reactorRex') audio.unit(ev.card, 'ability'); this.fx.ability(ev, this.sim); break;
+        case 'atomicBreath': audio.reactorBeam(ev.id, ev.phase); break;
         // Passive signatures only sound when the simulation reports the move. Do not invent gameplay events.
         case 'hop':
         case 'emerge':
@@ -325,6 +334,7 @@ export class Match {
   dispose() {
     this.view.warmOnResize = false;
     this.units.dispose();
+    if (this.reactorRex) { this.reactorRex.dispose(); audio.stopReactor(); }
     this.modelUnits.dispose();
     this.fx.dispose();
     this.hud.dispose();

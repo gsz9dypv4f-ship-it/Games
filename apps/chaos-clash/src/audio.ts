@@ -32,6 +32,9 @@ const PRIORITY = new Set<Sfx>(['offer', 'unstoppable', 'win', 'lose', 'draw', 't
 const DUCK: Partial<Record<Sfx, number>> = { win: 1.5, lose: 1.1, draw: 0.74, unstoppable: 1.2, double: 0.6, overtime: 0.85, revealJackpot: 0.8 };
 const GAPS: Partial<Record<Sfx, number>> = { towerHit: 0.12, towerShot: 0.10, boom: 0.13, stomp: 0.14, draw1: 0.105, unstoppable: 0.52, offer: 0.20 };
 const BODY: Record<UnitSound, number> = { deploy: 0.94, attack: 0.79, hit: 0.55, death: 0.91, ability: 1.0 };
+const REX_CUES = ['roar', 'stomp', 'charge', 'beam'] as const;
+type RexCue = (typeof REX_CUES)[number];
+const REX_GAIN: Record<RexCue, number> = { roar: 0.62, stomp: 0.55, charge: 0.62, beam: 0.62 };
 const UNIT_GAPS: Record<UnitSound, number> = { deploy: 0.08, attack: 0.115, hit: 0.17, death: 0.125, ability: 0.25 };
 
 export class AudioEngine {
@@ -52,6 +55,11 @@ export class AudioEngine {
   private revision = 0;
   private last = new Map<string, number>();
   private voices = 0;
+  private rexWanted = false;
+  private readonly rexSamples = new Map<RexCue, AudioBuffer>();
+  private readonly rexLoading = new Set<RexCue>();
+  private readonly rexBeam = new Map<number, { src: AudioBufferSourceNode; gain: GainNode }>();
+  private readonly rexFiring = new Set<number>();
   sound = true;
   music = true;
   volume = 0.8;
@@ -87,6 +95,7 @@ export class AudioEngine {
       comp.connect(c.destination);
       this.apply(true);
       void this.loadSprite();
+      if (this.rexWanted) this.prepareReactor();
     }
     if (this.ctx.state === 'suspended' || (this.ctx.state as string) === 'interrupted') void this.ctx.resume().catch(() => {});
   }
@@ -235,7 +244,65 @@ export class AudioEngine {
     // Hits in swarm fights must not monopolize the sfx pool.
     if (what === 'hit' && !this.gate('global:hit', .037)) return;
     if (!this.gate(key, UNIT_GAPS[what])) return;
+    if (id === 'reactorRex' && (what === 'deploy' || what === 'attack') && this.rexCue(what === 'deploy' ? 'roar' : 'stomp')) return;
     if (!this.clip(key, BODY[what], priority ? .008 : .046)) this.synth(key, BODY[what], priority);
+  }
+
+  /** Decode a small original pack only if a battle actually uses Reactor Rex. */
+  prepareReactor() {
+    this.rexWanted = true;
+    if (!this.ctx) return;
+    for (const cue of REX_CUES) {
+      if (this.rexSamples.has(cue) || this.rexLoading.has(cue)) continue;
+      this.rexLoading.add(cue);
+      void this.decode(`reactor-${cue}`).then((buf) => { this.rexSamples.set(cue, buf); })
+        .catch(() => undefined).finally(() => { this.rexLoading.delete(cue); });
+    }
+  }
+
+  private rexCue(cue: RexCue, id?: number): boolean {
+    const c = this.ctx, sample = this.rexSamples.get(cue);
+    if (!c || !sample || this.voices >= 15) return false;
+    const src = c.createBufferSource(), gain = c.createGain();
+    src.buffer = sample;
+    gain.gain.value = REX_GAIN[cue];
+    src.connect(gain).connect(this.sfxBus);
+    if (id !== undefined) this.rexBeam.set(id, { src, gain });
+    this.voices++;
+    src.onended = () => {
+      if (id !== undefined && this.rexBeam.get(id)?.src === src) this.rexBeam.delete(id);
+      this.voices--;
+      src.disconnect();
+      gain.disconnect();
+    };
+    src.start();
+    return true;
+  }
+
+  reactorBeam(id: number, phase: 'windup' | 'fire' | 'end') {
+    if (phase === 'end') { this.stopReactorBeam(id); return; }
+    if (phase === 'fire') {
+      if (this.rexFiring.has(id)) return;
+      this.rexFiring.add(id); // events continue every tick for visuals, never repeat the sample
+    } else this.rexFiring.delete(id);
+    if (!this.gate(`reactor:${id}:${phase}`, .10)) return;
+    const cue = phase === 'windup' ? 'charge' : 'beam';
+    if (!this.rexCue(cue, cue === 'beam' ? id : undefined)) this.synth(`rex:${cue}`, .9, true);
+  }
+
+  private stopReactorBeam(id: number) {
+    this.rexFiring.delete(id);
+    const active = this.rexBeam.get(id);
+    if (!active || !this.ctx) return;
+    this.rexBeam.delete(id);
+    const t = this.ctx.currentTime;
+    active.gain.gain.setTargetAtTime(0, t, .035);
+    active.src.stop(t + .12);
+  }
+
+  stopReactor() {
+    for (const id of this.rexBeam.keys()) this.stopReactorBeam(id);
+    this.rexFiring.clear();
   }
 
   spell(id: VoiceId | string, phase: 'cast' | 'impact') {
