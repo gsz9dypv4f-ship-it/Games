@@ -23,6 +23,9 @@ import { chaosIcon, TIER_COLOR, TIER_GLYPH, TIER_RANK } from './chaosIcons';
 import { DEFAULT_EMOTES, emoteById } from './emotes';
 import { el } from './dom';
 import { kitUrl, medal } from './kit';
+import { prefersLessMotion } from '../accessibility';
+import { aimedAbilityHint, formatOfferTime } from './battleHudState';
+import './battleHud.css';
 
 const escHtml = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -75,7 +78,7 @@ interface Popup { root: HTMLDivElement; world: THREE.Vector3; born: number }
 
 
 export class Hud {
-  readonly root = el('div', 'cc-ui cc-battle');
+  readonly root = el('div', 'cc-ui cc-battle cc-hud-quiet');
   private timer: HTMLDivElement;
   private timerLabel: HTMLDivElement;
   private timerBox: HTMLDivElement;
@@ -90,6 +93,7 @@ export class Hud {
   private shownElixir = -1;
   private offerBox: HTMLDivElement;
   private offerTimer: HTMLDivElement;
+  private offerSeconds = el('span', 'cc-quiet-offer-seconds');
   private enemyMods: HTMLDivElement;
   private bannerBox: HTMLDivElement;
   private noteEl: HTMLDivElement;
@@ -156,7 +160,7 @@ export class Hud {
     // ---- top: opponent (left), timer (right) ----
     this.top = el('div', 'cc-btop');
     const opp = el('div', 'cc-opp');
-    opp.innerHTML = `<div class="nm">${names[1]}</div><div class="cl">Level ${levels[1]} · Bot</div><div class="tr"><img src="${kitUrl('img/trophy.webp')}" alt=""><span>${trophies[1]}</span></div>`;
+    opp.innerHTML = `<div class="nm">${escHtml(names[1])}</div><div class="cl">Level ${levels[1]} · Bot</div><div class="tr"><img src="${kitUrl('img/trophy.webp')}" alt=""><span>${trophies[1]}</span></div>`;
     this.enemyMods = el('div', 'cc-enemymods');
     this.enemyMods.setAttribute('aria-label', 'Enemy upgrades');
     opp.appendChild(this.enemyMods);
@@ -164,12 +168,16 @@ export class Hud {
     this.timerLabel = el('div', 'lb', 'Time left');
     this.timer = el('div', 'tt', '3:00');
     this.timerBox.append(this.timerLabel, this.timer);
-    this.top.append(opp, this.timerBox);
-    // crowns on the right edge, either side of the river
+    // Score and clock share a single strip; neither side's crowns obscure the river.
     const crownBox = el('div', 'cc-crownbar');
     const mk = (cls: string) => { const c = el('div', `cc-crownpill ${cls}`, `<img src="${kitUrl('img/crown.webp')}" alt=""><span>0</span>`); return c; };
+    crownBox.setAttribute('role', 'group');
+    crownBox.setAttribute('aria-label', 'Crown score');
     const theirs = mk('red'), mine = mk('blue');
-    crownBox.append(theirs, mine);
+    theirs.setAttribute('aria-label', 'Opponent: 0 crowns');
+    mine.setAttribute('aria-label', 'You: 0 crowns');
+    crownBox.append(mine, theirs);
+    this.top.append(opp, crownBox, this.timerBox);
     this.crowns = [mine, theirs];
     // ---- bottom panel ----
     this.panel = el('div', 'cc-panel');
@@ -197,30 +205,39 @@ export class Hud {
     const bar = el('div', 'bar');
     this.elixirFill = el('div', 'fill');
     bar.append(this.elixirFill, el('div', 'ticks'));
-    this.elixirBox.append(drop, bar, el('div', 'max', '10'));
+    const elixirLabel = el('span', 'cc-quiet-elixir-label', 'Elixir');
+    this.elixirBox.append(elixirLabel, drop, bar, el('div', 'max', String(RULES.energyMax)));
+    this.elixirBox.setAttribute('role', 'meter');
     this.elixirBox.setAttribute('aria-label', 'Elixir');
-    // Mythic ability button (above the hand, only while a Mythic unit is on the field)
-    this.abilityBtn = el('button', 'cc-ability');
-    this.abilityBtn.type = 'button';
-    this.abilityBtn.hidden = true;
-    this.abilityBtn.addEventListener('click', () => {
-      const card = this.abilityCard;
-      if (!card) return;
-      // an aimed ability (Tempest Dive): first press arms it ("tap where to dive"); a second
-      // press dives on the unit's current target instead
-      const aimKind = CARDS[card].ability?.effect.kind;
-      if ((aimKind === 'dive' || aimKind === 'blackhole' || aimKind === 'worldsplitter') && this.aiming !== card) {
-        this.aiming = card;
-        this.select(null);
-        this.abilityBtn.classList.add('aiming');
-        this.note(aimKind === 'blackhole' ? 'Tap where to open the Black Hole' : aimKind === 'worldsplitter' ? 'Tap the ground where Riftjaw should erupt' : 'Tap where to dive', 3000);
-        return;
-      }
-      this.aiming = null;
-      this.abilityBtn.classList.remove('aiming');
-      cb.ability(card);
-    });
-    right.append(this.abilityBtn, this.hand, this.elixirBox);
+    this.elixirBox.setAttribute('aria-valuemin', '0');
+    this.elixirBox.setAttribute('aria-valuemax', String(RULES.energyMax));
+    // Keep separately usable actions when the deck fields a Mythic and a GOD together.
+    const abilityRow = el('div', 'cc-quiet-abilities');
+    abilityRow.setAttribute('role', 'group');
+    abilityRow.setAttribute('aria-label', 'Card abilities');
+    for (let i = 0; i < 2; i++) {
+      const button = el('button', 'cc-ability');
+      button.type = 'button';
+      button.hidden = true;
+      const slot = { button, card: null as CardId | null, key: '' };
+      this.abilities.push(slot);
+      button.addEventListener('click', () => {
+        const card = slot.card;
+        if (!card) return;
+        const hint = aimedAbilityHint(CARDS[card].ability?.effect.kind);
+        const wasAiming = this.aiming === card;
+        this.clearAim();
+        if (hint && !wasAiming) {
+          this.aiming = card;
+          this.select(null);
+          button.classList.add('aiming');
+          button.setAttribute('aria-pressed', 'true');
+          this.note(hint, 3000);
+        } else this.cb.ability(card);
+      });
+      abilityRow.appendChild(button);
+    }
+    right.append(abilityRow, this.hand, this.elixirBox);
     this.offerBox = el('div', 'cc-offer');
     this.offerBox.hidden = true;
     this.offerBox.setAttribute('role', 'dialog');
@@ -240,17 +257,25 @@ export class Hud {
     quit.addEventListener('click', () => { this.cb.sound('click'); this.menu.hidden = true; this.confirmLeave(); });
     this.menu.append(el('div', 'hd', `<img src="${kitUrl('battle/icon-settings.svg')}" alt="">Match options`), this.muteBtn, quit);
     opts.addEventListener('click', () => { this.cb.sound('click'); this.menu.hidden = !this.menu.hidden; this.emoteTray.hidden = true; });
-    this.timerBox.appendChild(opts);
+    this.top.appendChild(opts);
     this.root.appendChild(this.emoteTray);
     this.bannerBox = el('div', 'cc-banner');
     this.noteEl = el('div', 'cc-note hidden');
     this.ghost = el('div', 'cc-dragghost');
     this.ghost.hidden = true;
-    this.root.append(this.overlay, this.top, crownBox, this.hint, this.panel, this.menu, this.bannerBox, this.noteEl, this.ghost);
+    this.root.append(this.overlay, this.top, this.hint, this.panel, this.menu, this.bannerBox, this.noteEl, this.ghost);
 
     // ---- input ----
     const canvas = view.renderer.domElement;
     this.hand.addEventListener('pointerdown', (e) => this.onCardDown(e));
+    this.hand.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { this.select(null); return; }
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = this.cardFromEvent(e);
+      if (!card) return;
+      e.preventDefault();
+      this.select(this.selected === card ? null : card);
+    });
     window.addEventListener('pointermove', this.onMove, { passive: false });
     window.addEventListener('pointerup', this.onUp);
     window.addEventListener('pointercancel', this.onCancel);
@@ -455,9 +480,17 @@ export class Hud {
     this.waitEl.querySelector('b')!.textContent = title;
     this.waitEl.querySelector('small')!.textContent = sub;
   }
-  private abilityBtn: HTMLButtonElement;
-  private abilityCard: CardId | null = null;
-  private abilityKey = '';
+  private abilities: { button: HTMLButtonElement; card: CardId | null; key: string }[] = [];
+
+  private clearAim() {
+    if (!this.aiming) return;
+    this.aiming = null;
+    for (const { button } of this.abilities) {
+      button.classList.remove('aiming');
+      if (button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', 'false');
+    }
+    this.noteEl.classList.add('hidden');
+  }
 
   update(dt = 1 / 60, alpha = 1) {
     this.clock += dt;
@@ -465,21 +498,39 @@ export class Hud {
     const me = sim.players[this.seat];
     // crowns are per team (kept on the team's first seat)
     const ours = sim.players[this.team], them = sim.players[this.team === 0 ? 1 : 0];
-    // Mythic ability: show while one of my Mythic units is alive; greyed while cooling down / short of elixir
-    const mythic = me.deck.find((c) => CARDS[c].ability && sim.entities.some((e) => e.alive && e.owner === this.seat && e.card === c && e.kind !== 'tower')) ?? null;
-    let key = '';
-    if (mythic) {
-      const ab = CARDS[mythic].ability!;
-      const cd = Math.ceil(sim.abilityCooldown(this.seat, mythic) / TICK_RATE);
-      const ok = sim.canUseAbility(this.seat, mythic).ok;
-      key = `${mythic}|${cd}|${ok}`;
-      if (key !== this.abilityKey) {
-        this.abilityBtn.innerHTML = `<span class="nm">${ab.name}</span><span class="cost">${ab.cost ?? 2}</span>${cd > 0 ? `<span class="cd">${cd}</span>` : ''}`;
-        this.abilityBtn.disabled = !ok;
-        this.abilityBtn.setAttribute('aria-label', `${ab.name} ability (${ab.cost ?? 2} elixir)${cd > 0 ? `, ready in ${cd} s` : ''}`);
-      }
+    let active = 0;
+    let aimingShown = false;
+    for (const card of me.deck) {
+      const ab = CARDS[card].ability;
+      if (!ab || !sim.entities.some(e => e.alive && e.owner === this.seat && e.card === card && e.kind !== 'tower')) continue;
+      const slot = this.abilities[active++];
+      if (!slot) break;
+      const cd = Math.ceil(sim.abilityCooldown(this.seat, card) / TICK_RATE);
+      const ok = sim.canUseAbility(this.seat, card).ok;
+      const key = `${card}|${cd}|${ok}`;
+      if (this.aiming === card && ok) aimingShown = true;
+      if (key === slot.key) continue;
+      slot.key = key;
+      slot.card = card;
+      slot.button.hidden = false;
+      slot.button.disabled = !ok;
+      slot.button.innerHTML = `<span class="nm">${ab.name}</span><span class="cost">${ab.cost ?? 2}</span>${cd > 0 ? `<span class="cd">${cd}s</span>` : ''}`;
+      slot.button.classList.toggle('aiming', this.aiming === card);
+      if (aimedAbilityHint(ab.effect.kind)) slot.button.setAttribute('aria-pressed', String(this.aiming === card));
+      else slot.button.removeAttribute('aria-pressed');
+      slot.button.setAttribute('aria-label', `${ab.name} ability (${ab.cost ?? 2} elixir)${cd > 0 ? `, ready in ${cd} s` : ''}`);
     }
-    if (key !== this.abilityKey) { this.abilityKey = key; this.abilityCard = mythic; this.abilityBtn.hidden = !mythic; }
+    for (let i = active; i < this.abilities.length; i++) {
+      const slot = this.abilities[i];
+      if (!slot.card) continue;
+      slot.key = '';
+      slot.card = null;
+      slot.button.hidden = true;
+      slot.button.classList.remove('aiming');
+      slot.button.removeAttribute('aria-pressed');
+    }
+    if (this.aiming && !aimingShown) this.clearAim();
+    this.panel.classList.toggle('has-abilities', active > 0);
     // timer
     // regular time counts down; overtime has no end, so it counts up
     const secs = sim.overtime ? Math.floor(sim.overtimeTicks / TICK_RATE) : Math.ceil(sim.timeLeftTicks / TICK_RATE);
@@ -492,6 +543,7 @@ export class Hud {
       if (n === this.crownCount[side]) return;
       const pill = this.crowns[side];
       pill.querySelector('span')!.textContent = String(n);
+      pill.setAttribute('aria-label', `${side === 0 ? 'You' : 'Opponent'}: ${n} crown${n === 1 ? '' : 's'}`);
       pill.classList.remove('pop'); void pill.offsetWidth; pill.classList.add('pop');
       this.crownCount[side] = n;
     });
@@ -499,8 +551,10 @@ export class Hud {
     const flying = this.inFlight();
     const spend = flying.reduce((a, c) => a + (c.type === 'play' ? CARDS[c.card].cost : c.type === 'ability' ? CARDS[c.card].ability?.cost ?? 2 : 0), 0);
     const e = Math.max(0, me.energy / ENERGY_UNIT - spend);
-    this.shownElixir = this.shownElixir < 0 ? e : this.shownElixir + (e - this.shownElixir) * Math.min(1, dt * 12);
-    this.setText(this.elixirNum, String(Math.floor(e)));
+    this.shownElixir = this.shownElixir < 0 || prefersLessMotion() ? e : this.shownElixir + (e - this.shownElixir) * Math.min(1, dt * 12);
+    const whole = String(Math.floor(e));
+    this.setText(this.elixirNum, whole);
+    if (this.elixirBox.getAttribute('aria-valuenow') !== whole) this.elixirBox.setAttribute('aria-valuenow', whole);
     const ew = `${((this.shownElixir / RULES.energyMax) * 100).toFixed(1)}%`;
     if (ew !== this.elixirW) { this.elixirW = ew; this.elixirFill.style.width = ew; }
     this.elixirBox.classList.toggle('x2', sim.elixirRate >= 2);
@@ -560,8 +614,10 @@ export class Hud {
         this.slotShown[i] = c;
         const d = cardEl(c, me.mods[c] ?? [], true);
         d.dataset.slot = String(i);
+        d.tabIndex = 0;
         if (fresh) { d.classList.add('drawn'); this.cb.sound('draw1'); }
         if (c === this.selected) d.classList.add('selected');
+        d.setAttribute('aria-pressed', String(c === this.selected));
         this.slots[i].innerHTML = '';
         this.slots[i].appendChild(d);
       }
@@ -679,9 +735,10 @@ export class Hud {
         const wild = tiers.includes('unstoppable');
         this.cb.sound(wild ? 'unstoppable' : 'offer');
         this.offerBox.classList.toggle('wild', wild);
-        this.offerBox.innerHTML = `<h3>${wild ? '<span class="ust">UNSTOPPABLE</span> <small>upgrade!</small>' : 'Chaos upgrade! <small>Pick one</small>'}</h3>`;
+        this.offerBox.innerHTML = `<h3>${wild ? '<span class="ust">UNSTOPPABLE</span> <small>Pick one</small>' : 'Chaos upgrade <small>Pick one</small>'}</h3>`;
+        this.offerBox.querySelector('h3')!.appendChild(this.offerSeconds);
         // an UNSTOPPABLE in the offer: a big reveal first, then the cards fly in
-        if (wild) {
+        if (wild && !prefersLessMotion()) {
           const flash = el('div', 'cc-ustflash');
           flash.innerHTML = '<b>UNSTOPPABLE</b><small>is on offer</small>';
           this.root.appendChild(flash);
@@ -693,7 +750,7 @@ export class Hud {
           const t = TIER_COLOR[m.rarity];
           const b = el('button', `cc-opt ${m.rarity}`);
           b.style.setProperty('--tc', t.c); b.style.setProperty('--tl', t.light); b.style.setProperty('--td', t.dark);
-          b.style.animationDelay = `${(wild ? 0.55 : 0) + i * 0.08}s`;
+          b.type = 'button';
           const art = cardArt(m.card);
           b.innerHTML = `<div class="ic">${chaosIcon(m)}</div><div class="r">${t.label}</div><div class="n">${m.name}</div>`
             + `<div class="who">${art ? `<img src="${art}" alt="">` : `<span class="ph">${cardGlyph(m.card)}</span>`}<span>${CARDS[m.card].name}</span></div><div class="d">${m.description}</div>`;
@@ -706,7 +763,12 @@ export class Hud {
         this.offerBox.append(opts, timer);
       }
     }
-    if (offer) this.offerTimer.style.width = `${Math.max(0, (offer.expiresTick - sim.tick) / (RULES.modifierChoiceSeconds * TICK_RATE)) * 100}%`;
+    if (offer) {
+      const ticks = offer.expiresTick - sim.tick;
+      const remaining = formatOfferTime(ticks, TICK_RATE);
+      this.setText(this.offerSeconds, remaining);
+      this.offerTimer.style.width = `${Math.max(0, Math.min(1, ticks / (RULES.modifierChoiceSeconds * TICK_RATE))) * 100}%`;
+    }
   }
 
   // ---------------------------------------------------------------- input
@@ -784,9 +846,7 @@ export class Hud {
       const p = this.overArena(e.clientX, e.clientY);
       if (!p) return;
       const card = this.aiming;
-      this.aiming = null;
-      this.abilityBtn.classList.remove('aiming');
-      this.noteEl.classList.add('hidden');
+      this.clearAim();
       this.cb.ability(card, p.x, p.y);
       return;
     }
@@ -797,15 +857,20 @@ export class Hud {
   }
 
   private select(card: CardId | null) {
+    if (card) this.clearAim();
     this.selected = card;
-    for (const d of this.hand.querySelectorAll<HTMLDivElement>('.cc-slot > .cc-card')) d.classList.toggle('selected', d.dataset.card === card);
+    for (const d of this.hand.querySelectorAll<HTMLDivElement>('.cc-slot > .cc-card')) {
+      const selected = d.dataset.card === card;
+      d.classList.toggle('selected', selected);
+      d.setAttribute('aria-pressed', String(selected));
+    }
     if (card) this.placement.show(card, this.getSim(), this.seat);
     else this.placement.hide();
   }
 
   /** Arena coords under a screen point, ignoring points over the panel or the top strip. */
   private overArena(x: number, y: number): { x: number; y: number } | null {
-    if (y > this.panel.getBoundingClientRect().top + 6) return null;
+    if (y > this.panel.getBoundingClientRect().top + 6 || y < this.top.getBoundingClientRect().bottom) return null;
     return this.view.pick(x, y);
   }
 

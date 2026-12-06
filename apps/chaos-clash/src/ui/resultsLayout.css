@@ -1,0 +1,23 @@
+/* Results only; don't change shared overlays or battle animation timing. */
+.cc-results.cc-result-summary { overflow-y: auto; gap: 12px; padding-block: calc(var(--sat) + 16px) calc(var(--sab) + 18px); }
+.cc-result-summary .cc-result-heading { display: grid; justify-items: center; text-align: center; position: relative; gap: 4px; }
+.cc-result-summary .cc-result-heading .cc-resmedal { width: clamp(98px, 30vw, 125px); height: 82px; margin: 0; }
+.cc-result-summary .cc-result-kicker { color: #ffe8a3; font: 700 11px var(--title); letter-spacing: .1em; text-transform: uppercase; }
+.cc-result-summary .cc-result-heading h2 { margin: 0; font-size: clamp(40px, 12vw, 54px); }
+.cc-result-summary .cc-result-heading .stat { color: #fff8e6; padding-inline: 4px; font-size: 14px; font-weight: 700; }
+.cc-result-summary .cc-resbox { box-sizing: border-box; width: min(100%, 390px); border: 2px solid #142b5d; border-radius: 18px; border-image: none; background: #22477e; box-shadow: 0 4px 0 #153066; padding: 24px 12px 12px; gap: 14px; }
+.cc-result-summary .vs { grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr); }
+.cc-result-summary .vs .side { min-width: 0; }
+.cc-result-summary .vs .side .name { width: 100%; }
+.cc-result-summary .cc-rewards .slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cc-result-summary .cc-rewards .r b { max-width: 100%; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+.cc-result-summary .cc-result-actions { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px; }
+.cc-result-summary .cc-result-actions .cc-btn { min-width: 0; min-height: 44px; font-size: clamp(15px, 5vw, 18px); padding: 4px 6px; }
+.cc-result-summary .cc-result-actions .cc-result-secondary { border-image: none; border: 1.5px solid #a7c7ef; border-radius: 10px; background: #e5f1ff; color: #173766; text-shadow: none; box-shadow: none; }
+.cc-result-summary .cc-result-details { border-top: 1px solid #8fb7e3; padding-top: 5px; color: #fff8e6; }
+.cc-result-summary .cc-result-details summary { cursor: pointer; padding: 6px 6px; min-height: 25px; font-weight: 700; }
+.cc-result-summary .cc-result-details .cc-resquests { margin-block: 4px 8px; }
+.cc-result-summary .cc-result-details .cc-resquests div { height: auto; min-height: 32px; padding: 4px 8px; }
+.cc-result-summary :is(button, summary):focus-visible { outline: 3px solid #ffe294; outline-offset: 3px; }
+.cc-result-summary .cc-result-heading h2:focus { outline: none; }
+.cc-moment-layer .cc-moment-skip { min-height: 38px; max-width: calc(100% - 22px); }

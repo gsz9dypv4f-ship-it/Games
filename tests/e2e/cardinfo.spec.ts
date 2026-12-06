@@ -53,7 +53,10 @@ test('card info page: model, stats + next level, upgrades, ability, found in; fr
   // the shop's card deals have an info button that opens the page without buying
   await page.getByRole('tab', { name: 'Shop tab' }).click();
   const coins = await page.evaluate(() => window.__chaos!.profile().coins);
-  await page.locator('.cc-deal .ci-i').first().click();
+  const infoButton = page.locator('.cc-shop-deal-slot > button.cc-shop-card-info').first();
+  await infoButton.focus();
+  await expect(infoButton).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.locator('.cc-sheet .cc-cardinfo')).toBeVisible();
   expect(await page.evaluate(() => window.__chaos!.profile().coins)).toBe(coins);
   await page.locator('.cc-sheet .cc-cardinfo').getByRole('button', { name: 'Close' }).click();

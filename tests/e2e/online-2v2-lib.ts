@@ -40,8 +40,8 @@ async function boot(page: Page, extra = '') {
 export async function host2v2(page: Page, extra = '') {
   return test.step('Host: boot and receive 2v2 room code', async () => {
     await boot(page, extra);
-    await page.getByRole('tab', { name: 'Friends tab' }).click({ timeout: 30_000 });
-    const open = page.getByRole('button', { name: 'Open 2v2' });
+    await page.getByRole('tab', { name: 'Social tab' }).click({ timeout: 30_000 });
+    const open = page.getByRole('button', { name: 'Team up in 2v2' });
     await expect(open).toBeVisible();
     await open.click({ timeout: 30_000 });
     const code = page.locator('.cc-online .cc-roomcode');

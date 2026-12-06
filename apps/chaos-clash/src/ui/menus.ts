@@ -1,16 +1,8 @@
+import './secondaryMenu.css';
+import './collectionShop.css';
 import { buildQuestJournal, claimVerifiedJournal, formatJournalReward, updateJournalClock } from './questJournal';
 import { progressSync } from '../online/progressSync';
 import { openArenaUnlockArt } from './roadArt';
-// Main menu, laid out for clarity (structure inspired by the references,
-// art all our own):
-//  - top bar: player level, coins and gems in rounded pills
-//  - pages: Shop, Cards, Battle, Friends, Events (swipe or tap)
-//  - bottom tab bar: big icons, the selected tab raised + labelled with swipe arrows
-//  - Battle: player name + trophies, 3D arena diorama, trophy progress bar,
-//    big Battle button with a deck shortcut and a Game Modes button
-//  - Cards: deck (2 rows of 4) with level + upgrade progress, average elixir, collection
-//  - Quests: 3 daily quests + achievements; Shop / Friends / Game Modes: previews
-//  Step 2: everything reads the player's Profile (economy rules in @games/chaos-core).
 import { openProfile } from './identity';
 import { buildFriendsPanel } from './friends';
 import { buildLeaderboardPanel } from './leaderboard';
@@ -19,17 +11,16 @@ import type { Friend, Social } from '../online/social';
 import {
   ARENAS, TROPHY_ROAD, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, COSMETICS,
   isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
-  gemsToOpen, chestTimeText, journalReady, questDay, PLAYER_XP, RARITY, setDeckCard,
+  gemsToOpen, chestTimeText, journalReady, questDay, RARITY, setDeckCard,
   type BattleRewards, type CardId, type ChestKind, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
 import { buy, claimAchievement, claimRoad, nowServer, openChest, startUnlock } from '../progressOps';
-import { Diorama } from '../render/diorama';
 import { type Settings } from '../settings';
 import { astraHero } from './astraArt';
 import { buildQuests, buildRoad, chestSvg, flyCurrency, fmtTime, openChestSequence, setBadge, toast } from './economyUi';
 import { button, el } from './dom';
 import { infoOnTap, openCardInfo, setCardInfoHandler, type CardInfoHost } from './cardInfo';
-import { CHEV, ICON } from './icons';
+import { ICON } from './icons';
 import { COIN, GEM, kitIcon, kitUrl, medal } from './kit';
 import { ONLINE_OFF_TEXT } from '../online/flow';
 import { EQUAL_LEVEL } from '@games/chaos-online';
@@ -41,6 +32,7 @@ import { firstOpenTip, guidedBattleButton } from './onboarding';
 import { seeOnboardingTip } from '../progressOps';
 import type { OnboardingTip } from '@games/chaos-core';
 import { setMenuArenaForTrophies, setMenuBackdropVisible } from './menuBackdrop';
+import './arenaWorld.css';
 
 export interface MenuCallbacks {
   start(): void;
@@ -64,8 +56,7 @@ const TABS = [
   { id: 'shop', label: 'Shop', icon: kitIcon('shop') },
   { id: 'cards', label: 'Cards', icon: kitIcon('deck') },
   { id: 'battle', label: 'Battle', icon: kitIcon('battle') },
-  { id: 'friends', label: 'Friends', icon: kitIcon('friends') },
-  { id: 'events', label: 'Quests', icon: kitIcon('quests') },
+  { id: 'friends', label: 'Social', icon: kitIcon('friends') },
   { id: 'chaos', label: 'Events', icon: kitIcon('chaos-mark') },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -74,17 +65,6 @@ type TabId = (typeof TABS)[number]['id'];
 
 
 const soon = (txt = 'Coming soon') => `<span class="cc-soon">${txt}</span>`;
-const ribbon = (txt: string, cls = '') => `<div class="cc-ribbon ${cls}"><span>${txt}</span></div>`;
-
-/** header title + caption per tab (Astra's targets: "CHAOS CLASH · FIELD TERMINAL", "CARDS", "TRADING POST") */
-const TAB_TITLES: Record<TabId, [string, string]> = {
-  battle: ['CHAOS CLASH', 'FIELD TERMINAL'],
-  shop: ['CHAOS CLASH', 'TRADING POST'],
-  cards: ['CARDS', 'FIELD TERMINAL'],
-  friends: ['FRIENDS', 'FIELD TERMINAL'],
-  events: ['QUESTS', 'FIELD TERMINAL'],
-  chaos: ['CHAOS EVENTS', 'FIELD TERMINAL'],
-};
 
 /** a shop section header: big outlined title, optional clock + timer */
 const shopHead = (title: string, timer: string) => `<div class="cc-shead"><h3>${title}</h3>${timer ? `<span>${kitIcon('clock')}${timer}</span>` : ''}</div>`;
@@ -104,17 +84,18 @@ export class Menus {
   top: TopList | null = null;
   /** 2v2 online is available (invites can offer it) */
   has2v2 = false;
-  readonly menu = el('div', 'cc-menu');
+  readonly menu = el('div', 'cc-menu cc-arena-world');
   readonly results = el('div', 'cc-results');
   private sheet = el('div', 'cc-sheet');
   private modes = el('div', 'cc-modes');
   private track = el('div', 'cc-track');
   private topbar = el('div', 'cc-mtop');
   private tabButtons = new Map<TabId, HTMLButtonElement>();
-  private pages = new Map<TabId, HTMLDivElement>();
+  private pages = new Map<TabId | 'events', HTMLDivElement>();
+  private visited = new Set<TabId>();
+  private questShortcut: HTMLButtonElement | null = null;
   private tab: TabId = 'battle';
   private swapCard: CardId | null = null;
-  private diorama = new Diorama();
   private road = el('div', 'cc-modes cc-roadscreen');
   private duel = el('div', 'cc-modes cc-duel');
   /** where full-screen overlays (chest opening, sheets) go */
@@ -138,31 +119,38 @@ export class Menus {
     pagesBox.appendChild(this.track);
     const bar = el('nav', 'cc-tabbar');
     bar.setAttribute('role', 'tablist');
-    bar.dataset.eventTabs='6';this.track.dataset.eventTabs='6';
+    bar.setAttribute('aria-label', 'Main navigation');
     for (const t of TABS) {
       const page = el('div', `cc-page ${t.id}`);
       page.setAttribute('role', 'tabpanel');
+      page.id = `cc-panel-${t.id}`;
+      page.setAttribute('aria-labelledby', `cc-tab-${t.id}`);
       page.dataset.tab = t.id;
       this.pages.set(t.id, page);
       this.track.appendChild(page);
-      const b = el('button', `cc-tab ${t.id}`, `<span class="arr l">${CHEV.left}</span><span class="ico">${t.icon}</span><span class="lb">${t.label}</span><span class="arr r">${CHEV.right}</span>`);
+      const b = el('button', `cc-tab ${t.id}`, `<span class="ico" aria-hidden="true">${t.icon}</span><span class="lb">${t.label}</span>`);
       b.type = 'button';
+      b.id = `cc-tab-${t.id}`;
+      b.setAttribute('aria-controls', page.id);
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-label', `${t.label} tab`);
       b.addEventListener('click', () => { this.cb.tab(); this.go(t.id); });
+      b.addEventListener('keydown', (ev) => {
+        const i = TABS.findIndex((tab) => tab.id === t.id);
+        const next = ev.key === 'Home' ? 0 : ev.key === 'End' ? TABS.length - 1 :
+          ev.key === 'ArrowLeft' ? (i + TABS.length - 1) % TABS.length :
+          ev.key === 'ArrowRight' ? (i + 1) % TABS.length : -1;
+        if (next < 0) return;
+        ev.preventDefault();
+        const target = TABS[next].id;
+        this.cb.tab(); this.go(target); this.tabButtons.get(target)?.focus();
+      });
       this.tabButtons.set(t.id, b);
       bar.appendChild(b);
     }
+    this.pages.set('events', el('div', 'cc-page events cc-quest-content'));
     this.menu.append(this.topbar, pagesBox, bar, this.modes, this.road, this.duel);
     this.swipe(pagesBox);
-    this.buildTopbar();
-    this.buildBattle();
-    this.buildCards();
-    this.buildShop();
-    this.buildFriends();
-    this.buildEvents();
-    if(this.cb.chaosEvents) this.chaosEventsPanel=new ChaosEventsPanel(this.pages.get('chaos')!,this.cb.chaosEvents);
-    this.buildModes();
     this.go('battle', false);
     // an invite link (?room=CODE) opens the 1v1 Friends screen with the code filled in
     const room = normalizeRoomCode(new URLSearchParams(location.search).get('room') ?? '');
@@ -180,18 +168,25 @@ export class Menus {
 
   /** card pictures finished loading in the background: redraw the pages that show cards */
   refreshArt() {
-    this.buildBattle(); this.buildCards(); this.buildShop();
+    if (this.visited.has('cards')) this.buildCards();
+    if (this.visited.has('shop')) this.buildShop();
   }
 
   /** the 3D icons arrived: redraw everything that shows coins, gems, trophies, crowns or chests */
   refreshIcons() {
-    this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.buildShop(); this.badges();
+    this.refreshAll();
   }
 
   /** redraw everything that shows profile data */
   refreshAll() {
     setMenuArenaForTrophies(this.p.trophies);
-    this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.buildShop(); this.buildFriends(); this.badges();
+    this.buildTopbar();
+    this.buildBattle();
+    if (this.visited.has('cards')) this.buildCards();
+    if (this.visited.has('shop')) this.buildShop();
+    if (this.visited.has('friends')) this.buildFriends();
+    if (this.pages.get('events')!.isConnected) this.buildEvents();
+    this.badges();
     this.social?.start();
   }
 
@@ -201,8 +196,9 @@ export class Menus {
   tick(now = nowServer()) {
     if (this.current !== 'main') return;
     const day = questDay(now);
-    if (this.questClockDay !== day) { this.questClockDay = day; this.buildEvents(); this.badges(); }
-    updateJournalClock(this.pages.get('events')!, now);
+    const quests = this.pages.get('events')!;
+    if (this.questClockDay !== day) { this.questClockDay = day; if (quests.isConnected) this.buildEvents(); this.badges(); }
+    if (quests.isConnected) updateJournalClock(quests, now);
     if (this.chestRow) this.drawChests(now);
     if(this.tab==='chaos')this.chaosEventsPanel?.tick();
     const sr = this.pages.get('shop')!.querySelector('.cc-shopreset') as HTMLElement | null;
@@ -218,6 +214,7 @@ export class Menus {
   /** red count badges on tabs when something can be claimed / upgraded / opened */
   /** the friends list changed (a request, someone came online, ...) */
   refreshFriends() {
+    if (!this.visited.has('friends')) { this.badges(); return; }
     const page = this.pages.get('friends')!;
     const scroll = page.scrollTop;
     this.buildFriends();
@@ -230,7 +227,9 @@ export class Menus {
     setBadge(this.tabButtons.get('friends')!, this.social?.incomingCount() ?? 0);
     setBadge(this.tabButtons.get('cards')!, c.upgrades);
     setBadge(this.tabButtons.get('battle')!, c.chests + c.road);
-    setBadge(this.tabButtons.get('events')!, journalReady(this.p, now) + c.achievements);
+    const quests = journalReady(this.p, now) + c.achievements;
+    if (this.questShortcut) setBadge(this.questShortcut, quests);
+    setBadge(this.tabButtons.get('chaos')!, quests);
     const gift = shopItems(this.p, now, new Date(now).getTimezoneOffset()).find((i) => i.kind === 'gift');
     setBadge(this.tabButtons.get('shop')!, gift && !isBought(this.p, gift, now, new Date(now).getTimezoneOffset()) ? 1 : 0);
   }
@@ -240,31 +239,55 @@ export class Menus {
   /** @internal (settings / results modules) */
   snd(n: Sfx) { if (this.cb.sound) this.cb.sound(n); else this.cb.click(); }
 
-  /** the battle-tab diorama: shown when the main menu is on the Battle tab with nothing on top */
-  get dioramaShown() { return this.current === 'main' && this.tab === 'battle' && this.sheet.hidden && this.modes.hidden && this.road.hidden && this.duel.hidden && !this.overlayParent.querySelector('.cc-chestopen'); }
-  get dioramaView() { return this.diorama; }
-
-  /** The menu covers the whole screen (the 3D battle view needn't render). */
+  /** Arena World uses the arena backdrop, not a second continuously rendered scene. */
   get coversScreen() { return this.current === 'main'; }
   get onBattleTab() { return this.current === 'main' && this.tab === 'battle'; }
 
   go(tab: TabId, animate = true) {
     const was = this.tab;
+    if (!this.visited.has(tab)) {
+      this.visited.add(tab);
+      if (tab === 'battle') this.buildBattle();
+      if (tab === 'cards') this.buildCards();
+      if (tab === 'shop') this.buildShop();
+      if (tab === 'friends') this.buildFriends();
+      if (tab === 'chaos' && this.cb.chaosEvents) {
+        this.chaosEventsPanel = new ChaosEventsPanel(this.pages.get('chaos')!, this.cb.chaosEvents, (streak) => this.openQuests(streak));
+      }
+    }
     this.tab = tab;
-    if (was !== tab || !this.topbar.firstChild) this.buildTopbar();
+    this.menu.dataset.active = tab;
+    if (!this.topbar.firstChild) this.buildTopbar();
     this.onTab?.(tab);
-    if(tab==='chaos')this.chaosEventsPanel?.refresh();
+    if (tab === 'chaos') this.chaosEventsPanel?.refresh();
     const i = TABS.findIndex((t) => t.id === tab);
     this.track.style.transition = animate ? '' : 'none';
-    this.track.style.transform = `translateX(${-i * (100/TABS.length)}%)`;
-    for (const [id, b] of this.tabButtons) b.setAttribute('aria-selected', String(id === tab));
+    this.track.style.transform = `translateX(${-i * (100 / TABS.length)}%)`;
+    for (const [id, b] of this.tabButtons) {
+      b.setAttribute('aria-selected', String(id === tab));
+      b.tabIndex = id === tab ? 0 : -1;
+    }
     for (const [id, p] of this.pages) {
+      if (id === 'events') continue;
       p.setAttribute('aria-hidden', String(id !== tab));
-      if (animate && id === tab) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); }
+      p.inert = id !== tab;
     }
     if (was === 'cards' && tab !== 'cards') this.pages.get('cards')?.querySelector('.cc-first-tip')?.remove();
     if (tab === 'cards' && this.current === 'main') this.maybeFirstOpen('cards', this.pages.get('cards')!);
     if (!animate) requestAnimationFrame(() => { this.track.style.transition = ''; });
+  }
+
+  openQuests(streak = false) {
+    this.buildEvents();
+    const content = this.pages.get('events')!;
+    const box = el('div', 'box cc-arena-quest-box');
+    const header = el('div', 'cc-arena-quest-head');
+    const close = button('Close', 'small', () => { this.closeSheet(); this.questShortcut?.focus(); });
+    header.append(el('h2', '', 'Quests'), close);
+    box.append(header, content);
+    this.openSheet(box, 'Quests');
+    close.focus({ preventScroll: true });
+    if (streak) content.querySelector('.journal-streak')?.scrollIntoView({ block: 'start' });
   }
 
   private maybeFirstOpen(tip: OnboardingTip, parent: HTMLElement, anchor?: Element) {
@@ -311,101 +334,65 @@ export class Menus {
 
   // ------------------------------------------------------------ top bar
 
-  /** The header, per tab (Astra's home / cards / shop targets): a title row, then either the
-   *  profile plate + stacked wallet + Friends + Settings (Battle, Shop, Friends) or the
-   *  compact level / coins / gems plates (Cards, Quests). One copy only: tests and the
-   *  coin fly-in find "Coins" / "Gems" / "My profile" / "Settings" here. */
   private buildTopbar() {
-    const p = this.p, tab = this.tab;
-    const need = PLAYER_XP[p.level - 1] ?? PLAYER_XP[PLAYER_XP.length - 1];
-    const maxed = p.level > PLAYER_XP.length;
-    const xpPct = maxed ? 100 : Math.min(100, (p.xp / need) * 100);
-    const xpTxt = maxed ? 'MAX' : `${p.xp} / ${need}`;
-    const full = tab === 'battle' || tab === 'shop';
-    const [title, caption] = TAB_TITLES[tab];
-    this.topbar.innerHTML = '';
-    this.topbar.className = `cc-mtop ${full ? 'full' : 'compact'}`;
-    this.topbar.appendChild(el('div', 'cc-brand', `<span class="mark">${kitIcon('chaos-mark')}</span><span class="t1">${title}</span><span class="cap">${caption}</span>`));
-    const row = el('div', 'cc-mrow');
-    const pill = (cls: string, icon: string, inner: string, label: string) => {
-      const e = el('div', `cc-mpill ${cls}`, `<span class="ic">${icon}</span>${inner}`);
-      e.setAttribute('aria-label', label);
-      return e;
+    const p = this.p;
+    const coins = p.coins.toLocaleString('en-GB'), gems = p.gems.toLocaleString('en-GB');
+    const row = el('div', 'cc-aw-player');
+    const tag = p.account?.tag ? `#${p.account.tag}` : '';
+    const profile = el('button', 'cc-aw-profile', `<span class="cc-aw-badge" aria-hidden="true">${kitIcon('level')}<b>${p.level}</b></span><span><small>Player · Lv ${p.level}</small><strong><span class="cc-aw-player-name">${escHtml(p.name)}</span>${tag ? `<span class="cc-aw-player-tag">${escHtml(tag)}</span>` : ''}</strong></span>`);
+    profile.type = 'button'; profile.setAttribute('aria-label', 'My profile');
+    profile.title = `${p.name}${tag}`;
+    profile.addEventListener('click', () => { this.cb.click(); openProfile(this, 'me'); });
+    const wallet = el('div', 'cc-aw-wallet');
+    const currency = (name: string, value: string, art: string, cls: string) => {
+      const item = el('div', 'cc-aw-currency', `<img src="${art}" alt=""><b class="${cls}">${value}</b>`);
+      item.setAttribute('aria-label', name);
+      item.title = name;
+      return item;
     };
-    const coins = pill('coin', `<img src="${COIN}" alt="">`, `<b class="cc-coins">${p.coins.toLocaleString('en-GB')}</b>`, 'Coins');
-    const gems = pill('gem', `<img src="${GEM}" alt="">`, `<b class="cc-gems">${p.gems.toLocaleString('en-GB')}</b>`, 'Gems');
-    if (full) {
-      const prof = el('button', 'cc-profile', `<span class="lvhex">${kitIcon('level')}<b>${p.level}</b></span><span class="who"><span class="nm">${escHtml(p.name)}${p.account?.tag ? `<span class="tag">#${p.account.tag}</span>` : ''}</span><span class="xp"><small>XP ${xpTxt}</small><i><i style="width:${xpPct}%"></i></i></span></span><span class="chev">${kitIcon('chevron')}</span>`);
-      prof.type = 'button';
-      prof.setAttribute('aria-label', 'My profile');
-      prof.addEventListener('click', () => { this.cb.click(); openProfile(this, 'me'); });
-      const wallet = el('div', 'cc-wallet');
-      wallet.append(coins, gems);
-      const fr = el('button', 'cc-iconbtn', kitIcon('friends'));
-      fr.type = 'button';
-      fr.setAttribute('aria-label', 'Friends');
-      fr.addEventListener('click', () => { this.cb.tab(); this.go('friends'); });
-      const gear = el('button', 'cc-iconbtn', kitIcon('gear'));
-      gear.type = 'button';
-      gear.setAttribute('aria-label', 'Settings');
-      gear.addEventListener('click', () => { this.cb.click(); this.openSettings(); });
-      row.append(prof, wallet, fr, gear);
-    } else {
-      row.append(
-        pill('lvl', kitIcon('level'), `<b class="lvnum">Lvl ${p.level}</b><span class="xp"><i style="width:${xpPct}%"></i></span>`, `Level ${p.level}`),
-        coins, gems,
-      );
-    }
-    this.topbar.appendChild(row);
+    wallet.append(currency('Coins', coins, COIN, 'cc-coins'), currency('Gems', gems, GEM, 'cc-gems'));
+    const iconButton = (icon: string, label: string, open: () => void) => {
+      const b = el('button', 'cc-aw-icon', kitIcon(icon));
+      b.type = 'button'; b.setAttribute('aria-label', label); b.title = label;
+      b.addEventListener('click', () => { this.cb.click(); open(); });
+      return b;
+    };
+    this.questShortcut = iconButton('quests', 'Quests', () => this.openQuests());
+    row.append(profile, wallet, this.questShortcut, iconButton('gear', 'Settings', () => this.openSettings()));
+    this.topbar.replaceChildren(row);
   }
-
-  // ------------------------------------------------------------ Battle tab
 
   private buildBattle() {
     const p = this.p;
     const page = this.pages.get('battle')!;
-    page.innerHTML = '';
-    // arena diorama + name + trophy road plaque (tap: the trophy road)
     const ai = arenaIndex(p.trophies);
-    const arena = ARENAS[ai], next = ARENAS[ai + 1];
-    this.diorama.setArena(arena.id);
-    const stage = el('div', 'cc-stage');
-    const pad2 = (n: number) => String(n).padStart(2, '0');
-    const aperture = el('div', 'cc-aperture');
-    aperture.appendChild(this.diorama.slot);
-    stage.append(aperture, el('div', 'cc-arena-title', `<span class="pill">ARENA ${pad2(ai + 1)}</span><div class="t">${arena.name}</div>`),
-      el('div', 'cc-arena-count', `${pad2(ai + 1)} / ${pad2(ARENAS.length)}`));
-    const from = arena.trophies, to = next?.trophies ?? arena.trophies;
-    const frac = next ? Math.min(1, (p.trophies - from) / (to - from)) : 1;
-    const road = el('button', 'cc-road', `<span class="medal">${kitIcon('trophy')}</span><span class="info"><span class="r1"><b>Trophy Road</b><b>${p.trophies}${next ? ` / ${to}` : ''}</b></span><span class="bar"><i style="width:${frac * 100}%"></i></span><span class="next">${next ? `${kitIcon('lock')} Next: ${next.name}` : 'Top arena!'}</span></span><span class="chev">${kitIcon('chevron')}</span>`);
+    const arena = ARENAS[ai];
+    this.menu.dataset.arena = arena.id;
+    const stage = el('section', 'cc-aw-stage');
+    stage.setAttribute('aria-label', 'Current arena');
+    const title = el('div', 'cc-aw-arena');
+    title.append(el('span', 'cc-aw-arena-number', `Arena ${String(ai + 1).padStart(2, '0')}`), el('h1', '', arena.name));
+    const road = el('button', 'cc-road cc-aw-shortcut', `${kitIcon('trophy')}<span>Trophy Road</span>`);
     road.type = 'button';
-    road.setAttribute('aria-label', `Trophy road: ${p.trophies} trophies${next ? `, ${to} unlocks ${next.name}` : ''}`);
+    road.setAttribute('aria-label', `Trophy road: ${p.trophies} trophies`);
     road.addEventListener('click', () => { this.cb.click(); this.openRoad(); });
-    const c = claimables(p, nowServer());
-    setBadge(road, c.road);
-    // battle row: deck shortcut, Battle, game modes
-    const row = el('div', 'cc-battlerow');
-    const deckBtn = el('button', 'cc-deckbtn');
-    deckBtn.type = 'button';
-    deckBtn.setAttribute('aria-label', 'Deck');
-    deckBtn.innerHTML = `${kitIcon('deck')}<span>Deck</span>`;
-    deckBtn.addEventListener('click', () => { this.cb.tab(); this.go('cards'); });
-    const battle = button(`<span class="sw">${kitIcon('battle')}</span><span class="bt"><span class="big">BATTLE</span><span class="sub">vs Bot</span></span>`, 'sun cc-battlebtn', () => { this.cb.click(); this.cb.start(); });
-    battle.appendChild(el('span', 'cc-shine'));
+    setBadge(road, claimables(p, nowServer()).road);
+    const modes = el('button', 'cc-aw-shortcut', `${kitIcon('modes')}<span>Modes</span>`);
+    modes.type = 'button'; modes.setAttribute('aria-label', 'Game modes');
+    modes.addEventListener('click', () => { this.cb.click(); this.openModes(); });
+    const shortcuts = el('div', 'cc-aw-shortcuts'); shortcuts.append(modes, road);
+    stage.append(title, shortcuts);
+    const battle = button(`${kitIcon('battle')}<span><b>Battle</b><small>vs Bot</small></span>`, 'sun cc-battlebtn cc-aw-play', () => { this.cb.click(); this.cb.start(); });
     battle.setAttribute('aria-label', 'Battle vs Bot');
-    const modesBtn = el('button', 'cc-modesbtn', `${kitIcon('modes')}<span>Modes</span>`);
-    modesBtn.type = 'button';
-    modesBtn.setAttribute('aria-label', 'Game modes');
-    modesBtn.addEventListener('click', () => { this.cb.click(); this.openModes(); });
-    row.append(deckBtn, battle, modesBtn);
-    stage.appendChild(road); // trophy road sits on the diorama's base, like a plaque
-    // 4 chest slots
-    this.chestHead = el('div', 'cc-sechead', '<h3>Chest Bay</h3><span></span>');
+    const chests = el('section', 'cc-aw-chest-section');
+    chests.setAttribute('aria-label', 'Chest slots');
+    this.chestHead = el('div', 'cc-sechead', '<h2>Chests</h2><span></span>');
     this.chestRow = el('div', 'cc-chests');
+    chests.append(this.chestHead, this.chestRow);
     this.drawChests(nowServer());
-    page.append(stage, row);
+    page.replaceChildren(stage, battle);
     if (p.tutorial === 'battle') page.append(guidedBattleButton(() => { this.cb.click(); this.cb.startPractice(); }));
-    page.append(this.chestHead, this.chestRow);
+    page.append(chests);
   }
 
   private drawChests(now: number) {
@@ -463,26 +450,31 @@ export class Menus {
     const box = el('div', 'box cc-chestsheet');
     const cards = def.cards + def.cardsPerArena * c.arena;
     box.innerHTML = `<div class="pic">${chestSvg(c.kind)}</div><h2>${def.name}</h2><div class="cc-subline">Arena ${c.arena + 1} · about ${cards} cards · ${Math.round(def.coins[0] * (1 + c.arena * 0.6))}-${Math.round(def.coins[1] * (1 + c.arena * 0.6))} coins</div>`;
-    const row = el('div', 'cc-row');
+    const row = el('div', 'cc-row cc-chest-actions');
     const gems = gemsToOpen(c, now);
     const unlocking = p.chests.some((o) => o && o !== c && o.unlockEnd !== null && now < o.unlockEnd);
     if (st === 'locked') {
-      const u = button(unlocking ? 'Another chest is unlocking' : `Start unlock · ${chestTimeText(c.kind)}`, 'blue', () => {
+      const u = button(unlocking ? 'Another chest is unlocking' : `Start unlock · ${chestTimeText(c.kind)}`, 'green', () => {
         if (startUnlock(p, i, nowServer())) return;
         this.save(); this.closeSheet(); this.refreshAll();
       });
       u.disabled = unlocking;
       row.appendChild(u);
     } else box.insertAdjacentHTML('beforeend', `<div class="cc-subline">Unlocking: <b>${fmtTime(c.unlockEnd! - now)}</b> left</div>`);
-    const g = button(`Open now · ${gems} ${ICON.gem}`, 'green', () => { this.closeSheet(); this.openChestNow(i, true); });
+    const g = button(`<span class="cc-chest-fast-label">Open now <span>${gems} ${ICON.gem}</span></span>`, st === 'unlocking' || unlocking ? 'green' : 'small cc-chest-secondary', () => { this.closeSheet(); this.openChestNow(i, true); });
     g.disabled = p.gems < gems;
     g.setAttribute('aria-label', `Open now for ${gems} gems`);
     row.appendChild(g);
     box.appendChild(row);
-    const close = el('div', 'cc-row');
-    close.appendChild(button('Close', 'small', () => this.closeSheet()));
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    const dismiss = () => { this.closeSheet(); previous?.focus({ preventScroll: true }); };
+    const close = el('div', 'cc-row cc-chest-dismiss');
+    const closed = button('Close', 'small', dismiss);
+    close.appendChild(closed);
     box.appendChild(close);
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); dismiss(); } });
     this.openSheet(box, `${def.name} details`);
+    closed.focus({ preventScroll: true });
   }
 
   private openChestNow(i: number, useGems: boolean) {
@@ -501,19 +493,28 @@ export class Menus {
   /** the trophy road: full screen, scrolled to where you are */
   openRoad() {
     const r = this.road;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dismiss = () => {
+      this.cb.click();
+      r.hidden = true;
+      this.refreshAll();
+      if (previous && previous.isConnected) previous.focus();
+      else this.pages.get('battle')?.querySelector<HTMLButtonElement>('.cc-road')?.focus();
+    };
     r.innerHTML = '';
     r.setAttribute('role', 'dialog');
     r.setAttribute('aria-label', 'Trophy road');
     const close = el('button', 'cc-modes-close', ICON.chevDown);
     close.type = 'button';
     close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', () => { this.cb.click(); r.hidden = true; this.refreshAll(); });
+    close.addEventListener('click', dismiss);
+    r.onkeydown = (event) => { if (event.key === 'Escape') { event.stopPropagation(); dismiss(); } };
     const body = el('div', 'cc-roadbody');
     const head = el('div', 'cc-roadhead');
     head.append(close, el('h2', 'cc-modes-title', 'Trophy Road'));
     const nextM = TROPHY_ROAD.find((m) => m.trophies > this.p.trophies);
-    const sum = el('div', 'cc-roadsum', `<span class="medal"><img src="${kitUrl('img/trophy.webp')}" alt=""></span><span class="you"><small>YOU ARE HERE</small><b>${this.p.trophies} trophies</b></span>${nextM ? `<span class="nx"><small>NEXT REWARD</small><b>${nextM.trophies} trophies</b></span>` : ''}`);
-    r.append(head, sum, el('div', 'cc-roadmile', '<span>MILESTONES</span><span>↑ Scroll to climb</span>'), body);
+    const sum = el('div', 'cc-roadsum', `<span class="medal"><img src="${kitUrl('img/trophy.webp')}" alt=""></span><span class="you"><small>YOUR TROPHIES</small><b>${this.p.trophies.toLocaleString('en-GB')}</b></span>${nextM ? `<span class="nx"><small>NEXT MILESTONE</small><b>${nextM.trophies.toLocaleString('en-GB')} trophies</b><span>${(nextM.trophies - this.p.trophies).toLocaleString('en-GB')} to go</span></span>` : ''}`);
+    r.append(head, sum, el('div', 'cc-roadmile', '<span>Rewards and arenas</span><span>↑ Higher trophies</span>'), body);
     const draw = () => buildRoad(body, this.p, (index, node) => {
       const reward = claimRoad(this.p, index, nowServer());
       if (!reward) return;
@@ -534,6 +535,7 @@ export class Menus {
     }, progressSync.enabled ? (this.p.account?.vtrophies ?? 0) : undefined);
     draw();
     r.hidden = false;
+    close.focus({ preventScroll: true });
     this.maybeFirstOpen('road', r, body);
     // scroll so the player's position is in view
     requestAnimationFrame(() => {
@@ -555,16 +557,16 @@ export class Menus {
     const pr = cardProgress(p, id);
     const ready = owned && (pr.canUpgrade || (!pr.max && pr.count >= pr.need));
     const wrap = el('div', `cc-dcard r-${def.rarity}${owned ? '' : ' unfound'}${pr.canUpgrade ? ' can-up' : ''}`);
-    const c = el('div', `cc-card tile r-${def.rarity}`);
+    const c = el('button', `cc-card tile r-${def.rarity}`) as HTMLButtonElement;
+    c.type = 'button';
     c.dataset.card = id;
-    c.setAttribute('role', 'button');
     c.setAttribute('aria-label', `${def.name}, costs ${def.cost} elixir`);
     const fill = !owned ? 0 : pr.max ? 100 : Math.min(100, (pr.count / Math.max(1, pr.need)) * 100);
     const where = ARENAS.find((a) => a.cards.includes(id));
     const strip = owned
       ? `<span class="lv${ready ? ' full' : ''}"><i style="width:${fill}%"></i><small>${pr.max ? 'MAX' : `LV ${pr.level}`}</small><b>${pr.max ? '' : `${pr.count}/${pr.need}`}</b></span>`
       : `<span class="lv locked"><small>${where ? where.name : 'Chaos Chest'}</small></span>`;
-    c.innerHTML = `<span class="win"><img src="${astraHero(id)}" alt="" draggable="false" loading="lazy"></span><span class="cost">${def.cost}</span><span class="nm">${def.name}</span>${strip}`;
+    c.innerHTML = `<span class="win"><img src="${astraHero(id)}" alt="" draggable="false" decoding="async" loading="lazy" fetchpriority="${inDeck ? 'auto' : 'low'}"></span><span class="cost">${def.cost}</span><span class="nm">${def.name}</span>${strip}`;
     wrap.appendChild(c);
     if (inDeck && this.swapCard) c.classList.add('wiggle');
     return wrap;
@@ -578,30 +580,48 @@ export class Menus {
     page.replaceChildren(...(firstTip ? [firstTip] : []));
     const deckPanel = el('section', 'cc-cpanel', `<div class="cc-chead">${kitIcon('deck')}<h3>Battle Deck</h3><span>${p.deck.length} / 8 CARDS</span></div>`);
     const avg = (p.deck.reduce((a, c) => a + CARDS[c].cost, 0) / 8).toFixed(1);
-    if (this.swapCard) {
-      const tip = el('div', 'cc-tip', `<b>Tap a card in your deck to swap in ${CARDS[this.swapCard].name}.</b>`);
-      tip.appendChild(button('Cancel', 'small red', () => { this.swapCard = null; this.buildCards(); }));
-      page.append(tip);
+    const swap = this.swapCard;
+    if (swap) {
+      const tip = el('div', 'cc-tip cc-deck-edit-tip', `<div id="cc-deck-edit-hint" role="status"><small>EDIT BATTLE DECK</small><b>Choose a slot for ${CARDS[swap].name}</b></div>`);
+      tip.appendChild(button('Cancel', 'small', () => {
+        this.swapCard = null;
+        this.buildCards();
+        page.querySelector<HTMLElement>(`.cc-collection [data-card="${swap}"]`)?.focus();
+      }));
+      deckPanel.append(tip);
     }
     if (p.tutorial === 'upgrade') page.append(el('div', 'cc-tip tut', '<b>Cards with a green bar can be upgraded. Tap one and press Upgrade!</b>'));
     const deckGrid = el('div', 'cc-grid4 cc-deck');
     p.deck.forEach((id, slot) => {
       const w = this.deckCard(id, true);
-      w.querySelector('.cc-card')!.addEventListener('click', () => {
+      const target = w.querySelector<HTMLButtonElement>('.cc-card')!;
+      if (swap) {
+        target.setAttribute('aria-label', `Replace ${CARDS[id].name}, deck slot ${slot + 1}`);
+        target.setAttribute('aria-describedby', 'cc-deck-edit-hint');
+      }
+      target.addEventListener('click', () => {
         this.cb.click();
         if (this.swapCard) {
           const err = setDeckCard(p, slot, this.swapCard);
           this.swapCard = null;
           if (err) { this.snd('deny'); toast(this.overlayParent, err); } else this.save();
           this.buildCards();
+          page.querySelectorAll<HTMLButtonElement>('.cc-deck [data-card]')[slot]?.focus({ preventScroll: true });
         } else this.cardInfo(id, true);
       });
       deckGrid.appendChild(w);
     });
-    deckPanel.append(deckGrid, el('div', 'cc-avg', `${ICON.drop}<span>Average elixir</span><b>${avg}</b>`));
+    const deckFoot = el('div', 'cc-deck-foot');
+    deckFoot.append(el('div', 'cc-avg', `${ICON.drop}<span>Average elixir</span><b>${avg}</b>`));
+    if (!swap) deckFoot.append(button('Browse collection', 'small cc-collection-jump', () => {
+      const heading = page.querySelector<HTMLElement>('.cc-collection-panel h3');
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: 'start' });
+    }));
+    deckPanel.append(deckGrid, deckFoot);
     page.append(deckPanel);
     const nFound = CARD_IDS.filter((c) => p.cards[c]).length;
-    const collPanel = el('section', 'cc-cpanel', `<div class="cc-chead">${kitIcon('deck')}<h3>Collection</h3><span>${nFound} FOUND</span></div><p class="cc-csub">Find new cards in chests and higher arenas.</p>`);
+    const collPanel = el('section', 'cc-cpanel cc-collection-panel', `<div class="cc-chead">${kitIcon('deck')}<h3 tabindex="-1">Collection</h3><span>${nFound} / ${CARD_IDS.length} FOUND</span></div><p class="cc-csub">Open a card for its stats, upgrades or deck options.</p>`);
     const collGrid = el('div', 'cc-grid4 cc-collection');
     const found = CARD_IDS.filter((c) => p.cards[c] && !p.deck.includes(c));
     const missing = CARD_IDS.filter((c) => !p.cards[c]);
@@ -612,7 +632,7 @@ export class Menus {
       c.addEventListener('click', () => { this.cb.click(); this.cardInfo(id, false); });
       collGrid.appendChild(w);
     }
-    collPanel.append(collGrid, el('div', 'cc-foot', `${nFound} of ${CARD_IDS.length} cards found`));
+    collPanel.append(collGrid);
     page.append(collPanel);
     page.scrollTop = scroll;
   }
@@ -633,7 +653,12 @@ export class Menus {
       refreshAll: () => this.refreshAll(),
       toast: (msg, kind) => toast(this.overlayParent, msg, kind),
       spin: this.cb.spin,
-      use: (id) => { this.swapCard = id; this.closeSheet(); this.buildCards(); },
+      use: (id) => {
+        this.swapCard = id;
+        this.closeSheet();
+        this.buildCards();
+        this.pages.get('cards')?.querySelector<HTMLButtonElement>('.cc-deck [data-card]')?.focus({ preventScroll: false });
+      },
     };
   }
 
@@ -648,15 +673,16 @@ export class Menus {
     const items = shopItems(p, now, tz);
     const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
     page.insertAdjacentHTML('beforeend', shopHead('Daily Deals', `New deals in <b class="cc-shopreset">${fmtTime(midnight.getTime() - now)}</b>`));
-    const deals = el('div', 'cc-deals');
+    const deals = el('div', `cc-deals${items.filter((i) => i.kind === 'card').length === 2 ? ' cc-deals-pair' : ''}`);
     for (const it of items.filter((i) => i.kind === 'gift' || i.kind === 'card')) {
       const bought = isBought(p, it, now, tz);
       if (it.kind === 'gift') {
         const coins = 'coins' in it.reward;
         const reward = coins ? `<div class="pic"><img src="${kitUrl('icons/coin-pile.svg')}" alt=""></div><div class="what">+${(it.reward as { coins: number }).coins} coins</div>`
           : `<div class="pic">${chestSvg((it.reward as { chest: ChestKind }).chest)}</div><div class="what">${CHESTS[(it.reward as { chest: ChestKind }).chest].name}</div>`;
-        const d = el('button', `cc-deal free${bought ? ' sold' : ''}`, `<div class="t">Free Gift<small>DAILY</small></div>${reward}<div class="price free">${bought ? 'Claimed' : 'FREE!'}</div>`);
+        const d = el('button', `cc-deal cc-shop-gift free${bought ? ' sold' : ''}`, `<div class="t">Free Gift<small>DAILY</small></div>${reward}<div class="price free">${bought ? 'Claimed' : 'FREE!'}</div>`);
         d.setAttribute('aria-label', bought ? 'Free gift (claimed)' : 'Claim free gift');
+        if (bought) d.setAttribute('aria-disabled', 'true');
         d.addEventListener('click', () => { if (!bought) this.purchase(it.id, d); });
         deals.appendChild(d);
       } else if (it.kind === 'card') {
@@ -669,11 +695,14 @@ export class Menus {
           ${bought ? '<div class="price sold">Sold</div>' : priceHtml(it.price.coins, 'coin')}`);
         d.setAttribute('aria-label', bought ? `${def.name} (sold)` : `Buy ${it.count} ${def.name} for ${it.price.coins} coins`);
         d.addEventListener('click', () => { if (!bought) this.confirmBuy(it.id, `${it.count} × ${def.name}`, it.price.coins, 'coin', d); });
-        // the little "i": the card's info page (doesn't buy)
-        const info = el('span', 'ci-i', 'i');
+        if (bought) d.setAttribute('aria-disabled', 'true');
+        // Keep info and purchase as real sibling controls: one never activates the other.
+        const slot = el('div', 'cc-shop-deal-slot');
+        const info = el('button', 'cc-shop-card-info ci-i', 'Card info') as HTMLButtonElement;
+        info.type = 'button';
         infoOnTap(info, it.card);
-        d.appendChild(info);
-        deals.appendChild(d);
+        slot.append(d, info);
+        deals.appendChild(slot);
       }
     }
     page.appendChild(deals);
@@ -754,23 +783,17 @@ export class Menus {
   private buildFriends() {
     const p = this.pages.get('friends')!;
     p.innerHTML = '';
-    const board = el('div', 'cc-board');
-    board.innerHTML = `<div class="b">${ICON.shield}<span>2v2</span></div><div class="b">${ICON.swords}<span>Clubs</span></div><div class="b">${ICON.chat}<span>Chat</span></div>`;
-    p.appendChild(board);
-    const duel = el('div', 'cc-ticket purple soon cc-duelentry');
+    p.classList.add('aw-social');
+    p.append(el('header', 'aw-page-title', '<span>PLAY TOGETHER</span><h2>Social</h2><p>Friends, invites and leaderboards.</p>'));
     const live = this.cb.online?.available() ?? false;
-    duel.innerHTML = `<div class="main"><div class="t">1v1 Friends</div><div class="d">Battle a friend with a room code${live ? '' : ` · ${soon(ONLINE_OFF_TEXT)}`}</div></div><div class="stub">${ICON.swords}</div>`;
-    duel.setAttribute('role', 'button');
-    duel.setAttribute('aria-label', 'Open 1v1 Friends');
-    duel.addEventListener('click', () => { this.cb.click(); this.openDuel(); });
-    p.appendChild(duel);
-    // 2v2: a room for up to 4 friends; bots fill the empty seats
-    const two = el('div', 'cc-ticket blue soon cc-duelentry cc-2v2entry');
-    two.innerHTML = `<div class="main"><div class="t">2v2</div><div class="d">Team up with friends; bots fill empty seats${live ? '' : ` · ${soon(ONLINE_OFF_TEXT)}`}</div></div><div class="stub">${ICON.shield}</div>`;
-    two.setAttribute('role', 'button');
-    two.setAttribute('aria-label', 'Open 2v2');
-    two.addEventListener('click', () => { this.cb.click(); if (live) this.cb.online?.create2v2?.(); });
-    p.appendChild(two);
+    const invite = el('section', 'aw-invite-hero');
+    invite.innerHTML = `<div class="aw-invite-copy"><span aria-hidden="true">${ICON.swords}</span><div><h3>Play with a friend</h3><p>${live ? 'Private battles and invite links' : 'Online connection needed to start a room'}</p></div></div>`;
+    const duel = button('Invite a friend', 'green aw-primary', () => { this.cb.click(); this.openDuel(); });
+    invite.appendChild(duel);
+    const two = button('Team up in 2v2', 'small aw-quiet', () => { this.cb.click(); if (live) this.cb.online?.create2v2?.(); });
+    two.disabled = !live;
+    invite.appendChild(two);
+    p.appendChild(invite);
     p.appendChild(buildFriendsPanel(this, this.social, (f, mode) => this.inviteFriend?.(f, mode)));
     p.appendChild(buildLeaderboardPanel(this, this.top));
   }
@@ -778,6 +801,7 @@ export class Menus {
   private buildEvents() {
     const page = this.pages.get('events')!;
     const scroll = page.scrollTop;
+    page.classList.add('aw-quests');
     buildQuests(page, this.p, nowServer(), () => undefined,
       (id) => {
         const g = claimAchievement(this.p, id);
@@ -798,10 +822,6 @@ export class Menus {
       toast(this.overlayParent, `+${formatJournalReward(r.reward)}`, 'good');
       this.buildEvents(); this.badges();
     }));
-    page.insertAdjacentHTML('beforeend', `${ribbon('Events')}<div class="cc-subline">Special challenges with wild rules · ${soon()}</div>`);
-    for (const [t, d, c] of [['Double Chaos', 'Chaos upgrades every 20 seconds', 'purple'], ['Swarm Party', 'Every deck gets the Alien Swarm', 'green']]) {
-      page.insertAdjacentHTML('beforeend', `<div class="cc-ticket ${c} locked"><div class="main"><div class="t">${t}</div><div class="d">${d}</div></div><div class="stub">${ICON.lock}</div></div>`);
-    }
     page.scrollTop = scroll;
   }
 

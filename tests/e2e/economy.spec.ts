@@ -97,10 +97,10 @@ test('chest timers run in real time; gems finish them; road + quests claim; save
   expect(await page.evaluate(() => window.__chaos!.profile!().coins)).toBe(coins + 100);
   await page.locator('.cc-roadscreen .cc-modes-close').click();
   // quests page shows 3 daily quests
-  await tap(page, page.getByRole('tab', { name: 'Quests tab' }));
+  await tap(page, page.getByRole('button', { name: 'Quests', exact: true }));
   await expect(page.locator('.cc-page.events .journal-period').first().locator('.journal-goal')).toHaveCount(3);
   // save code: export on this device, import on another
-  await tap(page, page.getByRole('tab', { name: 'Battle tab' }));
+  await tap(page, page.getByRole('dialog', { name: 'Quests' }).getByRole('button', { name: 'Close', exact: true }));
   await tap(page, page.getByRole('button', { name: 'Settings' }));
   await tap(page, page.getByRole('button', { name: 'Show my code' }));
   const saved = await page.getByLabel('Your save code').inputValue();
@@ -131,7 +131,7 @@ test('verified login reward can be claimed once from the Quest Journal', async (
   const relay = process.env.CHAOS_RELAY ?? 'ws://127.0.0.1:8787';
   await page.goto(URL + '?relay=' + encodeURIComponent(relay));
   await page.waitForFunction(() => window.__chaos?.artReady() && Boolean(window.__chaos?.profile!()?.questJournal), null, { timeout: 120_000 });
-  await tap(page, page.getByRole('tab', { name: 'Quests tab' }));
+  await tap(page, page.getByRole('button', { name: 'Quests', exact: true }));
   const journal = page.getByRole('region', { name: 'Verified Quest Journal' });
   await expect(journal).toContainText('Day 7: 1,200 coins + 30 gems');
   const before = await page.evaluate(() => window.__chaos!.profile!().coins);

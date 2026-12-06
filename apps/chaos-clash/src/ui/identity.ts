@@ -16,7 +16,7 @@ const dateText = (t: number) => new Date(t).toLocaleDateString('en-GB', { weekda
 export function openNameSheet(m: Menus, first = false, done?: () => void) {
   const p = m.p;
   ensureAccount(p);
-  const box = el('div', 'box cc-namebox');
+  const box = el('div', 'box cc-namebox aw-secondary-sheet');
   const named = hasName(p);
   box.appendChild(el('h2', '', named ? 'Change name' : 'Choose your name'));
   box.appendChild(el('p', 'cc-namehelp', named
@@ -75,7 +75,7 @@ export function openProfile(m: Menus, who: PublicProfile | 'me', extra?: (box: H
   const d: Omit<PublicProfile, 'id'> = who === 'me'
     ? { name: p.name, tag: p.account?.tag ?? '', trophies: p.trophies, best: p.bestTrophies, level: p.level, fav: favouriteCard(p), wins: p.stats.wins ?? 0, badge: p.cosmetics.badge }
     : who;
-  const box = el('div', 'box cc-profilebox');
+  const box = el('div', 'box cc-profilebox aw-secondary-sheet');
   const badge = badgeArt(d.badge);
   const fav = d.fav && d.fav in CARDS ? (d.fav as CardId) : null;
   box.innerHTML = `<h2>Player profile</h2><div class="pf-head"><span class="pf-lvl"><small>Level</small><b>${d.level}</b></span>
@@ -91,12 +91,12 @@ export function openProfile(m: Menus, who: PublicProfile | 'me', extra?: (box: H
     if (!d.tag) box.querySelector('.pf-name')!.insertAdjacentHTML('beforeend', '<small class="noname">No name picked yet</small>');
     const available = CARD_IDS.filter(id => CARDS[id].rarity !== 'god');
     box.append(el('p', 'history-collection', 'Collection: '+available.filter(id => !!p.cards[id]).length+' / '+available.length+' regular cards'));
-    row.appendChild(button('Match history','small blue',()=>openHistory(m,()=>openProfile(m,'me',extra))));
+    row.appendChild(button('Match history','small green',()=>openHistory(m,()=>openProfile(m,'me',extra))));
     row.appendChild(button(d.tag ? 'Change name' : 'Choose a name', 'small blue', () => { m.cb.click(); openNameSheet(m); }));
   }
   box.appendChild(row);
   extra?.(row);
-  row.appendChild(button('Close', 'sun', () => { m.cb.click(); m.closeSheet(); }));
+  row.appendChild(button('Close', 'small', () => { m.cb.click(); m.closeSheet(); }));
   m.openSheet(box, `Profile of ${d.name}`);
 }
 

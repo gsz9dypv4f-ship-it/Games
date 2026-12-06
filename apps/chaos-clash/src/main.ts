@@ -760,21 +760,9 @@ async function main() {
     const t0 = performance.now();
     if (world && (match || !menus.coversScreen)) world.update(dt, time);
     if (match) match.frame(dt, time);
-    else view.menuCamera(time);
+    else if (!menus.coversScreen) view.menuCamera(time);
     const t1 = performance.now();
-    // the main menu is opaque: the canvas either draws the battle, or (Battle tab)
-    // moves over the diorama slot and draws the arena tile there
-    if (!match && menus.dioramaShown) {
-      const d = menus.dioramaView, r = d.slot.getBoundingClientRect(), pr = phone.getBoundingClientRect();
-      const box = (d.slot.closest('.cc-pages') ?? phone).getBoundingClientRect();
-      if (r.width > 4 && r.height > 4 && r.right > pr.left && r.left < pr.right) {
-        d.update(time, r.width / r.height);
-        view.renderInto(d.scene, d.camera, { x: r.left - pr.left, y: r.top - pr.top, w: r.width, h: r.height }, box.top - r.top, r.bottom - box.bottom);
-      }
-    } else {
-      view.leaveSlot();
-      if (world && (match || !menus.coversScreen)) view.render(dt, match?.shake ?? 0);
-    }
+    if (world && (match || !menus.coversScreen)) view.render(dt, match?.shake ?? 0);
     const ms = performance.now() - t0;
     overlay?.frame(ms);
     perf.frames++; perf.cpuMs += ms; perf.updateMs += t1 - t0; perf.worstMs = Math.max(perf.worstMs, ms);

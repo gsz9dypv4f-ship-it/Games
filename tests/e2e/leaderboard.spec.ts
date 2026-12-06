@@ -67,7 +67,7 @@ test('only server-checked battles count on the leaderboard; it shows the top and
 
   // the leaderboard on the Friends tab, and the full top 100 with my row
   await page.getByRole('button', { name: 'OK', exact: true }).click();
-  await page.getByRole('tab', { name: 'Friends tab' }).click();
+  await page.getByRole('tab', { name: 'Social tab' }).click();
   const board = page.locator('.cc-leader');
   await expect(board).toContainText('Leaderboard');
   await expect(board.locator('.row.lb.me')).toContainText(name, { timeout: 20_000 });
