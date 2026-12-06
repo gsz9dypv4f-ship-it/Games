@@ -1,20 +1,29 @@
-// The optimised scanned models (scripts/build-models.mjs output): all 14 present,
-// both levels of detail, inside their triangle budgets, small, and rigged.
+// The optimised 3D models in public/models: the scans (scripts/build-models.mjs) and the artist's
+// rigged units (scripts/pack-astra-units.mjs). Both levels of detail, inside their triangle
+// budgets (docs/art-specs.md), small, and rigged.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const DIR = new URL('../../public/models/', import.meta.url);
-const manifest = JSON.parse(readFileSync(new URL('manifest.json', DIR), 'utf8')) as Record<string, { rig: string; sourceBytes: number; high: { file: string; tris: number; bytes: number; rig: Record<string, number[]> }; low: { file: string; tris: number; bytes: number } }>;
-const BUDGET: Record<string, [number, number]> = {
-  scrapBot: [10500, 4400], streetBrawler: [10500, 4400], hacker: [10500, 4400], mechTitan: [16800, 6600], raptorRider: [12600, 5500],
-  laserDrone: [8400, 3300], alienSwarm: [3150, 1300], gooMonster: [8400, 3300], turret: [12600, 5500], sideTower: [16800, 6600], mainTower: [18900, 7700],
-  stormWyrm: [18900, 7350], voidColossus: [16800, 6300], ravenQueen: [12600, 5250],
+type Level = { file: string; tris: number; bytes: number; rig: Record<string, number[]>; bones?: number };
+type Entry = {
+  rig: string; sourceBytes: number; high: Level; low: Level; pipeline?: string; heightK?: number; sharedRig?: boolean;
+  anim?: { fps: number; stride: number; impact: number; impactAlt?: number; altUse?: string; clips: Record<string, { frames: number; loop: boolean }> };
 };
+const manifest = JSON.parse(readFileSync(new URL('manifest.json', DIR), 'utf8')) as Record<string, Entry>;
+
+// ---- scans (Tripo, auto-rigged) ----
+const BUDGET: Record<string, [number, number]> = {
+  hacker: [10500, 4400], mechTitan: [16800, 6600], raptorRider: [12600, 5500],
+  alienSwarm: [3150, 1300], gooMonster: [8400, 3300], sideTower: [16800, 6600], mainTower: [18900, 7700],
+  stormWyrm: [18900, 7350],
+};
+const scans = Object.entries(manifest).filter(([, m]) => m.pipeline !== 'astra');
 
 describe('scanned models', () => {
-  it('all 14 models, two levels of detail each, inside their budgets', () => {
-    expect(Object.keys(manifest).sort()).toEqual(Object.keys(BUDGET).sort());
-    for (const [kind, m] of Object.entries(manifest)) {
+  it('the stock scans, two levels of detail each, inside their budgets', () => {
+    expect(scans.map(([k]) => k).sort()).toEqual(Object.keys(BUDGET).sort());
+    for (const [kind, m] of scans) {
       for (const lv of ['high', 'low'] as const) {
         const f = new URL(m[lv].file, DIR);
         expect(existsSync(f), `${kind} ${lv}`).toBe(true);
@@ -28,12 +37,72 @@ describe('scanned models', () => {
       expect(m.low.bytes).toBeLessThan(m.high.bytes);
     }
   });
-  it('humanoids have legs, arms and a head; the raptor a tail; the drone four rotors; turret / towers an aiming head', () => {
-    for (const k of ['scrapBot', 'streetBrawler', 'hacker', 'mechTitan', 'voidColossus', 'ravenQueen']) expect(Object.keys(manifest[k].high.rig).sort()).toEqual(['armL', 'armR', 'head', 'legL', 'legR']);
+  it('humanoids have legs, arms and a head; the raptor a tail; towers an aiming head', () => {
+    for (const k of ['hacker', 'mechTitan']) expect(Object.keys(manifest[k].high.rig).sort()).toEqual(['armL', 'armR', 'head', 'legL', 'legR']);
     expect(Object.keys(manifest.raptorRider.high.rig).sort()).toEqual(['head', 'legL', 'legR', 'tail']);
-    expect(Object.keys(manifest.laserDrone.high.rig).sort()).toEqual(['rotor0', 'rotor1', 'rotor2', 'rotor3']);
-    for (const k of ['turret', 'sideTower', 'mainTower']) expect(Object.keys(manifest[k].high.rig)).toEqual(['head']);
+    for (const k of ['sideTower', 'mainTower']) expect(Object.keys(manifest[k].high.rig)).toEqual(['head']);
     // pivots are inside the normalised model (height 1, facing +Z)
-    for (const m of Object.values(manifest)) for (const p of Object.values(m.high.rig)) { expect(p[1]).toBeGreaterThanOrEqual(0); expect(p[1]).toBeLessThanOrEqual(1); }
+    for (const [, m] of scans) for (const p of Object.values(m.high.rig)) { expect(p[1]).toBeGreaterThanOrEqual(0); expect(p[1]).toBeLessThanOrEqual(1); }
+  });
+});
+
+// ---- Astra's rigged units ----
+/** docs/art-specs.md triangle budgets (high / low) */
+const CLASS = { troop: [10000, 4000], swarm: [3000, 1200], medium: [12000, 5000], giant: [16000, 6000] } as const;
+const ASTRA_CLASS: Record<string, keyof typeof CLASS> = {
+  scrapBot: 'troop', laserDrone: 'troop', streetBrawler: 'troop', turret: 'medium', teslaCoil: 'medium', cyberYeti: 'giant',
+  junkGolem: 'giant', voidColossus: 'giant', ravenQueen: 'medium', mechaShark: 'troop', ninjaFrog: 'troop', boomBox: 'medium',
+  woollyMammoth: 'giant', thunderRhino: 'medium', mushroomMob: 'swarm', mirrorKnight: 'troop', snowballRoller: 'troop', lanternGhost: 'troop',
+};
+/** known overages, reported to the artist: the Thunder Rhino's high model is 12,580 triangles
+ *  (4.8% over the 12,000 mount budget; art-specs allows ~5% for a Mythic / heavy unit) */
+const OVER: Record<string, number> = { thunderRhino: 12580 };
+const astra = Object.entries(manifest).filter(([, m]) => m.pipeline === 'astra');
+const roster = JSON.parse(readFileSync(new URL('../../art-astra/review/roster/roster-assets.json', import.meta.url), 'utf8')) as { models: { id: string; selection: string }[] };
+
+describe("Astra's rigged units (art-astra/units)", () => {
+  it('exactly the units the roster review approved for new art', () => {
+    const approved = roster.models.filter((m) => m.selection === 'art').map((m) => m.id).sort();
+    expect(astra.map(([k]) => k).sort()).toEqual(approved);
+    expect(Object.keys(ASTRA_CLASS).sort()).toEqual(approved);
+  });
+  it('both levels of detail, inside the art-spec budgets, small', () => {
+    for (const [kind, m] of astra) {
+      for (const lv of ['high', 'low'] as const) {
+        const f = new URL(m[lv].file, DIR);
+        expect(existsSync(f), `${kind} ${lv}`).toBe(true);
+        expect(statSync(f).size, `${kind} ${lv}`).toBe(m[lv].bytes);
+      }
+      const [hi, lo] = CLASS[ASTRA_CLASS[kind]];
+      expect(m.high.tris, kind).toBeLessThanOrEqual(OVER[kind] ?? hi);
+      expect(m.low.tris, kind).toBeLessThanOrEqual(lo);
+      expect(m.low.tris, kind).toBeLessThan(m.high.tris);
+      // a skeleton, skin weights and 6-7 clips ride along: a fixed cap rather than a share of the source
+      expect(m.high.bytes, kind).toBeLessThan(800_000);
+      expect(m.low.bytes, kind).toBeLessThan(400_000);
+      expect(m.low.bytes, kind).toBeLessThan(m.high.bytes);
+    }
+  });
+  it('each has a skeleton shared by both levels, every clip, a contact moment and its on-screen height', () => {
+    for (const [kind, m] of astra) {
+      expect(m.rig, kind).toBe('skinned');
+      expect(m.sharedRig, kind).toBe(true);
+      expect(m.high.bones, kind).toBeGreaterThan(3);
+      const a = m.anim!;
+      expect(Object.keys(a.clips), kind).toEqual(expect.arrayContaining(['attack', 'death', 'deploy', 'hit', 'idle', 'walk']));
+      expect(a.clips.idle.loop && a.clips.walk.loop && !a.clips.death.loop && !a.clips.attack.loop, kind).toBe(true);
+      expect(a.stride, kind).toBeGreaterThanOrEqual(0);
+      expect(a.impact, kind).toBeGreaterThan(0.1);
+      expect(a.impact, kind).toBeLessThan((a.clips.attack.frames - 1) / a.fps);
+      if (a.altUse) { expect(a.clips.attack_alt, kind).toBeDefined(); expect(a.impactAlt!, kind).toBeLessThan((a.clips.attack_alt.frames - 1) / a.fps); }
+      expect(m.heightK, kind).toBeGreaterThan(0.5);
+      expect(m.heightK, kind).toBeLessThan(2.5);
+    }
+  });
+  it('the README contact frames are used where Astra gave them', () => {
+    expect(manifest.cyberYeti.anim!.impact).toBeCloseTo(14 / 30);
+    expect(manifest.streetBrawler.anim!.impact).toBeCloseTo(9 / 30);
+    expect(manifest.scrapBot.anim!.stride).toBe(0.14);
+    expect(manifest.thunderRhino.anim!.altUse).toBe('charge');
   });
 });
