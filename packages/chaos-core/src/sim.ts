@@ -1044,7 +1044,7 @@ export class Simulation {
   }
 
   private borrowMimic(e: Entity, t: Entity) {
-    if (e.mimic || t.kind !== 'unit' || t.variant !== 'normal' || !t.card || t.card === e.card || t.hp > t.maxHp * (.49 + (e.fx.mimicThreshold ?? 0))) return;
+    if (e.mimic || t.kind !== 'unit' || t.variant !== 'normal' || !t.card || t.card === e.card || t.hp - e.damage > t.maxHp * (.49 + (e.fx.mimicThreshold ?? 0))) return;
     const u = CARDS[t.card].unit;
     if (!u || u.damage <= 0) return;
     e.mimic = { until: this.tick + ticks(4 + (e.fx.mimicHold ?? 0)), damage: e.damage, hitTicks: e.hitTicks, range: e.range, hitsAir: e.hitsAir, hitsGround: e.hitsGround, projectile: u.projectile };

@@ -302,7 +302,7 @@ export class Bot {
       const c=this.bestCluster(sim,groundThreats,2.7);
       if(c&&c.value>=(smart?2.5:4.5))return {card:'floorIsLava',...this.lead(c,smart)};
     }
-    if(hand.includes('uTurnSiren')&&this.home(front.y)<12.8){
+    if(hand.includes('uTurnSiren')&&this.home(front.y)<13.4){
       const c=this.bestCluster(sim,groundThreats.filter(e=>!e.sirenTurn&&!e.deployTicks),CARDS.uTurnSiren.spell!.radius);
       const defenders=sim.entities.some(e=>e.alive&&e.team===this.team&&e.kind==='unit'&&dist2(e.x,e.y,front.x,front.y)<=4.6**2);
       if(c&&c.value>=(defenders||urgent?2:4))return {card:'uTurnSiren',x:c.x,y:c.y};
