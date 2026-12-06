@@ -15,7 +15,7 @@
 
 1. **2v2, Trophy Road, Shop and card details (Claude Code).** At 390 px two 2v2 actions clip by 13.38 and 7.55 px and are 34 px tall. Road art runs to x=528 beneath actions. Shop info overlays a label. Card footer hides tier identifiers; the old palette and page hierarchy still lag the approved UI. Work from the [screen comparisons](evidence/ui/README.md), not a global palette change.
 2. **In-browser brand integration (Claude Code).** #109 corrects the image files in a PR, but the website loading screen still uses the older typeset logo. Wire the approved boot wordmark and illustration without changing accessibility or fallback behavior. Verify install, home-screen and first launch on a physical iPhone once an authorized release includes the images.
-3. **Readability at the fight camera.** Neon floor texture, Alien acid highlights and Lab teal-on-teal reduce separation on smaller shapes. Neon Princess major has a stronger art candidate in #110; minor chips and several Alien/Lab tower states still read too similarly. Don't brighten or desaturate whole arenas; use local value separation and conspicuously different damage silhouettes. See [arena/tower evidence](evidence/arenas-towers/README.md). The five marginal unit replacements identified below need a like-for-like High troop model retest before resculpting them.
+3. **Readability at the fight camera.** Neon floor texture, Alien acid highlights and Lab teal-on-teal reduce separation on smaller shapes. Neon and Alien Princess major have stronger art candidates in #110; minor chips and several other tower states still read too similarly. Don't brighten or desaturate whole arenas; use local value separation and conspicuously different damage silhouettes. See [arena/tower evidence](evidence/arenas-towers/README.md). The marginal unit replacements identified below need exact High-stock comparisons before changing the live selections.
 4. **Road and rewards need native acceptance.** New illustrations and tiles are art only. Keep currency amounts, arena names, lock/claim states and reward copy as independent live text. No new card goes beyond concept selection: #100's rejected prototypes are not live; [#102](https://github.com/gsz9dypv4f-ship-it/Games/pull/102) stays selection-only.
 5. **Close out on iPhone hardware.** No physical-iPhone frame-time, thermal or Safari install test was possible. Check a busy Medium match across all five arenas, including Lab and overlapping Mythics; check animated and reduced-motion upgrade offers as well. Do not use desktop FPS to clear this gate.
 
@@ -28,7 +28,7 @@
 | Mythic caster visibility + brighter hollow UNSTOPPABLE cue | [#105](https://github.com/gsz9dypv4f-ship-it/Games/pull/105) | [Ink](evidence/fixes/mythic-ink-before-after.jpg), [Tempest](evidence/fixes/mythic-tempest-before-after.jpg), [Black Hole](evidence/fixes/mythic-hole-before-after.jpg), [Rebirth](evidence/fixes/mythic-rebirth-before-after.jpg), [aura](evidence/fixes/mythic-aura-before-after.jpg). All five real casts + aura rerun; Scrap Armor unchanged. |
 | Five confusing upgrade glyphs separated | [#108](https://github.com/gsz9dypv4f-ship-it/Games/pull/108), art only | [All five at 36/24 px](evidence/fixes/before-after-36-24.png); [normal/reduced-motion sparkle](evidence/effects-icons/sparkle-post-reveal.jpg). IDs, counterpart art, frames and rules unchanged. |
 | Approved home icon and all iOS launch sizes now in existing public image paths | [#109](https://github.com/gsz9dypv4f-ship-it/Games/pull/109), art only | [Installed images before/after](evidence/brand-rewards/installed-assets-before-after.jpg); [All launcher sizes, set 1](evidence/brand-rewards/launch-all-before-after-1.jpg) / [set 2](evidence/brand-rewards/launch-all-before-after-2.jpg); exact approved-image files at existing URLs. No change to HTML boot. |
-| Neon Princess major damage now loses a distinct piece of the canopy and has a dark optic | [#110](https://github.com/gsz9dypv4f-ship-it/Games/pull/110), art only | [Medium](evidence/fixes/neon-princess-major-medium-native.jpg), [Low](evidence/fixes/neon-princess-major-low-native.jpg). Two source LODs only; pack/runtime still awaiting integration. |
+| Neon and Alien Princess major damage now lose distinct crown sections and their bright optics | [#110](https://github.com/gsz9dypv4f-ship-it/Games/pull/110), art only | [Neon Medium](evidence/fixes/neon-princess-major-medium-native.jpg), [Neon Low](evidence/fixes/neon-princess-major-low-native.jpg), [Alien Medium](evidence/fixes/alien-princess-major-medium-native.jpg). Low/High sources only; pack/runtime still awaiting integration. |
 | Road coin, Legendary and Chaos reward glyphs match the reward art | [#106](https://github.com/gsz9dypv4f-ship-it/Games/pull/106), art only | [All three at 36/48 px](evidence/brand-rewards/road-glyph-fix/road-glyph-36-48-before-after.jpg). No change to layout or claims. |
 
 No active model was reverted without evidence. Mech Titan's candidate remains art only [#107](https://github.com/gsz9dypv4f-ship-it/Games/pull/107); both proposed Octo replacements failed the comparison and stock stays.
@@ -46,6 +46,10 @@ Public preview: [Chaos Clash](https://gsz9dypv4f-ship-it.github.io/Games/chaos-c
 | Lab | Baked scene | 19 | 18 | [Native screenshot](evidence/live/hosted-lab-busy-medium.jpg) |
 
 Cold debug spot check: Playwright skips the normal first-launch preload without an explicit flag. Changing a trophy band after boot and immediately pressing Battle took the procedural fallback; waiting in the menu for the asynchronous bake mounted the shipped art. Asset requests returned successfully, pointing to readiness timing, not lost files. This does not establish a defect for typical stored profiles. No software startup sample here is an iPhone measurement.
+
+Alien also missed the first mount in one isolated preload-enabled run. In that run the browser reported the baked asset timeout over the GET bridge, then the fallback rendered; the settled app mounted the art. Treat this as an asset-readiness retest for real iPhone/Wi‑Fi, not a known production failure rate.
+
+The hosted table confirms the baked terrain identities. Correct stage selection for each themed tower is verified below in the matched local renderer, not inferred from the hosted tower URLs or early-match frames.
 
 PR #104’s paired Medium test used 20 fixed troops with Low-quality troop meshes to isolate scenery costs. Busy render submission adds two draws for Sunny and one for each other arena, with no new heavy meshes. JS medians changed by 0.0–0.1 ms; Lab p95 changed from 3.50 to 4.50 ms. These measure calculation plus submission, not finished device GPU frames. [Per-arena numbers and exact build details](evidence/arenas-towers/README.md).
 
@@ -96,7 +100,7 @@ PR #104’s paired Medium test used 20 fixed troops with Low-quality troop meshe
 | alien | king | rubble | Great | Splayed stone and form depth sell the collapse. Footprint remains visible away from the lane without looking functional. |
 | alien | princess | intact | OK | Functional glow-tipped compact tower, but the cool feet and dark top can merge into lilac paving near the camera. |
 | alien | princess | chipped | OK | Barely distinguishable from intact without the exposed HP tag. Add a single bright split visible from above. |
-| alien | princess | major | OK | Weakest major-state change in the set; team rim and top silhouette persist. Make one big lower collapsed turret facet, not extra hairline cracks. |
+| alien | princess | major | Fixed | Revised fracture/dead optic, art-only #110; pack not replaced. |
 | alien | princess | rubble | OK | Actual flattened mesh replaces whole ring, but dull violet chunks nearly disappear into the dark side of the lane. |
 | lab | king | intact | Great | Cyan reactor crown above broad porcelain enclosure reads first; cap and side livery make a clear King. |
 | lab | king | chipped | OK | Small scratches/lost lip are visible in crops, not a confident normal-phone cue. |
@@ -113,7 +117,7 @@ PR #104’s paired Medium test used 20 fixed troops with Low-quality troop meshe
 
 [Approved/current stock comparisons and model decisions](https://github.com/gsz9dypv4f-ship-it/Games/blob/041d0192957c1066a0762ab99eb3ae46e79c2d38/apps/chaos-clash/art-astra/review/roster/README.md). The deployed medium build loads High troop meshes. The matched archived comparison instead uses Low troop LOD with the real lens/HUD, so these ratings do not claim a paired High asset sign-off. All 36 packed files for the 18 replacements include separate team masks and six named clips. The 19 retained stock decisions are listed, not falsely counted as reverts.
 
-Live Medium/High-asset lineup boards; sorted by group. These are fixture placements, not matchmaking recordings.
+All 37 models were inspected in spaced hosted Medium lineups with both team colours. High troop rigs were ready; these are fixture placements, not matchmaking recordings.
 
 <details>
 <summary>Hosted native battle-camera troop lineups</summary>
@@ -123,6 +127,16 @@ Live Medium/High-asset lineup boards; sorted by group. These are fixture placeme
 | [1](evidence/live/roster-spaced/lineup-01.jpg) | scrapBot, laserDrone, streetBrawler |
 | [2](evidence/live/roster-spaced/lineup-02.jpg) | turret, teslaCoil, cyberYeti |
 | [3](evidence/live/roster-spaced/lineup-03.jpg) | junkGolem, voidColossus, ravenQueen |
+| [4](evidence/live/roster-spaced/lineup-04.jpg) | woollyMammoth, thunderRhino, mushroomMob |
+| [5](evidence/live/roster-spaced/lineup-05.jpg) | snowballRoller, mechaShark, ninjaFrog |
+| [6](evidence/live/roster-spaced/lineup-06.jpg) | boomBox, mirrorKnight, lanternGhost |
+| [7](evidence/live/roster-spaced/lineup-07.jpg) | alienSwarm, hacker, mechTitan |
+| [8](evidence/live/roster-spaced/lineup-08.jpg) | raptorRider, gooMonster, stormWyrm |
+| [9](evidence/live/roster-spaced/lineup-09.jpg) | ratPack, rocketKid, octoOverlord |
+| [10](evidence/live/roster-spaced/lineup-10.jpg) | graffitiKid, skateGoblins, bubbleCannon |
+| [11](evidence/live/roster-spaced/lineup-11.jpg) | fireflyDrones, pogoBot, sabreTooth |
+| [12](evidence/live/roster-spaced/lineup-12.jpg) | jetpackChimp, phoenix, skyHarpoon |
+| [13](evidence/live/roster-spaced/lineup-13.jpg) | beehive |
 
 </details>
 <details>
@@ -137,14 +151,14 @@ Live Medium/High-asset lineup boards; sorted by group. These are fixture placeme
 | Tesla Coil | Great | Broad base panels distinguish teams; bright cyan coil gives an obvious role cue. |
 | Cyber Yeti | Great | Bright ivory-ice fringe against bold pads; eyes and oversized fists are visible without dimming the body. |
 | Junk Golem | Great | Warm scrap core remains visible between broad armour panels. Preserve separation when armour FX plays. |
-| Void Colossus | Great | Light violet body and team plates stay clear where near-black stock collapsed into the floor. |
+| Void Colossus | OK | Broad cobalt/red shoulders remain a real improvement, but isolated hosted High shows a near-black center between glossy violet ridges. Open the inner values only; check on Alien and Lab before replacing. |
 | Raven Queen | Great | Lavender face, wings and shoulder paint remain distinct from staff. Violet hem is closest to Neon backdrop values. |
 | Woolly Mammoth | Great | Warm ivory fur, light tusks and broad saddle paint retain creature and team immediately. |
 | Thunder Rhino | Great | Cyan coil separates from the stout horned body; broader frame clarifies team. |
 | Mushroom Mob | Great | Cream spots and visible gills differentiate the chunky red/blue caps; not plain rounded lumps. |
 | Snowball Roller | Great | White rolling mass is the key neutral silhouette; coherent team hat and scarf preserve it. |
 | Mecha Shark | OK | Broad hull reads team; mouth and tooth split need stronger contrast from rear quarters. |
-| Ninja Frog | OK | Lighter face beats stock, but arms and slim hood compress; a more continuous scarf patch may help. |
+| Ninja Frog | OK | The lone hosted High stance is very small and both face and limbs compress, especially blue. A coherent paint patch and light eye strip may help without changing size or shape. |
 | Boom Box | OK | Broad cabinet separates teams; stock speaker face had a stronger immediate cue from rear quarters. |
 | Mirror Knight | OK | Shield and mohawk work; fine spikes and silver face soften at native scale. |
 | Lantern Ghost | OK | Large hat is clear; pale body edges and lantern need slightly more separation on bright paths. |
