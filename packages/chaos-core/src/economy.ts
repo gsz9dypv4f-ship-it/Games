@@ -142,8 +142,8 @@ function uniformChanceTicket(rng: Rng): number {
   return roll % CHEST_ODDS_UNITS;
 }
 
-/** A new card always has full base weight. Existing cards get only a mild same-tier preference. */
-export const chestCardWeight = (copies: number | undefined) => copies === undefined ? 20 : copies < 3 ? 25 : 22;
+/** Within each rolled tier, unseen cards get a 25% lift and low-copy cards a 10% lift. */
+export const chestCardWeight = (copies: number | undefined) => copies === undefined ? 25 : copies < 3 ? 22 : 20;
 
 export function chestOdds(kind: ChestKind) {
   const chest = CHESTS[kind];
