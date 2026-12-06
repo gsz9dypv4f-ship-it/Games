@@ -4,6 +4,7 @@ An independent audit of the preview branch (`claude/pensive-lamport-ot7tjm`) com
 Each issue gives its severity, where it is, the evidence, and its status.
 
 - **Fixed:** the auditor fixed it, in the PR linked.
+- **Fixed live:** a hotfix to `main` (deployed ahead of the preview), then the same change on the preview branch.
 - **For Astra:** the code sits in files Astra's open PRs are changing (#115, #119, #121, #122), so the auditor left it to avoid clashes.
 
 Audited: preview `1c666cb`, 2026-12-06.
@@ -22,9 +23,9 @@ Audited: preview `1c666cb`, 2026-12-06.
 
 | # | Severity | Issue | Status |
 |---|---|---|---|
-| S1 | critical | A brand-new account can import a maxed-out profile on first sync | For Astra |
-| S2 | high | Daily login reward and the shop's free gift can be claimed without limit by changing time zone | For Astra |
-| S3 | high | `/api/result` raises verified trophies for accounts with no server progress (any card levels), and has no pace check or rate limit | For Astra |
+| S1 | critical | A brand-new account can import a maxed-out profile on first sync | Fixed live (#133, preview #134) |
+| S2 | high | Daily login reward and the shop's free gift can be claimed without limit by changing time zone | Fixed live (#133, preview #134) |
+| S3 | high | `/api/result` raises verified trophies for accounts with no server progress (any card levels), and has no pace check or rate limit | Fixed live (#133, preview #134) |
 | S4 | high | A trophy loss can always be dodged: a bad record deletes the match without counting it as a loss | For Astra |
 | O1 | high | In ranked 1v1 the loser can void the result: a garbage replay, a bogus hash after the end, or two moves on one tick | For Astra |
 | O2 | high | Honest replays are rejected when two moves share a tick, because the server's log order differs from the sim's | For Astra |
@@ -46,6 +47,13 @@ Audited: preview `1c666cb`, 2026-12-06.
 | T1 | low | Running the unit tests rewrites the tracked `test-results/chaos-balance.md` | For Astra |
 | T2 | medium | Test gaps (below) | For Astra |
 
+## For Astra: anti-cheat hotfix (S1 to S3)
+
+S1, S2 and S3 were fixed on `main` first (live) and then merged onto the preview (gsz9dypv4f-ship-it/Games#134). If you have open PRs that change `apps/chaos-relay/src/directory.ts`, `worker.ts` or the relay tests (#115, #119, #122), please rebase them onto the preview. Keep in mind:
+- **First sync:** it no longer imports progress for new accounts. Relay test files that set up accounts with `migrate` need `MIGRATE_BEFORE: 9e15` in `startLocalRelay` (the browser tests' relay has it too).
+- **Bot results:** `/api/result` needs server progress and real battle time. Tests that report wins straight away need `BATTLE_PACE: 0`.
+- **Time zone:** the server keeps it in `progress.tz`; the op's `tz` only counts the first time, or once a week.
+
 ## Security and cheating
 
 ### S1 (critical): import a maxed-out profile on first sync
@@ -62,6 +70,10 @@ POST /api/sync {id, key, ops:[], migrate:{coins:1e9, gems:1e7, level:14, xp:1e7,
 
 **Fix:** ignore `migrate` for ids that didn't exist before the server-progress cut-over, and never take `seed` from the client.
 
+**Status: fixed live** in gsz9dypv4f-ship-it/Games#133 (main) and gsz9dypv4f-ship-it/Games#134 (preview). Only accounts registered before `MIGRATE_CUTOVER` (2026-12-06 12:00 UTC; `MIGRATE_BEFORE` overrides it) keep the one-time import. Newer accounts start from `newProfile` with a server seed, and what they send is applied as ordinary checked ops. On the preview, the import still drops cosmetics, Trophy Road cosmetic claims and verified-trophy achievements, as before.
+
+**Known trade-off:** a player who last played before 2026-12-02 (when server accounts started) has no account yet. Coming back now creates a new one, so their phone progress (at most about two days of play, as the game launched on 2026-11-30) is not kept.
+
 ### S2 (high): unlimited daily rewards by switching time zone
 
 **Where:** `packages/chaos-core/src/economy.ts:468-472` (`claimable: last !== day`), `shop.ts:78`, and `directory.ts:481`, which accepts any `tz` from −840 to +840 on each op.
@@ -72,6 +84,8 @@ POST /api/sync {id, key, ops:[], migrate:{coins:1e9, gems:1e7, level:14, xp:1e7,
 
 **Fix:** store the time zone on the server (fixed, or rarely changeable), and require `day > lastDay`.
 
+**Status: fixed live** (#133, preview #134). The `progress` table has new `tz` and `tz_at` columns. The phone's zone is taken the first time, and a change only counts once every 7 days (`TZ_CHANGE_MS`). Every op uses the stored zone.
+
 ### S3 (high): `/api/result` trusts levels when there's no server progress, and has no pace check
 
 **Where:** `directory.ts:423` (the level check is `prog && …`) and `directory.ts:408-428`. `/api/result` isn't in `WRITES` (`worker.ts:38`).
@@ -79,6 +93,13 @@ POST /api/sync {id, key, ops:[], migrate:{coins:1e9, gems:1e7, level:14, xp:1e7,
 **Confirmed:** 12 wins in 2.9 s with level-10 cards on a new id raised verified trophies to 360. After the first sync, `{t:'road',i:26}` granted the verified-only `skin.sunny.kite`. The same route reaches the leaderboard and the public badges `badge.ace` and `badge.chaos`.
 
 **Fix:** with no progress row, refuse the result (or treat everything as level 1). Apply `opProblem`'s pace check using `last_battle`, and rate-limit `/api/result`.
+
+**Status: fixed live** (#133, preview #134). `/api/result`:
+- returns 409 `sync_first` without server progress (forfeits still count as losses);
+- refuses a result that comes back sooner after the match started than the battle lasted (`too fast`; the same check applies to battles sent through sync with a match id);
+- is in `WRITES`, so it is rate limited per IP.
+
+Tests: `apps/chaos-relay/test/anticheat.test.ts`.
 
 ### S4 (high): losses can be dodged
 
@@ -125,7 +146,7 @@ POST /api/sync {id, key, ops:[], migrate:{coins:1e9, gems:1e7, level:14, xp:1e7,
   - Taking over a registered id returns 403.
   - `/internal/*` can't be reached from outside.
   - Request sizes are capped.
-- **The server's copy wins:** it replaces local storage on every sync, apart from S1.
+- **The server's copy wins:** it replaces local storage on every sync (S1 is now fixed).
 - **Online 1v1:** the server runs the authoritative sim, so a client can't report a fake winner.
 - **Duplicates:** match ids are single-use and the last 200 seeds are tracked.
 - **New preview cosmetics:** all checked against the server's verified trophies. The only way around them is S3–S5.
