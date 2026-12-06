@@ -1,5 +1,6 @@
 // Simulation constants, state shapes, commands and events (no logic).
 // Split out of sim.ts so the rules file is about how a match plays.
+import type { ChaosEventRules } from './events';
 import type { Team } from './arena';
 import { RULES, type CardId, type ModEffect } from './balance';
 
@@ -271,13 +272,15 @@ export type SimEvent =
 
 export interface MatchResult {
   winner: Team | null;
-  reason: 'main tower' | 'more towers' | 'overtime tower' | 'draw';
+  reason: 'main tower' | 'more towers' | 'overtime tower' | 'first tower' | 'draw';
   stars: [number, number];
   tick: number;
 }
 
 export interface SimOptions {
   seed: number;
+  /** Authoritative stamp; absent for standard matches. */
+  event?: ChaosEventRules;
   /** one deck per seat: 2 (1v1) or 4 (2v2: seats 0 + 2 vs 1 + 3) */
   decks: CardId[][];
   /** card levels per seat (missing = level 1). Each level is +10% HP and damage. */
