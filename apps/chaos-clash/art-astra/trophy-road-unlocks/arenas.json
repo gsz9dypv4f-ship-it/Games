@@ -1,0 +1,37 @@
+{
+  "sunny": {
+    "displayName": "Sunny Park",
+    "unlockTrophies": 0,
+    "unlock": "arenas/sunny/unlock.webp",
+    "roadBanner": "arenas/sunny/road-banner.webp",
+    "crest": "arenas/sunny/crest.svg"
+  },
+  "neon": {
+    "displayName": "Neon Rooftop",
+    "unlockTrophies": 400,
+    "unlock": "arenas/neon/unlock.webp",
+    "roadBanner": "arenas/neon/road-banner.webp",
+    "crest": "arenas/neon/crest.svg"
+  },
+  "junkyard": {
+    "displayName": "Junkyard",
+    "unlockTrophies": 1000,
+    "unlock": "arenas/junkyard/unlock.webp",
+    "roadBanner": "arenas/junkyard/road-banner.webp",
+    "crest": "arenas/junkyard/crest.svg"
+  },
+  "alien": {
+    "displayName": "Alien World",
+    "unlockTrophies": 2000,
+    "unlock": "arenas/alien/unlock.webp",
+    "roadBanner": "arenas/alien/road-banner.webp",
+    "crest": "arenas/alien/crest.svg"
+  },
+  "lab": {
+    "displayName": "Lab",
+    "unlockTrophies": 3500,
+    "unlock": "arenas/lab/unlock.webp",
+    "roadBanner": "arenas/lab/road-banner.webp",
+    "crest": "arenas/lab/crest.svg"
+  }
+}
