@@ -18,7 +18,7 @@ export async function claimVerifiedJournal(p: Profile, action: ClaimRequest) {
   return r;
 }
 
-const amount = (r: QuestReward) => [r.coins ? `${r.coins.toLocaleString('en-GB')} coins` : '', r.gems ? `${r.gems} gems` : ''].filter(Boolean).join(' + ');
+export const formatJournalReward = (r: QuestReward) => [r.coins ? `${r.coins.toLocaleString('en-GB')} ${r.coins === 1 ? 'coin' : 'coins'}` : '', r.gems ? `${r.gems} ${r.gems === 1 ? 'gem' : 'gems'}` : ''].filter(Boolean).join(' + ');
 const timer = (ms: number) => {
   const minutes = Math.max(0, Math.ceil(ms / 60000));
   const hours = Math.floor(minutes / 60);
@@ -36,9 +36,10 @@ export function buildQuestJournal(p: Profile, now: number, onClaim: (r: ClaimReq
   view.setAttribute('aria-label', 'Verified Quest Journal');
   const head = el('div', 'journal-head');
   head.append(el('span', 'journal-icon', kitIcon('trophy')), el('h2', '', 'Quest Journal'));
-  view.append(head, el('p', 'journal-intro', 'Finish replay-verified bot battles or online 1v1s. Daily and weekly rewards reset at midnight UTC.'));
+  view.append(head, el('p', 'journal-intro', 'Finish replay-verified bot battles or online 1v1s. Daily reset: midnight UTC. Weekly reset: Monday.'));
   const status = el('p', 'journal-status');
   status.setAttribute('role', 'status');
+  view.append(status);
   const journal = p.questJournal;
   const today = questDay(now);
   const eligible = !!journal && p.tutorial === 'done';
@@ -63,14 +64,15 @@ export function buildQuestJournal(p: Profile, now: number, onClaim: (r: ClaimReq
   const tiles = el('div', 'journal-tiles');
   QUEST_LOGIN_REWARDS.forEach((r, i) => {
     const day = el('div', `journal-day${i === 6 ? ' finale' : ''}${i === todayIndex ? ' current' : ''}`);
-    day.setAttribute('aria-label', `Day ${i + 1}: ${amount(r)}${i < todayIndex || (i === todayIndex && state?.claimed) ? ', claimed' : ''}`);
+    day.setAttribute('aria-label', `Day ${i + 1}: ${formatJournalReward(r)}${i < todayIndex || (i === todayIndex && state?.claimed) ? ', claimed' : ''}`);
     day.append(el('small', '', `Day ${i + 1}`), el('b', '', i === 6 ? 'Grand reward' : i < todayIndex || (i === todayIndex && state?.claimed) ? '✓' : `+${r.coins}`));
     tiles.append(day);
   });
   const current = el('div', 'journal-reward-line');
-  current.append(el('span', '', state?.claimed ? 'Today’s reward collected' : `Day ${todayIndex + 1}: ${amount(QUEST_LOGIN_REWARDS[todayIndex])}`));
+  current.append(el('span', '', state?.claimed ? 'Today’s reward collected' : `Day ${todayIndex + 1}: ${formatJournalReward(QUEST_LOGIN_REWARDS[todayIndex])}`));
   if (!state?.claimed) current.append(claim('Claim today’s login reward', { action: 'login', period: today }, eligible));
-  streak.append(tiles, current, el('small', 'journal-jackpot', `Day 7: ${amount(QUEST_LOGIN_REWARDS[6])}`));
+  streak.append(tiles, current);
+  if (todayIndex !== 6) streak.append(el('small', 'journal-jackpot', `Day 7: ${formatJournalReward(QUEST_LOGIN_REWARDS[6])}`));
   view.append(streak);
   for (const scope of ['daily', 'weekly'] as const) {
     const bucket = el('section', 'journal-period');
@@ -89,13 +91,12 @@ export function buildQuestJournal(p: Profile, now: number, onClaim: (r: ClaimReq
       gauge.max = q.goal; gauge.value = progress;
       gauge.setAttribute('aria-label', q.title);
       const desc = el('div', 'journal-desc');
-      desc.append(el('b', '', q.title), gauge, el('small', '', `${progress}/${q.goal} · ${amount(q.reward)}`));
+      desc.append(el('b', '', q.title), gauge, el('small', '', `${progress}/${q.goal} · ${formatJournalReward(q.reward)}`));
       row.append(desc, claimed ? el('small', 'journal-claimed', 'Claimed') : claim(`Claim ${q.title}`, { action: 'quest', quest: q.id, period: key }, eligible && progress >= q.goal));
       bucket.append(row);
     }
     view.append(bucket);
   }
-  view.append(status);
   updateJournalClock(view, now);
   return view;
 }

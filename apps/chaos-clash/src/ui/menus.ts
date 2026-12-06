@@ -1,4 +1,4 @@
-import { buildQuestJournal, claimVerifiedJournal, updateJournalClock } from './questJournal';
+import { buildQuestJournal, claimVerifiedJournal, formatJournalReward, updateJournalClock } from './questJournal';
 import { progressSync } from '../online/progressSync';
 import { openArenaUnlockArt } from './roadArt';
 // Main menu, laid out for clarity (structure inspired by the references,
@@ -765,7 +765,7 @@ export class Menus {
       if ('error' in r) { status.textContent = r.message; return; }
       this.save();
       this.snd('win');
-      toast(this.overlayParent, `+${r.reward.coins} coins · +${r.reward.gems} gems`, 'good');
+      toast(this.overlayParent, `+${formatJournalReward(r.reward)}`, 'good');
       this.buildEvents(); this.badges();
     }));
     page.insertAdjacentHTML('beforeend', `${ribbon('Events')}<div class="cc-subline">Special challenges with wild rules · ${soon()}</div>`);
