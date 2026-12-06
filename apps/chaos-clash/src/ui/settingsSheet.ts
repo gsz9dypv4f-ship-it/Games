@@ -14,45 +14,99 @@ import { openNameSheet } from './identity';
 import { hasName } from '../online/account';
 import { kitIcon } from './kit';
 
-/** Astra's settings target: a full-screen sheet with a header bar, Play / Emotes / Save jump tabs
- *  (one scrolling page, so every control stays reachable) and cream section cards. */
+/** Keep Play and Save in their existing sheet, with a dedicated cosmetic collection pane. */
 export function openSettings(m: Menus) {
+  const opener = document.activeElement;
   const box = el('div', 'box cc-settings');
+  const close = () => {
+    m.closeSheet();
+    if (opener instanceof HTMLElement && opener.isConnected && !box.contains(opener)) opener.focus({ preventScroll: true });
+  };
   const head = el('div', 'cc-shdr', `<span class="badge">${kitIcon('gear')}</span>`);
   head.appendChild(el('h2', '', 'Settings'));
   const x = el('button', 'cc-xbtn', kitIcon('close'));
   x.type = 'button';
   x.setAttribute('aria-label', 'Exit settings');
-  x.addEventListener('click', () => m.closeSheet());
+  x.addEventListener('click', close);
   head.appendChild(x);
   box.appendChild(head);
-  const tabs = el('div', 'cc-stabs');
+  const tabs = el('div', 'cc-stabs cc-stabs-cosmetics');
+  tabs.setAttribute('role', 'navigation');
+  tabs.setAttribute('aria-label', 'Settings sections');
+  const general = el('div', 'cc-settings-group');
+  general.id = 'cc-general-settings-panel';
+  const cosmeticPane = el('section', 'cc-settings-group cc-cosmetic-pane');
+  cosmeticPane.id = 'cc-cosmetic-settings-panel';
+  cosmeticPane.setAttribute('aria-labelledby', 'cc-cosmetic-settings-heading');
+  cosmeticPane.hidden = true;
+  const cosmeticHead = el('div', 'cc-scard');
+  const heading = el('h3', 'cc-cosmetic-heading', 'Cosmetics');
+  heading.id = 'cc-cosmetic-settings-heading';
+  heading.tabIndex = -1;
   const secs: HTMLElement[] = [];
-  const section = (id: string, icon: string, title: string, sub = '') => {
+  let generalScroll = 0;
+  let generalTab = 'play';
+  const section = (id: string, icon: string, title: string, sub = '', parent: HTMLElement = general) => {
     const c = el('section', 'cc-scard', `<div class="sh"><span class="badge">${icon}</span><b>${title}</b></div>${sub ? `<small class="ss">${sub}</small>` : ''}`);
     c.dataset.sec = id;
-    secs.push(c);
-    box.appendChild(c);
+    if (parent === general) secs.push(c);
+    parent.appendChild(c);
     return c;
+  };
+  const mark = (id: string) => { for (const t of tabs.children) t.setAttribute('aria-current', String((t as HTMLElement).dataset.sec === id)); };
+  const showGeneral = () => { cosmeticPane.hidden = true; general.hidden = false; };
+  const back = () => {
+    showGeneral();
+    box.scrollTop = generalScroll;
+    mark(generalTab);
+    tabs.querySelector<HTMLElement>('[data-sec="cosmetics"]')?.focus({ preventScroll: true });
   };
   const tabFor = (id: string, label: string) => {
     const t = el('button', 'cc-stab', label);
     t.type = 'button';
     t.dataset.sec = id;
     t.setAttribute('aria-label', `${label} settings`);
-    t.addEventListener('click', () => { m.cb.click(); secs.find((c) => c.dataset.sec === id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); mark(id); });
+    const cosmetic = id === 'cosmetics' || id === 'emotes';
+    t.setAttribute('aria-controls', cosmetic ? cosmeticPane.id : general.id);
+    t.addEventListener('click', (event) => {
+      m.cb.click();
+      if (cosmetic) {
+        if (!general.hidden) { generalScroll = box.scrollTop; generalTab = tabs.querySelector<HTMLElement>('[aria-current="true"]')?.dataset.sec ?? 'play'; }
+        general.hidden = true;
+        cosmeticPane.hidden = false;
+        if (id === 'emotes') {
+          const target = cosmeticPane.querySelector<HTMLElement>('[data-sec="emotes"]');
+          target?.scrollIntoView({ block: 'start', behavior: 'instant' });
+          if (!event.detail) target?.focus({ preventScroll: true });
+        } else {
+          box.scrollTop = 0;
+          if (!event.detail) heading.focus({ preventScroll: true });
+        }
+      } else {
+        showGeneral();
+        secs.find((c) => c.dataset.sec === (id === 'play' ? 'player' : id))?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+      mark(id);
+    });
     tabs.appendChild(t);
   };
-  const mark = (id: string) => { for (const t of tabs.children) t.setAttribute('aria-current', String((t as HTMLElement).dataset.sec === id)); };
-  tabFor('play', 'Play'); tabFor('emotes', 'Emotes'); tabFor('save', 'Save');
-  box.appendChild(tabs);
+  tabFor('play', 'Play'); tabFor('cosmetics', 'Cosmetics'); tabFor('emotes', 'Emotes'); tabFor('save', 'Save');
+  cosmeticHead.append(heading, button('Back to settings', 'small blue', back));
+  cosmeticPane.append(cosmeticHead, cosmeticsControls(m));
+  box.append(tabs, general, cosmeticPane);
   mark('play');
-  // scroll-spy: the tab of the section at the top lights up
+  box.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || cosmeticPane.hidden) return;
+    event.preventDefault();
+    event.stopPropagation();
+    back();
+  });
   box.addEventListener('scroll', () => {
+    if (general.hidden) return;
     const top = box.getBoundingClientRect().top + 110;
     let cur = 'play';
     for (const c of secs) if (c.getBoundingClientRect().top <= top) cur = c.dataset.sec!;
-    mark(cur === 'player' || cur === 'audio' || cur === 'graphics' ? 'play' : cur === 'code' || cur === 'install' ? 'save' : cur);
+    mark(cur === 'save' || cur === 'code' || cur === 'install' ? 'save' : 'play');
   }, { passive: true });
   // who you are online: name#tag
   const player = section('player', kitIcon('friends'), 'Player');
@@ -102,10 +156,10 @@ export function openSettings(m: Menus) {
   seg('Graphics', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], () => m.s.quality, (v) => { m.s.quality = v as Settings['quality']; }, 'Quality');
   note('Auto picks Low graphics on phones and older devices (simpler models, no glow, smoother).');
   seg('Units', [['scans', 'Scanned'], ['classic', 'Cartoon']], () => m.s.models, (v) => { m.s.models = v as Settings['models']; }, 'Unit look');
-  note('Use scanned or cartoon models. Owned tower / card looks appear here.');
-  into.appendChild(cosmeticsControls(m));
+  note('Use scanned or cartoon models. Tower skins and card backs are in Cosmetics.');
   // battle emotes: pick 4 of 8
-  const emo = section('emotes', kitIcon('spark'), 'Battle emotes', 'Choose reactions for the battle bubble.');
+  const emo = section('emotes', kitIcon('spark'), 'Battle emotes', 'Choose reactions for the battle bubble.', cosmeticPane);
+  emo.tabIndex = -1;
   emo.classList.add('cc-emotepick');
   const count = el('div', 'cc-emocount');
   const grid = el('div', 'grid');
@@ -226,7 +280,7 @@ export function openSettings(m: Menus) {
     ia.appendChild(ir);
   }
   const row = el('div', 'cc-row cc-sdone');
-  row.appendChild(button('Done', 'sun', () => m.closeSheet()));
+  row.appendChild(button('Done', 'sun', close));
   box.appendChild(row);
   m.openSheet(box, 'Settings');
 }
