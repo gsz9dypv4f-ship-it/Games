@@ -7,7 +7,10 @@ const DECK:CardId[]=['octoOverlord','mechTitan','rocketKid','meteorStrike','ratP
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 const hex=(n:number)=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
 let relay:LocalRelay;
-beforeAll(async()=>{ relay=await startLocalRelay(8876,{COUNTDOWN_MS:100,REPLAY_WAIT_MS:10_000,CREATES_PER_DEVICE:1000,CREATES_PER_IP:1000}); },120_000);
+// Both real accounts represent existing collectors. Match the established
+// owned-deck fixture's legacy cutoff; the production policy and the
+// separate fresh-account anti-cheat regressions stay unchanged.
+beforeAll(async()=>{ relay=await startLocalRelay(8876,{COUNTDOWN_MS:100,REPLAY_WAIT_MS:10_000,CREATES_PER_DEVICE:1000,CREATES_PER_IP:1000,MIGRATE_BEFORE:9e15}); },120_000);
 afterAll(()=>relay?.stop());
 
 type Account={id:string;key:string};
@@ -16,7 +19,9 @@ const sync=async(account:Account,migrate=false)=>{
   for (const card of DECK) p.cards[card] ??= { level: 1, count: 0 };
   const r=await fetch(relay.url+'/api/sync',{method:'POST',body:JSON.stringify({...account,ops:[],...(migrate?{migrate:progressOf(p)}:{})})});
   expect(r.ok).toBe(true);
-  return await r.json() as {progress:ReturnType<typeof progressOf>};
+  const canonical=await r.json() as {progress:ReturnType<typeof progressOf>};
+  if(migrate) for(const card of DECK) expect(canonical.progress.cards[card]?.level).toBe(1);
+  return canonical;
 };
 class Player {
   ws!:WebSocket;
