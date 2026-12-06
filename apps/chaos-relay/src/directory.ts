@@ -26,7 +26,7 @@
 // hibernation API, so an idle connection costs nothing.
 import { DurableObject } from 'cloudflare:workers';
 import {
-  applyOp, CARDS, cleanName, deckProblem, verifyReactorMigrationUnlock, ACHIEVEMENTS, TROPHY_ROAD, equippedEmotes, isEarnableEmote, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
+  applyOp, CARDS, cleanName, verifyReactorMigrationUnlock, ACHIEVEMENTS, TROPHY_ROAD, equippedEmotes, isEarnableEmote, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
   STARTER_DECK, TICK_RATE, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
 } from '@games/chaos-core';
 
@@ -475,10 +475,7 @@ export class Directory extends DurableObject {
       // Other queued operations are represented in the imported save. An authentic
       // Rex code is the only newly verified operation that is intentionally replayed
       // here, because a raw Rex claim never counts as legacy ownership.
-      if (verifyReactorMigrationUnlock(p, ops, now) && Array.isArray(raw.deck) && raw.deck.includes('reactorRex') &&
-          raw.deck.every(card => Object.hasOwn(CARDS, card) && Object.hasOwn(p.cards, card)) && !deckProblem(raw.deck)) {
-        p.deck = raw.deck.slice();
-      }
+      verifyReactorMigrationUnlock(p, ops, now);
       at = now; lastBattle = 0; seeds = []; ver = 0;
       const prog = progressOf(p);
       this.sql.exec('INSERT INTO progress (id, data, ver, at, last_battle, seeds, migrated) VALUES (?, ?, ?, ?, ?, ?, ?)', me.id, JSON.stringify(prog), 1, now, 0, '[]', now);
