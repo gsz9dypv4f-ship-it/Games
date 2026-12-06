@@ -1,10 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img"><title>Chaos Clash · maskable Arcade Portal</title><defs>
-<linearGradient id="ice" x2="0%" y2="100%"><stop stop-color="#92e6ff"/><stop offset=".56" stop-color="#e9ffff"/><stop offset="1" stop-color="#fffaf0"/></linearGradient>
-<linearGradient id="gold" x2="0%" y2="100%"><stop stop-color="#fff7a5"/><stop offset=".43" stop-color="#ffe069"/><stop offset="1" stop-color="#ff9e2d"/></linearGradient>
-<linearGradient id="lettergold" x2="0%" y2="100%"><stop stop-color="#ff9e2d"/><stop offset=".52" stop-color="#ffe069"/><stop offset="1" stop-color="#fff7a5"/></linearGradient>
-<linearGradient id="sky" x2="22%" y2="100%"><stop stop-color="#36d7ff"/><stop offset=".56" stop-color="#2579e9"/><stop offset="1" stop-color="#11347e"/></linearGradient>
-<linearGradient id="teal" x2="15%" y2="100%"><stop stop-color="#dcfffa"/><stop offset=".65" stop-color="#54edee"/><stop offset="1" stop-color="#40bdf8"/></linearGradient>
-<linearGradient id="badge" x2="0%" y2="100%"><stop stop-color="#256ced"/><stop offset="1" stop-color="#142554"/></linearGradient>
-</defs><rect x="0" y="0" width="512" height="512"  fill="url(#sky)"/><path d="M0 359C135 233 352 248 512 95V512H0Z" fill="#1947a4" opacity=".32"/><path d="M0 450C218 356 396 391 512 245V512H0Z" fill="#153575" opacity=".55"/><g stroke="#102447" stroke-width="16" stroke-linejoin="round"><path d="M128 244C122 181 164 126 221 108Q248 100 267 114L282 139Q286 155 266 157C210 155 176 188 177 240Q178 259 162 266L146 266Q130 264 128 244Z" fill="url(#teal)"/>
- <path d="M384 268C390 331 348 386 291 404Q264 412 245 398L230 373Q226 357 246 355C302 357 336 324 335 272Q334 253 350 246L366 246Q382 248 384 268Z" fill="#edfdfc"/>
- <path d="M282 142Q293 131 301 142Q305 147 300 163L276 229H331Q345 229 348 239Q352 248 343 258L229 367Q216 379 208 368Q203 362 209 345L236 280H184Q168 280 165 269Q161 258 172 249Z" fill="url(#gold)"/></g><path d="M147 229C150 187 177 149 211 135M300 381C333 367 357 345 365 317" stroke="#fffdf3" stroke-width="8" stroke-opacity=".57" fill="none" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><title>Cyber Yeti app icon</title><desc>Polar enamel helmet with twin horns, luminous cyan goggles and ivory fur.</desc><defs>
+  <linearGradient id="sky" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#2466A3"/><stop offset=".57" stop-color="#27A1C5"/><stop offset="1" stop-color="#66D7CF"/></linearGradient>
+  <radialGradient id="light" cx=".51" cy=".45" r=".65"><stop stop-color="#A6F9DF" stop-opacity=".73"/><stop offset="1" stop-color="#62E8E7" stop-opacity="0"/></radialGradient>
+  <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".49" stop-color="#EDF9FF"/><stop offset="1" stop-color="#84AFDC"/></linearGradient>
+  <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#456D9D"/><stop offset="1" stop-color="#173F6E"/></linearGradient>
+ </defs><clipPath id="tile"><rect width="100" height="100" rx="0"/></clipPath><g clip-path="url(#tile)"><rect width="100" height="100" fill="url(#sky)"/><rect width="100" height="100" fill="url(#light)"/><path d="M-5 66Q31 34 106 24L105 41Q45 49-5 85ZM-5 95Q59 67 106 60L105 71Q68 78-5 103Z" fill="#C4FFF4" opacity=".16"/><g transform="translate(9.1 8.05) scale(.818)"><g fill="none" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M32 42C26 38 21 33 20 25L19 18L23 15L25 22L31 27L39 28ZM68 42C74 38 79 33 80 25L81 18L77 15L75 22L69 27L61 28Z" fill="#3D628F" stroke="#172D55" stroke-width="4.2"/>
+ <path d="M24 24L20 18L23 15L26 22L29 24L26 28ZM76 24L80 18L77 15L74 22L71 24L74 28Z" fill="#FFF2D9"/>
+ <path d="M27 31L31 26L36 28L32 36ZM73 31L69 26L64 28L68 36Z" fill="#A7CCD8"/>
+ <path d="M50 26Q43 24 39 29Q31 29 27 39L22 46L26 49L19 58L26 58L21 66L29 65L27 73L36 71L39 78L45 75L50 80L55 75L61 78L64 71L73 73L71 65L79 66L74 58L81 58L74 49L78 46L73 39Q69 29 61 29Q57 23 50 26Z" fill="url(#fur)" stroke="#172D55" stroke-width="4.6"/>
+ <path d="M26 58L33 53L34 63L42 70L37 73L32 67L29 70L30 64L25 64ZM74 58L67 53L66 63L58 70L63 73L68 67L71 70L70 64L75 64Z" fill="#A8D2EF"/>
+ <path d="M36 46Q37 37 43 36Q47 36 50 38Q53 36 57 36Q63 37 64 46L64 58Q64 68 56 71L50 73L44 71Q36 68 36 58Z" fill="#547DAB"/>
+ <path d="M36 42Q40 38 44 38L48 40M64 42Q60 38 56 38L52 40" stroke="#FFF" stroke-width="3.8"/>
+ <path d="M29 47L36 45L47 46L50 48L53 46L64 45L71 47L69 58L65 62L55 60L50 57L45 60L35 62L31 58Z" fill="url(#metal)" stroke="#172D55" stroke-width="2.7"/>
+ <path d="M34 49L45 49L47 52L45 55L37 56L35 54ZM66 49L55 49L53 52L55 55L63 56L65 54Z" fill="#8EF3F1"/>
+ <path d="M36 50L43 50M64 50L57 50" stroke="#E4FFFC" stroke-width="2.2"/>
+ <path d="M30 51L32 55M70 51L68 55" stroke="#FFAA75" stroke-width="2.6"/>
+ <path d="M46 61Q50 58 54 61Q54 65 50 65Q46 65 46 61Z" fill="#203455"/>
+ <path d="M43 67Q50 70 57 67" stroke="#293651" stroke-width="3"/>
+ <path d="M39 63Q43 61 43 66L42 72Q39 72 39 63ZM61 63Q57 61 57 66L58 72Q61 72 61 63Z" fill="#FFF4D9"/>
+ <path d="M34 35Q41 28 49 29L52 31M54 29Q59 29 64 33" stroke="#FFF" stroke-width="2.6"/>
+ </g></g></g></svg>
