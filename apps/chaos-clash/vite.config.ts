@@ -1,16 +1,22 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
 /** Update D: writes dist/sw.js (from sw/sw.js) with every build file and a hash of its
  *  contents, so phones keep the game cached and fetch only what changed in an update. */
 export function swPlugin(): Plugin {
   let outDir = 'dist';
+  const fingerprinted = new Set<string>();
   return {
     name: 'chaos-clash-sw',
     apply: 'build',
-    configResolved(c) { outDir = join(c.root, c.build.outDir); },
+    configResolved(c) { outDir = resolve(c.root, c.build.outDir); },
+    generateBundle(_, bundle) {
+      // Only hashed *emitted* assets are immutable. A public file with a
+      // coincidentally similar name must still respect versioned cache rules.
+      for (const file of Object.keys(bundle)) if (/^assets\/.+-[\w-]{8,}\.[\w]+$/.test(file)) fingerprinted.add(file);
+    },
     closeBundle() {
       const assets: Record<string, string> = {};
       const walk = (dir: string) => {
@@ -26,7 +32,8 @@ export function swPlugin(): Plugin {
       walk(outDir);
       const version = createHash('sha256').update(JSON.stringify(assets)).digest('hex').slice(0, 12);
       const src = readFileSync(new URL('./sw/sw.js', import.meta.url), 'utf8')
-        .replace('__VERSION__', version).replace('__ASSETS__', JSON.stringify(assets));
+        .replace('__VERSION__', version).replace('__ASSETS__', JSON.stringify(assets))
+        .replace('__IMMUTABLE__', JSON.stringify([...fingerprinted].filter((file) => file in assets).sort()));
       writeFileSync(join(outDir, 'sw.js'), src);
     },
   };
