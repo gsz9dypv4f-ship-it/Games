@@ -16,8 +16,8 @@ export class Loop {
       this.raf = requestAnimationFrame(frame);
       const cap = this.maxFps?.() ?? 0;
       // skip this refresh if the last drawn frame is more recent than the cap allows
-      // (with a little slack so a 60 Hz screen capped at 60 never drops frames to timer jitter)
-      if (cap > 0 && this.last && t - this.last < 1000 / cap - 2) return;
+      // (4 ms of slack, so timer jitter never halves the rate: a jittery 30 Hz source stays at 30)
+      if (cap > 0 && this.last && t - this.last < 1000 / cap - 4) return;
       const dt = this.last ? (t - this.last) / 1000 : 1 / 60;
       this.last = t;
       this.tick(Math.min(dt, 0.25), t / 1000);
