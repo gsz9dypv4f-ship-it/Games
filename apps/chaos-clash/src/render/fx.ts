@@ -1,3 +1,4 @@
+import { prefersLessMotion } from '../accessibility';
 // Visual effects driven by simulation events (Phase 2). Everything is pooled:
 // particles are one InstancedMesh per blend mode, bursts/meshes are reused.
 import * as THREE from 'three/webgpu';
@@ -341,6 +342,7 @@ export class FxRenderer {
   }
 
   private burst(kind: BurstKind, pos: THREE.Vector3, color: THREE.ColorRepresentation, from: number, to: number, life: number, opacity = 0.9, spin = 0) {
+    if (kind === 'flash' && prefersLessMotion()) opacity *= 0.28;
     const mesh = this.take(kind);
     mesh.visible = true;
     mesh.position.copy(pos);

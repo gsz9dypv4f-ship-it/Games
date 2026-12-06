@@ -1,6 +1,7 @@
 // Arena tower artwork only. The simulation, collision footprint, team/seat mapping,
 // damage thresholds, bars, effects, shots and ownership remain with UnitRenderer.
 import * as THREE from 'three/webgpu';
+import { isAlternatePalette } from '../accessibility';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { arenaKTX2Loader } from './arenaTextureLoader';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -75,6 +76,7 @@ export class ThemedTowerPack {
   private readonly ready = new Map<string, Template>();
   private readonly sizes = new Map<Role, Normalization>();
   private readonly ownedGeometries = new Set<THREE.BufferGeometry>();
+  private readonly rivalPaint = isAlternatePalette() ? 'amber' : 'red';
   private readonly ownedMaterials = new Set<THREE.Material>();
   private readonly ownedTextures = new Set<THREE.Texture>();
   private disposed = false;
@@ -99,12 +101,21 @@ export class ThemedTowerPack {
     return context ? new ThemedTowerPack(context.arena, tier, context.renderer) : null;
   }
   private texture(role: Role, team: 'blue' | 'red'): Promise<THREE.Texture | null> {
-    const name = `${this.arena === 'alien' || this.arena === 'junkyard' ? role : 'shared'}-${team}.ktx2`;
+    const atlasRole = this.arena === 'alien' || this.arena === 'junkyard' ? role : 'shared';
+    const paint = team === 'red' ? this.rivalPaint : team;
+    const name = `${atlasRole}-${paint}.ktx2`;
     let t = this.textures.get(name);
     if (!t) {
       t = (async () => {
         try {
-          const atlas = await arenaKTX2Loader(this.renderer).loadAsync(this.root + name);
+          const loader = arenaKTX2Loader(this.renderer);
+          let resolvedName = name;
+          const atlas = await loader.loadAsync(this.root + name).catch((err: unknown) => {
+            if (paint !== 'amber' || this.disposed) throw err;
+            resolvedName = `${atlasRole}-red.ktx2`; // a stale offline cache must not remove towers
+            return loader.loadAsync(this.root + resolvedName);
+          });
+          atlas.name = resolvedName;
           if (this.disposed) { atlas.dispose(); return null; }
           atlas.colorSpace = THREE.SRGBColorSpace;
           atlas.flipY = false; // follows GLTFLoader UV layout and approved PNG rows

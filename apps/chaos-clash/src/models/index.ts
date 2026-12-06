@@ -1,3 +1,4 @@
+import { isAlternatePalette } from '../accessibility';
 // Model registry: which model each entity uses, built once per quality tier.
 import type { CardId, Entity } from '@games/chaos-core';
 import { buildParts, Kit, type BuiltPart, type Detail, type ModelDef } from './kit';
@@ -37,12 +38,12 @@ export const CARD_MODEL: Partial<Record<CardId, UnitModelKind>> = {
 const cache = new Map<string, BuiltPart[]>();
 
 export function builtUnit(kind: UnitModelKind, detail: Detail): BuiltPart[] {
-  const key = `${kind}:${detail}`;
+  const key = `${kind}:${detail}:${+isAlternatePalette()}`;
   let parts = cache.get(key);
   if (!parts) {
     // mini variants share the parent's geometry
     const base = kind === 'miniBot' ? 'scrapBot' : kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind;
-    const baseKey = `${base}:${detail}`;
+    const baseKey = `${base}:${detail}:${+isAlternatePalette()}`;
     parts = cache.get(baseKey) ?? buildParts(UNIT_MODELS[base].build(new Kit(detail)));
     cache.set(baseKey, parts);
     cache.set(key, parts);
@@ -51,7 +52,7 @@ export function builtUnit(kind: UnitModelKind, detail: Detail): BuiltPart[] {
 }
 
 export function builtTower(type: 'main' | 'side', detail: Detail): BuiltPart[] {
-  const key = `tower-${type}:${detail}`;
+  const key = `tower-${type}:${detail}:${+isAlternatePalette()}`;
   let parts = cache.get(key);
   if (!parts) {
     parts = buildParts((type === 'main' ? mainTowerParts : sideTowerParts)(new Kit(detail)));

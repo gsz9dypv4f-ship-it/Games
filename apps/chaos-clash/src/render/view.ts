@@ -1,3 +1,4 @@
+import { prefersLessMotion } from '../accessibility';
 // Renderer + camera. Uses three's WebGPURenderer (WebGL2 backend fallback when
 // WebGPU isn't available) via the shared engine, and frames the arena so it
 // fills the space between the top bar and the card tray.
@@ -377,7 +378,7 @@ export class View {
   render(dt: number, shake: number) {
     this.adapt(dt);
     const cam = this.camera;
-    if (shake > 0) {
+    if (shake > 0 && !prefersLessMotion()) {
       const a = shake * 0.35;
       cam.position.set(this.baseCamPos.x + (Math.random() - 0.5) * a, this.baseCamPos.y + (Math.random() - 0.5) * a, this.baseCamPos.z + (Math.random() - 0.5) * a);
     } else cam.position.copy(this.baseCamPos);
