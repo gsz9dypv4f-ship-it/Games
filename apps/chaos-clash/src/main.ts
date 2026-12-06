@@ -80,6 +80,7 @@ declare global {
       scansReady?: () => number;
       cardArtOf?: (id: string) => string | null;
       scanPortraits?: () => boolean;
+      scanSkins?: () => Record<string, { bones: number; clips: string[]; rows: number; heightK?: number }>;
       screenOf?: (x: number, y: number) => { x: number; y: number };
       error?: string;
       frames: number;
@@ -691,6 +692,8 @@ async function main() {
       },
       scansReady: () => scanStore.scans?.size ?? 0,
       scanPortraits: () => scanStore.portraits,
+      // TEST HOOK: the artist's rigged models and their baked clips
+      scanSkins: () => Object.fromEntries([...(scanStore.scans ?? new Map()).entries()].filter(([, s]) => s.skin).map(([k, s]) => [k, { bones: s.skin!.bones, clips: Object.keys(s.skin!.anim.clips), rows: s.skin!.tex.image.height, heightK: s.heightK }])),
       cardArtOf: (id: string) => cardArt(id as never) ?? null,
       // TEST HOOK: where an arena point is on the page (to tap it like a player would)
       screenOf: (x: number, y: number) => {

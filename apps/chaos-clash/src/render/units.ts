@@ -9,7 +9,8 @@ import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, type UnitModelK
 import { hoverOf, primeFootprint, RING_SCALE, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
-import { commitPose, makeScanInstances, packPose, type Scan, type ScanInstances } from './scans';
+import { commitPose, makeScanInstances, packPose, packSkin, type Scan, type ScanInstances } from './scans';
+import { chooseClip, clipSeconds, stepBlend, type ClipBlend } from './skinClips';
 import { CARDS, inRiver, onBridge, TICK_RATE } from '@games/chaos-core';
 
 /** Tempest Dive time in the air, in ticks (the renderer draws the climb and the swoop) */
@@ -62,12 +63,22 @@ interface Visual {
   pose?: Record<string, PartPose>;
   /** Update D: last drawn root transform + what's needed to keep drawing it while it dies */
   root?: THREE.Matrix4; kind?: UnitModelKind; team?: 0 | 1; scanH?: number; flying?: boolean;
+  /** rigged units (keyframed clips): the clip being played (and the one fading out) */
+  blend?: ClipBlend;
+  /** blows landed (alternate attack clips take turns) */
+  attacks?: number;
+  /** seconds until the next blow lands while standing and fighting (Infinity otherwise) */
+  untilAttack?: number;
+  /** charging last frame / when the last blow landed (the Thunder Rhino's charge clip) */
+  wasCharging?: boolean; chargedBlow?: boolean;
 }
 
 /** Update D: a unit that just died keeps being drawn for a moment: it flinches, topples and
  *  shrinks into the ground while its debris flies (render/fx.ts) */
-interface Dying { v: Visual; t: number; pose: Record<string, PartPose>; dir: number }
+interface Dying { v: Visual; t: number; pose: Record<string, PartPose>; dir: number; /** how long it stays (keyframed deaths play out in full) */ dur: number }
 export const DEATH_SECONDS = 0.42;
+/** keyframed deaths: after the fall, the body sinks into the ground for this long */
+export const SKIN_SINK = 0.5;
 /** how fast drawn poses follow their target (1/s): fast enough to keep attack snaps crisp */
 export const POSE_BLEND = 24;
 const UNIT_SCALE_KEYS = new Set(['s', 'sx', 'sy', 'sz']);
@@ -92,6 +103,7 @@ export function blendPose(cur: Record<string, PartPose>, target: Record<string, 
 }
 const X_AXIS = new THREE.Vector3(1, 0, 0), Z_AXIS = new THREE.Vector3(0, 0, 1);
 const flinchQ = new THREE.Quaternion(), deathM = new THREE.Matrix4(), deathR = new THREE.Matrix4();
+const colY = new THREE.Vector3();
 
 export interface TowerView {
   group: THREE.Group; parts: Map<string, THREE.Object3D>; rubble: THREE.Object3D; destroyed: boolean; entityId: number;
@@ -327,12 +339,13 @@ export class UnitRenderer {
         if (v?.root && v.kind && this.dying.length < 40) {
           const pose: Record<string, PartPose> = {};
           for (const n in v.pose ?? {}) pose[n] = { ...v.pose![n] };
-          this.dying.push({ v, t: time, pose, dir: v.seed < 0.5 ? 1 : -1 });
+          const skin = this.scanned.get(v.kind)?.scan.skin;
+          this.dying.push({ v, t: time, pose, dir: v.seed < 0.5 ? 1 : -1, dur: skin?.anim.clips.death ? clipSeconds(skin.anim, 'death') + SKIN_SINK : DEATH_SECONDS });
         }
       }
       if (ev.type === 'attack') {
         const v = this.visuals.get(ev.id);
-        if (v) v.attack = time;
+        if (v) { v.attack = time; v.attacks = (v.attacks ?? 0) + 1; v.chargedBlow = !!v.wasCharging; }
         const tv = this.towers.get(ev.id);
         if (tv) tv.lastShot = time;
       }
@@ -368,7 +381,8 @@ export class UnitRenderer {
       const scanned = this.scanned.get(kind);
       // leg length in the world: the scan's hip height, or the built model's leg
       const legWorld = scanned ? (scanned.scan.bones.legL?.[1] ?? 0.4) * scanHeight(scanned.scan, e.radius) : (g?.legLen ?? 0.5) * unitScale(kind, e.radius);
-      const stride = g ? Math.max(0.05, 2 * legWorld * Math.sin(g.swing)) : 0.6;
+      const skinAnim = scanned?.scan.skin?.anim;
+      const stride = skinAnim ? Math.max(0.05, skinAnim.stride * scanHeight(scanned!.scan, e.radius)) : g ? Math.max(0.05, 2 * legWorld * Math.sin(g.swing)) : 0.6;
       const prevPhase = v.phase;
       v.phase += (moved * Math.PI) / stride;
       // stomp shake for the titan on each footfall
@@ -380,6 +394,8 @@ export class UnitRenderer {
       let dy = wantYaw - v.yaw;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       v.yaw += dy * Math.min(1, dt * 10);
+      // rigged units wind up before the blow: seconds until the sim's cooldown runs out (in range, standing)
+      v.untilAttack = target && (v.move < 0.3 || e.kind === 'building') && !(e.frozen > 0 || e.stunned > 0) ? Math.max(0, e.cooldown - alpha) / TICK_RATE : Infinity;
       v.turn = (v.turn ?? 0) + ((dt > 0 ? (dy * Math.min(1, dt * 10)) / dt : 0) - (v.turn ?? 0)) * Math.min(1, dt * 4);
 
       // animation pose
@@ -403,7 +419,7 @@ export class UnitRenderer {
       for (const n in v.pose) this.poses[n] = v.pose[n];
       // turrets aim the whole head instead of the body
       let rootYaw = v.yaw;
-      if (kind === 'turret') { Object.assign(headPose, this.poses.head); headPose.ry = v.yaw; this.poses.head = headPose; rootYaw = 0; }
+      if (kind === 'turret' && !this.scanned.get(kind)?.scan.skin) { Object.assign(headPose, this.poses.head); headPose.ry = v.yaw; this.poses.head = headPose; rootYaw = 0; }
 
       // root transform: spawn drop (stretch, squash, overshoot), hover, hit knockback, scale
       const dr = ease.drop(st.age);
@@ -446,7 +462,16 @@ export class UnitRenderer {
       const cnt = counts.get(kind)!;
       const ct = colorOf(e.team);
       const sc = this.scanned.get(kind);
-      if (sc) { v.scanH = scanHeight(sc.scan, e.radius) / scale; this.writeScan(sc, kind, root, v.scanH, st.move, v, time, ct); }
+      if (sc) {
+        v.scanH = scanHeight(sc.scan, e.radius) / scale;
+        if (sc.scan.skin) {
+          // a building "walks" (its tracking loop) while it has a target
+          const move = e.kind === 'building' ? (target && !held ? 1 : 0) : st.move;
+          const charged = time - v.attack < 1.5 ? !!v.chargedBlow : e.charging;
+          this.writeSkin(sc, root, v.scanH, v, time, ct, chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
+        } else this.writeScan(sc, kind, root, v.scanH, st.move, v, time, ct);
+      }
+      v.wasCharging = e.charging;
       const i = sc ? 0 : cnt[ct]++;
       for (const pm of sc ? [] : list) {
         const local = poseMatrix(pm.part.pivot, this.poses[pm.part.name], tmpM);
@@ -498,9 +523,21 @@ export class UnitRenderer {
     // dying troops: flinch, topple sideways and sink / shrink away (a flyer drops)
     for (let i = this.dying.length - 1; i >= 0; i--) {
       const d = this.dying[i];
-      const k = (time - d.t) / DEATH_SECONDS;
+      const k = (time - d.t) / d.dur;
       if (k >= 1 || k < 0) { this.dying.splice(i, 1); continue; }
       const v = d.v, kind = v.kind!, ct = v.team!;
+      const sk = this.scanned.get(kind);
+      if (sk?.scan.skin && d.dur !== DEATH_SECONDS) {
+        // keyframed death: the clip plays out where it fell, then the body sinks away
+        const since = time - d.t, sink = Math.max(0, since - (d.dur - SKIN_SINK)) / SKIN_SINK;
+        // a flyer falls to the ground (no further), then sinks like the rest
+        const drop = v.flying ? Math.min(since * since * 2, hoverOf(kind) / colY.setFromMatrixColumn(v.root!, 1).length()) : 0;
+        deathM.copy(v.root!).multiply(tmpM2.makeTranslation(0, -drop - sink * sink * 0.9, 0));
+        const flash = 1 + 1.2 * Math.max(0, 1 - since * 6);
+        tint.setRGB(flash, flash, flash).multiplyScalar(1 - 0.35 * sink);
+        this.writeSkin(sk, deathM, v.scanH ?? 1, v, time, ct, { clip: 'death', t: since });
+        continue;
+      }
       const fall = k * k;
       const shrink = 1 - 0.75 * fall;
       deathR.makeRotationAxis(Z_AXIS, d.dir * fall * 1.2).premultiply(tmpM.makeRotationAxis(X_AXIS, -Math.sin(Math.min(1, k * 3) * Math.PI) * 0.25));
@@ -571,6 +608,20 @@ export class UnitRenderer {
     const amt = rig === 'alien' ? 0.35 + move : rig === 'goo' ? 0.55 + 0.45 * move : 0;
     packPose(sc.si.pose, i, this.poses, team, rotor, wiggle, amt);
     void kind;
+  }
+
+  /** one rigged unit: plain root transform (the clip holds every body motion) + its clip rows */
+  private writeSkin(sc: { si: ScanInstances; scan: Scan; n: number }, root: THREE.Matrix4, height: number, v: Visual, time: number, team: 0 | 1, pick: { clip: string; t: number }) {
+    const i = sc.n;
+    if (i >= sc.si.max) return;
+    sc.n++;
+    const anim = sc.scan.skin!.anim;
+    sc.si.mesh.setMatrixAt(i, rootScanM.multiplyMatrices(root, scaleM.makeScale(height, height, height)));
+    if (i === 0 && sc.si.outlineWidth) sc.si.outlineWidth.value = (OUTLINE_WIDTH * 1.2) / height;
+    sc.si.mesh.setColorAt(i, tint);
+    const b = (v.blend ??= { clip: pick.clip, row: 0, prevRow: 0, since: -9 });
+    const kPrev = stepBlend(b, anim, pick, time);
+    packSkin(sc.si.pose, i, b.row, b.prevRow, kPrev, team);
   }
 
   private updateTower(e: Entity, sim: Simulation, time: number, dt: number) {
