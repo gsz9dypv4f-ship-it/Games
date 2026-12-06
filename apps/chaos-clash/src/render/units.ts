@@ -72,6 +72,7 @@ interface Visual {
   untilAttack?: number;
   /** charging last frame / when the last blow landed (the Thunder Rhino's charge clip) */
   wasCharging?: boolean; chargedBlow?: boolean;
+  riftImpact?: number;
 }
 
 /** Update D: a unit that just died keeps being drawn for a moment: it flinches, topples and
@@ -370,6 +371,10 @@ export class UnitRenderer {
           this.dying.push({ v, t: time, pose, dir: v.seed < 0.5 ? 1 : -1, dur: skin?.anim.clips.death ? clipSeconds(skin.anim, 'death') + SKIN_SINK : DEATH_SECONDS });
         }
       }
+      if (ev.type === 'expansionFx' && ev.card === 'riftjawLeviathan' && ev.cue === 'impact' && !ev.step && ev.id !== undefined) {
+        const v = this.visuals.get(ev.id);
+        if (v) v.riftImpact = time;
+      }
       if (ev.type === 'attack') {
         const v = this.visuals.get(ev.id);
         if (v) { v.attack = time; v.attacks = (v.attacks ?? 0) + 1; v.chargedBlow = !!v.wasCharging; }
@@ -503,7 +508,10 @@ export class UnitRenderer {
           // a building "walks" (its tracking loop) while it has a target
           const move = e.kind === 'building' ? (target && !held ? 1 : 0) : st.move;
           const charged = time - v.attack < 1.5 ? !!v.chargedBlow : e.charging;
-          this.writeSkin(sc, root, v.scanH, v, time, ct, e.riftMotion && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: (sim.tick - e.riftMotion.start) / TICK_RATE } : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
+          const riftAnim = e.riftMotion
+            ? Math.max(0, sim.tick + alpha - e.riftMotion.start) / TICK_RATE
+            : v.riftImpact !== undefined && time - v.riftImpact < .35 ? 1.08 + (time - v.riftImpact) * 1.7 : null;
+          this.writeSkin(sc, root, v.scanH, v, time, ct, riftAnim !== null && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: riftAnim } : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
         } else this.writeScan(sc, kind, root, v.scanH, st.move, v, time, ct);
       }
       v.wasCharging = e.charging;

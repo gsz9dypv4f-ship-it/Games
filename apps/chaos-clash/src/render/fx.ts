@@ -253,6 +253,7 @@ export class FxRenderer {
   private smoke: ParticleSystem;
   private bigFx: BattleFlipbooks;
   private riftFx: BattleFlipbooks | null = null;
+  private lastRiftTrace = -1;
   private announcedStorms = new Set<number>();
   private bursts: Burst[] = [];
   private hackPairs = Array.from({ length: 16 }, () => [new THREE.Vector3(), new THREE.Vector3()] as [THREE.Vector3, THREE.Vector3]);
@@ -517,6 +518,7 @@ export class FxRenderer {
         this.sparks(toWorld(x, y, 0.7), hd ? 9 : 5, primary, 4, 0.29, 0.44, 6);
       } else if (cue === 'impact') {
         const p = toWorld(x, y, 0.75);
+        if (ev.step) { this.burst('ring', at, secondary, 1.2, 3.2, .44, .79); this.sparks(p, 4, primary, 4, .24, .33); return; }
         const hero = this.riftFx?.emit('worldsplitter', p, 204);
         this.burst('ring', at, primary, 0.6, 3.7, 0.60, 0.96);
         this.burst('ring', at, secondary, 1.5, 4.65, 0.85, 0.78);
@@ -949,6 +951,17 @@ export class FxRenderer {
     this.frameNo++;
     this.bigFx.update(dt, camera, width, height);
     this.riftFx?.update(dt, camera, width, height);
+    if (this.riftFx && this.lastRiftTrace !== sim.tick) {
+      this.lastRiftTrace = sim.tick;
+      let traces = 0;
+      for (const e of sim.entities) {
+        const m = e.riftMotion;
+        if (!e.alive || !m || sim.tick <= m.burrow || sim.tick >= m.end || ++traces > 4) continue;
+        const p = toWorld(e.x, e.y, .25);
+        this.add.emit(p, this.v.set(0, .7, 0), .35, .68, 1.70, '#7efcff', 0, 0, FRAME.swirl, 1, .7);
+        if (sim.tick % 2 === 0) this.sparks(p, 2, '#ad7aff', 2.6, .19, .29, 7);
+      }
+    }
     // melee slashes land with the swing
     for (let i = this.slashes.length - 1; i >= 0; i--) {
       const sl = this.slashes[i];
