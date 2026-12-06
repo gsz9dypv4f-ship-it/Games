@@ -819,3 +819,9 @@
 /* Card info: give the grid row the stage's height so the spinning model fits whole (feet were cut). */
 .cc-cardinfo .ci-stage { grid-template-rows: minmax(0, 1fr); }
 .cc-cardinfo .ci-stage img { width: auto; }
+/* Trophy Road + road art (#113): in this style the trophy number sits on the rail outside the card,
+   so the card has two columns (name, action), not road art's three. */
+body .cc-roadlist.has-road-art .node { grid-template-columns: minmax(0, 1fr) auto; }
+body .cc-roadlist.has-road-art .node.arena { grid-template-areas: "name action" "banner banner"; }
+body .cc-roadlist.has-road-art .node.arena .tro { grid-area: auto; }
+.cc-roadlist .act .lock small { max-width: 70px; text-align: center; line-height: 1.1; white-space: normal; }
