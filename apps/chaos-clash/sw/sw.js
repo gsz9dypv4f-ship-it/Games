@@ -10,6 +10,8 @@
 const VERSION = '__VERSION__';
 /** path (relative to this file) -> content hash */
 const ASSETS = __ASSETS__;
+const IMMUTABLE = new Set(__IMMUTABLE__);
+const pendingAssets = new Map();
 // the preview copy (/chaos-clash-preview/) shares the origin with the live game: its own caches,
 // so neither one clears the other's files
 const SUFFIX = self.location.pathname.includes('/chaos-clash-preview/') ? '-preview' : '';
@@ -36,6 +38,22 @@ self.addEventListener('message', (event) => {
   if (event.data === 'version' && event.source) event.source.postMessage({ type: 'sw-version', version: VERSION });
 });
 
+/** Share one complete GET while CacheStorage catches up. Keep the original
+ * response unconsumed so each requester and the cache get a fresh body. */
+function pendingAsset(req, path, key, cache) {
+  const existing = pendingAssets.get(key);
+  if (existing) return existing;
+  // The first page can fetch a hashed script before the worker takes control.
+  // Reuse its HTTP copy on the next navigation. Stable public URLs still
+  // revalidate so an update can never put old bytes under a new content hash.
+  const response = fetch(new Request(req, { cache: IMMUTABLE.has(path) ? 'force-cache' : 'no-cache' }));
+  const ready = response.then((res) => res.ok ? cache.put(key, res.clone()) : undefined).catch(() => {});
+  const work = { response, ready };
+  pendingAssets.set(key, work);
+  void ready.then(() => { if (pendingAssets.get(key) === work) pendingAssets.delete(key); });
+  return work;
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -61,14 +79,18 @@ self.addEventListener('fetch', (event) => {
     })());
     return;
   }
-  if (!(path in ASSETS) || url.search) return; // not a build file: the network as normal
+  // A ranged request must never coalesce with a full asset or another range.
+  if (!(path in ASSETS) || url.search || req.headers.has('range')) return;
   event.respondWith((async () => {
-    const c = await caches.open(CACHE);
     const key = keyFor(path);
-    const hit = await c.match(key);
-    if (hit) return hit;
-    const res = await fetch(new Request(url.href, { cache: 'no-cache' }));
-    if (res.ok) await c.put(key, res.clone());
-    return res;
+    let cache;
+    try {
+      cache = await caches.open(CACHE);
+      const hit = await cache.match(key);
+      if (hit) return hit;
+    } catch { return fetch(new Request(req, { cache: 'no-cache' })); }
+    const work = pendingAsset(req, path, key, cache);
+    event.waitUntil(work.ready);
+    return (await work.response).clone();
   })());
 });
