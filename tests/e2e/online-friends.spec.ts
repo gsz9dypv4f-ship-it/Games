@@ -13,7 +13,12 @@ async function player(browser: Browser, opts: Parameters<Browser['newContext']>[
   const ctx = await browser.newContext(opts);
   const page = await ctx.newPage();
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+  page.on('pageerror', (e) => {
+    // WebKit reports an asset download the game cancelled (screen change, window close) as an
+    // "access control" page error even though the loader catches it; only those are ignored.
+    if (/\.(glb|ktx2|webp|png) due to access control checks\.$/.test(e.message)) return;
+    errors.push(`${name}: ${e.message}`);
+  });
   page.on('dialog', (d) => d.accept());
   await page.addInitScript(() => {
     if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 1800, quality: 'low', deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'mechTitan', 'turret', 'plasmaBomb', 'freezePulse'] }));
