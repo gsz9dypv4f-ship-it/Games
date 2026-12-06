@@ -84,3 +84,5 @@
 }
 @media(prefers-reduced-motion:reduce) { .cc-arena-world .cc-track,.cc-arena-world .cc-tabbar .cc-tab { transition:none; } }
 :root[data-cc-motion=reduced] .cc-arena-world .cc-track { transition:none; }
+.cc-arena-world .cc-aw-chest-section .cc-chestslot.empty b { background:transparent; color:var(--aw-muted); }
+.cc-arena-world .cc-aw-chest-section .cc-chestslot.ready b { background:var(--aw-active); color:var(--aw-on-active); }
