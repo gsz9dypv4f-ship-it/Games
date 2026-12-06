@@ -167,7 +167,19 @@ export interface ChestReward {
   cards: Array<{ card: CardId; count: number; rarity: CardRarity; isNew: boolean }>;
 }
 
-/** Roll a chest's contents. Seeded, so the same profile + chest number always gives the same result. */
+/** Cards with their own chest drop chance per chest kind (the GOD card Reactor Rex). The roll is
+ *  always made, so registering the card later doesn't change what other chests give; a hit only
+ *  drops the card once it is in the game. */
+export const SPECIAL_DROPS: ReadonlyArray<{ card: string; chance: Partial<Record<ChestKind, number>> }> = [
+  { card: 'reactorRex', chance: { chaos: 0.005, legendary: 0.001 } },
+];
+/** a card you don't own yet is this many times likelier to be picked (within its rarity) */
+export const NEW_CARD_BOOST = 3;
+/** every card a chest can give, whatever the arena (arena only scales the amounts) */
+export const chestPool = (): CardId[] => CARD_IDS.filter((c) => !CARDS[c].dev && CARDS[c].rarity !== 'god');
+
+/** Roll a chest's contents. Seeded, so the same profile + chest number always gives the same result.
+ *  Any card can drop in any arena; cards not owned yet get a NEW_CARD_BOOST. */
 export function rollChest(kind: ChestKind, arena: number, seed: number, owned: ReadonlySet<CardId> = new Set()): ChestReward {
   const d = CHESTS[kind];
   const rng = new Rng((seed ^ 0x51ed27) >>> 0);
@@ -176,20 +188,35 @@ export function rollChest(kind: ChestKind, arena: number, seed: number, owned: R
   const coins = Math.round(between(d.coins) * arenaK);
   const gems = between(d.gems);
   let total = d.cards + d.cardsPerArena * arena;
-  const pool = cardPool(arena);
+  const pool = chestPool();
+  const special = new Set(SPECIAL_DROPS.map((s) => s.card));
   const byRarity = (r: CardRarity) => pool.filter((c) => CARDS[c].rarity === r);
   const out: ChestReward['cards'] = [];
-  const add = (r: CardRarity, n: number) => {
-    let list = byRarity(r);
-    if (r === 'god') list = CARD_IDS.filter((c) => CARDS[c].rarity === 'god'); // GOD cards only come from Chaos Chests, any arena
-    if (!list.length || n <= 0) return false;
-    const card = list[rng.int(list.length)];
+  const pick = (list: CardId[]) => {
+    // weighted: unowned cards (and not already in this chest) count NEW_CARD_BOOST times
+    const w = list.map((c) => (owned.has(c) || out.some((s) => s.card === c) ? 1 : NEW_CARD_BOOST));
+    let x = rng.next() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < list.length; i++) { x -= w[i]; if (x < 0) return list[i]; }
+    return list[list.length - 1];
+  };
+  const put = (card: CardId, n: number, r: CardRarity) => {
     const have = out.find((s) => s.card === card);
     if (have) have.count += n; else out.push({ card, count: n, rarity: r, isNew: !owned.has(card) });
     total -= n;
+  };
+  const add = (r: CardRarity, n: number) => {
+    let list = byRarity(r);
+    // GOD cards only come from Chaos Chests; ones with their own SPECIAL_DROPS chance only from that
+    if (r === 'god') list = CARD_IDS.filter((c) => CARDS[c].rarity === 'god' && !CARDS[c].dev && !special.has(c));
+    if (!list.length || n <= 0) return false;
+    put(pick(list), n, r);
     return true;
   };
-  // special drops first (each one card)
+  for (const s of SPECIAL_DROPS) {
+    const hit = rng.next() < (s.chance[kind] ?? 0);
+    if (hit && s.card in CARDS) put(s.card as CardId, 1, CARDS[s.card as CardId].rarity);
+  }
+  // other special drops (each one card)
   if (d.godChance > 0 && rng.next() < d.godChance) add('god', 1);
   if (d.mythicChance > 0 && rng.next() < d.mythicChance) add('mythic', 1);
   if (d.guaranteed === 'legendary' || rng.next() < d.legendaryChance) add('legendary', 1) || add('epic', 2);
