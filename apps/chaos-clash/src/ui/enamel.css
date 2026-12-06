@@ -495,7 +495,7 @@
 .cc-battle .cc-elixir .bar { height: 14px; border: 2px solid var(--e-key); border-radius: 7px; background: #23468f; margin-right: 20px; }
 .cc-battle .cc-elixir .fill { background: linear-gradient(180deg, var(--e-elixir), var(--e-elixir-d)); box-shadow: none; border-radius: 5px; }
 .cc-battle .cc-elixir .ticks { background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #23468f calc(10% - 2px) 10%); }
-.cc-battle .cc-elixir .max { right: 0; font-size: 11px; font-weight: 700; color: var(--e-cream); }
+.cc-battle .cc-elixir .max { left: auto; right: 2px; top: 50%; bottom: auto; transform: translateY(-50%); font-size: 11px; font-weight: 700; color: var(--e-cream); }
 /* match options + emote popovers, leave confirm */
 .cc-optmenu { right: 10px; left: auto; top: calc(var(--sat) + 104px); bottom: auto; width: 176px; gap: 8px; padding: 10px; border-radius: 18px; border: 2.4px solid var(--e-key); background: var(--e-cream-face); box-shadow: 0 3px 0 var(--e-key); }
 .cc-optmenu .hd { display: flex; align-items: center; gap: 6px; font: 700 16px var(--title); color: var(--e-ink); }
@@ -593,7 +593,7 @@
 .cc-chestopen .sum .it small { font: 600 11px var(--title); color: var(--e-key); text-align: center; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- Results (match-states results targets) */
-.cc-results { gap: 0; justify-content: center; padding: calc(var(--sat) + 10px) 18px calc(var(--sab) + 14px); background: rgba(20, 38, 84, 0.45); }
+.cc-results { gap: 0; justify-content: flex-start; padding: calc(var(--sat) + 10px) 18px calc(var(--sab) + 14px); background: rgba(20, 38, 84, 0.45); }
 .cc-resmedal { flex: none; width: 170px; height: 130px; margin-bottom: -34px; z-index: 1; background: url('./kit/match/results-medal-victory.svg') center / contain no-repeat; animation: cc-pop 0.45s cubic-bezier(.2, 1.4, .4, 1) both; }
 .cc-resmedal.lose { background-image: url('./kit/match/results-medal-defeat.svg'); }
 .cc-resmedal.draw { background-image: url('./kit/match/results-medal-draw.svg'); }
@@ -767,3 +767,5 @@
 .cc-btn.tiny { min-height: 44px; }
 .cc-deal .t small.epic { color: #6a2fc0; } .cc-deal .t small.legendary { color: #0f7f78; }
 .cc-chestopen .left { position: static; text-shadow: none; font-size: 12px; } /* the old layout parked it below the screen */
+/* centred while it fits, scrollable to its bottom when it doesn't (justify-content:center clips overflow in WebKit) */
+.cc-results > :first-child { margin-top: auto; } .cc-results > :last-child { margin-bottom: auto; }
