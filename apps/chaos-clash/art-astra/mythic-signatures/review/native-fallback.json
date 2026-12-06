@@ -1,0 +1,36 @@
+{
+  "fixture": "Actual simulation command + Medium battle View/UnitRenderer/FxRenderer/Hud",
+  "cases": {
+    "ink": {
+      "proof": {
+        "signature": 0,
+        "signatureFrame": null,
+        "signatureOpacity": null,
+        "signatureDepth": null,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 56,
+          "triangles": 223617
+        },
+        "accepted": [
+          "ability"
+        ],
+        "living": 20,
+        "eventZones": [],
+        "subject": "octoOverlord",
+        "subjectMods": [],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [],
+      "mode": "fallback"
+    }
+  }
+}

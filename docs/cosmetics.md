@@ -37,3 +37,10 @@ The frontend and the relay need the corresponding code to use the full system.
 This branch is not a deployment.
 
 [Eight emotes at 40 px on light and dark backgrounds](cosmetics-emotes-40px.png).
+
+## Earnable reactions
+
+- Yeti Cheer: claim its 90 verified trophy milestone on the Trophy Road.
+- Overload: open an eligible Gold Chest at 180 verified trophies, or claim its achievement at 400 verified trophies. Either source grants the same reaction once.
+
+All eight existing defaults stay free. Equip up to four reactions from the synced inventory. The room verifies the authenticated player's equipped earned reactions at join and preserves that list across reconnects. If you change your selection in a lobby or match, join a new room to use the change online. Guests can still use all eight default reactions. These reactions stay outside simulation and replay data.

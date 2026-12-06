@@ -2,9 +2,13 @@
 // particles are one InstancedMesh per blend mode, bursts/meshes are reused.
 import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
-import { CARDS, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
+import { CARDS, TICK_RATE, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
 import { BattleFlipbooks } from './battleFlipbooks';
+import { MythicSignatures } from './mythicSignatures';
+import { MYTHIC_SIGNATURES } from './mythicSignatureData';
+import { UnstoppableAura } from './unstoppableAura';
+import { WorldsplitterOverlay } from './worldsplitter';
 import { spellFlipbookSize } from './battleFlipbookData';
 import { DRAW_SCALE } from './unitSize';
 import { troopDraw } from './materials';
@@ -245,6 +249,7 @@ interface Debris { mesh: THREE.InstancedMesh; items: Array<{ p: THREE.Vector3; v
 interface Num { el: HTMLDivElement; pos: THREE.Vector3; age: number; active: boolean }
 
 const rnd = (a = 1) => (Math.random() - 0.5) * 2 * a;
+const SIGNATURE_CARDS = new Set(['octoOverlord', 'junkGolem', 'stormWyrm', 'voidColossus', 'phoenix']);
 
 export class FxRenderer {
   /** units trapped in a Bubble Cannon bubble: id -> seconds left */
@@ -252,6 +257,13 @@ export class FxRenderer {
   private add: ParticleSystem;
   private smoke: ParticleSystem;
   private bigFx: BattleFlipbooks;
+  private signatures: MythicSignatures;
+  private upgradeAura: UnstoppableAura;
+  private effectTime = 0;
+  private signatureDeckChecked = false;
+  private announcedHoles = new Set<number>();
+  private riftFx: WorldsplitterOverlay | null = null;
+  private lastRiftTrace = -1;
   private announcedStorms = new Set<number>();
   private bursts: Burst[] = [];
   private hackPairs = Array.from({ length: 16 }, () => [new THREE.Vector3(), new THREE.Vector3()] as [THREE.Vector3, THREE.Vector3]);
@@ -284,11 +296,14 @@ export class FxRenderer {
   private v = new THREE.Vector3();
 
   constructor(private scene: THREE.Scene, uiRoot: HTMLElement, private quality: 'low' | 'high',
-    flipbooks?: { quality: 'low' | 'high'; warm: (mesh: THREE.Object3D) => Promise<void> },
+    flipbooks?: { quality: 'low' | 'high'; warm: (mesh: THREE.Object3D) => Promise<void>; worldsplitter?: boolean },
   ) {
     this.add = new ParticleSystem(scene, quality === 'high' ? 900 : 380, true, true);
     this.smoke = new ParticleSystem(scene, quality === 'high' ? 260 : 110, false, false);
     this.bigFx = new BattleFlipbooks(scene, flipbooks?.quality ?? quality, flipbooks?.warm);
+    this.signatures = new MythicSignatures(scene, (flipbooks?.quality ?? quality) === 'low' ? 8 : 12, flipbooks?.warm);
+    this.upgradeAura = new UnstoppableAura(scene);
+    if (flipbooks?.worldsplitter) this.riftFx = new WorldsplitterOverlay(uiRoot, flipbooks.quality);
     const debrisMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.7 }), 220);
     debrisMesh.count = 0; debrisMesh.frustumCulled = false; debrisMesh.castShadow = quality === 'high'; debrisMesh.setColorAt(0, new THREE.Color());
     scene.add(debrisMesh);
@@ -315,6 +330,14 @@ export class FxRenderer {
       this.numLayer.appendChild(el);
       this.nums.push({ el, pos: new THREE.Vector3(), age: 0, active: false });
     }
+  }
+
+  /** A blocked optional sprite download must never hold a battle forever. */
+  async battleAssetsReady() {
+    let timeout = 0;
+    try {
+      await Promise.race([this.bigFx.ready, new Promise<void>((resolve) => { timeout = window.setTimeout(resolve, 4000); })]);
+    } finally { window.clearTimeout(timeout); }
   }
 
   /** one mesh per burst kind, scaled to nothing, so the shader warm-up compiles them;
@@ -411,19 +434,30 @@ export class FxRenderer {
   /** Mythic ability: a gold flash on the unit, plus the effect's own look */
   ability(ev: { card: string; ids: number[] }, sim: Simulation) {
     const ab = CARDS[ev.card as keyof typeof CARDS]?.ability;
+    if (ab?.effect.kind === 'worldsplitter') return; // authoritative wind-up and impact cues below
     for (const id of ev.ids) {
       const e = sim.entity(id);
       if (!e) continue;
       const p = toWorld(e.x, e.y, 0.06);
       this.burst('ring', p, '#ffe14d', 0.3, 2.2, 0.5, 1);
-      if (ab?.effect.kind === 'shockwave') { this.explosion(e.x, e.y, ab.effect.radius * 0.6, '#b05cff'); this.burst('ring', p, '#b05cff', 0.5, ab.effect.radius * 1.3, 0.5, 1); this.shake = Math.max(this.shake, 0.6); }
-      else if (ab?.effect.kind === 'shield') this.burst('dome', toWorld(e.x, e.y, 0), '#3df0ff', 0.6, 1.8, 0.6, 0.6);
-      else if (ab?.effect.kind === 'dive') { // Tempest Dive take-off: a gust ring, dust and a flash of lightning
+      if (ab?.effect.kind === 'shockwave') {
+        const r = ab.effect.radius;
+        const custom = ev.card === 'octoOverlord' && this.signatures.emit('ink', toWorld(e.x, e.y, 0.9), r);
+        if (!custom) this.explosion(e.x, e.y, r * 0.6, '#b05cff');
+        else this.sparks(toWorld(e.x, e.y, 0.7), this.quality === 'high' ? 9 : 4, '#45e8de', 4, 0.25, 0.35);
+        this.burst('ring', p, '#b05cff', 0.5, r * 1.3, 0.5, 1);
+        this.shake = Math.max(this.shake, 0.6);
+      } else if (ab?.effect.kind === 'shield') {
+        const custom = ev.card === 'junkGolem' && this.signatures.emit('armor', toWorld(e.x, e.y, 2.0), e.radius, e.id);
+        if (!custom) this.burst('dome', toWorld(e.x, e.y, 0), '#3df0ff', 0.6, 1.8, 0.6, 0.6);
+        else this.burst('ring', p, '#ffd77b', 0.5, 2.5, 0.6, 0.78);
+      } else if (ab?.effect.kind === 'dive') { // Tempest Dive take-off: a gust ring, dust and a flash of lightning
         this.burst('ring', p, '#bff6ff', 0.5, 3.4, 0.5, 0.8);
         this.puff(toWorld(e.x, e.y, 0.3), 6, '#c8d6e6', 1.2, 0.9, 0.6);
         this.bolt(toWorld(e.x, e.y, 9), toWorld(e.x, e.y, 2.5), 0.25, 0.3, 6);
       }
-      else this.burst('dome', toWorld(e.x, e.y, 0), '#8ff07c', 0.6, 1.6, 0.6, 0.6);
+      else if (ab?.effect.kind === 'blackhole') this.burst('ring', p, '#c888ff', 0.40, 2.25, 0.50, 0.75);
+      else if (ab?.effect.kind !== 'nova') this.burst('dome', toWorld(e.x, e.y, 0), '#8ff07c', 0.6, 1.6, 0.6, 0.6);
     }
   }
 
@@ -490,9 +524,77 @@ export class FxRenderer {
     }
   }
 
+  private expansion(ev: Extract<SimEvent, { type: 'expansionFx' }>) {
+    const { card, cue, x, y, tx, ty } = ev;
+    const at = toWorld(x, y, 0.09);
+    const target = tx !== undefined && ty !== undefined ? toWorld(tx, ty, 0.095) : null;
+    const hd = this.quality === 'high';
+    const colors = {
+      riftjawLeviathan: ['#71fbff', '#a567ff'], pinballPunk: ['#46ffe6', '#ff69b6'],
+      grudgeGorilla: ['#fff195', '#ff9e5d'], wreckingDuchess: ['#ff9deb', '#aa60ff'],
+      mimicMuncher: ['#cbff79', '#794fff'], boomerangBakery: ['#ffe184', '#ff7d4a'],
+      floorIsLava: ['#ffe36a', '#ff5d3e'], uTurnSiren: ['#80fff2', '#6397ff'],
+    }[card];
+    const [primary, secondary] = colors;
+    // Battle-scale indicators live at the authoritative event coordinates. Cosmetic detail is capped.
+    if (card === 'riftjawLeviathan') {
+      if (cue === 'windup') {
+        this.burst('ring', at, primary, 0.36, 2.6, 0.48, 0.87);
+        if (target) {
+          this.burst('ring', target, primary, 2.05, 2.05, 1.03, 0.76);
+          this.burst('ring', target, secondary, 1.7, 2.10, 1.02, 0.66);
+          if (this.beamList.length < 15) this.beamList.push({ a: at, b: target, age: 0, life: 0.52, color: new THREE.Color(primary), width: 0.07 });
+        }
+        this.sparks(toWorld(x, y, 0.7), hd ? 9 : 5, primary, 4, 0.29, 0.44, 6);
+      } else if (cue === 'impact') {
+        const p = toWorld(x, y, 0.75);
+        if (ev.step) { this.burst('ring', at, secondary, 1.2, 3.2, .44, .79); this.sparks(p, 4, primary, 4, .24, .33); return; }
+        const hero = this.riftFx?.emit('worldsplitter', toWorld(x, y, 1.20));
+        this.burst('ring', at, primary, 0.6, 3.7, 0.60, 0.96);
+        this.burst('ring', at, secondary, 1.5, 4.65, 0.85, 0.78);
+        if (!hero) {
+          this.add.emit(p, this.v.set(0, 0, 0), 0.32, 2.9, 4.15, primary, 0, 0, FRAME.impact, 1);
+          this.burst('flash', p, secondary, 0.75, 2.7, 0.37, 0.64);
+        }
+        this.chunks(toWorld(x, y, 0.34), ['#54eeff', '#9274ec', '#504072'], hd ? 14 : 7, 6.5, 0.31);
+        this.sparks(p, hd ? 14 : 7, primary, 7, 0.31, 0.57);
+        this.shake = Math.max(this.shake, 0.43);
+      }
+      return;
+    }
+    if (card === 'floorIsLava') {
+      this.burst('ring', at, primary, 1.44, 1.7, cue === 'windup' ? 0.69 : 0.55, 0.9);
+      if (cue === 'windup') return;
+      const hot = toWorld(x, y, 0.64);
+      if (!this.bigFx.emit('fire', hot, 104)) this.add.emit(hot, this.v.set(0, 0, 0), 0.55, 1.05, 2.35, primary, 0, 0, FRAME.fire, 4);
+      this.sparks(hot, hd ? 9 : 5, secondary, 4.2, 0.27, 0.48, 6);
+      return;
+    }
+    if (card === 'uTurnSiren') {
+      this.burst('ring', at, primary, cue === 'windup' ? 1.5 : 0.5, 2.8, 0.50, 0.84);
+      if (cue !== 'windup') {
+        const mid = toWorld(x, y, 0.57);
+        this.add.emit(mid, this.v.set(0, 0.3, 0), 0.42, 1.25, 2.15, primary, 0, 0, FRAME.swirl, 1, -11);
+        if (target && this.beamList.length < 15) this.beamList.push({ a: mid, b: target, age: 0, life: 0.25, color: new THREE.Color(secondary), width: 0.12 });
+      }
+      return;
+    }
+    const p = toWorld(x, y, 0.86);
+    if (target && this.beamList.length < 15) this.beamList.push({ a: p, b: target, age: 0, life: cue === 'return' ? 0.23 : 0.15, color: new THREE.Color(primary), width: 0.10 });
+    if (cue === 'windup') {
+      this.burst('ring', at, secondary, 0.50, 1.40, 0.36, 0.71);
+      return;
+    }
+    const frame = cue === 'bounce' ? FRAME.spark : cue === 'borrow' || cue === 'catch' ? FRAME.swirl : cue === 'return' ? FRAME.slash : FRAME.impact;
+    this.add.emit(p, this.v.set(0, 0.4, 0), 0.27, 0.93, 1.72, primary, 0, 0, frame, 1, cue === 'return' ? 8 : -2);
+    this.burst('ring', at, secondary, 0.3, cue === 'impact' ? 2.25 : 1.48, 0.36, 0.80);
+    this.sparks(p, hd ? 6 : 3, primary, 3.8, 0.26, 0.36, 5);
+  }
+
   onEvents(events: SimEvent[], sim: Simulation, _myTeam: number) {
     for (const ev of events) {
       switch (ev.type) {
+        case 'expansionFx': this.expansion(ev); break;
         case 'hit': {
           const e = sim.entity(ev.id) ?? sim.entities.find((x) => x.id === ev.id);
           const h = e?.kind === 'tower' ? (e.towerType === 'main' ? 3.2 : 2.6) : e?.flying ? 2.0 : 1.1;
@@ -847,7 +949,10 @@ export class FxRenderer {
         }
         case 'nova': {
           this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#ff7a1a', 0.5, ev.radius, 0.45, 0.95);
-          const authored = this.bigFx.emit('fire', toWorld(ev.x, ev.y, 0.6), spellFlipbookSize('nova', ev.radius));
+          // Nova is emitted by the Phoenix's activated Rebirth Flare and its
+          // hatch burst. The packed stock fire remains the loading fallback.
+          const authored = this.signatures.emit('rebirth', toWorld(ev.x, ev.y, 1.0), ev.radius)
+            || this.bigFx.emit('fire', toWorld(ev.x, ev.y, 0.6), spellFlipbookSize('nova', ev.radius));
           if (!authored) this.burst('dome', toWorld(ev.x, ev.y, 0), '#ffb02e', 0.4, ev.radius * 0.85, 0.4, 0.55);
           for (let i = 0; i < (authored ? 0 : this.quality === 'high' ? 18 : 9); i++) {
             const a = (i / 9) * Math.PI;
@@ -878,6 +983,25 @@ export class FxRenderer {
     const camQ = camera.quaternion;
     this.frameNo++;
     this.bigFx.update(dt, camera, width, height);
+    this.effectTime += Math.max(0, dt);
+    if (!this.signatureDeckChecked) {
+      this.signatureDeckChecked = true;
+      if (sim.players.some(p => p.deck.some(card => SIGNATURE_CARDS.has(card)))) void this.signatures.prepare();
+    }
+    this.signatures.update(dt, sim, alpha, camera, width, height);
+    this.upgradeAura.update(sim, alpha, this.effectTime);
+    this.riftFx?.update(dt, camera, width, height);
+    if (this.riftFx && this.lastRiftTrace !== sim.tick) {
+      this.lastRiftTrace = sim.tick;
+      let traces = 0;
+      for (const e of sim.entities) {
+        const m = e.riftMotion;
+        if (!e.alive || !m || sim.tick <= m.burrow || sim.tick >= m.end || ++traces > 4) continue;
+        const p = toWorld(e.x, e.y, .25);
+        this.add.emit(p, this.v.set(0, .7, 0), .35, .68, 1.70, '#7efcff', 0, 0, FRAME.swirl, 1, .7);
+        if (sim.tick % 2 === 0) this.sparks(p, 2, '#ad7aff', 2.6, .19, .29, 7);
+      }
+    }
     // melee slashes land with the swing
     for (let i = this.slashes.length - 1; i >= 0; i--) {
       const sl = this.slashes[i];
@@ -967,7 +1091,18 @@ export class FxRenderer {
       if (z.kind === 'storm' && z.card === 'stormWyrm' && !this.announcedStorms.has(z.id)) {
         // One landing accent per storm, not one for every periodic lightning tick.
         this.announcedStorms.add(z.id);
-        this.bigFx.emit('electricity', toWorld(z.x, z.y, 1.3), spellFlipbookSize('tempest', z.radius));
+        if (!this.signatures.emit('tempest', toWorld(z.x, z.y, 2.0), z.radius)) {
+          this.bigFx.emit('electricity', toWorld(z.x, z.y, 1.3), spellFlipbookSize('tempest', z.radius));
+        } else {
+          this.burst('ring', toWorld(z.x, z.y, 0.06), '#91eeff', z.radius * 0.45, z.radius * 1.28, 0.52, 0.86);
+        }
+      }
+      if (z.kind === 'blackhole' && z.card === 'voidColossus' && !this.announcedHoles.has(z.id)) {
+        // Use authoritative remaining time, including join/replay snapshots.
+        const phase = Math.max(0, MYTHIC_SIGNATURES.hole.seconds - (z.ticksLeft / TICK_RATE + 0.25));
+        if (this.signatures.emit('hole', toWorldInto(this.v, z.x, z.y, 1.0), z.radius, -1, phase)) {
+          this.announcedHoles.add(z.id);
+        }
       }
       // Update F: Healing Rain keeps raining while its cloud lasts
       if (z.kind === 'heal' && z.card === 'healingRain' && Math.random() < (this.quality === 'low' ? 0.25 : 0.7)) {
@@ -1105,6 +1240,10 @@ export class FxRenderer {
 
   dispose() {
     this.bigFx.dispose();
+    this.signatures.dispose();
+    this.upgradeAura.dispose();
+    this.announcedHoles.clear();
+    this.riftFx?.dispose();
     for (const im of [this.shots, this.rockets, this.beams, this.zones, this.spikes, this.ice, this.scorch, this.debris.mesh, this.add.mesh, this.smoke.mesh]) this.scene.remove(im);
     for (const b of this.bursts) this.scene.remove(b.mesh);
     for (const pool of Object.values(this.free)) for (const m of pool) this.scene.remove(m);

@@ -1,14 +1,16 @@
+import type { HistoryEntry } from '../matchHistory';
 // Online 1v1 with a friend: the screens around a match (waiting for a friend,
 // joining, "Ana vs Ben 3-2-1", results with Rematch) and the glue between the
 // connection, the lockstep client and the battle.
 import { friendlyNames } from './names';
-import { LockstepClient, type MatchStart, type NetResult, type ReplayVerdict, type SeatInfo, type ServerMsg, type TeamPing } from '@games/chaos-online';
-import { formatRoomCode, inviteLink, seatTeam, type Team } from '@games/chaos-core';
+import { LockstepClient, type EventRoomConfig, type MatchStart, type NetResult, type ReplayVerdict, type SeatInfo, type ServerMsg, type TeamPing } from '@games/chaos-online';
+import { EVENT_DEFINITIONS, formatRoomCode, inviteLink, seatTeam, type Team, type ChaosEventRules } from '@games/chaos-core';
 import type { Match } from '../game/match';
 import { ICON } from '../ui/icons';
 import { Connection, relayUrl, savedSession, type ConnState, type Me } from './connection';
 import { el, esc } from '../ui/dom';
 import { decorateBattleResults } from '../game/battleMoments';
+import { drawDraft, setDraftClock } from '../ui/chaosEvents';
 
 export interface OnlineContext {
   parent: HTMLElement;
@@ -23,6 +25,7 @@ export interface OnlineContext {
   toast(text: string): void;
   /** online 1v1: the server counted the battle (your new trophies) */
   onTrophies?(change: number, trophies: number): void;
+  onHistory?(owner: string, entry: HistoryEntry): void;
 }
 
 
@@ -34,7 +37,7 @@ function testMinDelay(): number {
   return n > 0 && /^ws:\/\/(localhost|127\.0\.0\.1)/.test(relayUrl() ?? '') ? Math.min(Math.round(n), 38) : 3;
 }
 
-type Screen = 'off' | 'waiting' | 'lobby' | 'joining' | 'versus' | 'battle' | 'results' | 'error';
+type Screen = 'off' | 'waiting' | 'lobby' | 'joining' | 'draft' | 'versus' | 'battle' | 'results' | 'error';
 
 const PING_TEXT: Record<TeamPing, string> = { left: 'Go left!', right: 'Go right!', defend: 'Defend!', push: 'Push!' };
 
@@ -53,6 +56,9 @@ export class OnlineFlow {
   private voided = false;
   private presentedWin?: MatchStart;
   private presentedTrophies?: MatchStart;
+  private event?: EventRoomConfig;
+  private draft?: Extract<ServerMsg,{type:'eventDraft'}>;
+  private draftDeadline=0;
   private rematchWant: boolean[] = [false, false];
   /** 2v2: the room's seats (lobby) and my seat */
   seats: SeatInfo[] | null = null;
@@ -63,6 +69,7 @@ export class OnlineFlow {
   private peerDeadline = 0;
   private countdownTimer = 0;
   private code = '';
+  private historyOwner: string | undefined;
   private onCode: ((code: string) => void) | null = null;
 
   constructor(private ctx: OnlineContext) {
@@ -83,6 +90,13 @@ export class OnlineFlow {
     this.onCode = onCode ?? null;
     this.conn!.create(equal, size);
     this.show(size === 4 ? 'lobby' : 'waiting');
+  }
+
+  createEvent(rules:ChaosEventRules,bot:boolean) {
+    if(!this.connect()) return;
+    this.event={rules,bot};
+    this.conn!.createEvent(rules,bot);
+    this.show(bot?'joining':'waiting');
   }
 
   /** `team` (2v2 invites): which team to join (0 = the host's) */
@@ -112,7 +126,9 @@ export class OnlineFlow {
     const url = relayUrl();
     if (!url) { this.ctx.toast(ONLINE_OFF_TEXT); return false; }
     this.reset();
-    this.conn = new Connection(url, this.ctx.me());
+    const me = this.ctx.me();
+    this.historyOwner = me.account?.key ? me.account.id : undefined;
+    this.conn = new Connection(url, me);
     this.conn.on((m) => this.onMessage(m));
     this.conn.onState((s) => this.onState(s));
     clearInterval(this.ticker);
@@ -123,9 +139,11 @@ export class OnlineFlow {
   private reset() {
     this.conn?.leave();
     this.conn = null;
+    this.historyOwner = undefined;
     this.lock = null;
     this.start = null;
     this.result = null;
+    this.event=undefined;this.draft=undefined;this.code='';
     this.voided = false;
     this.rematchWant = [false, false];
     this.opponentGone = false;
@@ -153,9 +171,15 @@ export class OnlineFlow {
       case 'room':
         this.code = m.code;
         this.mySeat = m.you;
+        this.event=m.event;
         if (m.size === 4) { this.seats = m.seats ?? null; if (this.screen === 'joining' || this.screen === 'waiting' || this.screen === 'lobby') this.show('lobby'); }
         if (this.onCode) { const f = this.onCode; this.onCode = null; f(m.code); }
         if (this.screen === 'waiting') this.show('waiting');
+        break;
+      case 'eventDraft':
+        this.draft=m;
+        this.draftDeadline=performance.now()+m.ms;
+        this.show('draft');
         break;
       case 'lobby':
         this.seats = m.seats;
@@ -207,6 +231,17 @@ export class OnlineFlow {
       case 'result':
         if (!this.start || m.match !== this.start.match) break;
         this.result = { r: m.result, verified: m.verified, replays: m.replays };
+        const owner = this.historyOwner;
+        if (owner && !this.voided && this.lock) {
+          const team = seatTeam(this.start.you);
+          this.ctx.onHistory?.(owner, {
+            id: 'online:'+this.code+':'+m.match+':'+this.start.options.seed,
+            when: Date.now(), opponent: this.teamNames(team === 0 ? 1 : 0),
+            result: m.result.winner === null ? 'draw' : m.result.winner === team ? 'win' : 'loss',
+            source: 'online', verified: m.verified === true, team,
+            replay: m.replays[this.start.you] === 'ok' && this.lock.sim.result ? this.lock.replayText() : undefined,
+          });
+        }
         if (this.screen === 'battle') this.endBattle(); // e.g. the opponent left
         else if (this.screen === 'results') this.show('results');
         break;
@@ -225,7 +260,7 @@ export class OnlineFlow {
         break;
       case 'closed':
         if (m.reason === 'expired') this.errorScreen('Nobody joined within 10 minutes, so the room closed. Make a new one.', 'expired');
-        else if (m.reason === 'opponent_left') { this.opponentGone = true; if (this.screen === 'results') this.show('results'); }
+        else if (m.reason === 'opponent_left') { this.opponentGone = true; if (this.screen === 'results') this.show('results'); else if(this.screen==='draft') this.errorScreen('Your friend left the draft. Create a new event room.','closed'); }
         break;
     }
   }
@@ -241,6 +276,7 @@ export class OnlineFlow {
     const c = this.conn;
     if (!c) return;
     if (this.lock && c.rtt) this.lock.setPing(c.rtt, c.jitter);
+    if(this.screen==='draft')setDraftClock(this.root,this.draftDeadline);
     const hud = this.match?.hud;
     if (!hud || this.screen !== 'battle') return;
     hud.setPing(c.rtt || null, (this.lock?.boost ?? 0) >= 2);
@@ -343,7 +379,7 @@ export class OnlineFlow {
     r.appendChild(card);
     if (screen === 'waiting') {
       const code = this.conn?.code ?? '';
-      card.innerHTML = `<h2>Your room</h2><p>Send this code to a friend. The battle starts as soon as they join.</p>
+      card.innerHTML = `<h2>${this.event?EVENT_DEFINITIONS[this.event.rules.id].name:'Your room'}</h2><p>Send this code to a friend. The battle starts as soon as they join.</p>
         <div class="cc-roomcode big" data-room="${code}" aria-label="Room code ${code ? formatRoomCode(code).split('').join(' ') : 'loading'}">${(code ? formatRoomCode(code) : '······').split('').map((c) => (c === '-' ? '<i>-</i>' : `<b>${c}</b>`)).join('')}</div>
         <div class="cc-onl-wait"><span class="spin" aria-hidden="true"></span>Waiting for a friend...</div>`;
       const row = el('div', 'cc-duelbtns');
@@ -354,16 +390,21 @@ export class OnlineFlow {
     } else if (screen === 'lobby') {
       this.drawLobby(card);
     } else if (screen === 'joining') {
-      card.innerHTML = `<h2>Joining ${this.code ? formatRoomCode(this.code) : ''}</h2><div class="cc-onl-wait"><span class="spin" aria-hidden="true"></span>Connecting...</div>`;
+      card.innerHTML = `<h2>${this.event?.bot ? 'Finding your Bot' : `Joining ${this.code ? formatRoomCode(this.code) : ''}`}</h2><div class="cc-onl-wait"><span class="spin" aria-hidden="true"></span>Connecting...</div>`;
       const row = el('div', 'cc-duelbtns');
       row.append(this.button('Cancel', 'red', () => this.leave(), 'Cancel'));
       card.appendChild(row);
+    } else if (screen === 'draft' && this.draft) {
+      const round=this.draft.round;
+      drawDraft(card,this.draft,choice=>this.conn?.send({type:'draftPick',round,choice}));
+      setDraftClock(card,this.draftDeadline);
+      card.append(this.button('Leave draft','red',()=>this.leave()));
     } else if (screen === 'versus') {
       const s = this.start!;
       const my = seatTeam(s.you);
       const mine = s.names.length === 4 ? this.teamNames(my) : s.names[s.you], theirs = this.teamNames(my === 0 ? 1 : 0);
       card.classList.add('cc-vs');
-      card.innerHTML = `<div class="side me">${ICON.user}<b>${esc(mine)}</b><small>You</small></div><div class="vs">VS</div><div class="side them">${ICON.user}<b>${esc(theirs)}</b><small>${s.equal ? 'Equal levels' : 'Own levels'}</small></div><div class="count" aria-live="polite">3</div>`;
+      card.innerHTML = `<div class="side me">${ICON.user}<b>${esc(mine)}</b><small>You</small></div><div class="vs">VS</div><div class="side them">${ICON.user}<b>${esc(theirs)}</b><small>${s.options.event ? EVENT_DEFINITIONS[s.options.event.id].name : s.equal ? 'Equal levels' : 'Own levels'}</small></div><div class="count" aria-live="polite">3</div>`;
     } else if (screen === 'results') {
       this.drawResults(card);
     }
@@ -422,7 +463,9 @@ export class OnlineFlow {
         : '<div class="verify">Checking the result with the server...</div>';
     // 1v1 counts for trophies once the server has confirmed it; 2v2 is friendly
     const tro = this.trophies && this.start && this.trophies.match === this.start.match ? this.trophies.change : null;
-    const note = two ? '<p class="note">2v2 battles don\'t change trophies.</p>'
+    const event=this.start?.options.event;
+    const eventNote = '<p class="note">Chaos Event · no rewards or trophy changes.</p>';
+    const note = event ? eventNote : two ? '<p class="note">2v2 battles don\'t change trophies.</p>'
       : tro !== null ? `<p class="note tro ${tro > 0 ? 'up' : tro < 0 ? 'down' : ''}">Trophies: <b>${tro > 0 ? '+' : ''}${tro}</b></p>`
         : this.voided ? '' : '<p class="note">Trophies change once the server confirms the result.</p>';
     card.innerHTML = `<h2>${title}</h2><p class="sub">${sub}</p>${lineup}${stars}${check}${note}`;
@@ -441,9 +484,10 @@ export class OnlineFlow {
     const re = this.button(label, 'green', () => this.conn?.send({ type: 'rematch' }), 'Rematch');
     re.disabled = wantMe || this.opponentGone || !this.conn || this.conn.state === 'closed';
     if (wantThem && !wantMe) re.classList.add('pulse');
-    row.append(re, this.button('Leave', 'blue', () => this.leave(), 'Leave'));
+    if(!event)row.append(re);
+    row.append(this.button(event?'Back to Events':'Leave', 'blue', () => this.leave(), 'Leave'));
     card.appendChild(row);
-    if (wantThem && !wantMe && !this.opponentGone) card.insertAdjacentHTML('beforeend', `<p class="note them-wants">${esc(them)} wants a rematch!</p>`);
+    if (!event && wantThem && !wantMe && !this.opponentGone) card.insertAdjacentHTML('beforeend', `<p class="note them-wants">${esc(them)} wants a rematch!</p>`);
   }
 
   private async share(code: string) {

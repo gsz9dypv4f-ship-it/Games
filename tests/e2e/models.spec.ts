@@ -4,9 +4,10 @@ import { expect, test } from '@playwright/test';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 /** the artist's rigged units (art-astra/units, selected in the roster review): keyframed clips, never the old models */
-const ASTRA = ['scrapBot', 'laserDrone', 'streetBrawler', 'turret', 'teslaCoil', 'cyberYeti', 'junkGolem', 'voidColossus', 'ravenQueen',
-  'mechaShark', 'ninjaFrog', 'boomBox', 'woollyMammoth', 'thunderRhino', 'mushroomMob', 'mirrorKnight', 'snowballRoller', 'lanternGhost'];
-const SCANNED = [...ASTRA, 'alienSwarm', 'hacker', 'mechTitan', 'raptorRider', 'gooMonster'];
+const ASTRA = ['mechTitan', 'scrapBot', 'laserDrone', 'streetBrawler', 'turret', 'teslaCoil', 'cyberYeti', 'junkGolem', 'voidColossus', 'ravenQueen',
+  'mechaShark', 'ninjaFrog', 'boomBox', 'woollyMammoth', 'thunderRhino', 'mushroomMob', 'mirrorKnight', 'snowballRoller', 'lanternGhost',
+  'riftjawLeviathan', 'pinballPunk', 'grudgeGorilla', 'wreckingDuchess', 'mimicMuncher', 'boomerangBakery'];
+const SCANNED = [...ASTRA, 'alienSwarm', 'hacker', 'raptorRider', 'gooMonster', 'stormWyrm'];
 
 test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
   test.setTimeout(240_000);
@@ -16,7 +17,8 @@ test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
   await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 500 })); });
   await page.goto(URL);
   await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
-  await page.waitForFunction(() => (window.__chaos!.scansReady?.() ?? 0) >= 26, null, { timeout: 120_000 });
+  // The 30 troop/building scans plus the two stock tower scans all settle before the exact rig assertion.
+  await page.waitForFunction((count) => (window.__chaos!.scansReady?.() ?? 0) >= count, SCANNED.length + 2, { timeout: 120_000 });
   // every selected unit loaded as its rigged model (none fell back to the built-in one)
   const skins = await page.evaluate(() => Object.keys(window.__chaos!.scanSkins?.() ?? {}).sort());
   expect(skins).toEqual([...ASTRA].sort());
@@ -38,5 +40,43 @@ test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
   // the classic models are still there as a fallback
   expect(await page.evaluate(() => window.__chaos!.match()!.sim.entities.filter((e) => e.alive && e.kind !== 'tower').length)).toBeGreaterThan(18);
   console.log('models perf', JSON.stringify({ drawCalls: perf.drawCalls, triangles: perf.triangles }));
+  expect(errors).toEqual([]);
+});
+
+test('busy Neon arena stays playable on Medium without baked scenery', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route(/\/arenas\/neon\/[^?]+/, route => route.abort());
+  await page.addInitScript(() => {
+    localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 500, quality: 'medium' }));
+  });
+  await page.goto(URL);
+  await page.waitForFunction(count => (window.__chaos?.scansReady?.() ?? 0) >= count, SCANNED.length + 2, { timeout: 120_000 });
+  await page.getByRole('button', { name: 'Battle vs Bot' }).dispatchEvent('click');
+  await page.waitForFunction(() => window.__chaos?.screen() === 'match' && window.__chaos?.scene?.()?.getObjectByName('procedural-arena-neon'));
+  const sampleFrom = await page.evaluate(cards => {
+    const sim = window.__chaos!.match()!.sim;
+    cards.forEach((card, i) => {
+      const x = 4 + i % 6 * 4.2, y = 9 + Math.floor(i / 6) * 3;
+      sim.debugSpawn(0, card as never, x, y);
+      sim.debugSpawn(1, card as never, x, 52 - y);
+    });
+    return window.__chaos!.frames;
+  }, SCANNED.slice(0, 12));
+  await page.waitForFunction(from => {
+    const game = window.__chaos!;
+    return game.frames > from + 2 && (game.perf?.().triangles ?? 0) > 50_000;
+  }, sampleFrom, { timeout: 90_000 });
+  const samples = await page.evaluate(async () => {
+    const draws: number[] = [];
+    while (draws.length < 6) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      draws.push(window.__chaos!.perf!().drawCalls);
+    }
+    return draws;
+  });
+  expect(Math.max(...samples)).toBeLessThan(150);
+  expect(await page.evaluate(() => window.__chaos!.match()!.sim.entities.filter(e => e.alive && e.kind !== 'tower').length)).toBeGreaterThan(18);
   expect(errors).toEqual([]);
 });
