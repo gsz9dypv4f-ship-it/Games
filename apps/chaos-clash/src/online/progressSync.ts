@@ -58,7 +58,7 @@ export class ProgressSync {
   act(op: ProgressOp, summary?: BattleSummary): OpResult {
     const p = this.p!;
     const t = { ...op, at: this.now(), tz: new Date().getTimezoneOffset() } as TimedOp;
-    const r = applyOp(p, t, { summary });
+    const r = applyOp(p, t, { summary, verifiedTrophies: p.account?.vtrophies });
     const changed = r.ok && !(op.t === 'quests' && r.value === false) && !(op.t === 'pending' && (r.value as unknown[]).length === 0);
     if (changed && this.enabled) {
       this.state.ops.push(summary ? { op: t, summary } : { op: t });
@@ -107,8 +107,8 @@ export class ProgressSync {
     // the server's copy, plus whatever changed here since that request left
     const rest = this.state.ops.slice(r.migrated ? sent.length : r.applied);
     adoptProgress(p, r.progress);
-    for (const x of rest) applyOp(p, x.op, { summary: x.summary });
     if (p.account) { p.account.vtrophies = r.vtrophies; p.account.rank = r.rank; }
+    for (const x of rest) applyOp(p, x.op, { summary: x.summary, verifiedTrophies: r.vtrophies });
     this.state = { ...this.state, ops: rest, synced: true, ver: r.ver };
     this.lastSync = Date.now();
     this.persist();

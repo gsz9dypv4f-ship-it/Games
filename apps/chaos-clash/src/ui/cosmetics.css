@@ -1,0 +1,26 @@
+.cc-looks { display:grid; gap:9px; padding:11px; color:#182d63; background:#e9f6ff; border:2px solid #789fe0; border-radius:14px; text-align:left; }
+.cc-looks > summary { min-height:44px; line-height:44px; font-size:18px; font-weight:900; cursor:pointer; }
+.cc-looks:not([open]) > :not(summary) { display:none; }
+.cc-looks small { font-size:11px; line-height:1.2; }
+.cc-look-area { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; font-weight:800; gap:4px; }
+.cc-look-area select { min-height:44px; max-width:100%; color:#182d63; background:#fff4d7; border:2px solid #182d63; border-radius:8px; padding:4px; }
+.cc-look-group h3 { font:800 13px/1.1 inherit; margin:8px 0 4px; }
+.cc-look-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.cc-look-choice { display:grid; place-items:center; gap:3px; min-width:0; min-height:44px; padding:6px 2px; color:#182d63; background:linear-gradient(#faffff,#aedcfa); border:2px solid #294b89; border-radius:10px; }
+.cc-look-choice[aria-pressed=true] { background:linear-gradient(#e3ffee,#8eddb8); border-color:#1d6e62; }
+.cc-look-choice[aria-disabled=true] { background:#e6ecf7; border-color:#8298a9; color:#263959; }
+.cc-look-choice:focus-visible { outline:3px solid #8058e9; outline-offset:1px; z-index:1; }
+.cc-look-icon { width:37px; height:37px; }
+.cc-look-icon svg { width:100%; height:100%; }
+.cc-look-name { font-size:11px; font-weight:900; overflow-wrap:anywhere; text-align:center; }
+.cc-look-hint { text-align:center; }
+.cc-look-status { min-height:1.3em; font-weight:800; }
+.cc-profilebox .cc-earned-badge { display:flex; align-items:center; gap:4px; font-size:12px; font-weight:800; color:#fff4d7; white-space:normal; }
+.cc-earned-badge svg { width:25px; height:25px; flex:none; }
+.cc-battle[data-custom-back] .cc-empty { background-image:var(--cb-art), repeating-linear-gradient(45deg,var(--cb1) 0 8px,var(--cb2) 8px 10px); background-repeat:no-repeat,repeat; background-position:center; background-size:80% auto,auto; }
+/* Unselected emotes are available choices, not disabled controls. Keep their enamel saturated. */
+.cc-settings .cc-emotepick .em { opacity:1; }
+@media (prefers-reduced-motion:reduce) {
+ .cc-battle .cc-emote svg { animation:none; }
+ .cc-battle .cc-emote.me,.cc-battle .cc-emote.them { animation:none; }
+}

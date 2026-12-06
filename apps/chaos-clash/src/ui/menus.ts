@@ -1,3 +1,4 @@
+import { progressSync } from '../online/progressSync';
 // Main menu, laid out for clarity (structure inspired by the references,
 // art all our own):
 //  - top bar: player level, coins and gems in rounded pills
@@ -492,7 +493,11 @@ export class Menus {
     const r = openChest(p, i, nowServer(), useGems);
     if (!r.ok || !kind) { this.snd('deny'); toast(this.overlayParent, r.ok ? '' : r.reason); return; }
     this.save();
-    openChestSequence(this.overlayParent, kind, r.reward, (n) => this.snd(n), () => this.refreshAll());
+    openChestSequence(this.overlayParent, kind, r.reward, (n) => this.snd(n), () => {
+      this.refreshAll();
+      const looks = (r.unlockedCosmetics ?? []).map((id) => COSMETICS.find((c) => c.id === id)?.name).filter(Boolean).join(', ');
+      if (looks) toast(this.overlayParent, `New cosmetic: ${looks}. Equip it in Settings.`, 'good');
+    });
   }
 
   /** the trophy road: full screen, scrolled to where you are */
@@ -521,13 +526,13 @@ export class Menus {
         if (reward.type === 'chest') {
           // road chests open straight away (they were added to the profile by claimRoad)
           toast(this.overlayParent, `${CHESTS[reward.chest].name} opened: rewards added!`, 'good');
-        } else if (reward.type === 'cosmetic') toast(this.overlayParent, `New ${COSMETICS.find((x) => x.id === reward.id)!.kind === 'towerSkin' ? 'tower skin' : 'card back'}: ${COSMETICS.find((x) => x.id === reward.id)!.name}! Pick it in Settings.`, 'good');
+        } else if (reward.type === 'cosmetic') toast(this.overlayParent, `New cosmetic: ${COSMETICS.find((x) => x.id === reward.id)!.name}! Pick it in Settings.`, 'good');
         else if (reward.type === 'coins') toast(this.overlayParent, `+${reward.amount} coins`, 'good');
         else if (reward.type === 'gems') toast(this.overlayParent, `+${reward.amount} gems`, 'good');
         this.buildTopbar();
         draw();
       }, 420);
-    });
+    }, progressSync.enabled ? (this.p.account?.vtrophies ?? 0) : undefined);
     draw();
     r.hidden = false;
     // scroll so the player's position is in view
@@ -774,7 +779,15 @@ export class Menus {
     const scroll = page.scrollTop;
     buildQuests(page, this.p, nowServer(),
       (id) => { const r = claimQuest(this.p, id); if (r) { this.save(); this.snd('pick'); toast(this.overlayParent, `+${r.coins} coins${r.gems ? `, +${r.gems} gems` : ''}`, 'good'); this.buildTopbar(); this.buildEvents(); this.badges(); } },
-      (id) => { const g = claimAchievement(this.p, id); if (g !== null) { this.save(); this.snd('win'); toast(this.overlayParent, `+${g} gems`, 'good'); this.buildTopbar(); this.buildEvents(); this.badges(); } });
+      (id) => {
+        const g = claimAchievement(this.p, id);
+        if (g !== null) {
+          this.save(); this.snd('win');
+          const badge = COSMETICS.find((c) => c.achievement === id);
+          toast(this.overlayParent, badge ? `New badge: ${badge.name}. Equip it in Settings.` : `+${g} gems`, 'good');
+          this.buildTopbar(); this.buildEvents(); this.badges();
+        }
+      });
     page.insertAdjacentHTML('beforeend', `${ribbon('Events')}<div class="cc-subline">Special challenges with wild rules · ${soon()}</div>`);
     for (const [t, d, c] of [['Double Chaos', 'Chaos upgrades every 20 seconds', 'purple'], ['Swarm Party', 'Every deck gets the Alien Swarm', 'green']]) {
       page.insertAdjacentHTML('beforeend', `<div class="cc-ticket ${c} locked"><div class="main"><div class="t">${t}</div><div class="d">${d}</div></div><div class="stub">${ICON.lock}</div></div>`);

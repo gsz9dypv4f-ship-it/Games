@@ -1,3 +1,4 @@
+import { TROPHY_ROAD } from '@games/chaos-core';
 // The progress actions the menus use. Same names and results as the @games/chaos-core
 // functions, but each one goes through the server sync (online/progressSync.ts): applied
 // here at once, queued, and checked by the server. The `now` arguments are ignored: the
@@ -14,15 +15,19 @@ export function startUnlock(_p: Profile, slot: number, _now?: number): string | 
   const r = progressSync.act({ t: 'unlock', slot });
   return r.ok ? null : r.reason;
 }
-export function openChest(_p: Profile, slot: number, _now: number, useGems = false): { ok: true; reward: ChestReward; gemsSpent: number } | Fail {
+export function openChest(_p: Profile, slot: number, _now: number, useGems = false): { ok: true; reward: ChestReward; gemsSpent: number; unlockedCosmetics?: string[] } | Fail {
   const r = progressSync.act({ t: 'open', slot, gems: useGems });
-  return r.ok ? (r.value as { ok: true; reward: ChestReward; gemsSpent: number }) : r;
+  return r.ok ? (r.value as { ok: true; reward: ChestReward; gemsSpent: number; unlockedCosmetics?: string[] }) : r;
 }
 export function upgradeCard(_p: Profile, card: CardId): { ok: true; cost: UpgradeCost; level: number; levelsGained: number } | Fail {
   const r = progressSync.act({ t: 'upgrade', card });
   return r.ok ? (r.value as { ok: true; cost: UpgradeCost; level: number; levelsGained: number }) : r;
 }
-export const claimRoad = (_p: Profile, i: number, _now?: number) => v<RoadReward>(progressSync.act({ t: 'road', i }));
+export const claimRoad = (p: Profile, i: number, _now?: number) => {
+  const m = TROPHY_ROAD[i];
+  if (progressSync.enabled && m?.reward.type === 'cosmetic' && (p.account?.vtrophies ?? 0) < m.trophies) return null;
+  return v<RoadReward>(progressSync.act({ t: 'road', i }));
+};
 export const claimQuest = (_p: Profile, id: string) => v<{ coins: number; gems: number }>(progressSync.act({ t: 'quest', id }));
 export const claimAchievement = (_p: Profile, id: string) => v<number>(progressSync.act({ t: 'ach', id }));
 export const claimLogin = (_p: Profile, _now?: number, _tz?: number) => v<{ reward: LoginReward; chest?: ChestReward }>(progressSync.act({ t: 'login' }));
@@ -38,3 +43,6 @@ export const refreshQuests = (_p: Profile, _now?: number, _tz?: number) => !!v<b
 export const battleDone = (record: BotMatchRecord, match: string | undefined, summary: BattleSummary) => v<BattleRewards>(progressSync.act({ t: 'battle', record, match }, summary))!;
 export const tutorialDone = (summary: BattleSummary) => v<BattleRewards>(progressSync.act({ t: 'tutorial', summary }))!;
 export const quitBattle = (match?: string) => v<BattleRewards>(progressSync.act({ t: 'quit', match }));
+
+/** Equip an owned cosmetic; the relay validates its authoritative inventory and arena. */
+export const equipLook = (id: string, arena?: import('@games/chaos-core').CosmeticArena) => progressSync.act({ t: 'cosmetic', id, arena });

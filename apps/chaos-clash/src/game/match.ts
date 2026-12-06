@@ -1,3 +1,4 @@
+import { cardBackArt } from '../ui/cosmetics';
 // One battle: owns the simulation, the bot, and the per-match renderers/HUD.
 // The simulation advances at a fixed 20 ticks/s; rendering interpolates
 // between ticks, so it looks smooth at any frame rate.
@@ -33,6 +34,7 @@ export interface MatchOptions {
   /** cosmetics: tower skin + card back colours (null = classic) */
   towerSkin?: [string, string] | null;
   cardBack?: [string, string] | null;
+  cardBackId?: string;
   /** the player's 4 emotes */
   emotes?: string[];
   /** online 1v1: the battle is driven by the lockstep client instead of a bot */
@@ -113,6 +115,8 @@ export class Match {
       sound: (n) => audio.play(n),
     }, opts.names, opts.levels, opts.muted, opts.trophies);
     if (opts.cardBack) { this.hud.root.style.setProperty('--cb1', opts.cardBack[0]); this.hud.root.style.setProperty('--cb2', opts.cardBack[1]); }
+    const backArt = cardBackArt(opts.cardBackId ?? '');
+    if (backArt) { this.hud.root.style.setProperty('--cb-art', backArt); this.hud.root.dataset.customBack = '1'; }
     this.hud.modelHeight = (c) => this.modelUnits.heightOf(c);
     if (opts.emotes?.length) this.hud.setEmotes(opts.emotes);
     if (online) {

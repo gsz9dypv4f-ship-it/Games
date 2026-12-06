@@ -2,6 +2,7 @@
 import { CARDS, cleanName, NAME_MAX, nameProblem, type CardId } from '@games/chaos-core';
 import { apiBase, ensureAccount, favouriteCard, fullNameOf, hasName, setName, syncMe, type PublicProfile } from '../online/account';
 import { cardArt } from './art';
+import { badgeArt } from './cosmetics';
 import { button, el } from './dom';
 import { toast } from './economyUi';
 import { ICON } from './icons';
@@ -71,12 +72,13 @@ export function openNameSheet(m: Menus, first = false, done?: () => void) {
 export function openProfile(m: Menus, who: PublicProfile | 'me', extra?: (box: HTMLElement) => void) {
   const p = m.p;
   const d: Omit<PublicProfile, 'id'> = who === 'me'
-    ? { name: p.name, tag: p.account?.tag ?? '', trophies: p.trophies, best: p.bestTrophies, level: p.level, fav: favouriteCard(p), wins: p.stats.wins ?? 0 }
+    ? { name: p.name, tag: p.account?.tag ?? '', trophies: p.trophies, best: p.bestTrophies, level: p.level, fav: favouriteCard(p), wins: p.stats.wins ?? 0, badge: p.cosmetics.badge }
     : who;
   const box = el('div', 'box cc-profilebox');
+  const badge = badgeArt(d.badge);
   const fav = d.fav && d.fav in CARDS ? (d.fav as CardId) : null;
   box.innerHTML = `<h2>Player profile</h2><div class="pf-head"><span class="pf-lvl"><small>Level</small><b>${d.level}</b></span>
-      <div class="pf-name"><b>${esc(d.name)}</b>${d.tag ? `<span class="tag">#${d.tag}</span>` : ''}</div></div>
+      <div class="pf-name"><b>${esc(d.name)}</b>${d.tag ? `<span class="tag">#${d.tag}</span>` : ''}${badge ? `<small class="cc-earned-badge">${badge.icon}${badge.name}</small>` : ''}</div></div>
     <div class="pf-stats">
       <div class="st"><span>Trophies</span><b>${ICON.trophy}${d.trophies.toLocaleString('en-GB')}</b></div>
       <div class="st"><span>Best</span><b>${ICON.trophy}${d.best.toLocaleString('en-GB')}</b></div>

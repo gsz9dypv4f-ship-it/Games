@@ -58,6 +58,7 @@ const rewardHtml = (r: RoadReward): { icon: string; text: string } => {
   if (r.type === 'chest') return { icon: chestSvg(r.chest), text: CHESTS[r.chest].name };
   if (r.type === 'arena') return { icon: ICON.flag, text: `${ARENAS[r.arena].name} unlocked` };
   const c = COSMETICS.find((x) => x.id === r.id)!;
+  if (c.kind === 'badge') return { icon: `<svg viewBox="0 0 24 24"><path d="M12 2 21 6v7c0 4-5 8-9 10-4-2-9-6-9-10V6Z" fill="${c.colors[0]}" stroke="#17203a" stroke-width="1.8"/><path d="m8 12 4-5 4 5-4 5z" fill="${c.colors[1]}"/></svg>`, text: `Badge: ${c.name}` };
   return { icon: c.kind === 'towerSkin' ? `<svg viewBox="0 0 24 24"><path d="M6 21h12l-1-9H7z" fill="${c.colors[0]}" stroke="#17203a" stroke-width="1.8"/><path d="M8 12V5h2v2h4V5h2v7" fill="${c.colors[1]}" stroke="#17203a" stroke-width="1.8" stroke-linejoin="round"/></svg>` : `<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="${c.colors[0]}" stroke="#17203a" stroke-width="1.8"/><path d="M12 7l2 4-2 4-2-4z" fill="${c.colors[1]}"/></svg>`, text: `${c.kind === 'towerSkin' ? 'Tower skin' : 'Card back'}: ${c.name}` };
 };
 
@@ -205,16 +206,17 @@ export function flyCurrency(parent: HTMLElement, from: HTMLElement, kind: 'coin'
 // ------------------------------------------------------------------ trophy road
 
 /** Full-screen trophy road: a path from 0 up to the top milestone, newest at the bottom, scrolled to you. */
-export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, node: HTMLElement) => void) {
+export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, node: HTMLElement) => void, verifiedTrophies?: number) {
   box.innerHTML = '';
   const list = el('div', 'cc-roadlist');
-  const top = TROPHY_ROAD[TROPHY_ROAD.length - 1].trophies;
+  const top = Math.max(...TROPHY_ROAD.map((m) => m.trophies));
   // highest first (the road climbs up the screen)
-  const nodes = TROPHY_ROAD.map((m, i) => ({ m, i })).reverse();
-  const nextIdx = TROPHY_ROAD.findIndex((m) => m.trophies > p.trophies);
+  const nodes = TROPHY_ROAD.map((m, i) => ({ m, i })).sort((a, b) => b.m.trophies - a.m.trophies);
+  const nextIdx = [...nodes].reverse().find(({ m }) => m.trophies > p.trophies)?.i ?? -1;
   let hereDone = false;
   for (const { m, i } of nodes) {
-    const reached = p.bestTrophies >= m.trophies;
+    const needsVerified = m.reward.type === 'cosmetic' && verifiedTrophies !== undefined;
+    const reached = (m.verified ? (verifiedTrophies ?? 0) : p.bestTrophies) >= m.trophies && (!needsVerified || verifiedTrophies >= m.trophies);
     const claimed = p.road.claimed.includes(i);
     const r = rewardHtml(m.reward);
     const arena = m.reward.type === 'arena' ? ARENAS[m.reward.arena] : null;
@@ -233,7 +235,7 @@ export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, n
       b.setAttribute('aria-label', `Claim ${r.text}`);
       b.addEventListener('click', () => claim(i, node));
       act.appendChild(b);
-    } else act.innerHTML = `<span class="lock">${ICON.lock}<small>Locked</small></span>`;
+    } else act.innerHTML = `<span class="lock"${needsVerified ? ` title="Needs ${m.trophies} verified trophies"` : ''}>${ICON.lock}<small>${needsVerified ? 'Verified trophies' : 'Locked'}</small></span>`;
     node.appendChild(act);
     list.appendChild(node);
   }
@@ -276,7 +278,7 @@ export function buildQuests(page: HTMLElement, p: Profile, now: number, claimQ: 
     const claimed = !!p.achievements[a.id]?.claimed;
     const done = prog >= a.goal;
     const row = el('div', `cc-quest${done ? ' done' : ''}${claimed ? ' claimed' : ''}`);
-    row.innerHTML = `<div class="tx"><b>${a.text}</b><div class="bar"><i style="width:${(prog / a.goal) * 100}%"></i><span>${prog}/${a.goal}</span></div></div><div class="rw"><span>${ICON.gem}${a.gems}</span></div>`;
+    row.innerHTML = `<div class="tx"><b>${a.text}</b><div class="bar"><i style="width:${(prog / a.goal) * 100}%"></i><span>${prog}/${a.goal}</span></div></div><div class="rw">${a.gems ? `<span>${ICON.gem}${a.gems}</span>` : `<span>${ICON.trophy}Badge</span>`}</div>`;
     const act = el('div', 'act');
     if (claimed) act.innerHTML = '<span class="done">✓</span>';
     else if (done) { const b = el('button', 'cc-btn small green', 'Claim'); b.type = 'button'; b.setAttribute('aria-label', `Claim ${a.text}`); b.addEventListener('click', () => claimA(a.id)); act.appendChild(b); }
