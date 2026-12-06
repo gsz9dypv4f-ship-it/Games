@@ -777,7 +777,7 @@
 .cc-battle .cc-opt .n, .cc-battle .cc-opt.unstoppable .n { min-height: 2.1em; display: flex; align-items: center; justify-content: center; text-align: center; }
 .cc-battle .cc-opt .d, .cc-battle .cc-opt.unstoppable .d { font: 500 11.5px/1.15 var(--body); min-height: 3.45em; text-align: center; }
 /* HUD 2: a thicker team health capsule with the outlined number inside it (her target), not floating above */
-.cc-tbar .bar { height: 19px; width: 70px; } .cc-tbar.main .bar { width: 84px; }
+.cc-tbar .bar { height: 18px; } /* widths unchanged (66 / 78px): the opponent plate keeps its space on small phones */
 .cc-tbar .num { inset: 0; padding: 0 0 1px 6px; height: auto; font-size: 13px; }
 
 /* S03: the invite is a bounded, larger non-blocking enamel card with explicit roles and big Not now / Join */
