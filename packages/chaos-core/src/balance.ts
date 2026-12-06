@@ -54,7 +54,11 @@ export interface AbilityDef {
     | { kind: 'blackhole'; range: number; radius: number; seconds: number; strength: number; dps: number; blast: number; blastRadius: number }
     /** a burst of fire around each of the card's units (and eggs): `damage` to enemies, `heal` to own units in `radius` */
     | { kind: 'worldsplitter'; range: number; radius: number; damage: number; push: number }
-    | { kind: 'nova'; radius: number; damage: number; heal: number };
+    | { kind: 'nova'; radius: number; damage: number; heal: number }
+    /** Atomic Breath: the unit stands still and charges for `charge` s (plates light up), then breathes a beam
+     *  `range` tiles long and `width` wide for `seconds`. The beam's end point turns towards the nearest enemy
+     *  troop at `turn` tiles/s. Everything in it takes `dps` (towers and buildings `towerFactor` of it). */
+    | { kind: 'breath'; charge: number; seconds: number; range: number; width: number; dps: number; towerFactor: number; turn: number };
 }
 export type TargetKind = 'ground' | 'air' | 'both';
 
@@ -190,6 +194,8 @@ export interface ModEffect {
   mindHackCooldown?: number;
   /** Mech Titan: every hit stuns nearby enemy ground units */
   stompRadius?: number;
+  /** with stompRadius: ground troops in the stomp also take this share of the hit's damage (Reactor Rex) */
+  stompDamage?: number;
   stompStun?: number;
   /** Raptor Rider: charge speed multiplier */
   chargeSpeedMult?: number;
@@ -449,7 +455,7 @@ export interface CardDef {
 }
 
 /** a card's four chaos upgrades, from chaos.ts */
-const chaosMods = (card: CardId): ModDef[] =>
+export const chaosMods = (card: CardId): ModDef[] =>
   (CHAOS[card] ?? []).map(({ key, tier, ...m }) => ({ ...m, rarity: tier, card, id: `${card}.${key}` }));
 const withChaos = (cards: Record<CardId, Omit<CardDef, 'modifiers'>>): Record<CardId, CardDef> =>
   Object.fromEntries(Object.entries(cards).map(([id, c]) => [id, { ...c, modifiers: chaosMods(id as CardId) }])) as Record<CardId, CardDef>;

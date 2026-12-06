@@ -1,6 +1,7 @@
 // Deterministic battle simulation. No rendering, no DOM, no clocks:
 // state only changes in step(), driven by timestamped commands.
 // Same seed + same commands = identical match, which is what online play needs.
+import './godCards'; // registers the GOD cards (Reactor Rex) wherever the sim, chests or codes are used
 import { ARENA, clamp, dist, dist2, forward, inRiver, laneOf, onBridge, sideOf, towerSpots, type Team } from './arena';
 import { CARDS, CHAOS_MID_SECONDS, CHAOS_ODDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type CardId, type ExpansionCardId, type ChaosAura, type ChaosZone, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
 import { Rng } from './rng';
@@ -358,7 +359,7 @@ export class Simulation {
     const def = CARDS[card];
     const p = this.players[seat];
     if (this.result) return { ok: false, reason: 'match over' };
-    if (!def?.ability || def.rarity !== 'mythic') return { ok: false, reason: 'no ability' };
+    if (!def?.ability || (def.rarity !== 'mythic' && def.rarity !== 'god')) return { ok: false, reason: 'no ability' };
     if (!p.deck.includes(card)) return { ok: false, reason: 'not in deck' };
     if (!this.entities.some((e) => e.alive && e.owner === seat && e.card === card && e.kind !== 'tower')) return { ok: false, reason: 'not on the field' };
     if ((p.abilityReady[card] ?? 0) > this.tick) return { ok: false, reason: 'cooling down' };
@@ -412,6 +413,22 @@ export class Simulation {
           radius: ef.radius * (cfx.radiusMult ?? 1), ticksLeft: ticks(ef.seconds), amount: Math.round((ef.dps * lv) / 4), fx: {},
           strength: ef.strength, blast: Math.round(ef.blast * lv), blastRadius: ef.blastRadius * (cfx.radiusMult ?? 1),
         });
+      }
+      else if (ef.kind === 'breath') {
+        if (u !== own[0] || u.breathing) continue; // one beam per press
+        const lv = levelMult(p.levels[card] ?? 1), cfx = this.cardEffects(seat, card);
+        const reach = ef.range * (cfx.radiusMult ?? 1);
+        const prey = this.breathPrey(team, u.x, u.y, reach);
+        const ax = prey ? prey.x : u.x, ay = prey ? prey.y : u.y + forward(team) * reach;
+        const charge = ticks(ef.charge), beam = ticks(ef.seconds);
+        u.breathing = charge + beam;
+        u.targetId = -1;
+        this.zones.push({
+          id: this.nextId++, team, kind: 'breath', card, x: u.x, y: u.y, radius: reach, ticksLeft: charge + beam,
+          amount: Math.round((ef.dps * lv * (cfx.damageMult ?? 1)) / TICK_RATE), fx: {}, owner: u.id, aimX: ax, aimY: ay, charge,
+          width: ef.width, turn: ef.turn / TICK_RATE, towerFactor: ef.towerFactor, reach,
+        });
+        this.events.push({ type: 'breath', x: u.x, y: u.y, team, id: u.id, phase: 'charge' });
       }
       else if (ef.kind === 'nova') {
         const lv = levelMult(p.levels[card] ?? 1);
@@ -1248,6 +1265,54 @@ export class Simulation {
     }
   }
 
+  /** Atomic Breath: the nearest enemy troop (ground or air) within reach, else none */
+  private breathPrey(team: Team, x: number, y: number, reach: number): Entity | undefined {
+    let best: Entity | undefined, bd = (reach + 0.5) * (reach + 0.5);
+    for (const t of this.entities) {
+      if (!t.alive || t.team === team || t.kind !== 'unit' || t.diving || t.tunnelling || t.hidden) continue;
+      const d2 = dist2(t.x, t.y, x, y);
+      if (d2 < bd || (d2 === bd && best && t.id < best.id)) { bd = d2; best = t; }
+    }
+    return best;
+  }
+
+  private updateBreath(z: Zone) {
+    const u = this.entity(z.owner ?? -1);
+    if (!u || !u.alive) { z.ticksLeft = 0; return; }
+    z.x = u.x; z.y = u.y;
+    if ((z.charge ?? 0) > 0) {
+      z.charge = (z.charge ?? 0) - 1;
+      if (z.charge === 0) this.events.push({ type: 'breath', x: u.x, y: u.y, team: z.team, id: u.id, phase: 'fire' });
+      return;
+    }
+    if (u.frozen > 0 || u.stunned > 0 || u.disabled > 0) return; // a freeze or stun holds the beam
+    const reach = z.reach ?? 6;
+    // the beam's end point slides towards the nearest troop (no trig: a capped step), then is put back at full length
+    const prey = this.breathPrey(z.team, u.x, u.y, reach);
+    let ax = z.aimX ?? u.x, ay = z.aimY ?? u.y;
+    if (prey) {
+      const d = dist(ax, ay, prey.x, prey.y), step = z.turn ?? 0.1;
+      if (d > 0) { const k = Math.min(1, step / d); ax += (prey.x - ax) * k; ay += (prey.y - ay) * k; }
+    }
+    const len = dist(u.x, u.y, ax, ay);
+    if (len > 0.01) { ax = u.x + ((ax - u.x) / len) * reach; ay = u.y + ((ay - u.y) / len) * reach; }
+    else { ax = u.x; ay = u.y + forward(z.team) * reach; }
+    z.aimX = ax; z.aimY = ay;
+    if (z.ticksLeft % 2 !== 0) return; // damage every other tick
+    const dx = ax - u.x, dy = ay - u.y, l2 = dx * dx + dy * dy;
+    for (const t of this.entities) {
+      if (!t.alive || t.team === z.team || t.diving || t.tunnelling) continue;
+      // distance from the target to the beam segment
+      let k = ((t.x - u.x) * dx + (t.y - u.y) * dy) / l2;
+      k = clamp(k, 0, 1);
+      const px = u.x + dx * k, py = u.y + dy * k;
+      const r = (z.width ?? 1) / 2 + t.radius;
+      if (dist2(t.x, t.y, px, py) > r * r) continue;
+      const hit = z.amount * 2;
+      this.damage(t, t.kind === 'unit' ? hit : Math.round(hit * (z.towerFactor ?? 0.5)), z.team, z.card ?? ('reactorRex' as CardId), {});
+    }
+  }
+
   private updateZones() {
     for (const z of this.zones) {
       z.ticksLeft--;
@@ -1313,6 +1378,8 @@ export class Simulation {
             if (z.fx.paintCharm && t.maxHp <= z.fx.paintCharm && t.charmTicks === undefined && z.ticksLeft % 10 === 0) this.charm(t, z.team, 2, null);
           }
         }
+      } else if (z.kind === 'breath') {
+        this.updateBreath(z);
       } else if (z.kind === 'blackhole') {
         const step = (z.strength ?? 1.5) / TICK_RATE;
         for (const t of this.entities) {
@@ -1438,6 +1505,7 @@ export class Simulation {
       if (e.lifetime > 0 && --e.lifetime === 0) { if (e.variant === 'phoenixEgg') this.hatch(e); else this.kill(e, null); continue; }
       if (e.variant === 'phoenixEgg') continue; // an egg just sits there
       if (e.diving) { this.updateDive(e); continue; }
+      if (e.breathing && e.breathing > 0) { e.breathing--; continue; }
       if (e.riftMotion) { this.updateRift(e); continue; }
       if (e.mimic && this.tick >= e.mimic.until) {
         const m=e.mimic;
@@ -1726,7 +1794,9 @@ export class Simulation {
       for (const o of this.entities) {
         if (!o.alive || o.team === team || o.kind !== 'unit' || o.flying) continue;
         const r = fx.stompRadius + o.radius;
-        if (dist2(o.x, o.y, sx, sy) <= r * r) o.stunned = Math.max(o.stunned, ticks(fx.stompStun ?? 0.6));
+        if (dist2(o.x, o.y, sx, sy) > r * r) continue;
+        if (fx.stompStun !== 0) o.stunned = Math.max(o.stunned, ticks(fx.stompStun ?? 0.6));
+        if (fx.stompDamage && o !== t) this.damage(o, Math.round(dmg * fx.stompDamage), team, card, {});
       }
     }
     // Storm Wyrm Crackling Breath: the breath scorches the ground under its target

@@ -27,8 +27,22 @@
 //       { id: 'brother.c', card: 'brother', rarity: 'epic', name: 'Earthquake', description: 'Every hit stuns nearby enemies', effect: { stompRadius: 3, stompStun: 0.8 } },
 //     ],
 //   },
-import { registerCard, type CardDef } from './balance';
+import { chaosMods, registerCard, type CardDef, type CardId } from './balance';
 
-export const GOD_CARDS: CardDef[] = [];
+export const GOD_CARDS: CardDef[] = [
+  {
+    // Our own original kaiju (not based on any film monster). Model: tools/blender (reactor-rex), drawn by the skinned
+    // Blender pipeline like the other big units. Drops: SPECIAL_DROPS in economy.ts; code: SECRET_CODES in codes.ts.
+    id: 'reactorRex' as CardId, name: 'Reactor Rex', cost: 9, kind: 'unit', rarity: 'god', unique: true, icon: '',
+    description: 'A colossal atomic reptile. Very slow, with the most health in the game; every stomp shakes the ground around it. Ability: Atomic Breath.',
+    unit: { hp: 6200, damage: 330, hitSpeed: 2.1, speed: 0.5, range: 1.2, sight: 7, radius: 1.3, targets: 'ground' },
+    traits: { stompRadius: 2.0, stompStun: 0.25, stompDamage: 0.6 },
+    ability: {
+      name: 'Atomic Breath', description: 'Its plates light up, then a plasma beam sweeps after nearby troops: huge damage to troops, half to towers', cost: 2, cooldown: 14,
+      effect: { kind: 'breath', charge: 1.2, seconds: 3, range: 6, width: 1.1, dps: 700, towerFactor: 0.5, turn: 2.2 },
+    },
+    modifiers: chaosMods('reactorRex' as CardId),
+  },
+];
 
 for (const c of GOD_CARDS) registerCard({ ...c, rarity: 'god', unique: c.unique ?? true });
