@@ -54,6 +54,13 @@ S1, S2 and S3 were fixed on `main` first (live) and then merged onto the preview
 - **Bot results:** `/api/result` needs server progress and real battle time. Tests that report wins straight away need `BATTLE_PACE: 0`.
 - **Time zone:** the server keeps it in `progress.tz`; the op's `tz` only counts the first time, or once a week.
 
+**Checked live after the deploy (2026-12-06):**
+- **Normal new player:** tutorial, first chest and daily reward all accepted.
+- **S1:** a 9.9M-coin import on a new account is ignored (100 coins, 10 gems, level 1).
+- **S2:** a second daily reward and free gift in another time zone are refused.
+- **S3:** a bot result with no server progress gets 409 `sync_first`, and an instant result gets `too fast`.
+- **Site:** the live site loads at iPhone (390×844) and Chromebook (1366×768) size, `/api/me` and `/api/sync` return 200, and there are no console errors.
+
 ## Security and cheating
 
 ### S1 (critical): import a maxed-out profile on first sync
