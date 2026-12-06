@@ -74,6 +74,9 @@ Astra was away, so the auditor merged her open preview PRs in order, without for
 - `chaos-relay/src/directory.ts` (#122 vs anti-cheat): the anti-cheat first-sync rules are kept. The Quest Journal is added on top: `questJournal` is dropped from old-account imports, and `refreshJournal` runs on the import, new-account and existing-account paths.
 - `chaos-core/src/progress.ts`: `SERVER_FIELDS` includes `questJournal`, and `ServerProgress` keeps `onboardingTips` (both PRs).
 - `chaos-core/src/index.ts`, `chaos-online/src/room.ts`, `game/match.ts`, `online/flow.ts`, `main.ts`: both sides kept (journal + events, coach + battle moments, accessibility + warm-up).
+- `apps/chaos-relay/test/directory.test.ts` (on #120): the bot's trophies now come from the server's own progress, so the old "bot is at least the 50 trophies sent" check was flaky and now checks "at least your verified trophies".
+- `tests/e2e/online.spec.ts` (on #123): Battle Moments counts the trophy change up, so the online 1v1 test now waits for the number to land (it read +23 on the way to +30).
+- #119's CI hit the known 2v2 same-tick replay rejection (O2) once. It passed 4/4 locally and on the one allowed rerun; O2 is still open.
 - `apps/chaos-relay/test/anticheat.test.ts`: #122 replaces the phone-side `login` op with the Quest Journal (server UTC days, so switching time zones can't repeat it). The tests now use the shop's free gift for the time-zone check, and also check that the old `login` op is refused.
 
 **Things to know:**
