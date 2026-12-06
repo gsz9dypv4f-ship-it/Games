@@ -414,27 +414,32 @@ export class OnlineFlow {
     const code = this.conn?.code || this.code;
     const seats = this.seats ?? [];
     const host = this.mySeat === 0;
+    const botSeats = 4 - seats.filter((s) => s?.human).length;
     const seatRow = (i: number) => {
       const q = seats[i];
       const me = i === this.mySeat;
-      return `<div class="seat ${q?.human ? (q.connected ? 'on' : 'off') : 'free'}${me ? ' me' : ''}" data-seat="${i}">${ICON.user}<b>${q?.human ? esc(q.name ?? '') : 'Bot'}</b><small>${me ? 'You' : q?.human ? (q.connected ? 'Ready' : 'Reconnecting') : 'Empty: a bot plays'}</small></div>`;
+      return `<div class="seat ${q?.human ? (q.connected ? 'on' : 'off') : 'free'}${me ? ' me' : ''}" data-seat="${i}">${ICON.user}<b>${q?.human ? esc(q.name ?? '') : 'Bot'}</b><small>${me ? 'You' : q?.human ? (q.connected ? 'Ready' : 'Reconnecting') : 'Fills in at start'}</small></div>`;
     };
     card.classList.add('cc-lobby');
-    card.innerHTML = `<h2>2v2 room</h2><p>Invite up to 3 friends. Empty seats are played by bots.</p>
+    card.innerHTML = `<h2>2v2 Team Battle</h2><p>${host ? 'Start with bots now, or invite friends to either team.' : 'The host can start at any time. Bots fill the open seats.'}</p>
       <div class="cc-roomcode" data-room="${code}" aria-label="Room code ${code ? formatRoomCode(code).split('').join(' ') : 'loading'}">${(code ? formatRoomCode(code) : '······').split('').map((c) => (c === '-' ? '<i>-</i>' : `<b>${c}</b>`)).join('')}</div>
       <div class="teams"><div class="team blue"><span class="tl">Your team</span>${seatRow(seatTeam(this.mySeat) === 0 ? 0 : 1)}${seatRow(seatTeam(this.mySeat) === 0 ? 2 : 3)}</div>
       <div class="vs">VS</div><div class="team red"><span class="tl">Opponents</span>${seatRow(seatTeam(this.mySeat) === 0 ? 1 : 0)}${seatRow(seatTeam(this.mySeat) === 0 ? 3 : 2)}</div></div>`;
+    const row2 = el('div', 'cc-duelbtns');
+    if (host) {
+      const label = botSeats === 0 ? 'Start 2v2' : `Start with ${botSeats} bot${botSeats === 1 ? '' : 's'}`;
+      const start = this.button(label, 'sun', () => this.conn?.send({ type: 'begin' }), botSeats ? label.replace('Start', 'Start 2v2') : label);
+      start.disabled = !code || !seats[0]?.connected;
+      row2.append(start);
+    } else card.insertAdjacentHTML('beforeend', '<div class="cc-onl-wait"><span class="spin" aria-hidden="true"></span>Waiting for the host to start...</div>');
+    row2.append(this.button('Leave', 'red', () => this.leave(), 'Leave room'));
+    card.appendChild(row2);
     const row = el('div', 'cc-duelbtns');
-    if (this.inviteFriends && code) row.append(this.button('Invite friends', 'green', () => this.inviteFriends?.(code), 'Invite friends'));
+    if (this.inviteFriends && code) row.append(this.button('Invite friends', 'blue', () => this.inviteFriends?.(code), 'Invite friends'));
     const share = this.button('Share code', 'blue', () => void this.share(code), 'Share code');
     share.disabled = !code;
     row.append(share);
     card.appendChild(row);
-    const row2 = el('div', 'cc-duelbtns');
-    if (host) row2.append(this.button('Start', 'sun', () => this.conn?.send({ type: 'begin' }), 'Start 2v2'));
-    else card.insertAdjacentHTML('beforeend', '<div class="cc-onl-wait"><span class="spin" aria-hidden="true"></span>Waiting for the host to start...</div>');
-    row2.append(this.button('Leave', 'red', () => this.leave(), 'Leave room'));
-    card.appendChild(row2);
   }
 
   private drawResults(card: HTMLElement) {

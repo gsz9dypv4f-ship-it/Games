@@ -102,6 +102,34 @@ describe('earned emote presentation', () => {
   });
 });
 
+describe('bot teammate quick pings', () => {
+  it('gives the connected ally one defense ping for accepted plays and never tells the enemy', () => {
+    const sent: Array<{ to: number; msg: ServerMsg }> = [];
+    const room = new RoomCore({
+      send: (to, msg) => sent.push({ to, msg }), close() {},
+      rand32: () => 17, token: () => 'test-room-token',
+    }, { ...DEFAULT_TIMINGS, countdownMs: 0 });
+    room.claim('ABCDEF', 0);
+    expect(room.hello(hello('create', DECK_A, { size: 4 }), 0)).toMatchObject({ ok: true, team: 0 });
+    expect(room.hello(hello('join', DECK_B, { team: 1 }), 0)).toMatchObject({ ok: true, team: 1 });
+    room.message(0, { type: 'begin' }, 0);
+    const m = room.match!;
+    m.sim.debugSpawn(1, 'raptorRider', 5.8, 13);
+    m.sim.setEnergy(2, 10);
+    m.sim.players[2].hand = ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm'];
+    expect(m.sim.canPlay(2, 'scrapBot', 8.5, 11)).toEqual({ ok: true });
+    room.players[2]!.bot!.think = (sim) => sim.tick < 2 ? [{
+      type: 'play', tick: sim.tick, team: 2, card: sim.tick ? 'laserDrone' : 'scrapBot', x: 8.5, y: 11,
+    }] : [];
+    room.players[3]!.bot!.think = () => [];
+    for (const seat of [0, 1] as const) room.message(seat, { type: 'in', m: m.n, seq: 0, h: 3 }, 1);
+    expect(m.log.filter((cmd) => cmd.team === 2 && cmd.type === 'play')).toHaveLength(2);
+    expect(sent.filter(({ msg }) => msg.type === 'team')).toEqual([
+      { to: 0, msg: { type: 'team', id: 'defend', from: 2 } },
+    ]);
+  });
+});
+
 describe('moves', () => {
   it('negotiates new rules, accepts the selected IDs, and never resumes old in-progress matches',()=>{
     expect(PROTOCOL_VERSION).toBe(5);

@@ -16,13 +16,13 @@ import { countQuestEvents, isEarnableEmote, isFreeEmote, type QuestBattleCounter
 // seat; the room runs those bots itself (their moves go out in the frames like anyone's),
 // and a player who leaves or drops is replaced by a bot until they come back.
 import {
-  autoDraftPick, Bot, botSkillFor, CARDS, DRAFT_ROUNDS, draftPairs, eventDeck, eventRotation, EVENT_LEVEL, finishDraftRound, isChaosEventRules, newEventDraft, type EventDraft, decodeReplay, deckProblem, makeBotOpponent, ReplayRunner, seatTeam, Simulation,
+  ARENA, autoDraftPick, Bot, botSkillFor, CARDS, dist2, DRAFT_ROUNDS, draftPairs, eventDeck, eventRotation, EVENT_LEVEL, finishDraftRound, isChaosEventRules, laneOf, newEventDraft, type EventDraft, decodeReplay, deckProblem, makeBotOpponent, ReplayRunner, seatTeam, Simulation, TICK_RATE,
   type BotSkill, type CardId, type Command, type Replay, type Seat, type SimOptions, type Team,
 } from '@games/chaos-core';
 import { LIMITS, TokenBucket } from './limits';
 import {
   EQUAL_LEVEL, HASH_EVERY, MAX_LEAD, PROTOCOL_VERSION,
-  TEAM_PINGS, type ClientMsg, type EventRoomConfig, type ErrorCode, type Hello, type MatchStart, type NetCommand, type NetResult, type ReplayVerdict, type SeatInfo, type ServerMsg,
+  TEAM_PINGS, type ClientMsg, type EventRoomConfig, type ErrorCode, type Hello, type MatchStart, type NetCommand, type NetResult, type ReplayVerdict, type SeatInfo, type ServerMsg, type TeamPing,
 } from './protocol';
 
 export interface RoomTimings {
@@ -226,6 +226,8 @@ export class RoomCore {
   private dirty = false;
   /** the time of the call being handled (time is always passed in) */
   private now = 0;
+  /** Cosmetic only. It is never part of a frame, snapshot, or replay. */
+  private botTactics: Array<{ match: number; tick: number } | undefined> = [];
 
   constructor(private io: RoomIO, readonly timings: RoomTimings = DEFAULT_TIMINGS) {}
 
@@ -622,6 +624,7 @@ export class RoomCore {
           if (!ok) { p.drops++; continue; }
           sim.queue(c);
           sent.push(c);
+          if (p.bot && c.type === 'play') this.botTactic(m, team, c);
         }
       }
       sim.step();
@@ -635,6 +638,29 @@ export class RoomCore {
     m.log.push(...sent);
     for (let t = 0 as Seat; t < this.size; t++) if (this.players[t]?.human && this.players[t]!.connected) this.io.send(t, { type: 'frame', m: m.n, from, upto: m.H, cmds: sent });
     if (m.sim.result) this.endMatch({ ...m.sim.result }, this.now);
+  }
+
+  /** Tell the connected human teammate what the bot is doing, not the opponent.
+   * Use only existing quick pings for accepted unit plays, with a long cooldown. */
+  private botTactic(m: MatchState, seat: Seat, c: Extract<Command, { type: 'play' }>) {
+    if (this.size !== 4 || CARDS[c.card].kind !== 'unit') return;
+    const mate = (seat ^ 2) as Seat;
+    if (!this.players[mate]?.human || !this.players[mate]?.connected || this.players[mate]?.bot) return;
+    const last = this.botTactics[seat];
+    if (last?.match === m.n && m.sim.tick - last.tick < 20 * TICK_RATE) return;
+    const team = seatTeam(seat);
+    const fromHome = (y: number) => team === 0 ? y : ARENA.height - y;
+    const lane = laneOf(c.x);
+    const defend = fromHome(c.y) < 13 && m.sim.entities.some((e) =>
+      e.alive && e.kind === 'unit' && e.team !== team && fromHome(e.y) < 17 &&
+      laneOf(e.x) === lane && dist2(e.x, e.y, c.x, c.y) < 8 ** 2);
+    const push = fromHome(c.y) > 9 && m.sim.entities.some((e) =>
+      e.alive && e.kind === 'unit' && e.owner === mate && fromHome(e.y) > 17 &&
+      laneOf(e.x) === lane && Math.abs(e.y - c.y) < 14);
+    const id: TeamPing | undefined = defend ? 'defend' : push ? 'push' : undefined;
+    if (!id) return;
+    this.botTactics[seat] = { match: m.n, tick: m.sim.tick };
+    this.io.send(mate, { type: 'team', id, from: seat });
   }
 
   private onHash(team: Seat, msg: Extract<ClientMsg, { type: 'hash' }>) {
