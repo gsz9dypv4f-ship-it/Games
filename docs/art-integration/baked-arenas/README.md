@@ -2,7 +2,7 @@
 
 Approved Blender target (left) and local game renderer (right), at 390×845 with the production 22° battle camera and Medium quality. The right side is a deterministic local battle fixture using the production world, terrain, units, and HUD. It is not a recording of a played or online match, nor a performance test on a physical phone. Tower and effects changes belong to separate integrations.
 
-- [Neon Rooftop](neon-approved-vs-runtime-medium.jpg)
+- [Neon Rooftop](neon-approved-vs-runtime-medium.jpg) · [Actor fill before/after](neon-actor-fill-review.jpg)
 - [Junkyard](junkyard-approved-vs-runtime-medium.jpg)
 - [Alien World](alien-approved-vs-runtime-medium.jpg)
 - [Lab](lab-approved-vs-runtime-medium.jpg)

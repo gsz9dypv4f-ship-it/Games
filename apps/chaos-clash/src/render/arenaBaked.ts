@@ -227,7 +227,12 @@ export function buildBakedArena(
     camera.near = 1; camera.far = 110;
     sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2;
   }
-  group.add(new THREE.HemisphereLight(...theme.hemi), sun, sun.target);
+  // The rooftop bake supplies its own neon colours. Lift actor faces with its
+  // existing hemisphere fill, without relighting the baked ground or props.
+  const fill = arena === 'neon'
+    ? new THREE.HemisphereLight('#eee3ff', '#665573', 2.05)
+    : new THREE.HemisphereLight(...theme.hemi);
+  group.add(fill, sun, sun.target);
 
   // KTX2 stores top row first; Three's standard image upload flips the WebP fallback.
   const project = (r: BakeRegion, t: THREE.Texture) => vec2(positionLocal.x.sub(r.x0).div(r.x1 - r.x0),
