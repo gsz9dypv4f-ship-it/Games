@@ -68,11 +68,11 @@ export interface ArenaDef {
 }
 
 export const ARENAS: ArenaDef[] = [
-  { id: 'sunny', name: 'Sunny Park', trophies: 0, cards: ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider', 'fireflyDrones', 'pogoBot', 'jetpackChimp', 'mushroomMob'] },
-  { id: 'neon', name: 'Neon Rooftop', trophies: 400, cards: ['hacker', 'rocketKid', 'ratPack', 'skateGoblins', 'graffitiKid', 'ninjaFrog', 'boomBox', 'lanternGhost', 'tarPit'] },
-  { id: 'junkyard', name: 'Junkyard', trophies: 1000, cards: ['gooMonster', 'teslaCoil', 'junkGolem', 'bubbleCannon', 'mechaShark', 'sabreTooth', 'woollyMammoth', 'skyHarpoon', 'snowballRoller'] },
-  { id: 'alien', name: 'Alien World', trophies: 2000, cards: ['portal', 'gravityWell', 'octoOverlord', 'stormWyrm', 'ravenQueen', 'timeWarp', 'thunderRhino', 'beehive', 'healingRain'] },
-  { id: 'lab', name: 'Lab', trophies: 3500, cards: ['mechTitan', 'meteorStrike', 'cyberYeti', 'voidColossus', 'phoenix', 'mirrorKnight'] },
+  { id: 'sunny', name: 'Sunny Park', trophies: 0, cards: ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider', 'fireflyDrones', 'pogoBot', 'jetpackChimp', 'mushroomMob', 'uTurnSiren'] },
+  { id: 'neon', name: 'Neon Rooftop', trophies: 400, cards: ['hacker', 'rocketKid', 'ratPack', 'skateGoblins', 'graffitiKid', 'ninjaFrog', 'boomBox', 'lanternGhost', 'tarPit', 'pinballPunk', 'floorIsLava'] },
+  { id: 'junkyard', name: 'Junkyard', trophies: 1000, cards: ['gooMonster', 'teslaCoil', 'junkGolem', 'bubbleCannon', 'mechaShark', 'sabreTooth', 'woollyMammoth', 'skyHarpoon', 'snowballRoller', 'grudgeGorilla', 'boomerangBakery'] },
+  { id: 'alien', name: 'Alien World', trophies: 2000, cards: ['portal', 'gravityWell', 'octoOverlord', 'stormWyrm', 'ravenQueen', 'timeWarp', 'thunderRhino', 'beehive', 'healingRain', 'mimicMuncher', 'wreckingDuchess'] },
+  { id: 'lab', name: 'Lab', trophies: 3500, cards: ['mechTitan', 'meteorStrike', 'cyberYeti', 'voidColossus', 'phoenix', 'mirrorKnight', 'riftjawLeviathan'] },
 ];
 /** the cards a new player owns (Commons + 2 Rares) */
 export const STARTER_CARDS: CardId[] = ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb'];

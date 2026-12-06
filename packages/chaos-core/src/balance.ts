@@ -8,7 +8,11 @@ import { CHAOS, type ChaosIcon, type Tier } from './chaos';
 // ║          speed in tiles per second, hp/damage in points.             ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+export const EXPANSION_CARD_IDS = ['riftjawLeviathan', 'pinballPunk', 'grudgeGorilla', 'wreckingDuchess', 'mimicMuncher', 'boomerangBakery', 'floorIsLava', 'uTurnSiren'] as const;
+export type ExpansionCardId = typeof EXPANSION_CARD_IDS[number];
+
 export type CardId =
+  | ExpansionCardId
   | 'scrapBot' | 'laserDrone' | 'streetBrawler' | 'alienSwarm' | 'hacker' | 'mechTitan'
   | 'raptorRider' | 'gooMonster' | 'turret' | 'plasmaBomb' | 'freezePulse' | 'portal'
   // M3 (beta)
@@ -49,6 +53,7 @@ export interface AbilityDef {
      *  in for `seconds` taking `dps`, then it collapses with a `blast` in `blastRadius` */
     | { kind: 'blackhole'; range: number; radius: number; seconds: number; strength: number; dps: number; blast: number; blastRadius: number }
     /** a burst of fire around each of the card's units (and eggs): `damage` to enemies, `heal` to own units in `radius` */
+    | { kind: 'worldsplitter'; range: number; radius: number; damage: number; push: number }
     | { kind: 'nova'; radius: number; damage: number; heal: number };
 }
 export type TargetKind = 'ground' | 'air' | 'both';
@@ -107,6 +112,38 @@ export interface SpellStats {
  * named switches turn on special behaviour implemented in the rules code.
  */
 export interface ModEffect {
+  riftWidth?: number;
+  riftAfter?: number;
+  riftShield?: number;
+  riftFault?: number;
+  pinExtra?: number;
+  pinReach?: number;
+  pinDash?: number;
+  pinJackpot?: number;
+  grudgeWard?: number;
+  grudgeSplash?: number;
+  grudgeRefresh?: number;
+  grudgePower?: number;
+  duchessRush?: number;
+  duchessSweep?: number;
+  duchessStun?: number;
+  duchessEncore?: number;
+  mimicThreshold?: number;
+  mimicHold?: number;
+  mimicGuard?: number;
+  mimicPower?: number;
+  bakeryArc?: number;
+  bakeryTwin?: number;
+  bakeryStun?: number;
+  bakeryGolden?: number;
+  lavaWidth?: number;
+  lavaEmbers?: number;
+  lavaDelay?: number;
+  lavaMarks?: number;
+  sirenWidth?: number;
+  sirenStun?: number;
+  sirenCount?: number;
+  sirenPileup?: number;
   hpMult?: number;
   damageMult?: number;
   speedMult?: number;
@@ -686,6 +723,49 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
     description: 'A 5 s rain cloud that heals your troops and buildings under it (not towers).',
     spell: { radius: 3, damage: 0, towerFactor: 0, delay: 0, heal: { seconds: 5, perSecond: 260 } },
   },
+  riftjawLeviathan: {
+    id: 'riftjawLeviathan', name: 'Riftjaw Leviathan', cost: 7, kind: 'unit', rarity: 'mythic', icon: '', beta: true,
+    description: 'Burrows through a marked route, knocks smaller ground troops aside, then erupts in one crushing chomp.',
+    unit: { hp: 2140, damage: 226, hitSpeed: 1.62, speed: 1.05, range: .88, sight: 6.5, radius: .92, targets: 'ground' },
+    ability: { name: 'Worldsplitter', description: 'Mark a route up to 5.8 tiles away. Riftjaw burrows along it, then erupts.', cost: 2, cooldown: 13, effect: { kind: 'worldsplitter', range: 5.8, radius: 2.12, damage: 310, push: 1.12 } },
+  },
+  pinballPunk: {
+    id: 'pinballPunk', name: 'Pinball Punk', cost: 3, kind: 'unit', rarity: 'rare', icon: '', beta: true,
+    description: 'Ricochets through up to three more ground enemies, picking up speed on each bounce.',
+    unit: { hp: 480, damage: 110, hitSpeed: 1.4, speed: 1.6, range: .62, sight: 5.8, radius: .48, targets: 'ground' },
+  },
+  grudgeGorilla: {
+    id: 'grudgeGorilla', name: 'Grudge Gorilla', cost: 5, kind: 'unit', rarity: 'epic', icon: '', beta: true,
+    description: 'Catches the first non-tower shot that reaches his guard and throws a capped fastball back at its source.',
+    unit: { hp: 1510, damage: 172, hitSpeed: 1.42, speed: 1.08, range: .77, sight: 5.8, radius: .73, targets: 'ground' },
+  },
+  wreckingDuchess: {
+    id: 'wreckingDuchess', name: 'Wrecking Duchess', cost: 5, kind: 'unit', rarity: 'legendary', icon: '', beta: true,
+    description: 'Charges a building after a run-up, then sweeps its front line and knocks light ground troops sideways.',
+    unit: { hp: 1470, damage: 166, hitSpeed: 1.52, speed: 1.14, range: .78, sight: 7, radius: .72, targets: 'ground', buildingsOnly: true },
+    traits: { rhinoCharge: 2.48 },
+  },
+  mimicMuncher: {
+    id: 'mimicMuncher', name: 'Mimic Muncher', cost: 3, kind: 'unit', rarity: 'epic', icon: '', beta: true,
+    description: 'Bites a weakened troop and briefly borrows its basic attack. Never copies upgrades or special abilities.',
+    unit: { hp: 468, damage: 102, hitSpeed: 1.16, speed: 1.34, range: .74, sight: 5.6, radius: .54, targets: 'ground' },
+  },
+  boomerangBakery: {
+    id: 'boomerangBakery', name: 'Boomerang Bakery', cost: 4, kind: 'building', rarity: 'epic', icon: '', beta: true,
+    description: 'Twin pretzels sweep outward and back. The outbound arc also grazes flyers.',
+    unit: { hp: 1280, damage: 122, hitSpeed: 1.42, speed: 0, range: 6.2, sight: 6.2, radius: .8, targets: 'both', lifetime: 34 },
+  },
+  floorIsLava: {
+    id: 'floorIsLava', name: 'Floor Is Lava', cost: 3, kind: 'spell', rarity: 'rare', icon: '', beta: true,
+    description: 'Three marked tiles erupt in sequence. Ground troops can be caught only once per cast.',
+    spell: { radius: 1.55, damage: 370, towerFactor: .36, delay: .43 },
+  },
+  uTurnSiren: {
+    id: 'uTurnSiren', name: 'U-Turn Siren', cost: 2, kind: 'spell', rarity: 'common', icon: '', beta: true,
+    description: 'A shock fan makes up to three enemy ground troops run away for two seconds.',
+    spell: { radius: 3.0, damage: 175, towerFactor: 0, delay: 0 },
+  },
+
 });
 
 export const CARD_IDS = Object.keys(CARDS) as CardId[];

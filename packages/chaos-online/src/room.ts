@@ -124,6 +124,8 @@ type SavedPlayer = Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLev
 /** what gets saved in Durable Object storage (enough to rebuild the room after a restart) */
 export interface RoomSnapshot {
   v: 1;
+  /** Stored matches cannot safely continue across rules versions. */
+  protocol?: number;
   status: RoomStatus;
   code: string;
   createdAt: number;
@@ -620,8 +622,9 @@ export class RoomCore {
       if (typeof msg.data !== 'string' || msg.data.length > 300_000) throw new Error('too big');
       r = decodeReplay(msg.data);
     } catch { m.verdicts[team] = 'mismatch'; return this.maybeFinish(this.now); }
-    // quick checks first: same match, same moves, same result as the server's own copy
-    const same = stable(r.options) === stable(m.options) && stable(r.commands) === stable(m.log) && stable(r.result) === stable(m.sim.result);
+    // The wire log keeps receipt order. Both simulations canonically order same-tick
+    // commands; strictly verify that sequence without changing published frames.
+    const same = stable(r.options) === stable(m.options) && stable(r.commands) === stable(m.sim.log) && stable(r.result) === stable(m.sim.result);
     if (!same) { m.verdicts[team] = 'mismatch'; return this.maybeFinish(this.now); }
     // then re-run the whole match from the replay (spread over work() calls)
     try { m.runners[team] = new ReplayRunner(r); } catch { m.verdicts[team] = 'mismatch'; return this.maybeFinish(this.now); }
@@ -715,7 +718,7 @@ export class RoomCore {
   snapshot(): RoomSnapshot {
     const m = this.match;
     return {
-      v: 1, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
+      v: 1, protocol: PROTOCOL_VERSION, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
       players: this.players.map((p) => p && { accountId: p.accountId, name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies }),
       match: m && { n: m.n, options: m.options, names: m.names, bots: m.bots, H: m.H, log: m.log, hashes: m.hashes, result: m.result, verdicts: m.verdicts, verifyDeadline: m.verifyDeadline, resultSent: m.resultSent },
     };
@@ -733,6 +736,12 @@ export class RoomCore {
       // (a bot's memory isn't saved: after a restart it starts thinking afresh from the current state)
       bot: p.ai ? new Bot(i as Seat, p.botSkill ?? 'average', (s.match?.options.seed ?? 1) ^ (i * 7919)) : null,
     });
+    if (s.match && s.protocol !== PROTOCOL_VERSION) {
+      r.status = 'expired';
+      r.endedAt = s.endedAt ?? s.createdAt;
+      r.players = r.players.map(p => p && { ...p, connected: false });
+      return r;
+    }
     if (s.match) {
       const sim = new Simulation(s.match.options);
       for (const c of s.match.log) sim.queue({ ...c });
