@@ -14,7 +14,7 @@ test('1v1 Friends: room code screen, join-code checking, invite link', { tag: '@
   // from the Friends tab
   await page.getByRole('tab', { name: 'Social tab' }).click();
   await page.waitForTimeout(700);
-  await page.getByRole('button', { name: 'Open 1v1 Friends' }).click();
+  await page.getByRole('button', { name: 'Invite a friend' }).click();
   const dlg = page.getByRole('dialog', { name: '1v1 Friends' });
   await expect(dlg).toBeVisible();
   await expect(dlg).toContainText('Online not switched on yet');

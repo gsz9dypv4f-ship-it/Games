@@ -40,7 +40,7 @@ const state = (p: Page) => p.evaluate(() => {
 async function meet(a: Page, b: Page, extraB = '') {
   await a.getByRole('tab', { name: 'Social tab' }).click();
   await a.waitForTimeout(900);
-  await a.getByRole('button', { name: 'Open 1v1 Friends' }).click();
+  await a.getByRole('button', { name: 'Invite a friend' }).click();
   await expect(a.getByRole('checkbox', { name: 'Equal levels' })).toBeChecked();
   await a.getByRole('button', { name: 'Create room' }).click();
   const codeBox = a.locator('.cc-online .cc-roomcode');

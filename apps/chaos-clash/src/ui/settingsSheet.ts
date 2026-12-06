@@ -19,7 +19,7 @@ import { kitIcon } from './kit';
 /** Keep Play and Save in their existing sheet, with a dedicated cosmetic collection pane. */
 export function openSettings(m: Menus) {
   const opener = document.activeElement;
-  const box = el('div', 'box cc-settings');
+  const box = el('div', 'box cc-settings aw-secondary-settings');
   const close = () => {
     m.closeSheet();
     if (opener instanceof HTMLElement && opener.isConnected && !box.contains(opener)) opener.focus({ preventScroll: true });

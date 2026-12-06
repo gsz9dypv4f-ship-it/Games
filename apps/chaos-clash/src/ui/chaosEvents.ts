@@ -3,6 +3,8 @@ import type { ServerMsg } from '@games/chaos-online';
 import { relayUrl } from '../online/connection';
 import { ASTRA_CARDS } from './astraArt';
 import { button, el, esc } from './dom';
+import { kitIcon } from './kit';
+import neonCity from './kit/events/arena-world-neon.webp?url';
 import allUnstoppable from './kit/events/allUnstoppable.svg?url';
 import draftChaos from './kit/events/draftChaos.svg?url';
 import mirrorMatch from './kit/events/mirrorMatch.svg?url';
@@ -26,20 +28,23 @@ export class ChaosEventsPanel {
   private readAt=0;
   private controller: AbortController | null = null;
   private online=false;
-  constructor(private readonly page: HTMLElement,private readonly cb: EventsActions) { this.render(); }
+  private loading=false;
+  constructor(private readonly page: HTMLElement,private readonly cb: EventsActions,private readonly openJournal?: (streak:boolean)=>void) { this.render(); }
   refresh() {
     const url=relayUrl();
     this.controller?.abort();
-    if(!url){this.online=false;this.render();return;}
+    if(!url){this.online=false;this.loading=false;this.render();return;}
     const request=new AbortController();
     this.controller=request;
+    this.loading=true;
+    if(!this.online)this.render();
     void fetch(`${url.replace(/^ws/,'http')}/events`,{signal:request.signal}).then(async r=>{
       if(!r.ok)throw new Error('Event relay unavailable');
       const v=await r.json() as Partial<Rotation>;
       if(!isChaosEventRules(v.rules)||!Number.isFinite(v.serverNow)||!Number.isFinite(v.endsAt)||!EVENT_IDS.includes(v.next!))throw new Error('Invalid rotation');
       if(request.signal.aborted)return;
-      this.current=v as Rotation;this.readAt=performance.now();this.online=true;this.render();
-    }).catch(()=>{if(!request.signal.aborted){this.online=false;this.render();}});
+      this.current=v as Rotation;this.readAt=performance.now();this.online=true;this.loading=false;this.render();
+    }).catch(()=>{if(!request.signal.aborted){this.online=false;this.loading=false;this.render();}});
   }
   tick() {
     if(!this.current || !this.online)return;
@@ -51,20 +56,36 @@ export class ChaosEventsPanel {
   private render() {
     const current=this.current??eventRotation(Date.now()), rules=current.rules, info=EVENT_DEFINITIONS[rules.id];
     const page=this.page;
-    page.innerHTML=`<section class="cc-ce" style="--event-tone:${ART_COLOR[rules.id]}">
-      <header class="cc-ce-hero"><img src="${BANNERS[rules.id]}" alt=""><span class="cc-ce-kicker">CHAOS EVENTS</span></header>
-      <div class="cc-ce-title"><span class="cc-ce-status">${this.online?'LIVE EVENT':'ROTATION PREVIEW'}</span>
-      <span class="cc-ce-time">${this.online?'ENDS IN':'RELAY REQUIRED'} <b data-event-countdown></b></span></div>
-      <h2>${info.name}</h2><p class="cc-ce-desc">${info.line}</p>
+    page.classList.add('aw-events');
+    page.innerHTML=`<header class="aw-page-title"><span>THE CHAOS CALENDAR</span><h2>Events</h2><p>Featured modes, daily and weekly quests.</p></header>
+    <section class="cc-ce aw-event-body" style="--event-tone:${ART_COLOR[rules.id]}">
+      <article class="aw-event-hero">
+        <img class="aw-event-art" src="${rules.id==='tripleElixir'?neonCity:BANNERS[rules.id]}" alt="">
+        <div class="aw-event-copy">
+          <div class="cc-ce-title"><span class="cc-ce-status" role="status">${this.loading?'CHECKING ROTATION':this.online?'LIVE NOW':'ROTATION PREVIEW'}</span>
+          <span class="cc-ce-time">${this.online?'ENDS IN':'RELAY REQUIRED'} <b data-event-countdown></b></span></div>
+          <h2>${info.name}</h2><p class="cc-ce-desc">${info.line}</p>
+          <div class="cc-ce-actions"></div>
+        </div>
+      </article>
+      <div class="aw-event-journal"></div>
       <div class="cc-ce-facts"><span>Level ${EVENT_LEVEL} for all</span><span>No trophy changes</span></div>
-      <div class="cc-ce-actions"></div>
       <form class="cc-ce-join"><label for="cc-event-room">Join a friend’s event</label><div><input id="cc-event-room" placeholder="ABC-DEF" maxlength="7" autocomplete="off" autocapitalize="characters" aria-label="Event room code"><button type="submit" disabled>Join</button></div></form>
-      <aside class="cc-ce-next"><span>UP NEXT</span><b>${EVENT_DEFINITIONS[current.next].name}</b><p>Refreshes daily at midnight UTC. Play for fun: no rewards or trophy changes.</p></aside>
+      <aside class="cc-ce-next"><span>UP NEXT</span><b>${EVENT_DEFINITIONS[current.next].name}</b><p>Rotation changes at midnight UTC. Play for fun: no rewards or trophy changes.</p></aside>
     </section>`;
     const actions=page.querySelector('.cc-ce-actions')!;
-    const bot=button('Play vs Bot','green',()=>this.cb.create(rules,true));
-    const friend=button('Host Online','blue',()=>this.cb.create(rules,false));
+    const bot=button('Play event','green aw-primary',()=>this.cb.create(rules,true));
+    bot.setAttribute('aria-label','Play event vs Bot');
+    const friend=button('Host online','small aw-quiet',()=>this.cb.create(rules,false));
     bot.disabled=!this.online;friend.disabled=!this.online;actions.append(bot,friend);
+    const links=page.querySelector('.aw-event-journal')!;
+    if(this.openJournal) for(const [title,sub,icon,streak] of [
+      ['Quests','Daily and weekly progress','quests',false],['Login streak','Seven-day calendar','trophy',true],
+    ] as const){
+      const link=el('button','aw-event-link',`<span class="aw-event-link-ico" aria-hidden="true">${kitIcon(icon)}</span><span><strong>${title}</strong><small>${sub}</small></span><span aria-hidden="true">${kitIcon('chevron')}</span>`);
+      link.type='button'; link.onclick=()=>this.openJournal?.(streak);
+      links.append(link);
+    }
     const form=page.querySelector<HTMLFormElement>('form')!, input=form.querySelector('input')!, submit=form.querySelector('button')!;
     input.disabled=!this.online;
     input.oninput=()=>{submit.disabled=!this.online||!normalizeRoomCode(input.value);};

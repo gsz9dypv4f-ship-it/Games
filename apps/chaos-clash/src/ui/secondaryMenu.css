@@ -1,0 +1,67 @@
+/* Arena World A content only. The app shell, backdrop, HUD and generic dialogs are unchanged. */
+.cc-page:is(.aw-social,.aw-events,.aw-quests), .aw-secondary-sheet, .aw-secondary-settings {
+  --aw-panel:#163e3a; --aw-plate:#194a46; --aw-edge:#406e63;
+  --aw-ink:#f4fff3; --aw-muted:#cce5db; --aw-mint:#80efbd; --aw-gold:#ffd479;
+}
+.cc-page:is(.aw-social,.aw-events,.aw-quests) {
+  color:var(--aw-ink);
+  background:linear-gradient(180deg,rgba(27,77,57,.9),rgba(9,45,44,.97) 58%);
+}
+.aw-page-title { margin:8px 2px 13px; text-align:left; }
+.aw-page-title > span { color:var(--aw-mint);font-size:11px;font-weight:850;letter-spacing:.12em; }
+.aw-page-title h2 { margin:4px 0 1px;color:var(--aw-ink);font:800 clamp(28px,9vw,41px)/1 var(--title);text-shadow:0 2px #0b302d; }
+.aw-page-title p { margin:5px 0 0;color:var(--aw-muted);font-size:14px;line-height:1.35; }
+.aw-invite-hero,.aw-event-link { border:1px solid var(--aw-edge);border-radius:17px;background:var(--aw-plate); }
+.aw-invite-hero { display:grid;gap:8px;padding:13px;margin-bottom:14px;text-align:left;box-shadow:0 4px #092d2c; }
+.aw-invite-copy { display:flex;gap:12px;align-items:center; }
+.aw-invite-copy > span { display:grid;place-items:center;width:40px;height:40px;flex:none;color:var(--aw-mint); }
+.aw-invite-copy svg,.aw-event-link svg { width:24px;height:24px; }
+.aw-invite-copy h3 { margin:0;color:var(--aw-ink);font:800 22px/1.1 var(--title); }
+.aw-invite-copy p { margin:4px 0 0;color:var(--aw-muted);font-size:13px;line-height:1.25; }
+.aw-social button.aw-primary,.aw-events button.aw-primary {
+  min-height:44px;border:1px solid #9cf6cb;border-radius:11px;background:#80efbd;color:#0c2f28;
+  box-shadow:0 3px #275e51;text-shadow:none;font-weight:850;
+}
+.aw-social button.aw-quiet,.aw-events button.aw-quiet {
+  min-height:44px;border:1px solid #669b88;border-radius:11px;background:#183c36;color:#effff5;
+  box-shadow:none;text-shadow:none;font-size:13px;
+}
+.aw-social .cc-social { margin-bottom:12px; }
+.aw-social .cc-social > .hd { text-align:left;justify-content:flex-start;color:var(--aw-ink);text-shadow:none; }
+.aw-social .cc-social:not(.cc-leader) > .hd { font:800 22px var(--title); }
+.aw-social .cc-social > .inset { padding:7px;background:var(--aw-panel);border:1px solid var(--aw-edge);box-shadow:none; }
+.aw-social .cc-social .inset .row { border-color:#477367;background:var(--aw-plate);color:var(--aw-ink);box-shadow:none; }
+.aw-social .cc-social .who small,.aw-social .cc-social .empty,.aw-social .cc-social .sec,.aw-social .cc-social .tag,.aw-social .cc-leader .sub { color:var(--aw-muted); }
+.aw-social .cc-social .row :is(.av img,.av svg) { width:100%;height:100%;object-fit:cover;border-radius:inherit; }
+.aw-social .cc-social .row .tro { color:var(--aw-gold); }
+.aw-social .cc-social .cc-social-btns:empty { display:none; }
+.aw-events .aw-event-body { display:grid;gap:10px;padding:0;background:none;border:none;box-shadow:none;color:var(--aw-ink); }
+.aw-events .aw-event-hero { position:relative;isolation:isolate;overflow:hidden;min-height:220px;display:grid;align-items:end;border:1px solid #6f758b;border-radius:21px;background:#223b50; }
+.aw-events .aw-event-art { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2; }
+.aw-events .aw-event-hero::before { content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#14162f 2%,#161832eb 39%,#22264d47); }
+.aw-events .aw-event-copy { display:grid;gap:7px;padding:13px;text-align:left; }
+.aw-events .aw-event-copy .cc-ce-title { margin:0; }
+.aw-events .aw-event-copy .cc-ce-status { background:#f5ce73;color:#3e2d22; }
+.aw-events .aw-event-copy :is(.cc-ce-time,.cc-ce-desc) { color:#eeeaff;margin:0; }
+.aw-events .aw-event-copy h2 { color:#fff1d6;font:800 clamp(26px,7vw,37px)/1.03 var(--title);margin:0; }
+.aw-events .cc-ce-actions { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 0; }
+.aw-events .aw-event-journal { display:grid;gap:7px; }
+.aw-events .aw-event-journal:empty { display:none; }
+.aw-events .aw-event-link { display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;text-align:left;gap:10px;padding:8px 11px;min-height:54px;width:100%;color:var(--aw-ink); }
+.aw-events .aw-event-link-ico { color:var(--aw-mint); }
+.aw-events .aw-event-link strong,.aw-events .aw-event-link small { display:block; }
+.aw-events .aw-event-link small { color:var(--aw-muted);line-height:1.2; }
+.aw-events .cc-ce-next,.aw-events .cc-ce-join { background:var(--aw-panel);border-color:var(--aw-edge);color:var(--aw-ink); }
+.aw-events .cc-ce-next p,.aw-events .cc-ce-join label { color:var(--aw-muted); }
+.aw-quests .cc-journal { gap:9px;background:var(--aw-panel);border-color:var(--aw-edge);box-shadow:0 3px #092d2c;color:var(--aw-ink); }
+.aw-quests .cc-journal .journal-head h2 { color:var(--aw-ink); }
+.aw-quests .cc-journal .journal-status { color:var(--aw-muted); }
+.aw-quests .cc-journal :is(.journal-streak,.journal-period) { background:#f2fcf4;border-color:#7ab89f;color:#153e37; }
+.aw-quests .cc-journal .journal-status:empty { display:none; }
+.aw-secondary-sheet .pf-head { background:#e3f6eb;border-radius:13px;padding:9px; }
+.aw-secondary-sheet .pf-stats .st { background:#f2faf5;border-color:#aacbbb; }
+.aw-secondary-sheet .pf-name { min-width:0;overflow-wrap:anywhere; }
+.cc-sheet .aw-secondary-settings .cc-shdr { color:#f4fff3;background:#194a46;border-color:#477367; }
+.cc-sheet .aw-secondary-settings .cc-shdr h2 { color:#f4fff3;text-shadow:none; }
+.cc-sheet .aw-secondary-settings .cc-stab[aria-current="true"] { background:#80efbd;color:#123c31;text-shadow:none; }
+.aw-social :focus-visible,.aw-events :focus-visible,.aw-secondary-sheet :focus-visible,.aw-secondary-settings :focus-visible { outline:3px solid #fbd47f;outline-offset:2px; }
