@@ -97,6 +97,7 @@ export class Match {
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality, {
       quality: view.quality === 'high' ? 'high' : 'low',
+      worldsplitter: this.sim.players.some((p) => p.deck.includes('riftjawLeviathan')),
       warm: (mesh) => view.warmObject(mesh),
     });
     this.units.onStomp = (x, y) => this.fx.stomp(x, y);
@@ -133,12 +134,19 @@ export class Match {
     // compile every unit / effect shader now, in the background, so nothing
     // stutters the first time it appears mid-fight
     const done = this.fx.prewarm();
-    this.warm = view.warmUp().finally(done);
+    // Let the entry point size the battle viewport and paint its loading
+    // surface before compilation. The main frame loop skips this interval.
+    this.warm = new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      .then(() => Promise.all([view.warmUp(), this.fx.battleAssetsReady()]))
+      .then(() => undefined)
+      .catch(() => { /* renderer and atlas retain their ordinary fallback paths */ })
+      .finally(() => { done(); this.preparing = false; });
     view.warmOnResize = true;
   }
 
   /** resolves once all battle shaders are compiled (tests / perf overlay) */
   warm: Promise<void>;
+  preparing = true;
 
   /** Called every animation frame. */
   /** online: never draw past the last simulated tick */
@@ -285,6 +293,9 @@ export class Match {
           else if (t) { const v = this.voice(t); if (v) audio.unit(v, 'hit'); }
           break;
         }
+        case 'expansionFx':
+          if (ev.card !== 'riftjawLeviathan' || (ev.cue === 'impact' || ev.cue === 'erupt')) audio.unit(ev.card, 'ability');
+          break;
         case 'spell': audio.spell(ev.card, ev.phase); break;
         case 'ability': audio.unit(ev.card, 'ability'); this.fx.ability(ev, this.sim); break;
         // Passive signatures only sound when the simulation reports the move. Do not invent gameplay events.

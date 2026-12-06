@@ -12,7 +12,7 @@
 import { CARDS, deckProblem, LEVELS, type CardId } from './balance';
 import {
   applyBattle, claimAchievement, claimLogin, claimQuest, claimRoad, openChest, refreshQuests, startUnlock, upgradeCard,
-  PLAYER_MAX_LEVEL, PLAYER_XP, STARTER_DECK, defaultCosmetics, equipCosmetic, grantChestCosmetics, towerLevel, upgradeCost, type BattleSummary, type CosmeticArena, type CosmeticLoadout, type Profile,
+  PLAYER_MAX_LEVEL, PLAYER_XP, STARTER_DECK, defaultCosmetics, equipCosmetic, equipEmoteSlots, grantChestCosmetics, towerLevel, upgradeCost, type BattleSummary, type CosmeticArena, type CosmeticLoadout, type Profile,
 } from './economy';
 import { buy } from './shop';
 import { claimPendingCards, redeemCode, SECRET_CODES } from './codes';
@@ -38,6 +38,7 @@ export type ProgressOp =
   | { t: 'upgrade'; card: CardId }
   | { t: 'road'; i: number }
   | { t: 'cosmetic'; id: string; arena?: CosmeticArena }
+  | { t: 'emoteSlots'; ids: string[] }
   | { t: 'quest'; id: string }
   | { t: 'ach'; id: string }
   | { t: 'login' }
@@ -199,6 +200,7 @@ export function applyOp(p: Profile, op: TimedOp, o: ApplyOptions = {}): OpResult
       const e = equipCosmetic(p, op.id, op.arena);
       return e ? bad(e) : res(null);
     }
+    case 'emoteSlots': { const e = equipEmoteSlots(p, op.ids); return e ? bad(e) : res(null); }
     case 'road': { const r = claimRoad(p, clampInt(op.i, 0, 999), now, o.verifiedTrophies); return r ? res(r) : bad('not ready'); }
     case 'quest': { refreshQuests(p, now, tz); const r = claimQuest(p, String(op.id)); return r ? res(r) : bad('not done'); }
     case 'ach': { const r = claimAchievement(p, String(op.id), o.verifiedTrophies); return r !== null ? res(r) : bad('not done'); }

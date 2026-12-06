@@ -1,7 +1,8 @@
 // Simulation constants, state shapes, commands and events (no logic).
 // Split out of sim.ts so the rules file is about how a match plays.
+import type { ChaosEventRules } from './events';
 import type { Team } from './arena';
-import { RULES, type CardId, type ModEffect } from './balance';
+import { RULES, type CardId, type ExpansionCardId, type ModEffect } from './balance';
 
 /** a player's seat: in 1v1 the seat is the team (0 / 1); in 2v2 seats 0 + 2 are team 0 and
  *  1 + 3 are team 1. Each seat has its own deck, hand, elixir, chaos upgrades and abilities;
@@ -134,6 +135,12 @@ export interface Entity {
   growth?: number;
   /** units it summoned that are still alive (caps summons) */
   summonIds?: number[];
+  riftMotion?: { x: number; y: number; tx: number; ty: number; start: number; burrow: number; end: number; touched: number[] };
+  sirenTurn?: { until: number; dx: number; dy: number; team: Team; pileup: number };
+  pinball?: { at: number; x: number; y: number; visited: number[]; remaining: number; index: number; damage: number };
+  grudgeCaught?: number;
+  grudgeReady?: number;
+  mimic?: { until: number; damage: number; hitTicks: number; range: number; hitsGround: boolean; hitsAir: boolean; projectile?: Projectile['kind'] };
   /** who summoned / split it (its summons don't summon) */
   summoner?: number;
 }
@@ -151,6 +158,7 @@ export interface Projectile {
   /** effects carried by the shot (from the shooter) */
   fx: ModEffect;
   sourceCard: CardId | null;
+  reflected?: boolean;
 }
 
 export interface Zone {
@@ -209,7 +217,9 @@ export interface PlayerState {
   abilitiesUsed: number;
 }
 
+export type ExpansionCue = 'windup' | 'bounce' | 'catch' | 'return' | 'impact' | 'borrow' | 'erupt' | 'turn';
 export type SimEvent =
+  | { type: 'expansionFx'; card: ExpansionCardId; cue: ExpansionCue; x: number; y: number; team: Team; id?: number; tx?: number; ty?: number; targetId?: number; step?: number }
   | { type: 'spawn'; id: number; card: CardId | null; team: Team; x: number; y: number }
   | { type: 'death'; id: number; card: CardId | null; variant: Variant; team: Team; x: number; y: number; kind: EntityKind }
   | { type: 'hit'; id: number; amount: number; x: number; y: number; team: Team; crit?: boolean }
@@ -271,13 +281,15 @@ export type SimEvent =
 
 export interface MatchResult {
   winner: Team | null;
-  reason: 'main tower' | 'more towers' | 'overtime tower' | 'draw';
+  reason: 'main tower' | 'more towers' | 'overtime tower' | 'first tower' | 'draw';
   stars: [number, number];
   tick: number;
 }
 
 export interface SimOptions {
   seed: number;
+  /** Authoritative stamp; absent for standard matches. */
+  event?: ChaosEventRules;
   /** one deck per seat: 2 (1v1) or 4 (2v2: seats 0 + 2 vs 1 + 3) */
   decks: CardId[][];
   /** card levels per seat (missing = level 1). Each level is +10% HP and damage. */

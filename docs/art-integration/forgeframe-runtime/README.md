@@ -1,0 +1,8 @@
+# Forgeframe Mech Titan in battle
+
+This wires the already-approved Forgeframe source from #107 into the existing Mech Titan slot. No card stats, collision shape, deck, balance, lobby, or deployment settings change. Octo Overlord and all other roster choices are unchanged.
+
+- Rebuild only this model with `npm run models:astra -- mechTitan`. The packer reads the original High/Low meshes and team mask from the merged source, with no duplicate Blender file. It keeps the neutral team-paint areas separate from the fixed optic glow, and the Low mesh shares the High skeleton for outlines.
+- High pack: 5,432 triangles, 255,220 bytes. Low pack: 3,920 triangles, 201,404 bytes. Both have 16 joints and six keyframed clips: idle, walk, attack, hit, death and deploy. Exported animation time starts at zero; the authored attack contact is 15/30 s.
+- The stock High scan width/depth geometric mean was 0.64434471; its reciprocal is the installed height factor, 1.5519643193. The source is one model unit high, with the feet at zero. The body is wider by design; the rendered world height at the matched fixture was the same to less than 0.000001 world units.
+- [Native 390×845 Medium, side-by-side](native-medium-before-after.jpg) · [capture receipt](native-medium-receipt.json). Both teams use the actual production renderer, scan pipeline, Medium Sunny ground, ordinary battle camera, HUD and simulation entities. The fixture uses one stock/candidate manifest entry to control memory and swaps only the model between captures. This is not a full app boot, hosted build, device FPS, or physical iPhone test.

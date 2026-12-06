@@ -2,11 +2,12 @@
 // state only changes in step(), driven by timestamped commands.
 // Same seed + same commands = identical match, which is what online play needs.
 import { ARENA, clamp, dist, dist2, forward, inRiver, laneOf, onBridge, sideOf, towerSpots, type Team } from './arena';
-import { CARDS, CHAOS_MID_SECONDS, CHAOS_ODDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type CardId, type ChaosAura, type ChaosZone, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
+import { CARDS, CHAOS_MID_SECONDS, CHAOS_ODDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type CardId, type ExpansionCardId, type ChaosAura, type ChaosZone, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
 import { Rng } from './rng';
+import { isChaosEventRules, type ChaosEventRules } from './events';
 
 export * from './simTypes';
-import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, MAX_MATCH_TICKS, TICK_RATE, ticks, type Command, type Entity, type MatchResult, type PlayerState, type Projectile, type SimEvent, type SimOptions, type Variant, type Zone, type Seat, seatTeam, type ChaosFxKind } from './simTypes';
+import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, MAX_MATCH_TICKS, TICK_RATE, ticks, type Command, type Entity, type MatchResult, type PlayerState, type Projectile, type SimEvent, type SimOptions, type Variant, type Zone, type Seat, seatTeam, type ChaosFxKind, type ExpansionCue } from './simTypes';
 
 /** The field grew twice (see arena.ts, now 29 x 52): everyone walks 25% faster than the card says, so a crossing
  *  takes only a little longer than on the first field and matches stay lively. */
@@ -40,6 +41,7 @@ export function mergeEffects(list: ModEffect[]): ModEffect {
 }
 
 export class Simulation {
+  readonly event?: ChaosEventRules;
   tick = 0;
   readonly rng: Rng;
   /** one per seat: 2 in 1v1, 4 in 2v2 (seat % 2 = team) */
@@ -59,16 +61,24 @@ export class Simulation {
   private tutorialFirstPlay = -1;
   private hiveSpawned = new Map<number, number>();
   private nextGroup = 1;
+  private lavaMarks: { card: 'floorIsLava'|'riftjawLeviathan'|'wreckingDuchess'; id:number; team:Team; at:number; step:number; x:number; y:number; r:number; damage:number; tower:number; seen:Set<number>; ember:number }[] = [];
+  private pretzels: { id:number; team:Team; x:number; y:number; tx:number; ty:number; damage:number; arch:number; start:number; flight:number; out:Set<number>; back:Set<number>; stun:number; golden:number; twin:number }[] = [];
+  private reflectedShots: Projectile[] = [];
   /** all commands that were applied (for replays / online sync) */
   readonly log: Command[] = [];
 
   constructor(opts: SimOptions) {
+    if (opts.event && (!isChaosEventRules(opts.event) || opts.decks.length !== 2)) throw new Error('Invalid event rules');
+    this.event = opts.event ? { ...opts.event } : undefined;
     this.rng = new Rng(opts.seed);
+    let mirroredOrder: CardId[] | undefined;
     const mk = (seat: Seat): PlayerState => {
       const deck = opts.decks[seat].slice(0, 8);
       const problem = deckProblem(deck);
       if (problem) throw new Error(`Deck for seat ${seat}: ${problem}`);
-      const order = this.rng.shuffle(deck.slice());
+      if (this.event?.id === 'mirrorMatch' && seat === 1 && deck.some((c,i) => c !== opts.decks[0][i])) throw new Error('Mirror decks must match');
+      const order = this.event?.id === 'mirrorMatch' && mirroredOrder ? mirroredOrder.slice() : this.rng.shuffle(deck.slice());
+      mirroredOrder = order;
       return {
         team: seatTeam(seat), seat, energy: RULES.energyStart * ENERGY_UNIT, deck, hand: order.slice(0, 4), queue: order.slice(4),
         mods: {}, offer: null, stars: 0, cardsPlayed: 0, energySpent: 0,
@@ -77,6 +87,10 @@ export class Simulation {
     };
     if (opts.decks.length !== 2 && opts.decks.length !== 4) throw new Error('2 or 4 decks');
     this.players = opts.decks.map((_, i) => mk(i as Seat));
+    if (this.event?.id === 'allUnstoppable') for (const p of this.players) for (const c of p.deck) {
+      const m = CARDS[c].modifiers.find(up => up.rarity === 'unstoppable');
+      if (m) this.grantMod(p.seat,m.id);
+    }
     for (const team of [0, 1] as Team[]) {
       for (const t of towerSpots(team)) {
         const s = TOWERS[t.type];
@@ -109,6 +123,8 @@ export class Simulation {
   get overtimeTicks(): number {
     return this.overtime ? this.tick - MATCH_TICKS : 0;
   }
+
+  get elixirRate(): number { return this.event?.id === 'tripleElixir' ? 3 : this.overtime ? RULES.overtimeEnergyRate : this.doubleEnergy ? 2 : 1; }
 
   get doubleEnergy(): boolean {
     return this.tick >= DOUBLE_START;
@@ -372,6 +388,7 @@ export class Simulation {
       if (ef.kind === 'heal') u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * ef.fraction));
       else if (ef.kind === 'shield') u.shield += ef.amount;
       else if (ef.kind === 'rage') { u.boost = ticks(ef.seconds); u.boostSpeed = ef.speedMult; u.boostHit = ef.hitSpeedMult; }
+      else if (ef.kind === 'worldsplitter') { if (u === own[0] && !u.riftMotion) this.beginRift(u, tx, ty, ef.range); }
       else if (ef.kind === 'dive') {
         // aim: the tapped spot (within range), else its current target, else straight ahead
         const tgt = u.targetId >= 0 ? this.entity(u.targetId) : undefined;
@@ -662,6 +679,7 @@ export class Simulation {
     const sp = lv === 1 && power === 1 && !fx.delayAdd ? base : { ...base, damage: Math.round(base.damage * lv * power), delay: base.delay + (fx.delayAdd ?? 0) };
     const radius = sp.radius * (fx.radiusMult ?? 1);
     this.events.push({ type: 'spell', card, team, x, y, radius, phase: 'cast' });
+    if (card === 'floorIsLava' || card === 'uTurnSiren') { this.expansionSpell(team, card, x, y, sp.damage, fx); return; }
     // ---- Update E: spell upgrades ----
     if (power === 1) {
       // echoes: cast again later (spread around the spot when there are several)
@@ -824,6 +842,11 @@ export class Simulation {
     if (e.kind === 'tower') {
       this.events.push({ type: 'towerDestroyed', id: e.id, team: e.team, towerType: e.towerType!, x: e.x, y: e.y });
       const other = this.players[e.team === 0 ? 1 : 0];
+      if (this.event?.id === 'suddenDeath') {
+        other.stars = 1;
+        this.finish(other.team, 'first tower');
+        return;
+      }
       if (e.towerType === 'main') {
         other.stars = 3;
         // the remaining towers fall with the main tower
@@ -922,9 +945,11 @@ export class Simulation {
     this.updateEnergy();
     this.updateOffers();
     this.updateZones();
+    this.updateLava();
     this.updateEntities();
     this.actor = -1;
     this.updateProjectiles();
+    this.updatePretzels();
     this.separate();
     // drop dead entities (keeps id order)
     if (this.entities.some((e) => !e.alive)) this.entities = this.entities.filter((e) => e.alive || e.kind === 'tower');
@@ -932,13 +957,230 @@ export class Simulation {
     this.checkClock();
   }
 
+  private expansionFx(card: ExpansionCardId, cue: ExpansionCue, team: Team, x: number, y: number, id?: number, tx?: number, ty?: number, targetId?: number, step?: number) {
+    this.events.push({ type: 'expansionFx', card, cue, team, x, y, id, tx, ty, targetId, step });
+  }
+
+  private groundEnemy(e: Entity, team: Team) {
+    return e.alive && e.team !== team && !e.flying && !e.diving && !e.tunnelling && !(e.riftMotion && this.tick >= e.riftMotion.burrow) && !e.hidden;
+  }
+
+  private beginRift(u: Entity, tx: number | undefined, ty: number | undefined, range: number) {
+    const target = this.entity(u.targetId);
+    const dx = (tx ?? target?.x ?? u.x) - u.x, dy = (ty ?? target?.y ?? u.y + 4 * forward(u.team)) - u.y;
+    const scale = Math.min(1, range / (Math.sqrt(dx * dx + dy * dy) || 1));
+    const x = clamp(u.x + dx * scale, .6, ARENA.width - .6);
+    let y = clamp(u.y + dy * scale, .6, ARENA.height - .6);
+    if (inRiver(y) && !onBridge(x)) y = y < ARENA.riverCenter ? ARENA.riverMin - .32 : ARENA.riverMax + .32;
+    u.riftMotion = { x: u.x, y: u.y, tx: x, ty: y, start: this.tick, burrow: this.tick + 9, end: this.tick + 20, touched: [] };
+    u.targetId = -1;
+    this.expansionFx('riftjawLeviathan', 'windup', u.team, u.x, u.y, u.id, x, y);
+  }
+
+  private updateRift(u: Entity) {
+    const m = u.riftMotion!;
+    if (this.tick < m.burrow) return;
+    const ab = CARDS.riftjawLeviathan.ability!.effect;
+    if (ab.kind !== 'worldsplitter') return;
+    const p = Math.min(1, (this.tick - m.burrow + 1) / (m.end - m.burrow));
+    const dx = m.tx - m.x, dy = m.ty - m.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+    u.x = m.x + dx * p; u.y = m.y + dy * p;
+    u.dirX = dx / len; u.dirY = dy / len;
+    const fx = this.cardEffects(u.owner, 'riftjawLeviathan');
+    const width = fx.riftWidth ?? 0;
+    const lv = levelMult(this.players[u.owner].levels.riftjawLeviathan ?? 1);
+    for (const t of this.entities) {
+      if (t.kind !== 'unit' || t.maxHp > 1650 || !this.groundEnemy(t, u.team) || m.touched.includes(t.id) ||
+          dist2(t.x, t.y, u.x, u.y) > (1.02 + width + t.radius) ** 2) continue;
+      m.touched.push(t.id);
+      const side = (t.x - u.x) * dy - (t.y - u.y) * dx >= 0 ? 1 : -1;
+      this.push(t, dy * side || side, -dx * side, ab.push);
+      t.stunned = Math.max(t.stunned, 5);
+    }
+    if (this.tick < m.end) return;
+    u.riftMotion = undefined;
+    u.shield += fx.riftShield ?? 0;
+    this.expansionFx('riftjawLeviathan', 'impact', u.team, u.x, u.y, u.id, m.tx, m.ty);
+    const r = ab.radius + width + (fx.riftFault ? .48 : 0);
+    for (const t of this.entities) {
+      if (!this.groundEnemy(t, u.team) || dist2(t.x, t.y, u.x, u.y) > (r + t.radius) ** 2) continue;
+      this.damage(t, Math.round((ab.damage + (fx.riftFault ?? 0)) * lv * (t.kind === 'tower' ? .31 : 1)), u.team, u.card, {});
+      if (t.alive && t.kind === 'unit') this.push(t, t.x - u.x, t.y - u.y, ab.push * .65);
+    }
+    if (fx.riftAfter) this.lavaMarks.push({ card: 'riftjawLeviathan', team: u.team, at: this.tick + 7, step: 1, x: u.x, y: u.y, r: r + .26, damage: Math.round(fx.riftAfter * lv), tower: .12, seen: new Set(), ember: 0, id: u.id });
+  }
+
+  private updatePinball(e: Entity) {
+    const b = e.pinball;
+    if (!b || this.tick < b.at) return;
+    if (e.stunned || e.disabled || e.frozen || e.sirenTurn) { e.pinball = undefined; return; }
+    const reach = 2.35 + (e.fx.pinReach ?? 0);
+    const t = this.entities.filter(o => o.kind === 'unit' && this.groundEnemy(o, e.team) && !b.visited.includes(o.id) &&
+      !this.crossesGap(e, o) && dist2(o.x, o.y, b.x, b.y) <= (reach + o.radius) ** 2)
+      .sort((a, z) => dist2(a.x, a.y, b.x, b.y) - dist2(z.x, z.y, b.x, b.y) || a.id - z.id)[0];
+    if (!t) { e.pinball = undefined; return; }
+    const dx = t.x - e.x, dy = t.y - e.y, d = Math.sqrt(dx * dx + dy * dy) || 1, separation = e.radius + t.radius;
+    const x = t.x - dx / d * separation, y = t.y - dy / d * separation;
+    e.dirX = dx / d; e.dirY = dy / d;
+    e.x = clamp(x, .4, ARENA.width - .4); e.y = clamp(y, .4, ARENA.height - .4); this.keepOutOfRiver(e);
+    e.targetId = t.id;
+    this.expansionFx('pinballPunk', 'bounce', e.team, b.x, b.y, e.id, t.x, t.y, t.id, ++b.index);
+    this.applyHit(e, t, Math.round(b.damage * (.55 + b.index * .11)));
+    b.x = t.x; b.y = t.y; b.visited.push(t.id);
+    if (--b.remaining > 0) b.at = this.tick + Math.max(2, 7 - b.index - (e.fx.pinDash ?? 0));
+    else {
+      if (e.fx.pinJackpot) for (const o of this.entities) if (o !== t && o.kind === 'unit' && this.groundEnemy(o, e.team) && dist2(o.x, o.y, b.x, b.y) <= (1.45 + o.radius) ** 2) this.damage(o, e.fx.pinJackpot, e.team, e.card, {});
+      e.pinball = undefined;
+    }
+  }
+
+  private catchGrudge(e: Entity, p: Projectile) {
+    const ready = e.grudgeReady ?? 0, count = e.grudgeCaught ?? 0;
+    if (e.card !== 'grudgeGorilla' || p.team === e.team || p.kind === 'tower' || p.reflected || count >= (e.fx.grudgeRefresh ? 2 : 1) || this.tick < ready || e.frozen || e.stunned || e.disabled || e.deployTicks) return false;
+    e.grudgeCaught = count + 1;
+    e.grudgeReady = this.tick + 55;
+    e.shield += e.fx.grudgeWard ?? 0;
+    const shooter = this.entity(p.sourceId);
+    this.expansionFx('grudgeGorilla', 'catch', e.team, e.x, e.y, e.id, p.x, p.y, p.sourceId);
+    if (!shooter || shooter.team === e.team) return true;
+    this.expansionFx('grudgeGorilla', 'return', e.team, e.x, e.y, e.id, shooter.x, shooter.y, shooter.id);
+    this.reflectedShots.push({ id: this.nextId++, team: e.team, sourceId: e.id, targetId: shooter.id, x: e.x, y: e.y, px: e.x, py: e.y, damage: Math.min(300, Math.round(p.damage * 1.1)) + (e.fx.grudgePower ?? 0), kind: 'bolt', ticksLeft: Math.max(4, Math.round(dist(e.x,e.y,shooter.x,shooter.y) * 1.4)), fx: e.fx, sourceCard: 'grudgeGorilla', reflected: true });
+    return true;
+  }
+
+  private sweepDuchess(e: Entity, t: Entity, dmg: number) {
+    this.slam(e, t);
+    const dx = t.x - e.x, dy = t.y - e.y, d = Math.sqrt(dx * dx + dy * dy) || 1, r = 1.6 + (e.fx.duchessSweep ?? 0);
+    this.expansionFx('wreckingDuchess', 'impact', e.team, e.x, e.y, e.id, t.x, t.y, t.id);
+    for (const o of this.entities) {
+      if (o === t || o.kind !== 'unit' || !this.groundEnemy(o, e.team) || dist2(o.x, o.y, t.x, t.y) > (r + o.radius) ** 2) continue;
+      const ox = o.x - e.x, oy = o.y - e.y;
+      if (ox * dx + oy * dy < -.1) continue;
+      this.damage(o, Math.round(dmg * .52), e.team, e.card, {});
+      if (!o.alive) continue;
+      if (o.maxHp < 1200) { const k = ox * dy - oy * dx >= 0 ? 1 : -1; this.push(o, dy / d * k, -dx / d * k, 1.08); }
+      if (e.fx.duchessStun) o.stunned = Math.max(o.stunned, ticks(e.fx.duchessStun));
+    }
+    if (e.fx.duchessEncore) this.lavaMarks.push({ card: 'wreckingDuchess', team: e.team, at: this.tick + 6, step: 1, x: t.x, y: t.y, r, damage: e.fx.duchessEncore, tower: 0, seen: new Set(), ember: 0, id: e.id });
+  }
+
+  private borrowMimic(e: Entity, t: Entity) {
+    if (e.mimic || t.kind !== 'unit' || t.variant !== 'normal' || !t.card || t.card === e.card || t.hp - e.damage > t.maxHp * (.49 + (e.fx.mimicThreshold ?? 0))) return;
+    const u = CARDS[t.card].unit;
+    if (!u || u.damage <= 0) return;
+    e.mimic = { until: this.tick + ticks(4 + (e.fx.mimicHold ?? 0)), damage: e.damage, hitTicks: e.hitTicks, range: e.range, hitsAir: e.hitsAir, hitsGround: e.hitsGround, projectile: u.projectile };
+    const lv = levelMult(this.players[e.owner].levels.mimicMuncher ?? 1);
+    // Copy the attack style and cadence, but a borrowed bite never becomes a downgrade.
+    const floor = CARDS.mimicMuncher.unit!.damage * Math.min(1.35, u.hitSpeed / CARDS.mimicMuncher.unit!.hitSpeed);
+    e.damage = Math.round(clamp(Math.max(u.damage, floor), 58, 247) * lv * (1 + (e.fx.mimicPower ?? 0)));
+    e.hitTicks = ticks(clamp(u.hitSpeed, .72, 1.8)); e.range = clamp(u.range, .6, 4.25);
+    e.hitsGround = true; e.hitsAir = u.targets !== 'ground' && e.range > 1;
+    e.shield += e.fx.mimicGuard ?? 0;
+    this.expansionFx('mimicMuncher', 'borrow', e.team, e.x, e.y, e.id, t.x, t.y, t.id);
+  }
+
+  private launchBakery(e: Entity, t: Entity, damage: number) {
+    const dx = t.x - e.x, dy = t.y - e.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+    const x = clamp(t.x + .45 * dx / len, .35, ARENA.width - .35), y = clamp(t.y + .45 * dy / len, .35, ARENA.height - .35);
+    this.pretzels.push({ id:e.id, team:e.team, x:e.x, y:e.y, tx:x, ty:y, damage, arch:.82 + (e.fx.bakeryArc ?? 0) + (e.fx.bakeryTwin ?? 0), start:this.tick, flight:Math.max(8, Math.round(len * 1.9)), out:new Set(), back:new Set(), stun:e.fx.bakeryStun ?? 0, golden:e.fx.bakeryGolden ?? 0, twin:e.fx.bakeryTwin ?? 0 });
+    this.expansionFx('boomerangBakery', 'windup', e.team, e.x, e.y, e.id, x, y, t.id);
+  }
+
+  private updatePretzels() {
+    if (!this.pretzels.length) return;
+    for (const p of this.pretzels) {
+      const age = this.tick - p.start, back = age > p.flight, n = back ? age-p.flight : age;
+      if (age === p.flight + 1) this.expansionFx('boomerangBakery', 'return', p.team, p.tx, p.ty, p.id, p.x, p.y);
+      const dx = p.tx-p.x, dy = p.ty-p.y, d = Math.sqrt(dx * dx + dy * dy)||1;
+      const hits = back ? p.back : p.out;
+      for (const side of [-1,1]) {
+        const path = (i:number) => {
+          const f = clamp((back ? p.flight-i : i)/p.flight,0,1), off=4*f*(1-f)*p.arch*side;
+          return [p.x+dx*f-dy/d*off,p.y+dy*f+dx/d*off] as const;
+        };
+        const a=path(n-1), b=path(n), sx=b[0]-a[0], sy=b[1]-a[1], l=sx*sx+sy*sy||1;
+        for (const t of this.entities) {
+          if (!t.alive || t.team===p.team || hits.has(t.id) || t.diving || t.tunnelling || t.hidden || (t.riftMotion && this.tick>=t.riftMotion.burrow) || (back && t.flying)) continue;
+          const f=clamp(((t.x-a[0])*sx+(t.y-a[1])*sy)/l,0,1);
+          if (dist2(t.x,t.y,a[0]+sx*f,a[1]+sy*f)>(.47+t.radius)**2) continue;
+          hits.add(t.id);
+          this.damage(t,Math.round(p.damage*(1+p.twin)*(back ? .74+p.golden : t.flying ? .60 : 1)*(t.kind==='tower'?.58:1)),p.team,'boomerangBakery',{});
+          if (p.stun && t.kind==='unit' && !t.flying) t.stunned=Math.max(t.stunned,ticks(p.stun));
+          this.expansionFx('boomerangBakery','impact',p.team,t.x,t.y,p.id,undefined,undefined,t.id,back ? 1 : 0);
+        }
+      }
+    }
+    this.pretzels = this.pretzels.filter(p => this.tick-p.start < p.flight*2);
+  }
+
+  private expansionSpell(team: Team, card: 'floorIsLava'|'uTurnSiren', x: number, y: number, damage:number, fx:ModEffect) {
+    if(card==='floorIsLava'){
+      const count=3+(fx.lavaMarks??0), seen=new Set<number>(), caster=this.nextId++;
+      for(let j=0;j<count;j++){
+        const cx=clamp(x+(j % 2 ? .27 : -.27),.5,ARENA.width-.5);
+        const cy=clamp(y+(j-(count-1)/2)*1.22*forward(team),.5,ARENA.height-.5);
+        const r=CARDS.floorIsLava.spell!.radius+(fx.lavaWidth??0);
+        this.lavaMarks.push({card,team,at:this.tick+9+j*(8-(fx.lavaDelay??0)),step:j,x:cx,y:cy,r,damage,tower:CARDS.floorIsLava.spell!.towerFactor,seen,ember:fx.lavaEmbers??0,id:caster});
+        this.expansionFx(card,'windup',team,cx,cy,caster,undefined,undefined,undefined,j);
+      }
+      return;
+    }
+    const targets=this.entities.filter(e=>e.kind==='unit' && !e.sirenTurn && !e.deployTicks && this.groundEnemy(e,team) && dist2(e.x,e.y,x,y)<=(CARDS.uTurnSiren.spell!.radius+(fx.sirenWidth??0)+e.radius)**2)
+      .sort((a,b)=>dist2(a.x,a.y,x,y)-dist2(b.x,b.y,x,y)||a.id-b.id).slice(0,3+(fx.sirenCount??0));
+    this.expansionFx(card,'windup',team,x,y);
+    for(const t of targets){
+      this.damage(t,damage,team,card,{});
+      if(!t.alive) continue;
+      const dy=t.dirY || forward(t.team), dx=t.dirX||0, l=Math.sqrt(dx * dx + dy * dy)||1;
+      t.sirenTurn={until:this.tick+46+ticks(fx.sirenStun??0),dx:-dx/l,dy:-dy/l,team,pileup:fx.sirenPileup??0};
+      t.stunned=Math.max(t.stunned,ticks(fx.sirenStun??0)); t.targetId=-1; this.endCharge(t);
+      this.expansionFx(card,'turn',team,x,y,undefined,t.x,t.y,t.id);
+    }
+  }
+
+  private updateLava() {
+    if(!this.lavaMarks.length) return;
+    for(const m of this.lavaMarks){
+      if(m.at!==this.tick) continue;
+      this.expansionFx(m.card,m.card==='floorIsLava'?'erupt':'impact',m.team,m.x,m.y,m.id,undefined,undefined,undefined,m.step);
+      for(const t of this.entities) {
+        if(!this.groundEnemy(t,m.team)||m.seen.has(t.id)||dist2(t.x,t.y,m.x,m.y)>(m.r+t.radius)**2) continue;
+        m.seen.add(t.id);
+        this.damage(t,Math.round(m.damage*(t.kind==='tower'?m.tower:1)),m.team,m.card,{});
+      }
+      if(m.ember) this.lavaMarks.push({...m,at:m.at+6,step:m.step+8,damage:m.ember,ember:0,seen:new Set(),tower:0});
+    }
+    this.lavaMarks=this.lavaMarks.filter(m=>m.at>this.tick);
+  }
+
+  private updateSiren(e: Entity) {
+    const r=e.sirenTurn!;
+    let speed=e.speed*1.86;
+    if(e.slowed>0) speed*=.6;
+    if(e.warped) speed*=.5;
+    let dx=r.dx, dy=r.dy;
+    // Don't step endlessly into the river's edge. When a forced reverse route
+    // meets water, run to the nearest bridge rather than gaining an illegal crossing.
+    if(inRiver(e.y+dy*speed) && !onBridge(e.x+dx*speed)){
+      const bridge=ARENA.bridges.reduce((a,b)=>Math.abs(a-e.x)<=Math.abs(b-e.x)?a:b);
+      dx=Math.sign(bridge-e.x);
+      dy=0;
+    }
+    e.x=clamp(e.x+dx*speed,.4,ARENA.width-.4); e.y=clamp(e.y+dy*speed,.4,ARENA.height-.4);
+    e.dirX=dx; e.dirY=dy; this.keepOutOfRiver(e);
+    if(r.pileup) for(const o of this.entities) if(o!==e && o.kind==='unit'&&this.groundEnemy(o,r.team)&&dist2(e.x,e.y,o.x,o.y)<=(e.radius+o.radius+.04)**2){
+      this.damage(o,r.pileup,r.team,'uTurnSiren',{}); o.slowed=Math.max(o.slowed,14); r.pileup=0; break;
+    }
+  }
+
   private updateEnergy() {
-    const gain = this.overtime ? RULES.overtimeEnergyRate : this.doubleEnergy ? 2 : 1;
+    const gain = this.elixirRate;
     for (const p of this.players) p.energy = Math.min(RULES.energyMax * ENERGY_UNIT, p.energy + gain);
-    if (this.tick === DOUBLE_START) this.events.push({ type: 'doubleEnergy' });
+    if (this.tick === DOUBLE_START && this.event?.id !== 'tripleElixir') this.events.push({ type: 'doubleEnergy' });
   }
 
   private updateOffers() {
+    if (this.event?.id === 'allUnstoppable') return;
     const t = this.tick;
     if (this.tutorialPractice && this.tutorialFirstPlay < 0 && this.players[0].cardsPlayed > 0) this.tutorialFirstPlay = t;
     const practiceAge = t - this.tutorialFirstPlay - ticks(6);
@@ -1140,6 +1382,7 @@ export class Simulation {
   }
 
   private canTarget(a: Entity, t: Entity): boolean {
+    if (t.riftMotion && this.tick>=t.riftMotion.burrow) return false;
     if (!t.alive || t.team === a.team) return false;
     if (t.diving || t.tunnelling) return false;
     if (t.hidden && t.hidden > 0) return false; // Ninja Frog in hiding // soaring out of reach (Tempest Dive) / underground (Mecha Shark)
@@ -1195,7 +1438,20 @@ export class Simulation {
       if (e.lifetime > 0 && --e.lifetime === 0) { if (e.variant === 'phoenixEgg') this.hatch(e); else this.kill(e, null); continue; }
       if (e.variant === 'phoenixEgg') continue; // an egg just sits there
       if (e.diving) { this.updateDive(e); continue; }
+      if (e.riftMotion) { this.updateRift(e); continue; }
+      if (e.mimic && this.tick >= e.mimic.until) {
+        const m=e.mimic;
+        e.damage=m.damage; e.hitTicks=m.hitTicks; e.range=m.range; e.hitsGround=m.hitsGround; e.hitsAir=m.hitsAir; e.mimic=undefined;
+      }
+      if (e.sirenTurn && this.tick>=e.sirenTurn.until) {
+        e.sirenTurn=undefined;
+        // The troop needs a short beat to get its bearings after turning back.
+        e.slowed=Math.max(e.slowed,12);
+      }
+      if (e.card==='wreckingDuchess' && (e.frozen || e.stunned || e.disabled)) this.endCharge(e);
+      if (e.pinball) this.updatePinball(e);
       if (e.frozen > 0 || e.stunned > 0 || e.disabled > 0) continue;
+      if (e.sirenTurn) { this.updateSiren(e); continue; }
       if (e.kind === 'unit' && e.fx.slimeTrail && ++e.slimeTimer >= TICK_RATE) {
         e.slimeTimer = 0;
         this.zones.push({ id: this.nextId++, team: e.team, kind: 'slime', x: e.x, y: e.y, radius: 1.2, ticksLeft: ticks(4), amount: 0, fx: {} });
@@ -1333,6 +1589,7 @@ export class Simulation {
       }
     }
     if (e.card === 'raptorRider' && e.charging) { dmg *= 2; e.charging = false; e.chargeDist = 0; }
+    else if (e.card === 'wreckingDuchess' && e.charging) { this.sweepDuchess(e,t,dmg); dmg=Math.round(dmg*1.17); }
     else if (e.fx.rhinoCharge && e.charging) { dmg *= 2; this.slam(e, t); }
     else if (e.card === 'raptorRider') e.chargeDist = 0;
     if (e.firstHit) { dmg = Math.round(dmg * (e.fx.firstHitMult ?? 1)); e.firstHit = false; }
@@ -1371,6 +1628,9 @@ export class Simulation {
       }
       return;
     }
+    if (e.card==='boomerangBakery') { this.launchBakery(e,t,dmg); return; }
+    if (e.card==='mimicMuncher') this.borrowMimic(e,t);
+    if (e.card==='pinballPunk' && t.kind==='unit' && !e.pinball) e.pinball={at:this.tick+7,x:t.x,y:t.y,visited:[t.id],remaining:3+(e.fx.pinExtra??0),index:0,damage:dmg};
     // Ninja Frog: the tongue lashes out (melee-style, but from a distance)
     const melee = e.range <= 1.0 || !!e.fx.tongue;
     if (e.fx.tongue && t.kind === 'unit' && (!e.tongueUsed || e.fx.tongueAll)) {
@@ -1395,7 +1655,7 @@ export class Simulation {
       for (const tt of targets) {
         const d = dist(e.x, e.y, tt.x, tt.y);
         const travel = Math.max(1, Math.round((d / RULES.projectileSpeed) * TICK_RATE));
-        const kind: Projectile['kind'] = e.kind === 'tower' ? 'tower' : e.card === 'laserDrone' ? 'laser' : e.card === 'mechTitan' ? 'rocket' : (e.card && CARDS[e.card].unit?.projectile) || 'bolt';
+        const kind: Projectile['kind'] = e.kind === 'tower' ? 'tower' : e.card === 'laserDrone' ? 'laser' : e.card === 'mechTitan' ? 'rocket' : e.mimic?.projectile || (e.card && CARDS[e.card].unit?.projectile) || 'bolt';
         this.projectiles.push({
           id: this.nextId++, team: e.team, sourceId: e.id, targetId: tt.id, damage: dmg, x: e.x, y: e.y, px: e.x, py: e.y,
           ticksLeft: travel, kind, fx: e.fx, sourceCard: e.card,
@@ -1503,10 +1763,15 @@ export class Simulation {
       p.ticksLeft--;
       if (p.ticksLeft <= 0) {
         const src = this.entity(p.sourceId) ?? null;
-        this.applyHit(src, t, p.damage, p.fx, p.sourceCard, p.team);
+        if (!this.catchGrudge(t,p) && !(t.riftMotion && this.tick>=t.riftMotion.burrow)) {
+          this.applyHit(src, t, p.damage, p.reflected ? {} : p.fx, p.sourceCard, p.team);
+          if(p.reflected && p.fx.grudgeSplash) for(const o of this.entities) if(o!==t && o.kind==='unit' && this.groundEnemy(o,p.team) && dist2(o.x,o.y,t.x,t.y)<=(1.6+o.radius)**2) this.damage(o,p.fx.grudgeSplash,p.team,'grudgeGorilla',{});
+          if(p.reflected && p.fx.grudgePower && t.kind==='unit' && !t.flying && src) this.push(t,t.x-src.x,t.y-src.y,.85);
+        }
       }
     }
     if (this.projectiles.some((p) => p.ticksLeft <= 0)) this.projectiles = this.projectiles.filter((p) => p.ticksLeft > 0);
+    if(this.reflectedShots.length) this.projectiles.push(...this.reflectedShots.splice(0));
   }
 
   /** Walk towards the target, using a bridge if the gap is in the way. */
@@ -1544,14 +1809,14 @@ export class Simulation {
     e.y += dy * stepLen;
     e.dirX = dx; e.dirY = dy;
     if (e.fx.leap && !wasRiver && inRiver(e.y) && !onBridge(e.x)) this.events.push({ type: 'leap', id: e.id });
-    if (!e.fx.leap) this.keepOutOfRiver(e);
+    if (!e.fx.leap && !(e.riftMotion && this.tick >= e.riftMotion.burrow)) this.keepOutOfRiver(e);
     if (e.card === 'raptorRider' && !e.charging) {
       e.chargeDist += stepLen;
       if (e.chargeDist >= RULES.raptorChargeDistance) e.charging = true;
     }
     if (e.fx.rhinoCharge && !e.charging) {
       e.chargeDist += stepLen;
-      if (e.chargeDist >= e.fx.rhinoCharge * (e.fx.rhinoChargeMult ?? 1)) {
+      if (e.chargeDist >= (e.fx.rhinoCharge - (e.fx.duchessRush ?? 0)) * (e.fx.rhinoChargeMult ?? 1)) {
         e.charging = true;
         e.chargeX = dx; e.chargeY = dy;
         e.chargeDist = 0;
@@ -1715,7 +1980,7 @@ export class Simulation {
       if (!e.alive || e.kind !== 'unit') continue;
       e.x = clamp(e.x, 0.3, ARENA.width - 0.3);
       e.y = clamp(e.y, 0.3, ARENA.height - 0.3);
-      if (!e.fx.leap) this.keepOutOfRiver(e);
+      if (!e.fx.leap && !(e.riftMotion && this.tick >= e.riftMotion.burrow)) this.keepOutOfRiver(e);
     }
   }
 
@@ -1765,6 +2030,7 @@ export class Simulation {
       for (let i = 0; i < 8; i++) { h ^= buf.getUint8(i); h = Math.imul(h, 0x01000193) >>> 0; }
     };
     num(this.tick); num(this.rng.state);
+    if (this.event) { num(this.event.rotation); num(this.event.v); }
     for (const p of this.players) {
       num(p.energy); num(p.stars);
       for (const c of [...p.hand, ...p.queue]) for (let i = 0; i < c.length; i++) num(c.charCodeAt(i));
@@ -1775,6 +2041,15 @@ export class Simulation {
     }
     for (const p of this.projectiles) { num(p.id); num(p.x); num(p.y); num(p.ticksLeft); }
     for (const z of this.zones) { num(z.id); num(z.ticksLeft); }
+    for (const e of this.entities) {
+      if(e.riftMotion){num(e.riftMotion.burrow);num(e.riftMotion.end);num(e.riftMotion.tx);num(e.riftMotion.ty);for(const x of e.riftMotion.touched)num(x);}
+      if(e.sirenTurn){num(e.sirenTurn.until);num(e.sirenTurn.dx);num(e.sirenTurn.dy);num(e.sirenTurn.pileup);}
+      if(e.pinball){num(e.pinball.at);num(e.pinball.remaining);for(const x of e.pinball.visited)num(x);}
+      if(e.grudgeCaught){num(e.grudgeCaught);num(e.grudgeReady??0);}
+      if(e.mimic){num(e.mimic.until);num(e.damage);num(e.range);num(e.hitTicks);}
+    }
+    for(const p of this.pretzels){num(p.id);num(p.start);num(p.flight);num(p.tx);num(p.ty);for(const x of p.out)num(x);for(const x of p.back)num(x);}
+    for(const m of this.lavaMarks){num(m.id);num(m.at);num(m.step);for(const x of m.seen)num(x);}
     return (h >>> 0).toString(16).padStart(8, '0');
   }
 }

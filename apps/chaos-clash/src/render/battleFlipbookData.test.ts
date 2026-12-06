@@ -5,6 +5,7 @@ describe('battle flipbook sprite transport', () => {
   it('addresses each authored 4x3 block exactly once across the two atlas rows', () => {
     const frames = new Set<number>();
     for (const kind of Object.keys(BATTLE_FLIPBOOKS) as BattleFlipbook[]) {
+      if (kind === 'worldsplitter') continue; // separate, lazily selected 4×3 atlas
       const { ends, duration } = BATTLE_FLIPBOOKS[kind];
       expect(ends).toHaveLength(12);
       for (const [idx, next] of ends.entries()) {
@@ -18,6 +19,14 @@ describe('battle flipbook sprite transport', () => {
       expect(flipbookSample(kind, duration, false)).toBeNull();
     }
     expect([...frames].sort((a,b) => a-b)).toEqual(Array.from({length: 72}, (_, i) => i));
+  });
+
+  it('addresses each Worldsplitter tile once in its independent atlas and fades its held peak', () => {
+    const { ends, duration, peak } = BATTLE_FLIPBOOKS.worldsplitter;
+    expect(ends.map((_, i) => flipbookSample('worldsplitter', ends[i - 1] ?? 0, false)?.frame))
+      .toEqual(Array.from({ length: 12 }, (_, i) => i));
+    expect(flipbookSample('worldsplitter', duration, false)).toBeNull();
+    expect(flipbookSample('worldsplitter', duration / 2, true)).toEqual({ frame: peak, opacity: 0.275 });
   });
 
   it('holds the approved peak and fades out under reduced motion', () => {

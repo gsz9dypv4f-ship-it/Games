@@ -26,8 +26,8 @@
 // hibernation API, so an idle connection costs nothing.
 import { DurableObject } from 'cloudflare:workers';
 import {
-  applyOp, CARDS, cleanName, ACHIEVEMENTS, TROPHY_ROAD, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
-  TICK_RATE, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
+  applyOp, CARDS, cleanName, ACHIEVEMENTS, TROPHY_ROAD, equippedEmotes, isEarnableEmote, newProfile, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
+  STARTER_DECK, TICK_RATE, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
 } from '@games/chaos-core';
 
 export interface PublicStats { trophies: number; best: number; level: number; fav: string | null; wins: number }
@@ -52,6 +52,15 @@ export const SYNC_MAX_OPS = 200;
 export const SYNC_MAX_BATTLES = 10;
 /** how many recent battle seeds are remembered (the same battle can't count twice) */
 const SEEDS_KEPT = 200;
+/**
+ * Accounts registered before this moment may bring the progress their phone already had on their
+ * first sync (the move to server-stored progress). Anything newer starts from a new profile: a fresh
+ * id is free, so trusting a first-sync import let anyone give themselves every card, coins and gems.
+ */
+export const MIGRATE_CUTOVER = Date.UTC(2026, 11, 6, 12, 0);
+/** the day boundary (daily reward, free gift, daily deals, quests) follows a time zone the server
+ *  keeps per player; it can change at most this often (travel), so switching zones can't repeat a day */
+export const TZ_CHANGE_MS = 7 * 24 * 3600_000;
 interface SocialAtt { id: string; authed: boolean; status: 'online' | 'battle' }
 
 const ID = /^[0-9a-f]{32}$/;
@@ -83,11 +92,14 @@ export class Directory extends DurableObject {
   private sql: SqlStorage;
   /** a battle can't end sooner after the previous one than this share of its own length (0 = off, for fast test games) */
   private pace: number;
+  private migrateBefore: number;
 
   constructor(ctx: DurableObjectState, env: unknown) {
     super(ctx, env as never);
     const p = Number((env as Record<string, unknown> | undefined)?.BATTLE_PACE);
     this.pace = Number.isFinite(p) && p >= 0 ? p : 0.9;
+    const mb = Number((env as Record<string, unknown> | undefined)?.MIGRATE_BEFORE);
+    this.migrateBefore = Number.isFinite(mb) && mb > 0 ? mb : MIGRATE_CUTOVER;
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS players (
       id TEXT PRIMARY KEY, keyhash TEXT NOT NULL, name TEXT, name_lc TEXT, tag TEXT, renamed_at INTEGER,
@@ -109,6 +121,10 @@ export class Directory extends DurableObject {
     // online 1v1 results already counted (a match counts once, however often it's reported)
     this.sql.exec('CREATE TABLE IF NOT EXISTS online_results (key TEXT PRIMARY KEY, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS progress (id TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL, at INTEGER NOT NULL, last_battle INTEGER NOT NULL, seeds TEXT NOT NULL, migrated INTEGER NOT NULL)');
+    // the player's time zone as the server keeps it (null = not known yet) and when it last changed
+    const pcols = new Set(this.sql.exec<{ name: string }>('PRAGMA table_info(progress)').toArray().map((c) => c.name));
+    if (!pcols.has('tz')) this.sql.exec('ALTER TABLE progress ADD COLUMN tz INTEGER');
+    if (!pcols.has('tz_at')) this.sql.exec('ALTER TABLE progress ADD COLUMN tz_at INTEGER NOT NULL DEFAULT 0');
   }
 
   async fetch(req: Request): Promise<Response> {
@@ -407,8 +423,12 @@ export class Directory extends DurableObject {
 
   private result(me: PlayerRow, b: Body, now: number): ApiResult {
     const id = typeof b.match === 'string' ? b.match : '';
-    const m = this.sql.exec<{ id: string; player: string; seed: number; bot_trophies: number }>('SELECT * FROM matches WHERE id = ?', id).toArray()[0];
+    const m = this.sql.exec<{ id: string; player: string; seed: number; bot_trophies: number; created: number }>('SELECT * FROM matches WHERE id = ?', id).toArray()[0];
     if (!m || m.player !== me.id) return fail(404, 'not_found', 'That battle is unknown or already counted.');
+    // card levels are checked against the server's copy of your progress, so there must be one
+    // (without it any deck at any level was accepted)
+    const prog = this.loadProgress(me.id);
+    if (!prog && b.forfeit !== true) return fail(409, 'sync_first', 'Your progress is not on the server yet.');
     this.sql.exec('DELETE FROM matches WHERE id = ?', id);
     const rec = b.record as BotMatchRecord;
     const before = (me.vtrophies as number) ?? 0;
@@ -418,8 +438,9 @@ export class Directory extends DurableObject {
       return ok({ verified: true, outcome: 'loss', vtrophies: after, change: after - before, rank: this.rankOf(me.id) });
     }
     if (!rec || rec.seed !== m.seed || rec.botTrophies !== m.bot_trophies) return ok({ verified: false, reason: 'wrong battle', vtrophies: before, change: 0 });
+    // a battle can't end sooner after it was started than it lasted
+    if (!Number.isInteger(rec.result?.tick) || now - m.created < (rec.result.tick / TICK_RATE) * 1000 * this.pace) return ok({ verified: false, reason: 'too fast', vtrophies: before, change: 0 });
     // card levels come from the server's copy of your progress, not from what the phone says
-    const prog = this.loadProgress(me.id);
     if (prog && Array.isArray(rec.deck) && (rec.deck.some((c) => (rec.levels?.[c] ?? 1) !== (prog.p.cards[c]?.level ?? 0)) || rec.towerLevel !== towerLevel(prog.p))) return ok({ verified: false, reason: 'levels', vtrophies: before, change: 0 });
     const v = verifyBotMatch(rec);
     if (!v.ok) return ok({ verified: false, reason: v.reason, vtrophies: before, change: 0 });
@@ -454,31 +475,46 @@ export class Directory extends DurableObject {
     let migrated = false, cut: string[] = [];
     let p: Profile, at: number, lastBattle: number, seeds: number[], ver: number;
     const ops = Array.isArray(b.ops) ? (b.ops as TimedOp[]).slice(0, SYNC_MAX_OPS) : [];
+    let tz: number | null = null, tzAt = 0;
     if (!cur) {
-      // first time: keep the progress the phone already has (cut down where it can't be real). The ops
-      // sent along are already part of it.
-      const raw = b.migrate && typeof b.migrate === 'object' ? (b.migrate as Partial<Profile>) : {};
-      const seed = typeof raw.seed === 'number' ? raw.seed : crypto.getRandomValues(new Uint32Array(1))[0];
-      // A save code or first-sync body is not proof that a cosmetic was earned.
-      const m = migrateProgress({ ...raw, cosmetics: undefined }, seed);
-      // Only future verified claims may restore phone-only legacy Trophy Road cosmetics.
-      m.profile.road.claimed = m.profile.road.claimed.filter((i) => TROPHY_ROAD[i]?.reward.type !== 'cosmetic');
-      for (const a of ACHIEVEMENTS) if (a.stat === 'verifiedTrophies') delete m.profile.achievements[a.id];
-      p = m.profile; cut = m.cut; migrated = true;
-      at = now; lastBattle = 0; seeds = []; ver = 0;
-      const prog = progressOf(p);
-      this.sql.exec('INSERT INTO progress (id, data, ver, at, last_battle, seeds, migrated) VALUES (?, ?, ?, ?, ?, ?, ?)', me.id, JSON.stringify(prog), 1, now, 0, '[]', now);
-      return ok({ progress: prog, ver: 1, applied: ops.length, rejected: [], now, migrated, cut, ...this.verified(me.id) });
+      const serverSeed = crypto.getRandomValues(new Uint32Array(1))[0];
+      const raw = b.migrate && typeof b.migrate === 'object' ? (b.migrate as Partial<Profile>) : null;
+      if (raw && (me.created as number) < this.migrateBefore) {
+        // first time for an account from before server progress: keep the progress the phone already
+        // has (cut down where it can't be real). The ops sent along are already part of it. The seed
+        // (which decides chest contents) is always the server's.
+        // A save code or first-sync body is not proof that a cosmetic was earned.
+        const m = migrateProgress({ ...raw, seed: serverSeed, cosmetics: undefined }, serverSeed);
+        // Only future verified claims may restore phone-only legacy Trophy Road cosmetics.
+        m.profile.road.claimed = m.profile.road.claimed.filter((i) => TROPHY_ROAD[i]?.reward.type !== 'cosmetic');
+        for (const a of ACHIEVEMENTS) if (a.stat === 'verifiedTrophies') delete m.profile.achievements[a.id];
+        p = m.profile; cut = m.cut; migrated = true;
+        const prog = progressOf(p);
+        this.sql.exec('INSERT INTO progress (id, data, ver, at, last_battle, seeds, migrated) VALUES (?, ?, ?, ?, ?, ?, ?)', me.id, JSON.stringify(prog), 1, now, 0, '[]', now);
+        return ok({ progress: prog, ver: 1, applied: ops.length, rejected: [], now, migrated, cut, ...this.verified(me.id) });
+      }
+      // a newer account starts from a new profile; whatever it sends is applied as ordinary ops
+      p = newProfile(serverSeed, typeof me.name === 'string' ? me.name : 'You');
+      if (raw) cut = ['import ignored: new account'];
+      at = 0; lastBattle = 0; seeds = []; ver = 0;
+      this.sql.exec('INSERT INTO progress (id, data, ver, at, last_battle, seeds, migrated) VALUES (?, ?, ?, ?, ?, ?, ?)', me.id, JSON.stringify(progressOf(p)), 0, 0, 0, '[]', 0);
+    } else {
+      p = cur.p; at = cur.row.at; lastBattle = cur.row.last_battle; ver = cur.row.ver;
+      try { seeds = JSON.parse(cur.row.seeds) as number[]; } catch { seeds = []; }
+      tz = (cur.row as ProgressRow & { tz?: number | null }).tz ?? null;
+      tzAt = (cur.row as ProgressRow & { tz_at?: number }).tz_at ?? 0;
     }
-    p = cur.p; at = cur.row.at; lastBattle = cur.row.last_battle; ver = cur.row.ver;
-    try { seeds = JSON.parse(cur.row.seeds) as number[]; } catch { seeds = []; }
     const rejected: Array<{ i: number; reason: string }> = [];
     let applied = 0, battles = 0;
     for (const [i, raw] of ops.entries()) {
       if (!raw || typeof raw !== 'object' || typeof raw.t !== 'string') { rejected.push({ i, reason: 'bad op' }); applied++; continue; }
       if (raw.t === 'battle' && ++battles > SYNC_MAX_BATTLES) break;
       // the server's clock decides: never in the future, never before the last change it accepted
-      const op = { ...raw, at: Math.max(at, Math.min(now, int(raw.at, 0, now))), tz: int(raw.tz, -14 * 60, 14 * 60) } as TimedOp;
+      // the day boundary follows the time zone the server keeps: the phone's is taken the first time,
+      // and a change only counts once a week (switching zones back and forth repeated daily rewards)
+      const asked = int(raw.tz, -14 * 60, 14 * 60);
+      if (tz === null || (asked !== tz && now - tzAt >= TZ_CHANGE_MS)) { tzAt = now; tz = asked; }
+      const op = { ...raw, at: Math.max(at, Math.min(now, int(raw.at, 0, now))), tz } as TimedOp;
       const why = this.opProblem(me, p, op, lastBattle, seeds);
       const r = why ? { ok: false as const, reason: why } : applyOp(p, op, { verify: true, verifiedTrophies: this.verifiedTrophies(me.id), minBotTrophies: op.t === 'battle' && !op.match ? p.trophies : undefined });
       if (op.t === 'battle' || op.t === 'quit') {
@@ -495,7 +531,7 @@ export class Directory extends DurableObject {
     at = Math.max(at, now);
     ver++;
     const prog = progressOf(p);
-    this.sql.exec('UPDATE progress SET data = ?, ver = ?, at = ?, last_battle = ?, seeds = ? WHERE id = ?', JSON.stringify(prog), ver, at, lastBattle, JSON.stringify(seeds), me.id);
+    this.sql.exec('UPDATE progress SET data = ?, ver = ?, at = ?, last_battle = ?, seeds = ?, tz = ?, tz_at = ? WHERE id = ?', JSON.stringify(prog), ver, at, lastBattle, JSON.stringify(seeds), tz, tzAt, me.id);
     // the public profile shows the server's numbers
     this.sql.exec('UPDATE players SET trophies = ?, best = ?, level = ?, wins = ? WHERE id = ?', p.trophies, p.bestTrophies, p.level, p.stats.wins ?? 0, me.id);
     return ok({ progress: prog, ver, applied, rejected, now, migrated, cut, ...this.verified(me.id) });
@@ -518,8 +554,9 @@ export class Directory extends DurableObject {
     const ms = (r.result.tick / TICK_RATE) * 1000 * this.pace;
     if (lastBattle && op.at - lastBattle < ms) return 'too fast';
     if (op.match) {
-      const m = this.sql.exec<{ player: string; seed: number; bot_trophies: number }>('SELECT * FROM matches WHERE id = ?', String(op.match)).toArray()[0];
+      const m = this.sql.exec<{ player: string; seed: number; bot_trophies: number; created: number }>('SELECT * FROM matches WHERE id = ?', String(op.match)).toArray()[0];
       if (m && (m.player !== me.id || m.seed !== r.seed || m.bot_trophies !== r.botTrophies)) return 'wrong battle';
+      if (m && op.at - m.created < ms) return 'too fast';
       // (an unknown match id: e.g. it already timed out as abandoned. Still checked against your trophies.)
       if (!m && r.botTrophies < p.trophies) return 'bot too weak';
     }
@@ -581,16 +618,19 @@ export class Directory extends DurableObject {
   }
 
   /** the levels an online room uses for this player (their real ones; level 1 for anyone unknown) */
-  private async levels(b: Body): Promise<{ levels: Partial<Record<CardId, number>>; towerLevel: number; known: boolean }> {
+  private async levels(b: Body): Promise<{ levels: Partial<Record<CardId, number>>; towerLevel: number; known: boolean; verifiedEmotes: string[]; unowned?: CardId }> {
     const deck = Array.isArray(b.deck) ? (b.deck as unknown[]).filter((c): c is CardId => typeof c === 'string' && c in CARDS).slice(0, 8) : [];
     const id = typeof b.id === 'string' ? b.id : '', key = typeof b.key === 'string' ? b.key : '';
-    const ones = { levels: Object.fromEntries(deck.map((c) => [c, 1])), towerLevel: 1, known: false };
+    const ones = { levels: Object.fromEntries(deck.map((c) => [c, 1])), towerLevel: 1, known: false, verifiedEmotes: [] as string[] };
     if (!ID.test(id) || !KEY.test(key)) return ones;
     const row = this.sql.exec<PlayerRow>('SELECT * FROM players WHERE id = ?', id).toArray()[0];
     if (!row || row.keyhash !== (await sha256(key))) return ones;
     const prog = this.loadProgress(id);
     if (!prog) return ones;
-    return { levels: Object.fromEntries(deck.map((c) => [c, prog.p.cards[c]?.level ?? 1])), towerLevel: towerLevel(prog.p), known: true };
+    // Arena relates to progression, never admission. Allow the first battle's starter
+    // loans just as the bot verifier does; nothing else can enter a verified loadout unowned.
+    const unowned = deck.find((c) => !prog.p.cards[c] && !STARTER_DECK.includes(c));
+    return { levels: Object.fromEntries(deck.map((c) => [c, prog.p.cards[c]?.level ?? 1])), towerLevel: towerLevel(prog.p), known: true, verifiedEmotes: equippedEmotes(prog.p).filter(isEarnableEmote), unowned };
   }
 
   top(id: string) {

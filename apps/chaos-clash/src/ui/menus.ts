@@ -34,6 +34,7 @@ import { ONLINE_OFF_TEXT } from '../online/flow';
 import { EQUAL_LEVEL } from '@games/chaos-online';
 import type { Sfx } from '../audio';
 import { openSettings as openSettingsSheet } from './settingsSheet';
+import { ChaosEventsPanel, type EventsActions } from './chaosEvents';
 import { showResults as showResultsScreen } from './resultsScreen';
 import { firstOpenTip, guidedBattleButton } from './onboarding';
 import { seeOnboardingTip } from '../progressOps';
@@ -53,6 +54,7 @@ export interface MenuCallbacks {
   /** frames of a card's 3D model turning (card info pages) */
   spin?(id: CardId): Promise<string[]>;
   /** online 1v1 with a friend */
+  chaosEvents?: EventsActions;
   online?: { available(): boolean; create(equal: boolean): void; join(code: string): void; create2v2?(): void };
 }
 
@@ -62,6 +64,7 @@ const TABS = [
   { id: 'battle', label: 'Battle', icon: kitIcon('battle') },
   { id: 'friends', label: 'Friends', icon: kitIcon('friends') },
   { id: 'events', label: 'Quests', icon: kitIcon('quests') },
+  { id: 'chaos', label: 'Events', icon: kitIcon('chaos-mark') },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
@@ -78,6 +81,7 @@ const TAB_TITLES: Record<TabId, [string, string]> = {
   cards: ['CARDS', 'FIELD TERMINAL'],
   friends: ['FRIENDS', 'FIELD TERMINAL'],
   events: ['QUESTS', 'FIELD TERMINAL'],
+  chaos: ['CHAOS EVENTS', 'FIELD TERMINAL'],
 };
 
 /** a shop section header: big outlined title, optional clock + timer */
@@ -115,6 +119,7 @@ export class Menus {
   readonly overlayParent: HTMLElement;
   private chestRow: HTMLElement | null = null;
   private chestHead: HTMLElement | null = null;
+  private chaosEventsPanel?: ChaosEventsPanel;
   current: string | null = null;
 
   constructor(parent: HTMLElement, readonly s: Settings, public p: Profile, readonly cb: MenuCallbacks) {
@@ -131,6 +136,7 @@ export class Menus {
     pagesBox.appendChild(this.track);
     const bar = el('nav', 'cc-tabbar');
     bar.setAttribute('role', 'tablist');
+    bar.dataset.eventTabs='6';this.track.dataset.eventTabs='6';
     for (const t of TABS) {
       const page = el('div', `cc-page ${t.id}`);
       page.setAttribute('role', 'tabpanel');
@@ -153,6 +159,7 @@ export class Menus {
     this.buildShop();
     this.buildFriends();
     this.buildEvents();
+    if(this.cb.chaosEvents) this.chaosEventsPanel=new ChaosEventsPanel(this.pages.get('chaos')!,this.cb.chaosEvents);
     this.buildModes();
     this.go('battle', false);
     // an invite link (?room=CODE) opens the 1v1 Friends screen with the code filled in
@@ -223,6 +230,7 @@ export class Menus {
     if (this.current !== 'main') return;
     if (refreshQuests(this.p, now, new Date(now).getTimezoneOffset())) { this.cb.saveProfile(); this.buildEvents(); }
     if (this.chestRow) this.drawChests(now);
+    if(this.tab==='chaos')this.chaosEventsPanel?.tick();
     const sr = this.pages.get('shop')!.querySelector('.cc-shopreset') as HTMLElement | null;
     if (sr) this.buildEventsTimer(sr, now);
     const reset = this.pages.get('events')!.querySelector('.cc-reset');
@@ -274,9 +282,10 @@ export class Menus {
     this.tab = tab;
     if (was !== tab || !this.topbar.firstChild) this.buildTopbar();
     this.onTab?.(tab);
+    if(tab==='chaos')this.chaosEventsPanel?.refresh();
     const i = TABS.findIndex((t) => t.id === tab);
     this.track.style.transition = animate ? '' : 'none';
-    this.track.style.transform = `translateX(${-i * 20}%)`;
+    this.track.style.transform = `translateX(${-i * (100/TABS.length)}%)`;
     for (const [id, b] of this.tabButtons) b.setAttribute('aria-selected', String(id === tab));
     for (const [id, p] of this.pages) {
       p.setAttribute('aria-hidden', String(id !== tab));
@@ -308,8 +317,9 @@ export class Menus {
       if (!dragging && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4) dragging = true;
       if (dragging) {
         this.track.style.transition = 'none';
-        const pct = (-idx() * 20) + (dx / w()) * 20;
-        this.track.style.transform = `translateX(${Math.max(-80, Math.min(0, pct))}%)`;
+        const page=100/TABS.length;
+        const pct = (-idx() * page) + (dx / w()) * page;
+        this.track.style.transform = `translateX(${Math.max(-(TABS.length-1)*page, Math.min(0, pct))}%)`;
       }
     });
     const end = (e: PointerEvent) => {
@@ -803,8 +813,8 @@ export class Menus {
         const g = claimAchievement(this.p, id);
         if (g !== null) {
           this.save(); this.snd('win');
-          const badge = COSMETICS.find((c) => c.achievement === id);
-          toast(this.overlayParent, badge ? `New badge: ${badge.name}. Equip it in Settings.` : `+${g} gems`, 'good');
+          const reward = COSMETICS.find((c) => c.achievement === id);
+          toast(this.overlayParent, reward ? `New ${reward.kind}: ${reward.name}. Equip it in Settings.` : `+${g} gems`, 'good');
           this.buildTopbar(); this.buildEvents(); this.badges();
         }
       });

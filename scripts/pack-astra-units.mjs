@@ -42,6 +42,12 @@ const MASK_SIZE = { high: 512, low: 256 };
  *    the model it replaces: the old scan or the code-built model; see the integration notes)
  */
 const UNITS = {
+  riftjawLeviathan: { dir: 'riftjaw-leviathan', heightK: 1.10, impact: 12, timeWalk: true },
+  pinballPunk: { dir: 'pinball-punk', heightK: 1.65, impact: 12, timeWalk: true },
+  grudgeGorilla: { dir: 'grudge-gorilla', heightK: 1.55, impact: 12, stride: 0.18 },
+  wreckingDuchess: { dir: 'wrecking-duchess', heightK: 1.55, impact: 12, timeWalk: true },
+  mimicMuncher: { dir: 'mimic-muncher', heightK: 1.48, impact: 12, stride: 0.18 },
+  boomerangBakery: { dir: 'boomerang-bakery', heightK: 1.22, impact: 12, timeWalk: true },
   scrapBot: { dir: 'scrap-bot', impact: 10, stride: 0.14, heightK: 1.5078 },
   laserDrone: { dir: 'laser-drone', timeWalk: true, heightK: 0.8332 },
   streetBrawler: { dir: 'street-brawler', impact: 9, stride: 0.2261, heightK: 1.9699 },
@@ -51,6 +57,8 @@ const UNITS = {
   junkGolem: { dir: 'junk-golem', altUse: 'alternate', heightK: 1.528 },
   voidColossus: { dir: 'void-colossus', heightK: 1.3594 },
   ravenQueen: { dir: 'raven-queen', impact: 9, timeWalk: true, heightK: 1.1931 },
+  // Stock High footprint measured from the prior mesh bounds. Keep battle height, not candidate width.
+  mechTitan: { dir: 'mech-titan', source: 'stock-rematch/forgeframe-mech-titan', zeroClipStart: true, impact: 15, heightK: 1.5519643193 },
   mechaShark: { dir: 'mecha-shark', timeWalk: true, heightK: 0.856 },
   ninjaFrog: { dir: 'ninja-frog', altUse: 'alternate', impact: 13, timeWalk: true /* an in-place hop: the feet barely travel */, heightK: 0.935 },
   boomBox: { dir: 'boom-box', timeWalk: true, heightK: 1.195 },
@@ -67,8 +75,10 @@ await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 
-const glbOf = (dir, level) => {
-  for (const f of [`${dir}-${level}.glb`, `${dir}.${level}.glb`]) if (existsSync(join(SRC, dir, f))) return join(SRC, dir, f);
+const sourceDir = (cfg) => cfg.source ? join(SRC, '..', cfg.source) : join(SRC, cfg.dir);
+const glbOf = (cfg, level) => {
+  const { dir } = cfg, folder = sourceDir(cfg);
+  for (const f of [`${dir}-${level}.glb`, `${dir}.${level}.glb`]) if (existsSync(join(folder, f))) return join(folder, f);
   throw new Error(`${dir}: no ${level} GLB`);
 };
 
@@ -155,7 +165,7 @@ function measureStride(doc, joints, anim) {
 
 // ---------------------------------------------------------------- packing
 async function packLevel(kind, cfg, level) {
-  const src = glbOf(cfg.dir, level);
+  const src = glbOf(cfg, level);
   const doc = await io.read(src);
   const root = doc.getRoot();
   const meshNodes = root.listNodes().filter((n) => n.getMesh());
@@ -227,7 +237,7 @@ async function packLevel(kind, cfg, level) {
   const size = atlas.getSize()[0];
   const rgba = await sharp(Buffer.from(atlas.getImage())).ensureAlpha().raw().toBuffer();
   const webp = await sharp(rgba, { raw: { width: size, height: size, channels: 4 } }).webp({ quality: level === 'high' ? 80 : 76, alphaQuality: 70, effort: 6, smartSubsample: true }).toBuffer();
-  const maskFile = join(SRC, cfg.dir, `${cfg.dir}-team-mask.png`);
+  const maskFile = join(sourceDir(cfg), `${cfg.dir}-team-mask.png`);
   const ms = MASK_SIZE[level];
   const maskRaw = await sharp(maskFile).flatten({ background: '#000000' }).greyscale().resize(ms, ms, { kernel: 'lanczos3' }).raw().toBuffer();
   const maskWebp = await sharp(maskRaw, { raw: { width: ms, height: ms, channels: 1 } }).webp({ quality: 85, effort: 6 }).toBuffer();
@@ -248,6 +258,16 @@ async function packLevel(kind, cfg, level) {
   // ---- diagnostics + manifest data, from the clips ----
   const joints = skin.listJoints();
   const anims = Object.fromEntries(root.listAnimations().map((a) => [a.getName(), a]));
+  // Forgeframe's Blender export starts at frame 1 (1/30s); sample clips from native time zero.
+  if (cfg.zeroClipStart) for (const anim of Object.values(anims)) {
+    const inputs = [...new Set(anim.listSamplers().map((sampler) => sampler.getInput()))];
+    const start = Math.min(...inputs.map((input) => input.getScalar(0)));
+    if (start > 0) for (const input of inputs) {
+      const shifted = doc.createAccessor().setType('SCALAR').setBuffer(input.getBuffer());
+      shifted.setArray(Float32Array.from(input.getArray(), (time) => Math.max(0, time - start)));
+      for (const sampler of anim.listSamplers()) if (sampler.getInput() === input) sampler.setInput(shifted);
+    }
+  }
   const clips = {};
   for (const [name, a] of Object.entries(anims)) clips[name] = { frames: Math.round(clipLen(a) * FPS) + 1, loop: LOOPS.has(name) };
   const meas = anims.attack ? measureImpact(doc, joints, anims.attack) : null;
