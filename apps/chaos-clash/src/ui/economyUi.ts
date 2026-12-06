@@ -125,6 +125,7 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
   let i = -1;
   let opened = false;
   const showSummary = () => {
+    delete root.dataset.newCard;
     stage.innerHTML = '';
     root.classList.add('summary');
     stage.append(eyebrow, titleEl, subEl);
@@ -158,7 +159,11 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
     stage.querySelector('.reveal')?.remove();
     counter.before(card);
     const isCard = it.cls.startsWith('card');
-    setHead(isCard ? (it.cls.includes('new') ? 'Card unlocked!' : 'Card reward') : it.sub ?? '', isCard ? (it.cls.includes('new') ? 'A new unit joins your collection' : 'Copies added to your collection') : `Added to your wallet`);
+    const isNewCard = isCard && it.cls.includes('new');
+    root.dataset.newCard = String(isNewCard);
+    stage.querySelector('.new-unlock-mark')?.remove();
+    setHead(isCard ? (isNewCard ? 'Card unlocked!' : 'Card reward') : it.sub ?? '', isCard ? (isNewCard ? 'Ready to try in your battle deck' : 'Copies added to your collection') : 'Added to your wallet');
+    if (isNewCard) subEl.after(el('span', 'new-unlock-mark', '✦ COLLECTION UNLOCK'));
     const more = items.length - i - 1;
     counter.textContent = more > 0 ? `${more} more reward${more > 1 ? 's' : ''}` : '';
     act.innerHTML = `Next reward ${CHEV.right}`;

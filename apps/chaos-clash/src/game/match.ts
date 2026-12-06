@@ -13,6 +13,7 @@ import { scansWanted, scanStore } from '../render/scans';
 import type { View } from '../render/view';
 import { framePace, type LockstepClient } from '@games/chaos-online';
 import { Hud } from '../ui/hud';
+import { BattleCoach } from '../ui/onboarding';
 
 export interface MatchOptions {
   deck: CardId[];
@@ -29,6 +30,8 @@ export interface MatchOptions {
   trophies: [number, number];
   onEnd(result: MatchResult, sim: Simulation): void;
   onQuit(): void;
+  /** Opt-in local practice only. The coach advances on accepted simulation events. */
+  practice?: { finish(): void };
   toggleMute(): boolean;
   muted: boolean;
   /** cosmetics: tower skin + card back colours (null = classic) */
@@ -62,6 +65,8 @@ export class Match {
   /** seconds the online match has been waiting for the other phone */
   stalled = 0;
   readonly hud: Hud;
+  private readonly coach?: BattleCoach;
+  get practiceComplete() { return this.coach?.complete ?? false; }
   private units: UnitRenderer;
   private modelUnits: ModelUnitRenderer;
   private fx: FxRenderer;
@@ -81,7 +86,7 @@ export class Match {
 
   constructor(private view: View, uiParent: HTMLElement, private opts: MatchOptions) {
     const online = opts.online;
-    this.sim = online ? online.lock.sim : new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels });
+    this.sim = online ? online.lock.sim : new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels, tutorialPractice: !!opts.practice });
     this.me = online ? online.lock.you : ME;
     this.myTeam = seatTeam(this.me);
     const me = this.me;
@@ -114,6 +119,7 @@ export class Match {
       toggleMute: () => opts.toggleMute(),
       sound: (n) => audio.play(n),
     }, opts.names, opts.levels, opts.muted, opts.trophies);
+    if (!online && opts.practice) this.coach = new BattleCoach(this.hud.root, view, opts.practice.finish, opts.onQuit);
     if (opts.cardBack) { this.hud.root.style.setProperty('--cb1', opts.cardBack[0]); this.hud.root.style.setProperty('--cb2', opts.cardBack[1]); }
     const backArt = cardBackArt(opts.cardBackId ?? '');
     if (backArt) { this.hud.root.style.setProperty('--cb-art', backArt); this.hud.root.dataset.customBack = '1'; }
@@ -203,6 +209,7 @@ export class Match {
     this.modelUnits.update(this.sim, alpha, this.animTime, animDt);
     this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
     this.hud.update(dt, alpha);
+    if (!this.ended) this.coach?.update(this.sim.tick);
   }
 
   private lastBotEmote = -99;
@@ -237,6 +244,7 @@ export class Match {
   }
 
   private onEvents(events: SimEvent[]) {
+    this.coach?.events(events, this.sim.tick);
     this.fx.onEvents(events, this.sim, this.myTeam);
     this.units.onEvents(events, this.animTime); // the pose clock (see hit-stop)
     this.hud.onEvents(events);
@@ -327,6 +335,7 @@ export class Match {
     this.units.dispose();
     this.modelUnits.dispose();
     this.fx.dispose();
+    this.coach?.dispose();
     this.hud.dispose();
     this.placement.dispose();
   }

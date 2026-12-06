@@ -284,4 +284,6 @@ export interface SimOptions {
   levels?: Array<Partial<Record<CardId, number>>>;
   /** tower level per team (= player level; default 1) */
   towerLevels?: [number, number];
+  /** Local solo practice only: earlier repeated offers after the player's first deployment. */
+  tutorialPractice?: boolean;
 }

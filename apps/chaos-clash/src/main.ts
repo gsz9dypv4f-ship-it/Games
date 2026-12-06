@@ -5,6 +5,7 @@ import './ui/enamel.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
 import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
+import { tutorialPracticeRecord } from '@games/chaos-core';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
 import { benchmark, decide, saveBackend, storedBackend, urlBackend, webgpuAvailable, type StoredBackend } from './render/backend';
@@ -28,7 +29,7 @@ import { identityAfterBattle, identityOnLaunch } from './ui/identity';
 import { Social, type FriendsList, type Invite } from './online/social';
 import { fetchTop, flushRanked, makeRecord, startRanked } from './online/ranked';
 import { progressSync } from './online/progressSync';
-import { battleDone, claimPendingCards, quitBattle, tutorialDone } from './progressOps';
+import { battleDone, claimPendingCards, finishPractice, quitBattle, tutorialDone } from './progressOps';
 import { openInvitePicker, showInvite } from './ui/friends';
 import { toast } from './ui/economyUi';
 import type { MatchStart, LockstepClient } from '@games/chaos-online';
@@ -320,6 +321,7 @@ async function main() {
   const social = new Social(() => profile);
   const menus = new Menus(ui, settings, profile, {
     saveProfile: () => saveProfile(profile),
+    startPractice: () => void startMatch(true),
     // card info pages: the card's model turning (rendered between menu frames, no battle running)
     spin: (id) => (match ? Promise.resolve([]) : renderSpin(view.renderer, id)),
     click: () => audio.play('click'),
@@ -422,7 +424,7 @@ async function main() {
 
   const rng = new Rng((Date.now() ^ 0x9e3779b9) >>> 0);
   let starting = false;
-  async function startMatch() {
+  async function startMatch(wantsPractice = false) {
     if (starting) return;
     starting = true;
     match?.dispose();
@@ -432,11 +434,20 @@ async function main() {
     // first battle (tutorial): a soft bot with level 1 cards; after that the bot's skill,
     // deck, card levels and towers all come from your trophies (see botTiers.ts)
     const tutorial = profile.tutorial === 'battle';
+    const practice = tutorial && wantsPractice;
     // the server picks the seed (and the bot's strength) so the result can count on the
     // leaderboard; without an answer the battle is simply unverified
     const ranked = tutorial ? null : await startRanked(profile);
     starting = false;
     const seed = ranked?.seed ?? rng.nextU32();
+    const practiceDone = () => {
+      if (!match?.practiceComplete) return;
+      const result = finishPractice(tutorialPracticeRecord(seed, match.sim.log));
+      saveProfile(profile);
+      endToMenu(false);
+      if (result.ok) toast(ui, 'Practice complete! Open your starter chest.', 'good');
+      else toast(ui, 'Could not save practice. Try again or start a regular Battle.');
+    };
     const botTrophies = ranked?.botTrophies ?? profile.trophies;
     const bot = makeBotOpponent(botTrophies, seed, { tutorial });
     const names: [string, string] = [profile.name, bot.name];
@@ -484,12 +495,21 @@ async function main() {
         saveProfile(profile);
         menus.showResults(result, sim, ME, names, rewards, () => void startMatch(), () => endToMenu());
       },
+      // Practice never runs ranked progression or match-history hooks.
+      ...(practice ? {
+        practice: { finish: practiceDone },
+        onQuit: () => endToMenu(false),
+        onEnd: () => queueMicrotask(() => {
+          if (match?.practiceComplete) practiceDone();
+          else { endToMenu(false); toast(ui, 'Try practice again, or jump into Battle.'); }
+        }),
+      } : {}),
     });
     setInBattle(true);
     audio.setTrack('battle');
     requestAnimationFrame(resize);
   }
-  function endToMenu() {
+  function endToMenu(postBattlePrompts = true) {
     setInBattle(false);
     audio.setTrack('menu');
     match?.dispose();
@@ -497,9 +517,11 @@ async function main() {
     menus.show('main');
     resize();
     ensureWorld(); // prefetch a newly unlocked arena while the menu is up
-    identityAfterBattle(menus, ASK_NAME);
-    // after a finished battle, once: how to get the game on the Home Screen
-    setTimeout(() => maybeShowInstallHint(menus.overlayParent, (n) => audio.play(n)), 900);
+    // Don't put unrelated name/install prompts in front of the first practice chest.
+    if (postBattlePrompts) {
+      identityAfterBattle(menus, ASK_NAME);
+      setTimeout(() => maybeShowInstallHint(menus.overlayParent, (n) => audio.play(n)), 900);
+    }
   }
 
   menus.show('main');
