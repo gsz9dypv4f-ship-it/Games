@@ -368,7 +368,7 @@ export class RoomCore {
 
   private matchStart(seat: Seat): MatchStart {
     const m = this.match!;
-    return { match: m.n, options: m.options, names: m.names, you: seat, equal: this.equal, ...(this.size === 4 ? { bots: m.bots } : {}) };
+    return { match: m.n, options: m.options, names: m.names, you: seat, equal: this.equal, ...((this.size === 4 || this.event?.bot) ? { bots: m.bots } : {}) };
   }
 
   private sendResume(team: Seat) {
