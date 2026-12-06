@@ -1,6 +1,7 @@
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './preview'; // first: the preview copy keeps its own save (no-op in the live game)
 import './ui/style.css';
+import './ui/enamel.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
 import { seatTeam, ARENAS, exportCode, importCode, COSMETICS, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';

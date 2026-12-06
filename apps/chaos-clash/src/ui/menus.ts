@@ -23,11 +23,12 @@ import { buy, claimAchievement, claimLogin, claimQuest, claimRoad, nowServer, op
 import { Diorama } from '../render/diorama';
 import { type Settings } from '../settings';
 import { cardArt } from './art';
+import { astraHero } from './astraArt';
 import { buildQuests, buildRoad, chestSvg, flyCurrency, fmtTime, openChestSequence, setBadge, toast } from './economyUi';
-import { cardEl } from './hud';
 import { button, el } from './dom';
 import { infoOnTap, openCardInfo, setCardInfoHandler, type CardInfoHost } from './cardInfo';
 import { CHEV, ICON } from './icons';
+import { COIN, GEM, kitIcon, medal } from './kit';
 import { ONLINE_OFF_TEXT } from '../online/flow';
 import { EQUAL_LEVEL } from '@games/chaos-online';
 import { openSettings as openSettingsSheet } from './settingsSheet';
@@ -50,11 +51,11 @@ export interface MenuCallbacks {
 }
 
 const TABS = [
-  { id: 'shop', label: 'Shop', icon: ICON.shop },
-  { id: 'cards', label: 'Cards', icon: ICON.cards },
-  { id: 'battle', label: 'Battle', icon: ICON.swords },
-  { id: 'friends', label: 'Friends', icon: ICON.friends },
-  { id: 'events', label: 'Quests', icon: ICON.events },
+  { id: 'shop', label: 'Shop', icon: kitIcon('shop') },
+  { id: 'cards', label: 'Cards', icon: kitIcon('deck') },
+  { id: 'battle', label: 'Battle', icon: kitIcon('battle') },
+  { id: 'friends', label: 'Friends', icon: kitIcon('friends') },
+  { id: 'events', label: 'Quests', icon: kitIcon('quests') },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
@@ -63,6 +64,15 @@ type TabId = (typeof TABS)[number]['id'];
 
 const soon = (txt = 'Coming soon') => `<span class="cc-soon">${txt}</span>`;
 const ribbon = (txt: string, cls = '') => `<div class="cc-ribbon ${cls}"><span>${txt}</span></div>`;
+
+/** header title + caption per tab (Astra's targets: "CHAOS CLASH · FIELD TERMINAL", "CARDS", "TRADING POST") */
+const TAB_TITLES: Record<TabId, [string, string]> = {
+  battle: ['CHAOS CLASH', 'FIELD TERMINAL'],
+  shop: ['CHAOS CLASH', 'TRADING POST'],
+  cards: ['CARDS', 'FIELD TERMINAL'],
+  friends: ['FRIENDS', 'FIELD TERMINAL'],
+  events: ['QUESTS', 'FIELD TERMINAL'],
+};
 
 const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -93,6 +103,7 @@ export class Menus {
   /** where full-screen overlays (chest opening, sheets) go */
   readonly overlayParent: HTMLElement;
   private chestRow: HTMLElement | null = null;
+  private chestHead: HTMLElement | null = null;
   current: string | null = null;
 
   constructor(parent: HTMLElement, readonly s: Settings, public p: Profile, readonly cb: MenuCallbacks) {
@@ -248,7 +259,9 @@ export class Menus {
   get onBattleTab() { return this.current === 'main' && this.tab === 'battle'; }
 
   go(tab: TabId, animate = true) {
+    const was = this.tab;
     this.tab = tab;
+    if (was !== tab || !this.topbar.firstChild) this.buildTopbar();
     this.onTab?.(tab);
     const i = TABS.findIndex((t) => t.id === tab);
     this.track.style.transition = animate ? '' : 'none';
@@ -296,21 +309,52 @@ export class Menus {
 
   // ------------------------------------------------------------ top bar
 
+  /** The header, per tab (Astra's home / cards / shop targets): a title row, then either the
+   *  profile plate + stacked wallet + Friends + Settings (Battle, Shop, Friends) or the
+   *  compact level / coins / gems plates (Cards, Quests). One copy only: tests and the
+   *  coin fly-in find "Coins" / "Gems" / "My profile" / "Settings" here. */
   private buildTopbar() {
-    const p = this.p;
+    const p = this.p, tab = this.tab;
     const need = PLAYER_XP[p.level - 1] ?? PLAYER_XP[PLAYER_XP.length - 1];
     const maxed = p.level > PLAYER_XP.length;
+    const xpPct = maxed ? 100 : Math.min(100, (p.xp / need) * 100);
+    const xpTxt = maxed ? 'MAX' : `${p.xp} / ${need}`;
+    const full = tab === 'battle' || tab === 'shop' || tab === 'friends';
+    const [title, caption] = TAB_TITLES[tab];
     this.topbar.innerHTML = '';
+    this.topbar.className = `cc-mtop ${full ? 'full' : 'compact'}`;
+    this.topbar.appendChild(el('div', 'cc-brand', `<span class="mark">${kitIcon('chaos-mark')}</span><span class="t1">${title}</span><span class="cap">${caption}</span>`));
+    const row = el('div', 'cc-mrow');
     const pill = (cls: string, icon: string, inner: string, label: string) => {
       const e = el('div', `cc-mpill ${cls}`, `<span class="ic">${icon}</span>${inner}`);
       e.setAttribute('aria-label', label);
       return e;
     };
-    this.topbar.append(
-      pill('lvl', `<span class="lvnum">${p.level}</span>`, `<span class="xp"><i style="width:${maxed ? 100 : Math.min(100, (p.xp / need) * 100)}%"></i><b>${maxed ? 'MAX' : `${p.xp}/${need}`}</b></span>`, `Level ${p.level}`),
-      pill('coin', ICON.coin, `<b class="cc-coins">${p.coins.toLocaleString('en-GB')}</b>`, 'Coins'),
-      pill('gem', ICON.gem, `<b class="cc-gems">${p.gems.toLocaleString('en-GB')}</b>`, 'Gems'),
-    );
+    const coins = pill('coin', `<img src="${COIN}" alt="">`, `<b class="cc-coins">${p.coins.toLocaleString('en-GB')}</b>`, 'Coins');
+    const gems = pill('gem', `<img src="${GEM}" alt="">`, `<b class="cc-gems">${p.gems.toLocaleString('en-GB')}</b>`, 'Gems');
+    if (full) {
+      const prof = el('button', 'cc-profile', `<span class="lvhex">${kitIcon('level')}<b>${p.level}</b></span><span class="who"><span class="nm">${escHtml(p.name)}${p.account?.tag ? `<span class="tag">#${p.account.tag}</span>` : ''}</span><span class="xp"><small>XP ${xpTxt}</small><i><i style="width:${xpPct}%"></i></i></span></span><span class="chev">${kitIcon('chevron')}</span>`);
+      prof.type = 'button';
+      prof.setAttribute('aria-label', 'My profile');
+      prof.addEventListener('click', () => { this.cb.click(); openProfile(this, 'me'); });
+      const wallet = el('div', 'cc-wallet');
+      wallet.append(coins, gems);
+      const fr = el('button', 'cc-iconbtn', kitIcon('friends'));
+      fr.type = 'button';
+      fr.setAttribute('aria-label', 'Friends');
+      fr.addEventListener('click', () => { this.cb.tab(); this.go('friends'); });
+      const gear = el('button', 'cc-iconbtn', kitIcon('gear'));
+      gear.type = 'button';
+      gear.setAttribute('aria-label', 'Settings');
+      gear.addEventListener('click', () => { this.cb.click(); this.openSettings(); });
+      row.append(prof, wallet, fr, gear);
+    } else {
+      row.append(
+        pill('lvl', kitIcon('level'), `<b class="lvnum">Lvl ${p.level}</b><span class="xp"><i style="width:${xpPct}%"></i></span>`, `Level ${p.level}`),
+        coins, gems,
+      );
+    }
+    this.topbar.appendChild(row);
   }
 
   // ------------------------------------------------------------ Battle tab
@@ -319,32 +363,19 @@ export class Menus {
     const p = this.p;
     const page = this.pages.get('battle')!;
     page.innerHTML = '';
-    const head = el('div', 'cc-bhead');
-    const prof = el('div', 'cc-profile', `<div class="nm">${escHtml(p.name)}${p.account?.tag ? `<span class="tag">#${p.account.tag}</span>` : ''}</div><div class="sub">Level ${p.level}</div><div class="tro">${ICON.trophy}<b>${p.trophies}</b></div>`);
-    prof.setAttribute('role', 'button');
-    prof.setAttribute('aria-label', 'My profile');
-    prof.addEventListener('click', () => { this.cb.click(); openProfile(this, 'me'); });
-    const side = el('div', 'cc-bhead-btns');
-    const gear = el('button', 'cc-iconbtn', ICON.gear);
-    gear.type = 'button';
-    gear.setAttribute('aria-label', 'Settings');
-    gear.addEventListener('click', () => { this.cb.click(); this.openSettings(); });
-    const fr = el('button', 'cc-iconbtn', ICON.friends);
-    fr.type = 'button';
-    fr.setAttribute('aria-label', 'Friends');
-    fr.addEventListener('click', () => { this.cb.tab(); this.go('friends'); });
-    side.append(fr, gear);
-    head.append(prof, side);
     // arena diorama + name + trophy road plaque (tap: the trophy road)
     const ai = arenaIndex(p.trophies);
     const arena = ARENAS[ai], next = ARENAS[ai + 1];
     this.diorama.setArena(arena.id);
     const stage = el('div', 'cc-stage');
-    stage.appendChild(el('div', 'cc-arena-title', `<div class="t outline">${arena.name}</div><div class="sub">Arena ${ai + 1}</div>`));
-    stage.appendChild(this.diorama.slot);
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const aperture = el('div', 'cc-aperture');
+    aperture.appendChild(this.diorama.slot);
+    stage.append(aperture, el('div', 'cc-arena-title', `<span class="pill">ARENA ${pad2(ai + 1)}</span><div class="t">${arena.name}</div>`),
+      el('div', 'cc-arena-count', `${pad2(ai + 1)} / ${pad2(ARENAS.length)}`));
     const from = arena.trophies, to = next?.trophies ?? arena.trophies;
     const frac = next ? Math.min(1, (p.trophies - from) / (to - from)) : 1;
-    const road = el('button', 'cc-road', `${ICON.trophy}<div class="bar"><i style="width:${frac * 100}%"></i><b>${p.trophies}${next ? `/${to}` : ''}</b></div><span class="next">${next ? `${ICON.lock} ${next.name}` : 'Top arena!'}</span>`);
+    const road = el('button', 'cc-road', `<span class="medal">${kitIcon('trophy')}</span><span class="info"><span class="r1"><b>Trophy Road</b><b>${p.trophies}${next ? ` / ${to}` : ''}</b></span><span class="bar"><i style="width:${frac * 100}%"></i></span><span class="next">${next ? `${kitIcon('lock')} Next: ${next.name}` : 'Top arena!'}</span></span><span class="chev">${kitIcon('chevron')}</span>`);
     road.type = 'button';
     road.setAttribute('aria-label', `Trophy road: ${p.trophies} trophies${next ? `, ${to} unlocks ${next.name}` : ''}`);
     road.addEventListener('click', () => { this.cb.click(); this.openRoad(); });
@@ -355,24 +386,23 @@ export class Menus {
     const deckBtn = el('button', 'cc-deckbtn');
     deckBtn.type = 'button';
     deckBtn.setAttribute('aria-label', 'Deck');
-    const first = p.deck[0];
-    const art = cardArt(first);
-    deckBtn.innerHTML = `${art ? `<img src="${art}" alt="">` : ''}<span class="lv">${p.cards[first]?.level ?? 1}</span>`;
+    deckBtn.innerHTML = `${kitIcon('deck')}<span>Deck</span>`;
     deckBtn.addEventListener('click', () => { this.cb.tab(); this.go('cards'); });
-    const battle = button(`Battle<div class="sub">${ICON.swords}vs Bot · ${ARENAS[arenaIndex(p.trophies)].name}</div>`, 'sun cc-battlebtn', () => { this.cb.click(); this.cb.start(); });
+    const battle = button(`<span class="sw">${kitIcon('battle')}</span><span class="bt"><span class="big">BATTLE</span><span class="sub">vs Bot</span></span>`, 'sun cc-battlebtn', () => { this.cb.click(); this.cb.start(); });
     battle.appendChild(el('span', 'cc-shine'));
     battle.setAttribute('aria-label', 'Battle vs Bot');
     if (p.tutorial === 'battle') { battle.classList.add('cc-tut'); battle.appendChild(el('div', 'cc-tutbubble', 'Tap <b>Battle</b> for your first match!')); }
-    const modesBtn = el('button', 'cc-modesbtn', `${ICON.trophy}<span>Modes</span>`);
+    const modesBtn = el('button', 'cc-modesbtn', `${kitIcon('modes')}<span>Modes</span>`);
     modesBtn.type = 'button';
     modesBtn.setAttribute('aria-label', 'Game modes');
     modesBtn.addEventListener('click', () => { this.cb.click(); this.openModes(); });
     row.append(deckBtn, battle, modesBtn);
     stage.appendChild(road); // trophy road sits on the diorama's base, like a plaque
     // 4 chest slots
+    this.chestHead = el('div', 'cc-sechead', '<h3>Chest Bay</h3><span></span>');
     this.chestRow = el('div', 'cc-chests');
     this.drawChests(nowServer());
-    page.append(head, stage, row, this.chestRow);
+    page.append(stage, row, this.chestHead, this.chestRow);
   }
 
   private drawChests(now: number) {
@@ -397,17 +427,19 @@ export class Menus {
     }
     row.dataset.key = key;
     row.innerHTML = '';
+    const occ = this.chestHead?.querySelector('span');
+    if (occ) occ.textContent = `${p.chests.filter(Boolean).length} / ${p.chests.length} OCCUPIED`;
     p.chests.forEach((c, i) => {
       const slot = el('button', `cc-chestslot${c ? ` ${c.kind} ${chestState(c, now)}` : ' empty'}`);
       slot.type = 'button';
       if (!c) {
-        slot.innerHTML = '<span class="em">Chest slot</span>';
+        slot.innerHTML = `<span class="nm">Slot ${String(i + 1).padStart(2, '0')}</span><span class="em">${kitIcon('empty')}</span><b>Empty</b>`;
         slot.disabled = true;
         slot.setAttribute('aria-label', 'Empty chest slot');
       } else {
         const st = chestState(c, now);
-        const label = st === 'ready' ? '<b class="open">OPEN!</b>' : st === 'unlocking' ? `<b>${fmtTime(c.unlockEnd! - now)}</b>` : `<b>${chestTimeText(c.kind)}</b><small>Tap to unlock</small>`;
-        slot.innerHTML = `<span class="ar">Arena ${c.arena + 1}</span>${chestSvg(c.kind)}${label}`;
+        const label = st === 'ready' ? '<b class="open">OPEN</b>' : st === 'unlocking' ? `<b>${fmtTime(c.unlockEnd! - now)}</b>` : `<b>Unlock</b><small>${chestTimeText(c.kind)}</small>`;
+        slot.innerHTML = `<span class="nm">${CHESTS[c.kind].name.replace(' Chest', '')}</span>${chestSvg(c.kind)}${label}`;
         slot.setAttribute('aria-label', `${CHESTS[c.kind].name}: ${st === 'ready' ? 'ready to open' : st === 'unlocking' ? `unlocking, ${fmtTime(c.unlockEnd! - now)} left` : 'locked'}`);
         slot.addEventListener('click', () => { this.cb.click(); this.chestTap(i); });
         if (p.tutorial === 'chest' && st === 'ready') { slot.classList.add('cc-tut'); slot.appendChild(el('div', 'cc-tutbubble up', 'Your first chest - tap to open!')); }
@@ -501,22 +533,26 @@ export class Menus {
   // ------------------------------------------------------------ Cards tab
 
   /** Deck/collection card: rarity frame, level band, copies progress (green + arrow when upgradable). */
+  /** A deck / collection tile (Astra's deck target): her hero render in the rarity tile frame,
+   *  live cost gem, name bar and a level + copies strip. Tap: card info. */
   private deckCard(id: CardId, inDeck: boolean): HTMLDivElement {
     const p = this.p;
+    const def = CARDS[id];
     const owned = !!p.cards[id];
     const pr = cardProgress(p, id);
-    const wrap = el('div', `cc-dcard r-${CARDS[id].rarity}${owned ? '' : ' unfound'}${pr.canUpgrade ? ' can-up' : ''}`);
-    const c = cardEl(id);
-    c.classList.add('lvl', `r-${CARDS[id].rarity}`);
-    c.appendChild(el('span', `lvband ${CARDS[id].rarity}`, owned ? (pr.max ? 'MAX' : `Level ${pr.level}`) : 'Not found'));
+    const ready = owned && (pr.canUpgrade || (!pr.max && pr.count >= pr.need));
+    const wrap = el('div', `cc-dcard r-${def.rarity}${owned ? '' : ' unfound'}${pr.canUpgrade ? ' can-up' : ''}`);
+    const c = el('div', `cc-card tile r-${def.rarity}`);
+    c.dataset.card = id;
+    c.setAttribute('role', 'button');
+    c.setAttribute('aria-label', `${def.name}, costs ${def.cost} elixir`);
+    const fill = !owned ? 0 : pr.max ? 100 : Math.min(100, (pr.count / Math.max(1, pr.need)) * 100);
+    const where = ARENAS.find((a) => a.cards.includes(id));
+    const strip = owned
+      ? `<span class="lv${ready ? ' full' : ''}"><i style="width:${fill}%"></i><small>${pr.max ? 'MAX' : `LV ${pr.level}`}</small><b>${pr.max ? '' : `${pr.count}/${pr.need}`}</b></span>`
+      : `<span class="lv locked"><small>${where ? where.name : 'Chaos Chest'}</small></span>`;
+    c.innerHTML = `<span class="win"><img src="${astraHero(id)}" alt="" draggable="false" loading="lazy"></span><span class="cost">${def.cost}</span><span class="nm">${def.name}</span>${strip}`;
     wrap.appendChild(c);
-    if (owned) {
-      const fill = pr.max ? 100 : Math.min(100, (pr.count / Math.max(1, pr.need)) * 100);
-      wrap.appendChild(el('div', `cc-prog${pr.canUpgrade || (!pr.max && pr.count >= pr.need) ? ' full' : ''}`, `<span class="ar">${ICON.up}</span><div class="bar"><i style="width:${fill}%"></i><b>${pr.max ? 'MAX' : `${pr.count}/${pr.need}`}</b></div>`));
-    } else {
-      const where = ARENAS.find((a) => a.cards.includes(id));
-      wrap.appendChild(el('div', 'cc-prog locked', `<b>${where ? where.name : 'Chaos Chest'}</b>`));
-    }
     if (inDeck && this.swapCard) c.classList.add('wiggle');
     return wrap;
   }
@@ -526,7 +562,7 @@ export class Menus {
     const page = this.pages.get('cards')!;
     const scroll = page.scrollTop;
     page.innerHTML = '';
-    page.insertAdjacentHTML('beforeend', `<div class="cc-header">${ICON.cards}<span>Battle Deck</span></div>`);
+    const deckPanel = el('section', 'cc-cpanel', `<div class="cc-chead">${kitIcon('deck')}<h3>Battle Deck</h3><span>${p.deck.length} / 8 CARDS</span></div>`);
     const avg = (p.deck.reduce((a, c) => a + CARDS[c].cost, 0) / 8).toFixed(1);
     if (this.swapCard) {
       const tip = el('div', 'cc-tip', `<b>Tap a card in your deck to swap in ${CARDS[this.swapCard].name}.</b>`);
@@ -548,8 +584,10 @@ export class Menus {
       });
       deckGrid.appendChild(w);
     });
-    page.append(deckGrid, el('div', 'cc-avg', `${ICON.drop}<b>${avg}</b><span>Average elixir</span>`));
-    page.insertAdjacentHTML('beforeend', `<div class="cc-ribbon blue"><span>Collection</span></div>`);
+    deckPanel.append(deckGrid, el('div', 'cc-avg', `${ICON.drop}<span>Average elixir</span><b>${avg}</b>`));
+    page.append(deckPanel);
+    const nFound = CARD_IDS.filter((c) => p.cards[c]).length;
+    const collPanel = el('section', 'cc-cpanel', `<div class="cc-chead">${kitIcon('deck')}<h3>Collection</h3><span>${nFound} FOUND</span></div><p class="cc-csub">Find new cards in chests and higher arenas.</p>`);
     const collGrid = el('div', 'cc-grid4 cc-collection');
     const found = CARD_IDS.filter((c) => p.cards[c] && !p.deck.includes(c));
     const missing = CARD_IDS.filter((c) => !p.cards[c]);
@@ -560,8 +598,8 @@ export class Menus {
       c.addEventListener('click', () => { this.cb.click(); this.cardInfo(id, false); });
       collGrid.appendChild(w);
     }
-    const nFound = CARD_IDS.filter((c) => p.cards[c]).length;
-    page.append(collGrid, el('div', 'cc-foot', `${nFound} of ${CARD_IDS.length} cards found · new cards drop in higher arenas`));
+    collPanel.append(collGrid, el('div', 'cc-foot', `${nFound} of ${CARD_IDS.length} cards found`));
+    page.append(collPanel);
     page.scrollTop = scroll;
   }
 
@@ -835,6 +873,7 @@ export class Menus {
 
   /** @internal (settings / results modules) */
   openSheet(box: HTMLElement, label: string) {
+    enamelDialog(box, label);
     this.sheet.innerHTML = '';
     this.sheet.setAttribute('role', 'dialog');
     this.sheet.setAttribute('aria-label', label);
@@ -852,4 +891,27 @@ export class Menus {
   showResults(result: MatchResult, sim: Simulation, me: Team, names: [string, string], rw: BattleRewards, onAgain: () => void, onMenu: () => void) {
     showResultsScreen(this, result, sim, me, names, rw, onAgain, onMenu);
   }
+}
+
+/** Dialog medallion + eyebrow per sheet (Astra's dialogs: a gold medal over the blue title band) */
+const DIALOGS: [RegExp, string, string][] = [
+  [/^Buy /, 'coin', 'SHOP'],
+  [/^(Choose your name|Change name)$/, 'pen', 'PLAYER IDENTITY'],
+  [/^Profile of /, 'id', 'PLAYER IDENTITY'],
+  [/^Daily reward$/, 'gift', 'DAILY'],
+  [/ details$/, 'gift', 'CHEST'],
+  [/^Top 100$/, 'trophy', 'LEADERBOARD'],
+  [/^(Add a friend|Invite to 2v2)$/, 'friends', 'FRIENDS'],
+];
+
+/** Give a sheet's first heading Astra's dialog header: medal, small eyebrow and the title on a blue band. */
+export function enamelDialog(box: HTMLElement, label: string) {
+  const hit = DIALOGS.find(([re]) => re.test(label));
+  if (!hit || box.querySelector(':scope > .cc-dhead')) return;
+  const h2 = box.querySelector(':scope > h2');
+  if (!h2) return;
+  box.classList.add('cc-dialog');
+  const head = el('div', 'cc-dhead', `${medal(hit[1])}<div class="tt"><small>${hit[2]}</small></div>`);
+  h2.replaceWith(head);
+  head.querySelector('.tt')!.appendChild(h2);
 }
