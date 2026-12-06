@@ -4,7 +4,7 @@ import { LockstepClient, PROTOCOL_VERSION, type ServerMsg } from '@games/chaos-o
 import { startLocalRelay, type LocalRelay } from './local';
 
 let relay: LocalRelay;
-beforeAll(async () => { relay = await startLocalRelay(8817, { API_PER_IP:1000, CREATES_PER_IP:1000, COUNTDOWN_MS:100 }); },120_000);
+beforeAll(async () => { relay = await startLocalRelay(8817, { API_PER_IP:1000, CREATES_PER_IP:1000, COUNTDOWN_MS:100, MIGRATE_BEFORE:9e15 }); },120_000);
 afterAll(() => relay?.stop());
 const hex = (n:number) => Buffer.from(crypto.getRandomValues(new Uint8Array(n))).toString('hex');
 async function account(owned:boolean) {

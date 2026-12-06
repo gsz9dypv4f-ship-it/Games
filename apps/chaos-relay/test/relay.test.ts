@@ -11,7 +11,7 @@ const DECK_B: CardId[] = ['junkGolem', 'cyberYeti', 'gravityWell', 'gooMonster',
 
 let relay: LocalRelay;
 beforeAll(async () => {
-  relay = await startLocalRelay(8790, { ROOM_EXPIRE_MS: 2500, RECONNECT_MS: 2500, REPLAY_WAIT_MS: 4000, COUNTDOWN_MS: 100, CREATES_PER_DEVICE: 3, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000 });
+  relay = await startLocalRelay(8790, { ROOM_EXPIRE_MS: 2500, RECONNECT_MS: 2500, REPLAY_WAIT_MS: 4000, COUNTDOWN_MS: 100, CREATES_PER_DEVICE: 3, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, MIGRATE_BEFORE: 9e15 });
 }, 120_000);
 afterAll(() => relay?.stop());
 
