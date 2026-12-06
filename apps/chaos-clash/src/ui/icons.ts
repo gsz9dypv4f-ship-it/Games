@@ -1,3 +1,4 @@
+import { COIN, CROWN, DROP, GEM, TROPHY } from './kit';
 // Small inline SVG icons (original, drawn here) used by the menus and HUD.
 const svg = (body: string, vb = '0 0 24 24') => `<svg viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 
@@ -57,24 +58,17 @@ export const CHEV = {
   right: svg('<path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'),
 };
 
-// ---- 3D-lit icons (render/icons3d.ts): once rendered, they replace the drawn coin, gem,
-// trophy and crowns everywhere. They sit inside the same <svg viewBox="0 0 24 24"> wrapper,
-// so every size rule in the CSS keeps working. ----
-const pic = (url: string, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" data-3d="1"><image href="${url}" x="-2.5" y="-2.5" width="29" height="29"${extra}/></svg>`;
-export function useIcons3d(i: { coin?: string; gem?: string; trophy?: string; crown: Partial<Record<'gold' | 'blue' | 'red', string>> }) {
-  if (i.coin) ICON.coin = pic(i.coin);
-  if (i.gem) ICON.gem = pic(i.gem);
-  if (i.trophy) ICON.trophy = pic(i.trophy);
-  const drawn = ICON.crown;
-  if (i.crown.gold) {
-    const c = i.crown;
-    ICON.crown = (fill = '#ffcf33') => {
-      const f = fill.toLowerCase();
-      if (f === '#9aa3bd') return pic(c.gold!, ' style="filter:grayscale(1) brightness(0.75)" opacity="0.7"'); // not earned
-      const rgb = parseInt(f.slice(1), 16), r = rgb >> 16, b = rgb & 255;
-      if (r > b + 40 && c.red && f !== '#ffcf33') return pic(c.red);
-      if (b > r + 40 && c.blue) return pic(c.blue);
-      return c.gold ? pic(c.gold) : drawn(fill);
-    };
-  }
-}
+// ---- Astra's final reward art (props/rewards via ui/kit): the coin, gem, trophy, crown and
+// elixir drop everywhere. They sit inside the same <svg viewBox="0 0 24 24"> wrapper, so every
+// size rule in the CSS keeps working. (The 3D-lit icons rendered at start-up are no longer used
+// for these: her flat-lit pictures match the enamel UI.) ----
+const pic = (url: string, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" data-art="1"><image href="${url}" x="-1" y="-1" width="26" height="26"${extra}/></svg>`;
+ICON.coin = pic(COIN);
+ICON.gem = pic(GEM);
+ICON.trophy = pic(TROPHY);
+ICON.drop = pic(DROP);
+ICON.crown = (fill = '#ffcf33') => fill.toLowerCase() === '#9aa3bd'
+  ? pic(CROWN, ' style="filter:grayscale(1) brightness(0.8)" opacity="0.55"') // not earned
+  : pic(CROWN);
+/** kept for main.ts: the 3D-lit icons arrive after start-up; Astra's art already covers them */
+export function useIcons3d(_i: { coin?: string; gem?: string; trophy?: string; crown: Partial<Record<'gold' | 'blue' | 'red', string>> }) { /* her art wins */ }

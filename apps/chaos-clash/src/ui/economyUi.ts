@@ -9,38 +9,24 @@ import { cardEl } from './hud';
 import { infoOnTap } from './cardInfo';
 import { el } from './dom';
 import { ICON } from './icons';
+import { chestUrl } from './kit';
 
 // ------------------------------------------------------------------ chest art
 
-const CHEST_COLORS: Record<ChestKind, { body: string; dark: string; band: string; lock: string; glow?: string }> = {
-  wooden: { body: '#c0834a', dark: '#7d5131', band: '#8f9aa6', lock: '#e8e2d0' },
-  silver: { body: '#d5dde8', dark: '#7c8796', band: '#5a6474', lock: '#ffffff' },
-  gold: { body: '#ffcf3a', dark: '#c98a00', band: '#8a5a00', lock: '#fff3a0', glow: '#ffe680' },
-  legendary: { body: '#8c4cf0', dark: '#4a1f9e', band: '#3df0e0', lock: '#ffe680', glow: '#9ff6ff' },
-  chaos: { body: '#ff3df2', dark: '#5a1678', band: '#2a1766', lock: '#ffe14d', glow: '#ff9cf8' },
-};
-
-/** a chunky chest in the same outlined style as the other icons; `open` lifts the lid */
-/** 3D chest pictures (render/icons3d.ts), once rendered: closed + the lid opening frame by frame */
+/** 3D chest pictures (render/icons3d.ts), once rendered: closed + the lid opening frame by frame.
+ *  Only the chest-opening stage uses them; everywhere else shows Astra's chest art. */
 const chest3d: Partial<Record<ChestKind, { closed: string; open: string[] }>> = {};
 export function useChests3d(c: Partial<Record<ChestKind, { closed: string; open: string[] }>>) { Object.assign(chest3d, c); }
 export const chestFrames = (kind: ChestKind) => chest3d[kind]?.open ?? null;
 const chestPic = (kind: ChestKind, url: string) => `<svg viewBox="0 0 64 60" class="cc-chest-svg ${kind} c3d" aria-hidden="true"><image href="${url}" x="-2" y="-3" width="68" height="64"/></svg>`;
 
+/** Astra's chest art (props/chests) as a small picture: chest slots, shop, rewards, road */
 export function chestSvg(kind: ChestKind, open = false): string {
-  const c3 = chest3d[kind];
-  if (c3) return chestPic(kind, open ? c3.open[c3.open.length - 1] : c3.closed);
-  const c = CHEST_COLORS[kind];
-  const O = 'stroke="#17203a" stroke-width="3" stroke-linejoin="round"';
-  const lid = open
-    ? `<g transform="translate(0 -14) rotate(-14 10 26)"><path d="M6 26a26 14 0 0 1 52 0z" fill="${c.body}" ${O}/><path d="M6 26h52" ${O}/></g>`
-    : `<path d="M6 28a26 15 0 0 1 52 0z" fill="${c.body}" ${O}/><path d="M14 16v12M50 16v12" stroke="${c.band}" stroke-width="5"/><path d="M6 28a26 15 0 0 1 52 0z" fill="none" ${O}/>`;
-  const bolt = kind === 'chaos' ? `<path d="M34 34l-6 9h5l-3 8 8-11h-5l3-6z" fill="${c.lock}" stroke="#17203a" stroke-width="1.5" stroke-linejoin="round"/>` : `<rect x="27" y="30" width="10" height="12" rx="2" fill="${c.lock}" ${O.replace('3', '2')}/>`;
-  return `<svg viewBox="0 0 64 60" class="cc-chest-svg ${kind}" aria-hidden="true">${c.glow ? `<ellipse cx="32" cy="34" rx="30" ry="24" fill="${c.glow}" opacity="0.35"/>` : ''}
-    <path d="M6 28h52v24a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="${c.body}" ${O}/><path d="M6 44h52" stroke="${c.dark}" stroke-width="4"/>
-    <path d="M14 28v28M50 28v28" stroke="${c.band}" stroke-width="5"/><path d="M6 28h52v24a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="none" ${O}/>
-    ${open ? `<ellipse cx="32" cy="28" rx="22" ry="5" fill="#fff6c8"/>` : ''}${lid}${bolt}</svg>`;
+  return `<svg viewBox="0 0 64 60" class="cc-chest-svg ${kind} art" aria-hidden="true"><image href="${chestUrl(kind, open)}" x="-4" y="-6" width="72" height="72"/></svg>`;
 }
+
+/** the chest on the opening stage: the 3D chest once rendered, else Astra's picture */
+const chestStage = (kind: ChestKind) => (chest3d[kind] ? chestPic(kind, chest3d[kind]!.closed) : chestSvg(kind));
 
 export const fmtTime = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -86,7 +72,7 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', kind ? `${CHESTS[kind].name} opening` : `${title ?? 'Rewards'}`);
   const stage = el('div', 'stage');
-  const chest = el('div', 'chest drop', kind ? chestSvg(kind) : '');
+  const chest = el('div', 'chest drop', kind ? chestStage(kind) : '');
   const hint = el('div', 'hint', kind ? 'Tap to open!' : '');
   const titleEl = el('div', 'title outline', kind ? CHESTS[kind].name : title ?? '');
   const counter = el('div', 'left');
