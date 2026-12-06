@@ -1,0 +1,9 @@
+# Snowball Roller
+
+Original Epic winter scout for Chaos Clash. This redesign keeps the signature snowball clean and pale instead of wrapping it in team bands. Chunky, partly embedded glacier facets, a few orange pieces of snowjunk and two broad cyan-white powder arcs give the sphere its own shape. The rider's exaggerated amber goggles, crooked toothy grin, trapper cap, skyward scarf, ski shoulders and mittens carry the stronger blue/red identity. Skin, lens glints, snow, debris and cold effects stay fixed when team color changes.
+
+- **Proofs:** The phone proof compares the current model and both redesign factions at the same positions and 390×845 phone framing using the actual Three.js battle camera. The camera proof keeps its 22° transform in a larger optical crop and compares current and redesign at the same starting height (4.243 world units). The in-arena closeups show both teams at larger crop. The turnaround shows the reference, front, rear and roll pose.
+- **Source:** The Blender file packs both editable LODs, neutral and team maps, 16 deform joints, six clips and studio cameras.
+- **Runtime handoff:** High **9,970** / low **3,958** triangles, grounded height one, +Z forward. One embedded RGBA atlas, 1024² high or 512² low, and no extra texture draw for metallic/roughness; optional alpha carries directional shading paint. The anchored cold crescents and powder flecks are stylized meshes, not a gameplay radius indicator or collision surface.
+- **Clips:** idle, walk (rotating boulder and separate articulated rider), attack, hit, death, deploy, authored at 30 fps. Gameplay owns growth, position, collision and attacks. Neither proof changes those systems or ships runtime integration.
+- **Team preview:** Swap the red/blue proof PNG onto the team_tint material (sRGB, flipY = false, white material multiplier). The neutral atlas and team mask support dynamic tinting.
