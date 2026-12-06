@@ -1,7 +1,7 @@
 {
   "modeledCards": 37,
-  "selectedForNewArt": 18,
-  "keepStock": 19,
+  "selectedForNewArt": 19,
+  "keepStock": 18,
   "pureSpells": 8,
   "models": [
     {
@@ -141,9 +141,39 @@
       "name": "Mech Titan",
       "kind": "unit",
       "rarity": "legendary",
-      "selection": "stock",
-      "review": "Keep current",
-      "reason": "Three new contrast passes improved faction sorting over the pale draft, but stock still has the clearest heavy-unit silhouette and visor at true phone size."
+      "selection": "art",
+      "review": "Approved",
+      "existingPullRequest": 107,
+      "path": "stock-rematch/forgeframe-mech-titan",
+      "reason": "Forgeframe won the matched 390×845 Medium rematch with an asymmetric silhouette and broad neutral faction armor at the stock battle height.",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "mech-titan-high.glb",
+          "triangles": 5432,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "mech-titan-low.glb",
+          "triangles": 3920,
+          "animations": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ]
+        }
+      ]
     },
     {
       "id": "raptorRider",

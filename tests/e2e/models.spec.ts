@@ -4,9 +4,9 @@ import { expect, test } from '@playwright/test';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 /** the artist's rigged units (art-astra/units, selected in the roster review): keyframed clips, never the old models */
-const ASTRA = ['scrapBot', 'laserDrone', 'streetBrawler', 'turret', 'teslaCoil', 'cyberYeti', 'junkGolem', 'voidColossus', 'ravenQueen',
+const ASTRA = ['mechTitan', 'scrapBot', 'laserDrone', 'streetBrawler', 'turret', 'teslaCoil', 'cyberYeti', 'junkGolem', 'voidColossus', 'ravenQueen',
   'mechaShark', 'ninjaFrog', 'boomBox', 'woollyMammoth', 'thunderRhino', 'mushroomMob', 'mirrorKnight', 'snowballRoller', 'lanternGhost'];
-const SCANNED = [...ASTRA, 'alienSwarm', 'hacker', 'mechTitan', 'raptorRider', 'gooMonster'];
+const SCANNED = [...ASTRA, 'alienSwarm', 'hacker', 'raptorRider', 'gooMonster'];
 
 test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
   test.setTimeout(240_000);

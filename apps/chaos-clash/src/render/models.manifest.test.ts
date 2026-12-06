@@ -14,7 +14,7 @@ const manifest = JSON.parse(readFileSync(new URL('manifest.json', DIR), 'utf8'))
 
 // ---- scans (Tripo, auto-rigged) ----
 const BUDGET: Record<string, [number, number]> = {
-  hacker: [10500, 4400], mechTitan: [16800, 6600], raptorRider: [12600, 5500],
+  hacker: [10500, 4400], raptorRider: [12600, 5500],
   alienSwarm: [3150, 1300], gooMonster: [8400, 3300], sideTower: [16800, 6600], mainTower: [18900, 7700],
   stormWyrm: [18900, 7350],
 };
@@ -38,7 +38,7 @@ describe('scanned models', () => {
     }
   });
   it('humanoids have legs, arms and a head; the raptor a tail; towers an aiming head', () => {
-    for (const k of ['hacker', 'mechTitan']) expect(Object.keys(manifest[k].high.rig).sort()).toEqual(['armL', 'armR', 'head', 'legL', 'legR']);
+    expect(Object.keys(manifest.hacker.high.rig).sort()).toEqual(['armL', 'armR', 'head', 'legL', 'legR']);
     expect(Object.keys(manifest.raptorRider.high.rig).sort()).toEqual(['head', 'legL', 'legR', 'tail']);
     for (const k of ['sideTower', 'mainTower']) expect(Object.keys(manifest[k].high.rig)).toEqual(['head']);
     // pivots are inside the normalised model (height 1, facing +Z)
@@ -50,7 +50,7 @@ describe('scanned models', () => {
 /** docs/art-specs.md triangle budgets (high / low) */
 const CLASS = { troop: [10000, 4000], swarm: [3000, 1200], medium: [12000, 5000], giant: [16000, 6000] } as const;
 const ASTRA_CLASS: Record<string, keyof typeof CLASS> = {
-  scrapBot: 'troop', laserDrone: 'troop', streetBrawler: 'troop', turret: 'medium', teslaCoil: 'medium', cyberYeti: 'giant',
+  mechTitan: 'giant', scrapBot: 'troop', laserDrone: 'troop', streetBrawler: 'troop', turret: 'medium', teslaCoil: 'medium', cyberYeti: 'giant',
   junkGolem: 'giant', voidColossus: 'giant', ravenQueen: 'medium', mechaShark: 'troop', ninjaFrog: 'troop', boomBox: 'medium',
   woollyMammoth: 'giant', thunderRhino: 'medium', mushroomMob: 'swarm', mirrorKnight: 'troop', snowballRoller: 'troop', lanternGhost: 'troop',
 };
@@ -100,6 +100,8 @@ describe("Astra's rigged units (art-astra/units)", () => {
     }
   });
   it('the README contact frames are used where Astra gave them', () => {
+    expect(manifest.mechTitan.anim!.impact).toBeCloseTo(15 / 30);
+    expect(manifest.mechTitan.heightK).toBeCloseTo(1.5519643193, 8);
     expect(manifest.cyberYeti.anim!.impact).toBeCloseTo(14 / 30);
     expect(manifest.streetBrawler.anim!.impact).toBeCloseTo(9 / 30);
     expect(manifest.scrapBot.anim!.stride).toBe(0.14);
