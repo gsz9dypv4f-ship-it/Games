@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { arenaKTX2Loader } from './arenaTextureLoader';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ArenaId } from './arenaThemes';
 import { TOWER_HEIGHT } from '../models/towers';
 
@@ -33,6 +34,40 @@ const stockKey = (role: Role, stage: TowerArtStage) => `${role}/${stage}`;
 
 /** One arena and one LOD per match. Prioritizes intact towers; other states decode
  * after that, and a missing asset never blocks the stock tower or a match. */
+/** Several glTF primitives on one node become sibling meshes, one draw call each (two with a
+ * shadow pass). Siblings whose materials are identical apart from their names are merged into
+ * one mesh, so the look is unchanged. Nodes stay separate, so an aiming head still turns. */
+export function mergeSameMaterial(root: THREE.Object3D) {
+  const sig = (m: THREE.Material) => {
+    const s = m as THREE.MeshPhysicalMaterial;
+    return JSON.stringify([m.type, m.side, m.transparent, s.color?.getHex(), s.roughness, s.metalness, s.emissive?.getHex(), s.emissiveIntensity,
+      s.specularIntensity, s.specularColor?.getHex(), m.userData.towerPaint, m.userData.towerGlow]);
+  };
+  const parents = new Set<THREE.Object3D>();
+  root.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.parent) parents.add(o.parent); });
+  for (const parent of parents) {
+    const buckets = new Map<string, THREE.Mesh[]>();
+    for (const c of parent.children) {
+      const m = c as THREE.Mesh;
+      if (!m.isMesh || Array.isArray(m.material) || c.children.length || AIM_PIVOT.test(m.name) || !m.matrix.equals(IDENTITY)) continue;
+      const k = sig(m.material);
+      buckets.set(k, [...(buckets.get(k) ?? []), m]);
+    }
+    for (const list of buckets.values()) {
+      if (list.length < 2) continue;
+      const merged = mergeGeometries(list.map((m) => m.geometry));
+      if (!merged) continue; // different vertex layouts: leave them as they are
+      const keep = list[0];
+      for (const m of list) m.geometry.dispose();
+      keep.geometry = merged;
+      for (const m of list.slice(1)) { m.removeFromParent(); if (m.material !== keep.material) (m.material as THREE.Material).dispose(); }
+    }
+  }
+}
+const IDENTITY = new THREE.Matrix4();
+/** the side tower's aiming head (see ThemedTowerSlot.show) */
+const AIM_PIVOT = /(^head(?:$|[_ |])|turretpivot$)/i;
+
 export class ThemedTowerPack {
   private readonly loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   private readonly textures = new Map<string, Promise<THREE.Texture | null>>();
@@ -92,6 +127,7 @@ export class ThemedTowerPack {
           const [blue, red] = await Promise.all([this.texture(role, 'blue'), this.texture(role, 'red')]);
           if (this.disposed || !blue || !red) return;
           const { scene } = await this.loader.loadAsync(`${this.root}${role}-${stage}.glb`);
+          mergeSameMaterial(scene);
           scene.traverse((obj) => {
             const mesh = obj as THREE.Mesh;
             if (!mesh.isMesh) return;
@@ -179,11 +215,12 @@ export class ThemedTowerSlot {
           return m;
         };
         node.traverse(o => {
-          if (this.type === 'side' && /(^head(?:$|[_ |])|turretpivot$)/i.test(o.name) && !pivot) pivot = o;
+          if (this.type === 'side' && AIM_PIVOT.test(o.name) && !pivot) pivot = o;
           const m = o as THREE.Mesh;
           if (!m.isMesh) return;
           m.material = Array.isArray(m.material) ? m.material.map(material) : material(m.material);
-          m.castShadow = this.shadows;
+          // small glowing lamps and signs add a shadow pass each but no visible shadow
+          m.castShadow = this.shadows && !(Array.isArray(m.material) ? m.material : [m.material]).some((x) => x.userData.towerGlow);
           m.receiveShadow = this.shadows;
         });
         const aimPivot = pivot as THREE.Object3D | null;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three/webgpu';
-import { ThemedTowerPack, ThemedTowerSlot, towerArtStage } from './themedTowers';
+import { mergeSameMaterial, ThemedTowerPack, ThemedTowerSlot, towerArtStage } from './themedTowers';
 
 describe('themed tower art routing', () => {
   it('retains the existing 67% chipped and 34% major thresholds', () => {
@@ -60,5 +60,23 @@ describe('packed runtime tower set', () => {
         }
       }
     }
+  });
+});
+
+describe('fewer draw calls per tower', () => {
+  it('merges sibling pieces with identical materials, but never the aiming head or a glow', () => {
+    const box = () => new THREE.BoxGeometry(1, 1, 1);
+    const paint = (name: string) => Object.assign(new THREE.MeshStandardMaterial({ roughness: 0.58 }), { name, userData: { towerPaint: true, towerGlow: false } });
+    const glow = Object.assign(new THREE.MeshStandardMaterial({ roughness: 0.32, emissive: 0xa6a6a6 }), { userData: { towerPaint: true, towerGlow: true } });
+    const body = new THREE.Group();
+    body.add(new THREE.Mesh(box(), paint('porcelain')), new THREE.Mesh(box(), glow), new THREE.Mesh(box(), paint('team_tint')));
+    const head = new THREE.Mesh(box(), paint('porcelain'));
+    head.name = 'head';
+    const root = new THREE.Group();
+    root.add(body, head);
+    mergeSameMaterial(root);
+    expect(body.children).toHaveLength(2); // the two paints became one mesh, the glow stays its own
+    expect((body.children[0] as THREE.Mesh).geometry.getAttribute('position').count).toBe(48);
+    expect(root.children).toContain(head);
   });
 });
