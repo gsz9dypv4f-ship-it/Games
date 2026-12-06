@@ -1,0 +1,86 @@
+/* Arena World (approved Option A): one painted scene, a small pocket of actions, and quiet tabs. */
+.cc-menu.cc-arena-world {
+  --aw-ink: #faf9e7; --aw-muted: #c3dfd3; --aw-deep: #092d2c;
+  --aw-panel: #123a38; --aw-edge: #527a68; --aw-active: #9df3c1;
+  --aw-on-active: #103529; --aw-gap: clamp(9px, 1.5dvh, 17px);
+  color: var(--aw-ink);
+}
+.cc-arena-world[data-arena=neon] { --aw-deep:#23173d; --aw-panel:#342552; --aw-edge:#80679d; --aw-active:#ddc0ff; --aw-muted:#f0defe; --aw-on-active:#281641; }
+.cc-arena-world[data-arena=junkyard] { --aw-deep:#31271e; --aw-panel:#493528; --aw-edge:#987356; --aw-active:#f8c785; --aw-muted:#f2d8ac; --aw-on-active:#382416; }
+.cc-arena-world[data-arena=alien] { --aw-deep:#152d37; --aw-panel:#243c48; --aw-edge:#5f8a90; --aw-active:#a3efd6; --aw-muted:#c4eee3; --aw-on-active:#123630; }
+.cc-arena-world[data-arena=lab] { --aw-deep:#122d44; --aw-panel:#193e54; --aw-edge:#5b8aa2; --aw-active:#a8e7fc; --aw-muted:#d0ebf7; --aw-on-active:#15394c; }
+.cc-menu.cc-arena-world::after {
+  content: ''; position: absolute; inset: 0; z-index:-1; pointer-events:none;
+  background: linear-gradient(180deg, var(--aw-deep) 0%, transparent 30%, transparent 45%, var(--aw-deep) 88%);
+}
+.cc-menu.cc-arena-world { isolation: isolate; }
+.cc-menu.cc-arena-world:not([data-active=battle])::after {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--aw-deep) 87%, transparent), var(--aw-deep));
+}
+.cc-arena-world .cc-mtop { display: block; padding: calc(var(--sat) + 13px) 15px 8px; background: none; border:0; box-shadow:none; }
+.cc-aw-player { display:grid; grid-template-columns:minmax(0,1fr) max-content 42px 42px; align-items:center; gap:5px; min-height:56px;
+  padding:4px 5px; border-radius:17px; border:1px solid var(--aw-edge); background:var(--aw-panel); box-shadow:0 3px 10px #04191360; }
+.cc-aw-profile, .cc-aw-icon, .cc-aw-shortcut { font-family:var(--title); color:var(--aw-ink); border:0; background:none; cursor:pointer; }
+.cc-aw-profile { display:grid; grid-template-columns:35px minmax(0,1fr); gap:6px; align-items:center; min-height:44px; padding:2px; text-align:left; }
+.cc-aw-profile>span:last-child { min-width:0; }
+.cc-aw-profile small, .cc-aw-profile strong { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; line-height:1.18; }
+.cc-aw-profile small { font:650 10px/1.2 system-ui,sans-serif; color:var(--aw-muted); }
+.cc-aw-profile strong { font-size:clamp(13px,4vw,17px); }
+.cc-aw-badge { position:relative; display:grid; place-items:center; color:var(--aw-on-active); height:35px; width:35px; border-radius:9px; background:var(--aw-active); }
+.cc-aw-badge svg { width:23px; height:23px; opacity:.25; }
+.cc-aw-badge b { position:absolute; line-height:1; font-size:17px; font-weight:760; }
+.cc-aw-wallet { display:grid; grid-template-columns:repeat(2,max-content); gap:6px; align-items:center; }
+.cc-aw-currency { display:flex; align-items:center; gap:3px; padding-inline:2px; font:700 13px/1.1 var(--title); white-space:nowrap; }
+.cc-aw-currency img { width:16px; height:16px; object-fit:contain; }
+.cc-aw-icon { position:relative; display:grid; place-items:center; width:42px; min-height:44px; border-radius:10px; }
+.cc-aw-icon:not(:last-child) { border-left:1px solid color-mix(in srgb, var(--aw-edge) 58%, transparent); }
+.cc-aw-icon svg { width:23px; height:23px; }
+.cc-aw-icon .cc-badge { top:0; right:0; }
+.cc-arena-world .cc-track { transition:transform 185ms cubic-bezier(.2,.7,.28,1); }
+.cc-arena-world .cc-page { padding-inline:18px; }
+.cc-arena-world .cc-page.battle { padding-block:6px 10px; gap:var(--aw-gap); }
+.cc-aw-stage { display:flex; flex:1 0 clamp(225px,44dvh,435px); flex-direction:column; justify-content:space-between; align-items:center; text-align:center; min-width:0; padding:12px 4px 1px; }
+.cc-aw-arena { display:grid; gap:6px; justify-items:center; }
+.cc-aw-arena-number { padding:4px 12px; border-radius:99px; border:1px solid var(--aw-edge); background:var(--aw-panel); color:var(--aw-active);
+  text-transform:uppercase; font:750 11px/1 system-ui,sans-serif; letter-spacing:.075em; }
+.cc-aw-arena h1 { margin:0; color:var(--aw-ink); text-shadow:0 3px 1px #061817,0 0 17px #06181780; font:750 clamp(30px,10vw,48px)/1 var(--title); overflow-wrap:anywhere; }
+.cc-aw-shortcuts { display:flex; align-self:flex-end; gap:8px; padding:0 2px; }
+.cc-arena-world .cc-aw-shortcut { position:relative; display:grid; justify-items:center; align-content:center; gap:2px; min-width:63px; min-height:44px;
+  width:auto; margin:0; padding:4px 6px; border-radius:12px; border:1px solid var(--aw-edge); background:var(--aw-panel); box-shadow:0 2px 5px #05171570; font-size:11px; line-height:1.05; text-shadow:none; }
+.cc-aw-shortcut svg { width:20px; height:20px; color:var(--aw-active); }
+.cc-arena-world .cc-aw-play { display:flex; align-items:center; justify-content:center; gap:13px; width:100%; min-height:65px; padding:4px 9px;
+  border:1px solid #fff3b1; border-radius:19px; color:#3d281b; background:linear-gradient(165deg,#ffe79d,#f5bd56 78%); box-shadow:0 4px 0 #aa6f30; text-shadow:none; }
+.cc-aw-play span { display:flex; flex-direction:column; line-height:1; }
+.cc-aw-play b { color:#3d281b; font:760 32px/1 'Baloo 2',var(--title); text-shadow:none; }
+.cc-aw-play small { font:670 13px/1.12 var(--title); text-transform:none; }
+.cc-aw-play .kit-ic { width:28px; height:28px; }
+.cc-aw-chest-section .cc-sechead { margin:0 0 6px; color:var(--aw-ink); }
+.cc-aw-chest-section .cc-sechead h2 { margin:0; color:inherit; font:720 19px/1.15 var(--title); text-shadow:none; }
+.cc-aw-chest-section .cc-sechead span { color:var(--aw-muted); font:650 11px/1 var(--title); text-shadow:none; }
+.cc-arena-world .cc-aw-chest-section .cc-chestslot { border:1px solid var(--aw-edge); background:var(--aw-panel); color:var(--aw-ink); border-radius:12px; box-shadow:none; text-shadow:none; min-width:0; }
+.cc-arena-world .cc-aw-chest-section .cc-chestslot > :is(b,small,.nm,.em) { color:inherit; text-shadow:none; }
+.cc-aw-chest-section .cc-chestslot.empty { opacity:.74; }
+.cc-arena-world .cc-tabbar { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:stretch; gap:3px; min-height:60px;
+  height:calc(61px + var(--sab)); margin:0 12px calc(7px + min(8px,var(--sab))); padding:4px 4px calc(4px + min(8px,var(--sab)));
+  border-radius:17px; border:1px solid var(--aw-edge); background:var(--aw-panel); box-shadow:0 3px 10px #06181765; }
+.cc-arena-world .cc-tabbar::before { display:none; }
+.cc-arena-world .cc-tabbar .cc-tab { margin:0; gap:2px; min-width:0; width:auto; height:100%; padding:3px 0;
+  transform:none; color:var(--aw-ink); background:none; border:0; box-shadow:none; border-radius:12px; transition:background-color 130ms ease,color 130ms ease; }
+.cc-arena-world .cc-tabbar .cc-tab[aria-selected=true] { background:var(--aw-active); color:var(--aw-on-active); }
+.cc-arena-world .cc-tabbar .cc-tab .ico { width:23px; height:23px; padding:0; margin:0; filter:none; }
+.cc-arena-world .cc-tabbar .cc-tab .ico svg { width:100%; height:100%; transform:none; filter:none; animation:none; }
+.cc-arena-world .cc-tabbar .cc-tab .lb { display:block; color:inherit; text-shadow:none; font:700 clamp(10px,2.9vw,13px)/1.1 var(--title); text-transform:none; }
+.cc-arena-world .cc-tab .cc-badge { top:2px; right:4px; }
+.cc-arena-quest-box { display:flex; flex-direction:column; gap:10px; }
+.cc-arena-quest-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.cc-sheet .cc-quest-content { width:100%; height:auto; padding:0; overflow:visible; }
+.cc-arena-world :is(.cc-tab,.cc-aw-icon,.cc-aw-profile,.cc-aw-shortcut,.cc-aw-play):focus-visible { outline:3px solid #fff4b9; outline-offset:2px; }
+.cc-arena-world :is(.cc-aw-icon,.cc-aw-profile,.cc-aw-shortcut,.cc-aw-play):active { filter:brightness(.91); }
+@media(max-width:355px) {
+  .cc-aw-player { grid-template-columns:minmax(0,1fr) max-content 40px 40px; }
+  .cc-aw-wallet { grid-template-columns:1fr; gap:0; }
+  .cc-aw-icon { width:40px; }
+  .cc-aw-stage { min-height:200px; }
+}
+@media(prefers-reduced-motion:reduce) { .cc-arena-world .cc-track,.cc-arena-world .cc-tabbar .cc-tab { transition:none; } }
+:root[data-cc-motion=reduced] .cc-arena-world .cc-track { transition:none; }

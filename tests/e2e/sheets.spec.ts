@@ -154,7 +154,7 @@ test('every sheet and popup scrolls to its bottom on a small iPhone', { tag: '@s
   await page.getByRole('button', { name: 'OK' }).click();
 
   // the 1v1 Friends screen, and the online room screen
-  await page.getByRole('tab', { name: 'Friends tab' }).click();
+  await page.getByRole('tab', { name: 'Social tab' }).click();
   await page.waitForTimeout(700);
   await page.getByRole('button', { name: 'Open 1v1 Friends' }).click();
   const duel = page.locator('.cc-duelbody');

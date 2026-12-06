@@ -12,7 +12,7 @@ test('1v1 Friends: room code screen, join-code checking, invite link', { tag: '@
   await page.goto(URL);
   await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
   // from the Friends tab
-  await page.getByRole('tab', { name: 'Friends tab' }).click();
+  await page.getByRole('tab', { name: 'Social tab' }).click();
   await page.waitForTimeout(700);
   await page.getByRole('button', { name: 'Open 1v1 Friends' }).click();
   const dlg = page.getByRole('dialog', { name: '1v1 Friends' });

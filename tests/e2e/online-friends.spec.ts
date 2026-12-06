@@ -35,7 +35,7 @@ async function player(browser: Browser, opts: Parameters<Browser['newContext']>[
   return { page, errors, full: `${name}#${tag}`, close: () => ctx.close() };
 }
 
-const friendsTab = async (p: Page) => { await p.getByRole('tab', { name: 'Friends tab' }).click(); await p.waitForTimeout(700); };
+const friendsTab = async (p: Page) => { await p.getByRole('tab', { name: 'Social tab' }).click(); await p.waitForTimeout(700); };
 
 test('friends: request, accept, presence, invite to a 1v1', { tag: ['@online', '@smoke'] }, async () => {
   test.setTimeout(300_000);
@@ -56,7 +56,7 @@ test('friends: request, accept, presence, invite to a 1v1', { tag: ['@online', '
     await expect(A.page.locator('.cc-social:not(.cc-leader)')).toContainText('Waiting for an answer');
 
     // Ben sees it live (badge on the Friends tab) and accepts
-    await expect(B.page.getByRole('tab', { name: 'Friends tab' }).locator('.cc-badge')).toHaveCount(1, { timeout: 15_000 });
+    await expect(B.page.getByRole('tab', { name: 'Social tab' }).locator('.cc-badge')).toHaveCount(1, { timeout: 15_000 });
     await friendsTab(B.page);
     await B.page.getByRole('button', { name: `Accept ${A.full}` }).click();
 

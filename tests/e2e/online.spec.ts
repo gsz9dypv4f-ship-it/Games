@@ -38,7 +38,7 @@ const state = (p: Page) => p.evaluate(() => {
 
 /** A makes a room from the Friends tab; B opens the invite link and joins */
 async function meet(a: Page, b: Page, extraB = '') {
-  await a.getByRole('tab', { name: 'Friends tab' }).click();
+  await a.getByRole('tab', { name: 'Social tab' }).click();
   await a.waitForTimeout(900);
   await a.getByRole('button', { name: 'Open 1v1 Friends' }).click();
   await expect(a.getByRole('checkbox', { name: 'Equal levels' })).toBeChecked();

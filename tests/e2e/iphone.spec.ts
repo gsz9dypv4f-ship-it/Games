@@ -51,7 +51,7 @@ async function touchActionsUpTo(page: Page, selector: string, scroller: string) 
 test('menu pages scroll on iPhone', async ({ page, browserName }) => {
   test.setTimeout(180_000);
   await boot(page);
-  for (const [tab, cls] of [['Cards tab', 'cards'], ['Shop tab', 'shop'], ['Friends tab', 'friends']] as const) {
+  for (const [tab, cls] of [['Cards tab', 'cards'], ['Shop tab', 'shop'], ['Social tab', 'friends']] as const) {
     await page.getByRole('tab', { name: tab }).tap();
     await page.waitForTimeout(500);
     const pageSel = `.cc-page.${cls}`;
