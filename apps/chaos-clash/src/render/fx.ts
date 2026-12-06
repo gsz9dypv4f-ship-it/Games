@@ -317,6 +317,14 @@ export class FxRenderer {
     }
   }
 
+  /** A blocked optional sprite download must never hold a battle forever. */
+  async battleAssetsReady() {
+    let timeout = 0;
+    try {
+      await Promise.race([this.bigFx.ready, new Promise<void>((resolve) => { timeout = window.setTimeout(resolve, 4000); })]);
+    } finally { window.clearTimeout(timeout); }
+  }
+
   /** one mesh per burst kind, scaled to nothing, so the shader warm-up compiles them;
    *  call the returned function once warm-up is done to put them back in the pool */
   prewarm(): () => void {

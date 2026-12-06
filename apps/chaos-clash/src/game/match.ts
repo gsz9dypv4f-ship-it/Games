@@ -127,12 +127,19 @@ export class Match {
     // compile every unit / effect shader now, in the background, so nothing
     // stutters the first time it appears mid-fight
     const done = this.fx.prewarm();
-    this.warm = view.warmUp().finally(done);
+    // Let the entry point size the battle viewport and paint its loading
+    // surface before compilation. The main frame loop skips this interval.
+    this.warm = new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      .then(() => Promise.all([view.warmUp(), this.fx.battleAssetsReady()]))
+      .then(() => undefined)
+      .catch(() => { /* renderer and atlas retain their ordinary fallback paths */ })
+      .finally(() => { done(); this.preparing = false; });
     view.warmOnResize = true;
   }
 
   /** resolves once all battle shaders are compiled (tests / perf overlay) */
   warm: Promise<void>;
+  preparing = true;
 
   /** Called every animation frame. */
   /** online: never draw past the last simulated tick */
