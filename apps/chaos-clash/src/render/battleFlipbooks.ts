@@ -69,7 +69,8 @@ export class BattleFlipbooks {
       const coords = vec2(uv().x.add(col).div(cols), uv().y.add(float(rows - 1).sub(row)).div(rows));
       const sample = texture(atlas, coords);
       const mat = new THREE.MeshBasicNodeMaterial({
-        transparent: true, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false,
+        transparent: true, depthWrite: false, depthTest: !worldsplitter,
+        blending: THREE.NormalBlending, toneMapped: false,
       });
       mat.colorNode = sample.rgb;
       mat.opacityNode = sample.a.mul(frameData.y);
@@ -79,7 +80,9 @@ export class BattleFlipbooks {
       mesh.count = 0;
       mesh.frustumCulled = false;
       // Above cosmetic particles, below the existing range/telegraph rings.
-      mesh.renderOrder = 15;
+      // Worldsplitter is mainly negative space. Show its perimeter in front of
+      // the impact pile-up; keep its transparent centre open for both teams.
+      mesh.renderOrder = worldsplitter ? 18 : 15;
       this.mesh = mesh;
       this.scene.add(mesh);
       if (warm) {

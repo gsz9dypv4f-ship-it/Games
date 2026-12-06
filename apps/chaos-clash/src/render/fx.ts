@@ -519,7 +519,7 @@ export class FxRenderer {
       } else if (cue === 'impact') {
         const p = toWorld(x, y, 0.75);
         if (ev.step) { this.burst('ring', at, secondary, 1.2, 3.2, .44, .79); this.sparks(p, 4, primary, 4, .24, .33); return; }
-        const hero = this.riftFx?.emit('worldsplitter', p, 204);
+        const hero = this.riftFx?.emit('worldsplitter', toWorld(x, y, 1.20), 202);
         this.burst('ring', at, primary, 0.6, 3.7, 0.60, 0.96);
         this.burst('ring', at, secondary, 1.5, 4.65, 0.85, 0.78);
         if (!hero) {
