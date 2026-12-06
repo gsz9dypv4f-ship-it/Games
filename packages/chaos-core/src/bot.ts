@@ -198,6 +198,16 @@ export class Bot {
       if(low) return {card:'floorIsLava',x:low.x,y:low.y};
     }
 
+    // Turn a real ground counterpush away from an allied attack, never spend it for chip.
+    if (smart && affordable.includes('uTurnSiren')) {
+      const allies=sim.entities.filter(e=>e.alive&&e.team===this.team&&e.kind==='unit'&&!e.flying&&this.home(e.y)>15);
+      if(allies.length){
+        const ground=sim.entities.filter(e=>e.alive&&e.team===enemyTeam&&e.kind==='unit'&&!e.flying&&!e.hidden&&!e.diving&&!e.tunnelling&&!e.deployTicks&&!e.sirenTurn&&allies.some(a=>dist2(a.x,a.y,e.x,e.y)<=4.1**2));
+        const c=this.bestCluster(sim,ground,CARDS.uTurnSiren.spell!.radius);
+        if(c&&c.value>=3.3&&ground.filter(e=>dist2(e.x,e.y,c.x,c.y)<=CARDS.uTurnSiren.spell!.radius**2).length>=2) return {card:'uTurnSiren',x:c.x,y:c.y};
+      }
+    }
+
     // ---------- attack ----------
     // a sharp bot hits back in the other lane when you've just sunk a lot into one,
     // and pushes when it reckons you're out of energy

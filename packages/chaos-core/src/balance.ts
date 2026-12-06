@@ -763,7 +763,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   uTurnSiren: {
     id: 'uTurnSiren', name: 'U-Turn Siren', cost: 2, kind: 'spell', rarity: 'common', icon: '', beta: true,
     description: 'A shock fan makes up to three enemy ground troops run away for just over two seconds.',
-    spell: { radius: 3.22, damage: 185, towerFactor: 0, delay: 0 },
+    spell: { radius: 3.22, damage: 209, towerFactor: 0, delay: 0 },
   },
 
 });
