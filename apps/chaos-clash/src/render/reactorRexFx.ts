@@ -137,12 +137,14 @@ export class ReactorRexFx {
       lane.core.quaternion.copy(lane.aura.quaternion);
       lane.aura.position.copy(lane.a).lerp(lane.b, 0.5);
       lane.core.position.copy(lane.aura.position);
-      const width = (this.low ? 0.42 : 0.47) * flicker;
-      lane.aura.scale.set(width, length, width); lane.core.scale.set(width * 0.49, length, width * 0.49);
+      // Keep the solid core narrow enough to read the damaging line. A wider
+      // translucent shell gives the charge its weight at the battle camera.
+      const width = (this.low ? 0.63 : 0.69) * flicker;
+      lane.aura.scale.set(width, length, width); lane.core.scale.set(width * 0.48, length, width * 0.48);
       lane.impact.position.copy(lane.b);
-      lane.impact.scale.setScalar(width * 1.2);
+      lane.impact.scale.setScalar(width * 1.45);
       this.opacity(lane.impact, alpha * 0.57);
-      this.opacity(lane.aura, alpha * (calm ? 0.28 : 0.48)); this.opacity(lane.core, alpha * 0.94);
+      this.opacity(lane.aura, alpha * (calm ? 0.23 : 0.53)); this.opacity(lane.core, alpha * 0.94);
       lane.scorchIn -= dt;
       if (lane.phase === 'fire' && lane.scorchIn <= 0) {
         lane.scorchIn = this.low || calm ? 0.26 : 0.16;
@@ -162,7 +164,7 @@ export class ReactorRexFx {
     mark.age = 0;
     mark.mesh.position.copy(a).lerp(b, t);
     mark.mesh.position.y = 0.072;
-    mark.mesh.scale.set(t > 0.5 ? 0.47 : 0.35, 0.32, 1);
+    mark.mesh.scale.set(t > 0.5 ? 0.62 : 0.46, 0.39, 1);
     mark.mesh.visible = true;
   }
 
