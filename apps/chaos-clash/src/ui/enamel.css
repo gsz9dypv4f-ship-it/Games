@@ -769,3 +769,39 @@
 .cc-chestopen .left { position: static; text-shadow: none; font-size: 12px; } /* the old layout parked it below the screen */
 /* centred while it fits, scrollable to its bottom when it doesn't (justify-content:center clips overflow in WebKit) */
 .cc-results > :first-child { margin-top: auto; } .cc-results > :last-child { margin-bottom: auto; }
+
+/* chaos offer (review offers 2): readable rarity + description, names and descriptions reserve their lines so a row stays aligned; the icon well shrinks so the panel keeps its footprint */
+.cc-battle .cc-opt { gap: 2px; padding: 6px 5px 8px; justify-content: flex-start; }
+.cc-battle .cc-opt .ic { width: 34px; height: 36px; }
+.cc-battle .cc-opt .r { font-size: 10px; height: 17px; }
+.cc-battle .cc-opt .n, .cc-battle .cc-opt.unstoppable .n { min-height: 2.1em; display: flex; align-items: center; justify-content: center; text-align: center; }
+.cc-battle .cc-opt .d, .cc-battle .cc-opt.unstoppable .d { font: 500 11.5px/1.15 var(--body); min-height: 3.45em; text-align: center; }
+/* HUD 2: a thicker team health capsule with the outlined number inside it (her target), not floating above */
+.cc-tbar .bar { height: 19px; width: 70px; } .cc-tbar.main .bar { width: 84px; }
+.cc-tbar .num { inset: 0; padding: 0 0 1px 6px; height: auto; font-size: 13px; }
+
+/* S03: the invite is a bounded, larger non-blocking enamel card with explicit roles and big Not now / Join */
+.cc-invitepop { left: 12px; right: 12px; max-width: 380px; margin: 0 auto; padding: 12px 14px 14px; gap: 10px 12px; border: 2.6px solid var(--e-key); border-radius: 20px; background: var(--e-cream-face); color: var(--e-ink); box-shadow: 0 4px 0 #9bb8d6, 0 6px 0 var(--e-key); }
+.cc-invitepop .ip-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; border: 2px solid var(--e-key); background: var(--e-brass-face); color: var(--e-brown); }
+.cc-invitepop .ip-icon svg { width: 30px; height: 30px; }
+.cc-invitepop .ip-text { font: 500 14px var(--title); color: var(--e-ink); }
+.cc-invitepop .ip-text > b { font-weight: 700; font-size: 20px; color: var(--e-ink); }
+.cc-invitepop .tag { color: #2f5a93; font-family: var(--title); font-weight: 600; }
+.cc-invitepop .ip-acts .cc-btn { min-height: 50px; font-size: 18px; }
+/* S06: reconnect/waiting as an enamel card (same text, no new buttons) */
+.cc-waitover { background: rgba(20, 38, 84, 0.5); }
+.cc-waitover .box { border: 2.6px solid var(--e-key); border-radius: 20px; background: var(--e-cream-face); color: var(--e-ink); box-shadow: 0 4px 0 #9bb8d6, 0 6px 0 var(--e-key); padding: 18px 24px; }
+.cc-waitover b { font: 700 22px var(--title); color: var(--e-ink); }
+.cc-waitover small { font: 500 14px var(--title); color: #2f5a93; }
+.cc-waitover .spin { border-color: rgba(24, 45, 99, 0.2); border-top-color: #3694e8; }
+@media (prefers-reduced-motion: reduce) { .cc-waitover .spin { animation-duration: 3s; } .cc-invitepop { animation: none; } }
+/* S05: redeemed rewards in the blue enamel casing with a big gold Collect */
+.cc-coderewards { background: rgba(20, 38, 84, 0.61); }
+.cc-coderewards .box { border: 2.6px solid var(--e-key); border-radius: 22px; background: var(--e-case); box-shadow: var(--e-depth), var(--e-gloss); }
+.cc-coderewards h2 { font-weight: 700; color: var(--e-cream); text-shadow: var(--ol), 0 3px 0 var(--e-key); }
+.cc-coderewards .cc-row .cc-btn { flex: 1; min-height: 60px; font-size: 24px; }
+/* S01: friends / leaderboard insets in the blue enamel, not the old purple well */
+.cc-social .inset { border-radius: 14px; border: 2px solid var(--e-key); background: linear-gradient(180deg, #a6dcff, #73bdf8 60%, #5aa9f0); box-shadow: inset 0 3px 0 -1px rgba(255, 255, 255, 0.6); padding: 8px; }
+.cc-social .inset .empty { color: var(--e-ink); font: 600 13px var(--title); }
+.cc-social .row { border: 2px solid var(--e-key); border-radius: 13px; background: #eaf7ff; color: var(--e-ink); box-shadow: 0 2px 0 var(--e-key); }
+.cc-social .row.me { background: linear-gradient(180deg, #fff6c8, #ffe27a); }

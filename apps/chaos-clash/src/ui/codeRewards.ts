@@ -48,7 +48,7 @@ export function showCodeRewards(parent: HTMLElement, g: Granted, sound: (n: 'off
   for (const id of g.pending) line(`<span class="ic">${ICON.star}</span><b>${pendingName(id)} is coming soon</b><small>your unlock is saved and arrives with the update</small>`, 'pending');
   box.appendChild(list);
   const row = el('div', 'cc-row');
-  const collect = button('Collect!', 'green', () => {
+  const collect = button('Collect!', 'sun', () => {
     sound('pick');
     if (coinLine) flyCurrency(parent, coinLine, 'coin', 10);
     if (gemLine) flyCurrency(parent, gemLine, 'gem', 10);
