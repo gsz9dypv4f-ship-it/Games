@@ -108,6 +108,18 @@ export class View {
   private zero = new THREE.Matrix4().makeScale(0, 0, 0);
 
   /** make the empty instanced meshes drawable with ONE zero-size (invisible) instance; returns the undo */
+  /** An instanced batch with no copies still costs a draw call (and a shadow-pass one) in three:
+   *  hide those for the frame, and show them again once they have copies. Batches hidden on
+   *  purpose are never touched (only ones this hid come back). */
+  private hideEmptyBatches() {
+    this.scene.traverse((o) => {
+      const im = o as THREE.InstancedMesh;
+      if (!im.isInstancedMesh) return;
+      if (im.count === 0 && im.visible) { im.visible = false; im.userData.emptyHidden = true; }
+      else if (im.count > 0 && im.userData.emptyHidden) { im.visible = true; delete im.userData.emptyHidden; }
+    });
+  }
+
   private showHidden(): () => void {
     const restore: Array<() => void> = [];
     this.scene.traverse((o) => {
@@ -379,6 +391,7 @@ export class View {
     const key = `${size.x}x${size.y}`;
     const prime = this.warmOnResize && key !== this.drawnSize;
     this.drawnSize = key;
+    this.hideEmptyBatches();
     const restore = prime ? this.showHidden() : null;
     if (this.pipeline) this.pipeline.render();
     else this.renderer.render(this.scene, cam);
