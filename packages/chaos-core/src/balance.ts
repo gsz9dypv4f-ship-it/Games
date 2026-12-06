@@ -20,7 +20,8 @@ export type CardId =
   // Update C: eight more
   | 'sabreTooth' | 'ninjaFrog' | 'boomBox' | 'jetpackChimp' | 'woollyMammoth' | 'timeWarp' | 'thunderRhino' | 'phoenix'
   // Update F: eight more
-  | 'mushroomMob' | 'skyHarpoon' | 'mirrorKnight' | 'snowballRoller' | 'lanternGhost' | 'beehive' | 'tarPit' | 'healingRain';
+  | 'mushroomMob' | 'skyHarpoon' | 'mirrorKnight' | 'snowballRoller' | 'lanternGhost' | 'beehive' | 'tarPit' | 'healingRain'
+  | 'reactorRex';
 
 /** chaos upgrade tiers (Update E) */
 export type Rarity = Tier;
@@ -28,7 +29,7 @@ export type Rarity = Tier;
  *  with any rarity and the economy / deck rules pick it up. */
 export type CardRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic' | 'god';
 
-/** Mythic cards: a special ability the player triggers while the unit is on the field. */
+/** Mythic and GOD cards: a special ability the player triggers while the unit is on the field. */
 export interface AbilityDef {
   name: string;
   description: string;
@@ -49,7 +50,9 @@ export interface AbilityDef {
      *  in for `seconds` taking `dps`, then it collapses with a `blast` in `blastRadius` */
     | { kind: 'blackhole'; range: number; radius: number; seconds: number; strength: number; dps: number; blast: number; blastRadius: number }
     /** a burst of fire around each of the card's units (and eggs): `damage` to enemies, `heal` to own units in `radius` */
-    | { kind: 'nova'; radius: number; damage: number; heal: number };
+    | { kind: 'nova'; radius: number; damage: number; heal: number }
+    /** Telegraphed, slowly tracking beam. Per-pulse damage is halved for crown towers. */
+    | { kind: 'atomicBreath'; windup: number; seconds: number; range: number; halfWidth: number; damage: number; pulseSeconds: number };
 }
 export type TargetKind = 'ground' | 'air' | 'both';
 
@@ -385,7 +388,7 @@ export interface CardDef {
   kind: 'unit' | 'building' | 'spell';
   rarity: CardRarity;
   description: string;
-  /** Mythic cards only: the ability button's effect */
+  /** The ability button's effect for special cards. */
   ability?: AbilityDef;
   /** effects the card always has (merged with its chaos modifiers) */
   traits?: ModEffect;
@@ -396,7 +399,7 @@ export interface CardDef {
   render?: 'toon' | 'realistic';
   /** a 3D model file for this card (public/models/...): glTF / GLB */
   /** height: how tall it stands in the arena (world units; the Mech Titan is ~4.6). Overrides scale. */
-  model?: { file: string; height?: number; scale?: number; yOffset?: number; facing?: number; animations?: { idle?: string; walk?: string; attack?: string } };
+  model?: { file: string; lowFile?: string; height?: number; scale?: number; yOffset?: number; facing?: number; animations?: Partial<Record<'idle' | 'walk' | 'attack' | 'deploy' | 'hit' | 'death' | 'ability', string>> };
   /** a card picture file (used when there's no code-built model to render) */
   art?: string;
   /** new card still being tuned: shown with a BETA tag */
@@ -685,6 +688,21 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
     id: 'healingRain', name: 'Healing Rain', cost: 3, kind: 'spell', rarity: 'epic', icon: '',
     description: 'A 5 s rain cloud that heals your troops and buildings under it (not towers).',
     spell: { radius: 3, damage: 0, towerFactor: 0, delay: 0, heal: { seconds: 5, perSecond: 260 } },
+  },
+  reactorRex: {
+    id: 'reactorRex', name: 'Reactor Rex', cost: 9, kind: 'unit', rarity: 'god', icon: '⚡', unique: true,
+    description: 'A colossal, slow ground tank with a crushing stomp. Freeze it during the blue charge or overwhelm it from both sides.',
+    render: 'realistic', art: 'cards/reactorRex.webp',
+    model: {
+      file: 'models/reactor-rex.high.glb', lowFile: 'models/reactor-rex.low.glb', height: 5.35,
+      animations: { idle: 'idle', walk: 'walk', attack: 'attack', deploy: 'deploy', hit: 'hit', death: 'death', ability: 'ability' },
+    },
+    unit: { hp: 5250, damage: 368, hitSpeed: 2.85, speed: 0.49, range: 1.05, sight: 7.0, radius: 1.26, targets: 'ground' },
+    ability: {
+      name: 'Atomic Breath', description: 'Charges its dorsal plates, then sweeps a blue beam after nearby enemies. Crown towers take half damage.',
+      cost: 2, cooldown: 18,
+      effect: { kind: 'atomicBreath', windup: 0.75, seconds: 2.1, range: 8.1, halfWidth: 0.52, damage: 75, pulseSeconds: 0.3 },
+    },
   },
 });
 

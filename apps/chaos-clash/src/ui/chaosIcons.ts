@@ -2,6 +2,7 @@
 // white with a dark outline so it reads on any tier colour, plus the tier colours and badges.
 import type { ChaosIcon, ModDef } from '@games/chaos-core';
 import paintedUpgradeIds from './chaosUpgradeAssetIds.json';
+import { REACTOR_GLYPHS } from './reactorUpgradeIcons';
 
 const O = 'stroke="#17203a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
 const W = `fill="#fff" ${O}`;
@@ -67,13 +68,13 @@ if (typeof window !== 'undefined') setTimeout(() => void loadChaosIconSprite(), 
 
 /** Image-only replacement. Keep scripted/synthetic mods on the existing behaviour glyphs. */
 export function chaosIcon(m: Pick<ModDef, 'icon'> & Partial<Pick<ModDef, 'id' | 'rarity'>>): string {
-  if (!m.id || !m.rarity || !Object.hasOwn(TIER_COLOR, m.rarity) || !paintedIds.has(m.id)) return ICONS[m.icon ?? 'blast'];
+  if (!m.id || !m.rarity || !Object.hasOwn(TIER_COLOR, m.rarity) || (!paintedIds.has(m.id) && !REACTOR_GLYPHS[m.id])) return ICONS[m.icon ?? 'blast'];
   void loadChaosIconSprite();
   const id = m.id.replace('.', '--');
   const tier = m.rarity;
   const animated = tier === 'unstoppable' && typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const glow = animated ? `<image href="${sparkle}" width="80" height="80"/>` : '';
-  return `<svg viewBox="0 0 80 80" aria-hidden="true" focusable="false" class="cc-painted-upgrade" style="width:36px;height:36px"><use href="#f-${tier}" width="80" height="80"/>${glow}<use href="#u-${id}" x="3" y="3" width="74" height="74"/></svg>`;
+  return `<svg viewBox="0 0 80 80" aria-hidden="true" focusable="false" class="cc-painted-upgrade" style="width:36px;height:36px"><use href="#f-${tier}" width="80" height="80"/>${glow}${REACTOR_GLYPHS[m.id] ?? `<use href="#u-${id}" x="3" y="3" width="74" height="74"/>`}</svg>`;
 }
 
 /** tier colours: base, light, dark (frames, badges, auras) */

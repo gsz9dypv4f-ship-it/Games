@@ -12,7 +12,7 @@ import { CARDS, deckProblem, type CardId } from './balance';
 import { MAX_MATCH_TICKS, Simulation, type Command, type SimOptions } from './sim';
 import type { Team } from './arena';
 
-export const BOT_MATCH_VERSION = 2;
+export const BOT_MATCH_VERSION = 4;
 
 export interface BotMatchRecord {
   v: number;

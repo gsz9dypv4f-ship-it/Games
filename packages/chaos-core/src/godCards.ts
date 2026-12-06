@@ -2,7 +2,7 @@
 // ║  GOD CARDS - add one by adding an entry below + a model file.       ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 // A GOD card is very powerful, unique (one of yours on the field at a time),
-// hard to kill but beatable, and costs a lot. It only drops from Chaos Chests
+// hard to kill but beatable, and costs a lot. It can drop from chests
 // (tiny chance) or from a secret code (see codes.ts).
 //
 // To add one:
@@ -27,8 +27,10 @@
 //       { id: 'brother.c', card: 'brother', rarity: 'epic', name: 'Earthquake', description: 'Every hit stuns nearby enemies', effect: { stompRadius: 3, stompStun: 0.8 } },
 //     ],
 //   },
-import { registerCard, type CardDef } from './balance';
+import { CARDS, registerCard, type CardDef } from './balance';
 
-export const GOD_CARDS: CardDef[] = [];
+// Built-in data stays in the shared catalogue so browser, bots and relay agree even
+// when importing balance directly. Optional registered cards still use this module.
+export const GOD_CARDS: CardDef[] = [CARDS.reactorRex];
 
-for (const c of GOD_CARDS) registerCard({ ...c, rarity: 'god', unique: c.unique ?? true });
+for (const c of GOD_CARDS) if (!(c.id in CARDS)) registerCard({ ...c, rarity: 'god', unique: c.unique ?? true });

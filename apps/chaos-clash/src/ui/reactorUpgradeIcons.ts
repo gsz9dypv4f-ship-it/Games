@@ -1,0 +1,7 @@
+// Four original Reactor Rex glyphs, designed for the existing 80px tier frames.
+export const REACTOR_GLYPHS: Readonly<Record<string, string>> = {
+  'reactorRex.quake': '<path d="M22 20h16v17l13 7v9H18v-7l4-5Zm-4 40 12-7 5 8 5-2 2 12m13-12 12-5m-7-9 5-6" fill="#8de8ff" stroke="#14243c" stroke-width="3.2" stroke-linejoin="round"/><path d="m15 64 12-7 6 8 8-4 2 9m9-12 11-5" fill="none" stroke="#fff0a6" stroke-width="3.2" stroke-linecap="round"/>',
+  'reactorRex.shell': '<path d="M38 12 59 23v20L50 60 38 67 26 60 17 43V23z" fill="#a490e5" stroke="#24203c" stroke-width="4" stroke-linejoin="round"/><path d="m38 20 13 8-6 12 6 9-13 11-13-11 6-9-6-12z" fill="#322651" stroke="#ffe3ff" stroke-width="2.5"/><path d="m38 25-8 17h8l-2 13 12-19h-9z" fill="#81eeed"/>',
+  'reactorRex.fusion': '<path d="M12 54 29 34l9 6-1-14 21-14-6 22 14 1-18 24-9-5 1 9-19 6 7-14z" fill="#5ee7ff" stroke="#293054" stroke-width="3.8" stroke-linejoin="round"/><path d="m20 56 13-15 8 6 1-12 12-11-4 14 8 1-11 15-7-5" fill="none" stroke="#fff7ca" stroke-width="2.8" stroke-linecap="round"/>',
+  'reactorRex.meltdown': '<path d="M39 8 47 26 60 19 57 35 70 41 57 50 61 63 45 61 38 73 31 60 16 64 19 50 7 41 21 34 17 21 31 25z" fill="#ff8e62" stroke="#402039" stroke-width="4" stroke-linejoin="round"/><circle cx="39" cy="40" r="13" fill="#fff6ae" stroke="#682b3c" stroke-width="3"/><path d="m42 30-9 12h7l-2 9 9-14h-6z" fill="#3467ec"/>',
+};

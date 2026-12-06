@@ -550,7 +550,8 @@ html.cc-locked body { position: fixed; inset: 0; }
 
 /* ---- step 2: Mythic ability button (above the hand) ---- */
 .cc-pright { position: relative; }
-.cc-ability { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 14px; border-radius: 999px;
+.cc-abilities { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); z-index: 3; display: flex; gap: 6px; max-width: min(320px, 100vw - 20px); }
+.cc-ability { position: relative; min-width: 0; white-space: nowrap; display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 14px; border-radius: 999px;
   border: 3px solid #0d1230; background: linear-gradient(180deg, #ff8cf0, #c22fbf); color: #fff; font-family: var(--title); font-size: 16px; box-shadow: 0 4px 0 #0d1230, 0 0 18px rgba(255, 90, 230, 0.7); cursor: pointer; animation: cc-abpulse 1.2s ease-in-out infinite; }
 .cc-ability .nm { text-shadow: 0 2px 0 #0d1230; }
 .cc-ability .cost { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, #ffb1fb, #b020d0); border: 2px solid #0d1230; font-size: 14px; }

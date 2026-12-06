@@ -199,28 +199,32 @@ export class Hud {
     bar.append(this.elixirFill, el('div', 'ticks'));
     this.elixirBox.append(drop, bar, el('div', 'max', '10'));
     this.elixirBox.setAttribute('aria-label', 'Elixir');
-    // Mythic ability button (above the hand, only while a Mythic unit is on the field)
-    this.abilityBtn = el('button', 'cc-ability');
-    this.abilityBtn.type = 'button';
-    this.abilityBtn.hidden = true;
-    this.abilityBtn.addEventListener('click', () => {
-      const card = this.abilityCard;
-      if (!card) return;
-      // an aimed ability (Tempest Dive): first press arms it ("tap where to dive"); a second
-      // press dives on the unit's current target instead
-      const aimKind = CARDS[card].ability?.effect.kind;
-      if ((aimKind === 'dive' || aimKind === 'blackhole') && this.aiming !== card) {
-        this.aiming = card;
-        this.select(null);
-        this.abilityBtn.classList.add('aiming');
-        this.note(aimKind === 'blackhole' ? 'Tap where to open the Black Hole' : 'Tap where to dive', 3000);
-        return;
-      }
-      this.aiming = null;
-      this.abilityBtn.classList.remove('aiming');
-      cb.ability(card);
-    });
-    right.append(this.abilityBtn, this.hand, this.elixirBox);
+    // Both an owned Mythic and GOD can be fielded, so neither hides the other's action.
+    const abilities = el('div', 'cc-abilities');
+    for (let i = 0; i < 2; i++) {
+      const button = el('button', 'cc-ability');
+      button.type = 'button';
+      button.hidden = true;
+      const slot: { button: HTMLButtonElement; card: CardId | null; key: string } = { button, card: null, key: '' };
+      this.abilityButtons.push(slot);
+      button.addEventListener('click', () => {
+        const card = slot.card;
+        if (!card) return;
+        const aimKind = CARDS[card].ability?.effect.kind;
+        if ((aimKind === 'dive' || aimKind === 'blackhole') && this.aiming !== card) {
+          this.clearAbilityAim();
+          this.aiming = card;
+          this.select(null);
+          button.classList.add('aiming');
+          this.note(aimKind === 'blackhole' ? 'Tap where to open the Black Hole' : 'Tap where to dive', 3000);
+          return;
+        }
+        this.clearAbilityAim();
+        cb.ability(card);
+      });
+      abilities.append(button);
+    }
+    right.append(abilities, this.hand, this.elixirBox);
     this.offerBox = el('div', 'cc-offer');
     this.offerBox.hidden = true;
     this.offerBox.setAttribute('role', 'dialog');
@@ -460,9 +464,12 @@ export class Hud {
     this.waitEl.querySelector('b')!.textContent = title;
     this.waitEl.querySelector('small')!.textContent = sub;
   }
-  private abilityBtn: HTMLButtonElement;
-  private abilityCard: CardId | null = null;
-  private abilityKey = '';
+  private abilityButtons: { button: HTMLButtonElement; card: CardId | null; key: string }[] = [];
+
+  private clearAbilityAim() {
+    this.aiming = null;
+    for (const { button } of this.abilityButtons) button.classList.remove('aiming');
+  }
 
   update(dt = 1 / 60, alpha = 1) {
     this.clock += dt;
@@ -470,21 +477,35 @@ export class Hud {
     const me = sim.players[this.seat];
     // crowns are per team (kept on the team's first seat)
     const ours = sim.players[this.team], them = sim.players[this.team === 0 ? 1 : 0];
-    // Mythic ability: show while one of my Mythic units is alive; greyed while cooling down / short of elixir
-    const mythic = me.deck.find((c) => CARDS[c].ability && sim.entities.some((e) => e.alive && e.owner === this.seat && e.card === c && e.kind !== 'tower')) ?? null;
-    let key = '';
-    if (mythic) {
-      const ab = CARDS[mythic].ability!;
-      const cd = Math.ceil(sim.abilityCooldown(this.seat, mythic) / TICK_RATE);
-      const ok = sim.canUseAbility(this.seat, mythic).ok;
-      key = `${mythic}|${cd}|${ok}`;
-      if (key !== this.abilityKey) {
-        this.abilityBtn.innerHTML = `<span class="nm">${ab.name}</span><span class="cost">${ab.cost ?? 2}</span>${cd > 0 ? `<span class="cd">${cd}</span>` : ''}`;
-        this.abilityBtn.disabled = !ok;
-        this.abilityBtn.setAttribute('aria-label', `${ab.name} ability (${ab.cost ?? 2} elixir)${cd > 0 ? `, ready in ${cd} s` : ''}`);
+    // At most two initial slots; the existing deck rules allow one Mythic and one GOD.
+    let active = 0;
+    for (const c of me.deck) {
+      const ab = CARDS[c].ability;
+      if (!ab || !sim.entities.some((e) => e.alive && e.owner === this.seat && e.card === c && e.kind !== 'tower')) continue;
+      const slot = this.abilityButtons[active++];
+      if (!slot) break;
+      const cd = Math.ceil(sim.abilityCooldown(this.seat, c) / TICK_RATE);
+      const ok = sim.canUseAbility(this.seat, c).ok;
+      const key = `${c}|${cd}|${ok}`;
+      if (slot.key !== key) {
+        slot.card = c;
+        slot.key = key;
+        slot.button.hidden = false;
+        slot.button.disabled = !ok;
+        slot.button.classList.toggle('aiming', this.aiming === c);
+        slot.button.innerHTML = `<span class="nm">${ab.name}</span><span class="cost">${ab.cost ?? 2}</span>${cd > 0 ? `<span class="cd">${cd}</span>` : ''}`;
+        slot.button.setAttribute('aria-label', `${ab.name} ability (${ab.cost ?? 2} elixir)${cd > 0 ? `, ready in ${cd} s` : ''}`);
       }
     }
-    if (key !== this.abilityKey) { this.abilityKey = key; this.abilityCard = mythic; this.abilityBtn.hidden = !mythic; }
+    for (; active < this.abilityButtons.length; active++) {
+      const slot = this.abilityButtons[active];
+      if (!slot.card) continue;
+      slot.card = null;
+      slot.key = '';
+      slot.button.hidden = true;
+      slot.button.classList.remove('aiming');
+    }
+    if (this.aiming && !this.abilityButtons.some((slot) => slot.card === this.aiming)) this.clearAbilityAim();
     // timer
     // regular time counts down; overtime has no end, so it counts up
     const secs = sim.overtime ? Math.floor(sim.overtimeTicks / TICK_RATE) : Math.ceil(sim.timeLeftTicks / TICK_RATE);
@@ -798,8 +819,7 @@ export class Hud {
       const p = this.overArena(e.clientX, e.clientY);
       if (!p) return;
       const card = this.aiming;
-      this.aiming = null;
-      this.abilityBtn.classList.remove('aiming');
+      this.clearAbilityAim();
       this.noteEl.classList.add('hidden');
       this.cb.ability(card, p.x, p.y);
       return;

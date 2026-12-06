@@ -46,7 +46,7 @@ const rangeName = (r: number) => (r <= 1.6 ? 'Melee' : `${r} tiles`);
 /** where a card is first found */
 export function foundIn(id: CardId): string {
   const a = ARENAS.find((x) => x.cards.includes(id));
-  return a ? `${a.name} (${a.trophies.toLocaleString('en-GB')}+ trophies)` : CARDS[id].rarity === 'god' ? 'Secret codes only' : 'Special';
+  return a ? `${a.name} (${a.trophies.toLocaleString('en-GB')}+ trophies)` : id === 'reactorRex' ? 'Any chest (extremely rare), or its unlock code' : CARDS[id].rarity === 'god' ? 'Chests or secret codes' : 'Special';
 }
 
 export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boolean } = {}) {

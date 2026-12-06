@@ -24,6 +24,12 @@ const four = (r: Omit<ChaosDef, 'tier'>, e: Omit<ChaosDef, 'tier'>, l: Omit<Chao
   [{ ...r, tier: 'rare' }, { ...e, tier: 'epic' }, { ...l, tier: 'legendary' }, { ...u, tier: 'unstoppable' }];
 
 export const CHAOS: Partial<Record<CardId, Four>> = {
+  reactorRex: four(
+    { key: 'quake', name: 'Faultline Stomp', description: 'Bigger stomp and beam, and the stomp stuns ground troops for 0.35 s', icon: 'stun', effect: { radiusMult: 1.18, stompRadius: 1.55, stompStun: 0.35 } },
+    { key: 'shell', name: 'Obsidian Shell', description: 'Deploys with a 750-point shield and reflects 12% of incoming damage', icon: 'shield', effect: { shield: 750, reflect: 0.12 } },
+    { key: 'fusion', name: 'Fusion Cascade', description: 'The beam and stomps deal 26% more damage; a wider beam catches enemies at its edge', icon: 'chain', effect: { damageMult: 1.26, radiusMult: 1.22 } },
+    { key: 'meltdown', name: 'Reactor Meltdown', description: 'Gains 14% health, 12% damage and a scorching blast when destroyed', icon: 'nuke', effect: { hpMult: 1.14, damageMult: 1.12, deathBlast: 810, deathBlastR: 2.35, deathZone: { kind: 'burn', r: 1.6, s: 2.5, v: 95 } } },
+  ),
   scrapBot: four(
     { key: 'split', name: 'Scrap Split', description: 'Splits into 2 bots when it gets hurt', icon: 'split', effect: { split: 2 } },
     { key: 'bomb', name: 'Junk Bomb', description: 'Explodes when destroyed (220 damage)', icon: 'blast', effect: { deathBlast: 220, deathBlastR: 1.6 } },

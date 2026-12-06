@@ -2,11 +2,11 @@
 // state only changes in step(), driven by timestamped commands.
 // Same seed + same commands = identical match, which is what online play needs.
 import { ARENA, clamp, dist, dist2, forward, inRiver, laneOf, onBridge, sideOf, towerSpots, type Team } from './arena';
-import { CARDS, CHAOS_MID_SECONDS, CHAOS_ODDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type CardId, type ChaosAura, type ChaosZone, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
+import { CARDS, CHAOS_MID_SECONDS, CHAOS_ODDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type AbilityDef, type CardId, type ChaosAura, type ChaosZone, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
 import { Rng } from './rng';
 
 export * from './simTypes';
-import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, MAX_MATCH_TICKS, TICK_RATE, ticks, type Command, type Entity, type MatchResult, type PlayerState, type Projectile, type SimEvent, type SimOptions, type Variant, type Zone, type Seat, seatTeam, type ChaosFxKind } from './simTypes';
+import { DOUBLE_START, ENERGY_UNIT, MATCH_TICKS, MOD_CHOICE_TICKS, MOD_INTERVAL, MAX_MATCH_TICKS, TICK_RATE, ticks, type AtomicBreathCast, type Command, type Entity, type MatchResult, type PlayerState, type Projectile, type SimEvent, type SimOptions, type Variant, type Zone, type Seat, seatTeam, type ChaosFxKind } from './simTypes';
 
 /** The field grew twice (see arena.ts, now 29 x 52): everyone walks 25% faster than the card says, so a crossing
  *  takes only a little longer than on the first field and matches stay lively. */
@@ -15,6 +15,10 @@ export const FIELD_PACE = 1.25;
 /** cos/sin of 15 and 22.5 degrees (placement snapping turns a direction in fixed steps) */
 const TURN15 = [0.9659258262890683, 0.25881904510252074] as const;
 const TURN22 = [0.9238795325112867, 0.3826834323650898] as const;
+// Fixed 3.6° turn per 20 Hz tick (72°/s), avoiding runtime trig in lockstep.
+const ATOMIC_TURN_COS = 0.9980267284282716, ATOMIC_TURN_SIN = 0.06279051952931337;
+const REX_STOMP_RADIUS = 1.65, REX_STOMP_SPLASH = 0.52;
+type AtomicEffect = Extract<AbilityDef['effect'], { kind: 'atomicBreath' }>;
 const effectiveSpeed = (tilesPerSecond: number) => (tilesPerSecond * FIELD_PACE) / TICK_RATE;
 
 /** Merge a list of modifier effects (multipliers multiply, adds add, flags OR). */
@@ -339,9 +343,12 @@ export class Simulation {
     const def = CARDS[card];
     const p = this.players[seat];
     if (this.result) return { ok: false, reason: 'match over' };
-    if (!def?.ability || def.rarity !== 'mythic') return { ok: false, reason: 'no ability' };
+    if (!def?.ability || (def.rarity !== 'mythic' && def.rarity !== 'god')) return { ok: false, reason: 'no ability' };
     if (!p.deck.includes(card)) return { ok: false, reason: 'not in deck' };
-    if (!this.entities.some((e) => e.alive && e.owner === seat && e.card === card && e.kind !== 'tower')) return { ok: false, reason: 'not on the field' };
+    const atomic = def.ability.effect.kind === 'atomicBreath';
+    if (atomic && (p.abilityReady[card] ?? 0) > this.tick) return { ok: false, reason: 'cooling down' };
+    if (!this.entities.some((e) => e.alive && e.owner === seat && e.card === card && e.kind !== 'tower'
+      && (!atomic || this.canStartAtomic(e)))) return { ok: false, reason: 'not on the field' };
     if ((p.abilityReady[card] ?? 0) > this.tick) return { ok: false, reason: 'cooling down' };
     if (p.energy < (def.ability.cost ?? 2) * ENERGY_UNIT) return { ok: false, reason: 'not enough energy' };
     return { ok: true };
@@ -363,8 +370,17 @@ export class Simulation {
     p.energySpent += cost;
     p.abilityReady[card] = this.tick + ticks(ab.cooldown);
     p.abilitiesUsed++;
-    const own = this.entities.filter((e) => e.alive && e.owner === seat && e.card === card && e.kind !== 'tower');
     const ef = ab.effect;
+    const own = this.entities.filter((e) => e.alive && e.owner === seat && e.card === card && e.kind !== 'tower');
+    if (ef.kind === 'atomicBreath') {
+      // A command spends elixir once and commits exactly one original, not every copy.
+      const first = own.filter((e) => this.canStartAtomic(e)).sort((a, b) => a.id - b.id)[0];
+      if (first) {
+        this.startAtomic(first, ef);
+        this.events.push({ type: 'ability', team, seat, card, ids: [first.id] });
+      }
+      return;
+    }
     for (const u of own) {
       if (ef.kind === 'heal') u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * ef.fraction));
       else if (ef.kind === 'shield') u.shield += ef.amount;
@@ -420,6 +436,120 @@ export class Simulation {
       }
     }
     this.events.push({ type: 'ability', team, seat, card, ids: own.map((e) => e.id) });
+  }
+
+  private canStartAtomic(e: Entity) {
+    return e.kind === 'unit' && e.variant === 'normal' && !e.clone && !e.atomicBreath &&
+      e.deployTicks === 0 && !e.frozen && !e.stunned && !e.disabled && !e.diving && !e.tunnelling;
+  }
+
+  /** The ability can track air or ground; hidden/intangible targets are never eligible. */
+  private atomicEligible(src: Entity, t: Entity) {
+    return t.alive && t.team !== src.team && !t.diving && !t.tunnelling && !t.hidden;
+  }
+
+  private atomicTarget(src: Entity, range: number): Entity | null {
+    let troop: Entity | null = null, structure: Entity | null = null;
+    let troopD = Infinity, structureD = Infinity;
+    for (const t of this.entities) {
+      if (!this.atomicEligible(src, t)) continue;
+      const d2 = dist2(src.x, src.y, t.x, t.y);
+      if (d2 > (range + t.radius) ** 2) continue;
+      if (t.kind === 'unit') {
+        if (d2 < troopD || (d2 === troopD && troop && t.id < troop.id)) { troop = t; troopD = d2; }
+      } else if (d2 < structureD || (d2 === structureD && structure && t.id < structure.id)) {
+        structure = t; structureD = d2;
+      }
+    }
+    return troop ?? structure;
+  }
+
+  private startAtomic(e: Entity, effect: AtomicEffect) {
+    const target = this.atomicTarget(e, effect.range);
+    const x = target ? target.x - e.x : e.dirX;
+    const y = target ? target.y - e.y : e.dirY;
+    const norm = Math.sqrt(x * x + y * y);
+    const cast: AtomicBreathCast = {
+      seat: e.owner, windup: Math.max(1, ticks(effect.windup)), remaining: Math.max(1, ticks(effect.seconds)),
+      untilPulse: 0, dx: norm > 1e-6 ? x / norm : 0, dy: norm > 1e-6 ? y / norm : forward(e.team),
+      target: target?.id ?? null,
+    };
+    e.atomicBreath = cast;
+    e.dirX = cast.dx; e.dirY = cast.dy;
+    this.atomicEvent(e, cast, effect.range, 'windup', cast.windup);
+  }
+
+  private atomicEvent(e: Entity, c: AtomicBreathCast, range: number, phase: 'windup' | 'fire' | 'end', ticksLeft: number) {
+    this.events.push({
+      type: 'atomicBreath', phase, id: e.id, team: seatTeam(c.seat), x1: e.x, y1: e.y, x2: e.x + c.dx * range,
+      y2: e.y + c.dy * range, target: c.target, ticksLeft,
+    });
+  }
+
+  private stopAtomic(e: Entity, range: number) {
+    const c = e.atomicBreath;
+    if (!c) return;
+    this.atomicEvent(e, c, range, 'end', 0);
+    e.atomicBreath = undefined;
+    e.cooldown = Math.max(e.cooldown, 6); // readable recovery before the next stomp
+  }
+
+  private updateAtomic(e: Entity) {
+    const c = e.atomicBreath;
+    const effect = e.card ? CARDS[e.card].ability?.effect : undefined;
+    if (!c || effect?.kind !== 'atomicBreath') return;
+    if (c.seat !== e.owner || e.frozen > 0 || e.stunned > 0 || e.disabled > 0) { this.stopAtomic(e, effect.range); return; }
+    if (c.windup > 0) { c.windup--; return; }
+    const target = this.atomicTarget(e, effect.range);
+    c.target = target?.id ?? null;
+    if (target) {
+      const x = target.x - e.x, y = target.y - e.y;
+      const norm = Math.sqrt(x * x + y * y);
+      if (norm > 1e-6) {
+        const dx = x / norm, dy = y / norm;
+        if (c.dx * dx + c.dy * dy >= ATOMIC_TURN_COS) { c.dx = dx; c.dy = dy; }
+        else {
+          const sign = c.dx * dy - c.dy * dx >= 0 ? 1 : -1;
+          const rx = c.dx * ATOMIC_TURN_COS - sign * c.dy * ATOMIC_TURN_SIN;
+          const ry = c.dy * ATOMIC_TURN_COS + sign * c.dx * ATOMIC_TURN_SIN;
+          const len = Math.sqrt(rx * rx + ry * ry);
+          c.dx = rx / len; c.dy = ry / len;
+        }
+      }
+    }
+    e.dirX = c.dx; e.dirY = c.dy;
+    this.atomicEvent(e, c, effect.range, 'fire', c.remaining);
+    if (c.untilPulse <= 0) {
+      c.untilPulse = Math.max(1, ticks(effect.pulseSeconds));
+      const damage = effect.damage * levelMult(this.players[c.seat].levels[e.card!] ?? 1) * (e.fx.damageMult ?? 1);
+      // Circle against a finite beam capsule, not a cone or a worldwide target lock.
+      const count = this.entities.length;
+      for (let i = 0; i < count; i++) {
+        const t = this.entities[i];
+        if (!this.atomicEligible(e, t)) continue;
+        const x = t.x - e.x, y = t.y - e.y;
+        const along = x * c.dx + y * c.dy;
+        if (along < 0 || along > effect.range + t.radius) continue;
+        const nearest = Math.min(along, effect.range);
+        const reach = effect.halfWidth * (e.fx.radiusMult ?? 1) + t.radius;
+        if ((x - nearest * c.dx) ** 2 + (y - nearest * c.dy) ** 2 > reach * reach) continue;
+        this.damage(t, Math.round(damage * (t.kind === 'tower' ? 0.5 : 1)), e.team, e.card, {});
+      }
+    }
+    c.untilPulse--;
+    if (--c.remaining <= 0) this.stopAtomic(e, effect.range);
+  }
+
+  private rexStomp(e: Entity, t: Entity, damage: number) {
+    this.events.push({ type: 'stomp', x: t.x, y: t.y, team: e.team });
+    const count = this.entities.length; // damage can spawn units; those were not in the stomp
+    const radius = REX_STOMP_RADIUS * (e.fx.radiusMult ?? 1);
+    for (let i = 0; i < count; i++) {
+      const o = this.entities[i];
+      if (o === t || o.kind !== 'unit' || o.flying || !this.atomicEligible(e, o)) continue;
+      if (dist2(o.x, o.y, t.x, t.y) <= (radius + o.radius) ** 2)
+        this.damage(o, Math.round(damage * REX_STOMP_SPLASH), e.team, e.card, {});
+    }
   }
 
   private pickMod(seat: Seat, offerId: number, choice: number, auto: boolean) {
@@ -814,6 +944,10 @@ export class Simulation {
   }
 
   private kill(e: Entity, _by: CardId | null) {
+    if (e.atomicBreath && e.card) {
+      const effect = CARDS[e.card].ability?.effect;
+      if (effect?.kind === 'atomicBreath') this.stopAtomic(e, effect.range);
+    }
     if (!e.alive) return;
     e.alive = false;
     e.hp = 0;
@@ -1187,6 +1321,7 @@ export class Simulation {
       if (e.lifetime > 0 && --e.lifetime === 0) { if (e.variant === 'phoenixEgg') this.hatch(e); else this.kill(e, null); continue; }
       if (e.variant === 'phoenixEgg') continue; // an egg just sits there
       if (e.diving) { this.updateDive(e); continue; }
+      if (e.atomicBreath) { this.updateAtomic(e); continue; }
       if (e.frozen > 0 || e.stunned > 0 || e.disabled > 0) continue;
       if (e.kind === 'unit' && e.fx.slimeTrail && ++e.slimeTimer >= TICK_RATE) {
         e.slimeTimer = 0;
@@ -1364,7 +1499,7 @@ export class Simulation {
       return;
     }
     // Ninja Frog: the tongue lashes out (melee-style, but from a distance)
-    const melee = e.range <= 1.0 || !!e.fx.tongue;
+    const melee = e.card === 'reactorRex' || e.range <= 1.0 || !!e.fx.tongue;
     if (e.fx.tongue && t.kind === 'unit' && (!e.tongueUsed || e.fx.tongueAll)) {
       e.tongueUsed = true;
       const d = dist(e.x, e.y, t.x, t.y);
@@ -1374,6 +1509,7 @@ export class Simulation {
     }
     if (melee) {
       this.applyHit(e, t, dmg);
+      if (e.alive && e.card === 'reactorRex' && !t.flying) this.rexStomp(e, t, dmg);
     } else {
       // Turret Omni Barrage: several targets per shot
       const targets = [t];
@@ -1764,6 +1900,10 @@ export class Simulation {
     }
     for (const e of this.entities) {
       num(e.id); num(e.team); num(e.x); num(e.y); num(e.hp); num(e.shield); num(e.cooldown); num(e.targetId); num(e.alive ? 1 : 0);
+      if (e.atomicBreath) {
+        const c = e.atomicBreath;
+        num(c.seat); num(c.windup); num(c.remaining); num(c.untilPulse); num(c.dx); num(c.dy); num(c.target ?? -1);
+      }
     }
     for (const p of this.projectiles) { num(p.id); num(p.x); num(p.y); num(p.ticksLeft); }
     for (const z of this.zones) { num(z.id); num(z.ticksLeft); }

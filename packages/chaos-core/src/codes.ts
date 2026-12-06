@@ -34,6 +34,7 @@ export interface SecretCode {
 
 /** The real codes (salted hashes only). */
 export const SECRET_CODES: SecretCode[] = [
+  { note: 'Reactor Rex unlock', salt: 'c5f007866d22cb1c8e0e167f3a770dfe', hash: '0c0551f4e4fc8956c6afefe74b26661c7a9a960869a75c4859c6392641b82b6c', reward: { type: 'card', card: 'reactorRex' } },
   { note: '50,000 coins', salt: '67e83e6dbd0b7e24', hash: 'd629ec7cb0cb955ca648e72748348fd976c6ec9ab9d8f9b19567bf09fe37e4f7', reward: { type: 'coins', amount: 50_000 } },
   { note: '5,000 gems', salt: 'bf5884778b9f290b', hash: '1c3ee0fd25ca9ec079bfa282fdc55c7b4d997c25f7780d6687f1014bef54f8ab', reward: { type: 'gems', amount: 5_000 } },
   { note: '3 Legendary chests', salt: '2f8494c0d2b9cb35', hash: '3a2cb7a361b423e9949c2ae268429af4ee882df0e541bb5da001f59cc7aee989', reward: { type: 'chests', kind: 'legendary', count: 3 } },
@@ -149,6 +150,21 @@ export function claimPendingCards(p: Profile): CardId[] {
   }
   if (out.length) p.pendingCards = still.length ? still : undefined;
   return out;
+}
+
+/** Replay only the new GOD unlock on legacy first sync. Other queued operations
+ * are already represented in the legacy snapshot and must not grant twice. */
+export function verifyReactorMigrationUnlock(p: Profile, submitted: readonly { t?: unknown; code?: unknown }[], now: number, codes: readonly SecretCode[] = SECRET_CODES): boolean {
+  const allowed = codes.find((entry) => !entry.repeatable && typeof entry.salt === 'string' &&
+    entry.reward.type === 'card' && entry.reward.card === 'reactorRex');
+  if (!allowed || !CARDS.reactorRex) return false;
+  // Imported hashes/ownership aren't proof, but the queued original plain input
+  // can prove knowledge. Bound the work to the ordinary wrong-guess budget.
+  p.codes = (p.codes ?? []).filter((hash) => hash !== allowed.hash);
+  const input = submitted.filter((op) => op && op.t === 'code' && typeof op.code === 'string').slice(0, CODE_ATTEMPTS.max)
+    .find((op) => hashCode(String(op.code).slice(0, 64), allowed.salt) === allowed.hash);
+  if (!input) return false;
+  return redeemCode(p, String(input.code).slice(0, 64), [allowed], now).ok;
 }
 
 /** a readable name for a card that isn't in the game yet ("stormWyrm" -> "Storm Wyrm") */

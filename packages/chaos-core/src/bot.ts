@@ -91,12 +91,17 @@ export class Bot {
       this.handledOffer = me.offer.id;
       out.push({ tick: at, team: this.seat, type: 'pickMod', offerId: me.offer.id, choice: this.chooseMod(sim, me.offer.options) });
     }
-    // Mythic ability: a sharp bot presses it as soon as it's ready and the unit is in a fight;
+    // Mythic and GOD abilities: a sharp bot presses it as soon as it's ready and the unit is in a fight;
     // a weaker one hesitates (or forgets) for a few seconds each time
     if (sim.tick >= this.abilityAt) {
       for (const card of me.deck) {
         if (!CARDS[card].ability || !sim.canUseAbility(this.seat, card).ok) continue;
-        const busy = sim.entities.some((e) => e.alive && e.owner === this.seat && e.card === card && e.targetId >= 0);
+        const effect = CARDS[card].ability!.effect;
+        const busy = sim.entities.some((e) => e.alive && e.owner === this.seat && e.card === card &&
+          (effect.kind !== 'atomicBreath' ? e.targetId >= 0 :
+            sim.entities.some((foe) => foe.alive && foe.team !== e.team &&
+              dist2(e.x, e.y, foe.x, foe.y) <= effect.range * effect.range &&
+              (foe.kind === 'unit' || foe.hp <= effect.damage * 3))));
         if (!busy) continue;
         if (this.roll(this.profile.ability)) {
           const k = CARDS[card].ability!.effect.kind;
@@ -198,7 +203,7 @@ export class Bot {
     const laneX = ARENA.bridges[lane];
     const mine = sim.entities.filter((e) => e.alive && e.team === this.team && e.kind === 'unit');
     const pushing = mine.filter((e) => this.home(e.y) > 11);
-    const tank = pushing.find((e) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler' || e.card === 'woollyMammoth' || e.card === 'thunderRhino' || e.card === 'mirrorKnight');
+    const tank = pushing.find((e) => e.card === 'reactorRex' || e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler' || e.card === 'woollyMammoth' || e.card === 'thunderRhino' || e.card === 'mirrorKnight');
 
     // support a tank that's on its way
     if (tank && energy >= 3 && this.roll(sk.combo)) {
@@ -230,6 +235,15 @@ export class Bot {
     if (!punishing && energy < pushAt && energy < 10) return null;
     if (punishing) this.trace?.push(`${sim.tick} punish lane ${lane} (they have ~${this.enemyEnergy.toFixed(1)})`);
 
+    // The heavy GOD card needs a deliberate elixir reserve. Defend urgent
+    // threats first, but don't automatically empty the bar on cheap attacks.
+    if (me.hand.includes('reactorRex') && !mine.some(e => e.card === 'reactorRex' && e.owner === this.seat && e.variant === 'normal')) {
+      if (energy >= CARDS.reactorRex.cost + 0.35) {
+        const rex = this.at(sim, 'reactorRex', laneX + this.jit(), this.fromHome(6.8));
+        if (rex) return rex;
+      }
+      if (!punishing && energy < CARDS.reactorRex.cost + 0.35) return null;
+    }
     // the Void Colossus costs 8: save up for it rather than spending on a smaller push
     if (me.hand.includes('voidColossus') && energy < 8.5 && !punishing) return null;
     // start a push from the back with a tank

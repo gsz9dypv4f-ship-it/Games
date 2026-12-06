@@ -29,6 +29,17 @@ export type Command =
   /** Mythic cards: trigger the card's ability (costs elixir, then cools down) */
   | { tick: number; team: Seat; type: 'ability'; card: CardId; x?: number; y?: number };
 
+/** Reactor Rex's committed cast. Tick counts, direction and seat are authoritative state. */
+export interface AtomicBreathCast {
+  seat: Seat;
+  windup: number;
+  remaining: number;
+  untilPulse: number;
+  dx: number;
+  dy: number;
+  target: number | null;
+}
+
 export type EntityKind = 'unit' | 'building' | 'tower';
 export type Variant = 'normal' | 'miniBot' | 'smallGoo' | 'smallWyrm' | 'raven' | 'voidShard' | 'phoenixEgg' | 'bee';
 
@@ -107,6 +118,7 @@ export interface Entity {
   /** Thunder Rhino: the straight line it charges along */
   chargeX?: number;
   chargeY?: number;
+  atomicBreath?: AtomicBreathCast;
   /** Phoenix: already came back from its egg once */
   reborn?: boolean;
   // ---- Update E: chaos upgrade state ----
@@ -216,6 +228,7 @@ export type SimEvent =
   | { type: 'shot'; from: number; to: number; kind: Projectile['kind']; team: Team }
   /** a unit/building/tower starts an attack (for animations; melee and ranged) */
   | { type: 'attack'; id: number; target: number }
+  | { type: 'atomicBreath'; phase: 'windup' | 'fire' | 'end'; id: number; team: Team; x1: number; y1: number; x2: number; y2: number; target: number | null; ticksLeft: number }
   | { type: 'beam'; x1: number; y1: number; x2: number; y2: number; team: Team }
   | { type: 'spell'; card: CardId; team: Team; x: number; y: number; radius: number; phase: 'cast' | 'impact' }
   | { type: 'freeze'; x: number; y: number; radius: number; team: Team }
