@@ -92,6 +92,7 @@ export class Match {
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality, {
       quality: view.quality === 'high' ? 'high' : 'low',
+      worldsplitter: this.sim.players.some((p) => p.deck.includes('riftjawLeviathan')),
       warm: (mesh) => view.warmObject(mesh),
     });
     this.units.onStomp = (x, y) => this.fx.stomp(x, y);
@@ -277,6 +278,9 @@ export class Match {
           else if (t) { const v = this.voice(t); if (v) audio.unit(v, 'hit'); }
           break;
         }
+        case 'expansionFx':
+          if (ev.card !== 'riftjawLeviathan' || (ev.cue === 'impact' || ev.cue === 'erupt')) audio.unit(ev.card, 'ability');
+          break;
         case 'spell': audio.spell(ev.card, ev.phase); break;
         case 'ability': audio.unit(ev.card, 'ability'); this.fx.ability(ev, this.sim); break;
         // Passive signatures only sound when the simulation reports the move. Do not invent gameplay events.

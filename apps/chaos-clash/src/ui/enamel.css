@@ -834,3 +834,8 @@ body .cc-roadlist.has-road-art .node { grid-template-columns: minmax(0, 1fr) aut
 body .cc-roadlist.has-road-art .node.arena { grid-template-areas: "name action" "banner banner"; }
 body .cc-roadlist.has-road-art .node.arena .tro { grid-area: auto; }
 .cc-roadlist .act .lock small { max-width: 70px; text-align: center; line-height: 1.1; white-space: normal; }
+
+/* Atlas perimeter only; centre stays transparent to keep team colors and health visible. */
+.cc-worldsplitter-layer { position:absolute; inset:0; z-index:3; pointer-events:none; overflow:hidden; }
+.cc-worldsplitter-frame { position:absolute; top:0; left:0; width:var(--cc-rift-size,202px); height:var(--cc-rift-size,202px);
+  pointer-events:none; background-size:400% 300%; background-repeat:no-repeat; }
