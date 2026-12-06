@@ -9,7 +9,7 @@ def route(travel):
   points=[(128+side*(58+(i%3)*9+12*sin(i*1.8)),11+i*49) for i in range(11)]
   d.line(points,fill=(23,14,52,206),width=15)
   d.line(points,fill=(131,78,252,241) if travel else (118,239,219,244),width=8)
-  for i,(x,y) in enumerate(points[1:-1]): 
+  for i,(x,y) in enumerate(points[1:-1]):
    d.polygon([(x+side*4,y-18),(x-side*31,y+4),(x,y+11)],fill=(255,154,86,226) if travel and i%2 else (172,255,230,233))
   if not travel:
    d.polygon([(128+side*34,15),(128+side*71,5),(128+side*91,35)],fill=(255,214,148,245))
