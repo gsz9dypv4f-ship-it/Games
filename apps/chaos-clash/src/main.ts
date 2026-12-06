@@ -428,6 +428,23 @@ async function main() {
     match?.dispose();
     match = null;
     ensureWorld();
+    // Prefer the lightweight baked scene even when the player taps as soon as
+    // Home opens. The ongoing prefetch is shared; an asset fault can't gate play.
+    const arena = currentArena();
+    const tier = view.quality;
+    const ready = arena === 'sunny' ? sunnyTexTier(tier) : arenaBakeTier(arena, tier);
+    if (!ready) {
+      menus.menu.setAttribute('aria-busy', 'true');
+      const artwork = arena === 'sunny' ? loadSunnyBake(tier, view.renderer) : loadArenaBake(arena, tier, view.renderer);
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([artwork.catch(() => undefined), new Promise<void>((resolve) => { timeout = setTimeout(resolve, 1_500); })]);
+      } finally {
+        clearTimeout(timeout);
+        menus.menu.removeAttribute('aria-busy');
+      }
+      ensureWorld();
+    }
     menus.show(null);
     // first battle (tutorial): a soft bot with level 1 cards; after that the bot's skill,
     // deck, card levels and towers all come from your trophies (see botTiers.ts)
