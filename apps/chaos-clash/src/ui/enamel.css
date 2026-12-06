@@ -670,3 +670,6 @@
 @media (prefers-reduced-motion: reduce) {
   .cc-sheet .box, .cc-chestslot.ready .cc-chest-svg { animation: none !important; }
 }
+
+/* full-screen lists scroll inside the screen (Fredoka buttons are taller: flex items must be allowed to shrink) */
+.cc-duelbody, .cc-roadbody, .cc-modes-list { min-height: 0; }
