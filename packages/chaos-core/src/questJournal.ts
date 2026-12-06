@@ -109,3 +109,14 @@ export function claimJournalLogin(p: Profile, serverNow: number, day: unknown): 
   p.coins += reward.coins; p.gems += reward.gems;
   return { ok: true, reward };
 }
+
+export function journalReady(p: Profile, serverNow: number): number {
+  const j = p.questJournal;
+  if (!j || p.tutorial !== 'done') return 0;
+  const day = questDay(serverNow);
+  return Number(!streakStatus(j, serverNow).claimed) + JOURNAL_QUESTS.filter(q => {
+    const current = j[q.scope];
+    const key = q.scope === 'daily' ? day : questWeek(day);
+    return current.key === key && current.counts[q.metric] >= q.goal && !current.claimed.includes(q.id);
+  }).length;
+}
