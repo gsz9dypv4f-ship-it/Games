@@ -23,6 +23,7 @@ export interface Env {
   DIR: DurableObjectNamespace<Directory>;
   /** name changes / friend requests per IP per 10 minutes (default 60) */
   API_PER_IP?: string;
+  SYNC_PER_IP?: string;
   /** optional overrides (tests use short timers): */
   ROOM_EXPIRE_MS?: string;
   RECONNECT_MS?: string;
@@ -93,6 +94,10 @@ export default {
       const ip = req.headers.get('cf-connecting-ip') ?? 'local';
       // (only the calls that write are rate-limited: every check is one more Durable Object request)
       if (WRITES.has(url.pathname) && !(await allowed(env, `api:ip:${ip}`, num(env.API_PER_IP, 60)))) return json({ error: 'rate_limited', message: 'Too many requests. Wait a few minutes.' }, 429);
+      // sync re-runs up to 10 battles per call on the one shared Directory (audit S6): its own, more
+      // generous limit (a classroom of Chromebooks can share one address; a refused phone keeps its
+      // queue and tries again later, so nothing is lost)
+      if (url.pathname === '/api/sync' && !(await allowed(env, `sync:ip:${ip}`, num(env.SYNC_PER_IP, num(env.API_PER_IP, 60) * 4)))) return json({ error: 'rate_limited', message: 'Too many requests. Wait a few minutes.' }, 429);
       const r = await env.DIR.get(env.DIR.idFromName('global')).fetch(`https://dir${url.pathname}`, { method: 'POST', body: text });
       return json(await r.json(), r.status);
     }
