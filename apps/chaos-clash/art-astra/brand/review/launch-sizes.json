@@ -1,0 +1,77 @@
+{
+  "splash-1080x2340.png": {
+    "width": 1080,
+    "height": 2340,
+    "bytes": 523458
+  },
+  "splash-1125x2436.png": {
+    "width": 1125,
+    "height": 2436,
+    "bytes": 554574
+  },
+  "splash-1170x2532.png": {
+    "width": 1170,
+    "height": 2532,
+    "bytes": 587067
+  },
+  "splash-1179x2556.png": {
+    "width": 1179,
+    "height": 2556,
+    "bytes": 591676
+  },
+  "splash-1206x2622.png": {
+    "width": 1206,
+    "height": 2622,
+    "bytes": 610880
+  },
+  "splash-1242x2208.png": {
+    "width": 1242,
+    "height": 2208,
+    "bytes": 640284
+  },
+  "splash-1242x2688.png": {
+    "width": 1242,
+    "height": 2688,
+    "bytes": 638648
+  },
+  "splash-1284x2778.png": {
+    "width": 1284,
+    "height": 2778,
+    "bytes": 666167
+  },
+  "splash-1290x2796.png": {
+    "width": 1290,
+    "height": 2796,
+    "bytes": 670653
+  },
+  "splash-1320x2868.png": {
+    "width": 1320,
+    "height": 2868,
+    "bytes": 690650
+  },
+  "splash-1536x2048.png": {
+    "width": 1536,
+    "height": 2048,
+    "bytes": 840146
+  },
+  "splash-1668x2388.png": {
+    "width": 1668,
+    "height": 2388,
+    "bytes": 944633
+  },
+  "splash-2048x2732.png": {
+    "width": 2048,
+    "height": 2732,
+    "bytes": 1215626
+  },
+  "splash-750x1334.png": {
+    "width": 750,
+    "height": 1334,
+    "bytes": 302778
+  },
+  "splash-828x1792.png": {
+    "width": 828,
+    "height": 1792,
+    "bytes": 350015
+  }
+}
