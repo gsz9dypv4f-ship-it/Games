@@ -3,6 +3,7 @@ import { localReplay, recordHistory } from './matchHistory';
 import './preview'; // first: the preview copy keeps its own save (no-op in the live game)
 import './ui/style.css';
 import './ui/enamel.css';
+import { mountMenuBackdrop } from './ui/menuBackdrop';
 import './ui/accessibility.css';
 import { applyAccessibility, hapticTap } from './accessibility';
 import './ui/battleWarmup.css';
@@ -154,6 +155,8 @@ async function main() {
   const phone = document.createElement('div');
   phone.className = 'cc-phone';
   root.appendChild(phone);
+  // the menus' arena-world backdrop (behind the phone column; Menus picks the arena + shows it)
+  mountMenuBackdrop(root);
   // the loading screen is already on screen (index.html paints it before any script arrives);
   // the bar follows the real start-up steps
   const loading = document.getElementById('cc-boot') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'cc-boot' }));

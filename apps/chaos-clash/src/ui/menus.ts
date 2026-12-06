@@ -40,6 +40,7 @@ import { showResults as showResultsScreen } from './resultsScreen';
 import { firstOpenTip, guidedBattleButton } from './onboarding';
 import { seeOnboardingTip } from '../progressOps';
 import type { OnboardingTip } from '@games/chaos-core';
+import { setMenuArenaForTrophies, setMenuBackdropVisible } from './menuBackdrop';
 
 export interface MenuCallbacks {
   start(): void;
@@ -173,6 +174,7 @@ export class Menus {
     this.results.hidden = which !== 'results';
     if (which !== 'main') { this.pages.get('cards')?.querySelector('.cc-first-tip')?.remove(); this.closeSheet(); this.closeModes(); this.road.hidden = true; this.duel.hidden = true; }
     this.current = which;
+    setMenuBackdropVisible(which === 'main');
     if (which === 'main') this.refreshAll();
   }
 
@@ -188,6 +190,7 @@ export class Menus {
 
   /** redraw everything that shows profile data */
   refreshAll() {
+    setMenuArenaForTrophies(this.p.trophies);
     this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.buildShop(); this.buildFriends(); this.badges();
     this.social?.start();
   }
