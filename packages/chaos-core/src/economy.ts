@@ -69,11 +69,11 @@ export interface ArenaDef {
 }
 
 export const ARENAS: ArenaDef[] = [
-  { id: 'sunny', name: 'Sunny Park', trophies: 0, cards: ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider', 'fireflyDrones', 'pogoBot', 'jetpackChimp', 'mushroomMob'] },
-  { id: 'neon', name: 'Neon Rooftop', trophies: 400, cards: ['hacker', 'rocketKid', 'ratPack', 'skateGoblins', 'graffitiKid', 'ninjaFrog', 'boomBox', 'lanternGhost', 'tarPit'] },
-  { id: 'junkyard', name: 'Junkyard', trophies: 1000, cards: ['gooMonster', 'teslaCoil', 'junkGolem', 'bubbleCannon', 'mechaShark', 'sabreTooth', 'woollyMammoth', 'skyHarpoon', 'snowballRoller'] },
-  { id: 'alien', name: 'Alien World', trophies: 2000, cards: ['portal', 'gravityWell', 'octoOverlord', 'stormWyrm', 'ravenQueen', 'timeWarp', 'thunderRhino', 'beehive', 'healingRain'] },
-  { id: 'lab', name: 'Lab', trophies: 3500, cards: ['mechTitan', 'meteorStrike', 'cyberYeti', 'voidColossus', 'phoenix', 'mirrorKnight'] },
+  { id: 'sunny', name: 'Sunny Park', trophies: 0, cards: ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider', 'fireflyDrones', 'pogoBot', 'jetpackChimp', 'mushroomMob', 'uTurnSiren'] },
+  { id: 'neon', name: 'Neon Rooftop', trophies: 400, cards: ['hacker', 'rocketKid', 'ratPack', 'skateGoblins', 'graffitiKid', 'ninjaFrog', 'boomBox', 'lanternGhost', 'tarPit', 'pinballPunk', 'floorIsLava'] },
+  { id: 'junkyard', name: 'Junkyard', trophies: 1000, cards: ['gooMonster', 'teslaCoil', 'junkGolem', 'bubbleCannon', 'mechaShark', 'sabreTooth', 'woollyMammoth', 'skyHarpoon', 'snowballRoller', 'grudgeGorilla', 'boomerangBakery'] },
+  { id: 'alien', name: 'Alien World', trophies: 2000, cards: ['portal', 'gravityWell', 'octoOverlord', 'stormWyrm', 'ravenQueen', 'timeWarp', 'thunderRhino', 'beehive', 'healingRain', 'mimicMuncher', 'wreckingDuchess'] },
+  { id: 'lab', name: 'Lab', trophies: 3500, cards: ['mechTitan', 'meteorStrike', 'cyberYeti', 'voidColossus', 'phoenix', 'mirrorKnight', 'riftjawLeviathan'] },
 ];
 /** the cards a new player owns (Commons + 2 Rares) */
 export const STARTER_CARDS: CardId[] = ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb'];
@@ -223,7 +223,7 @@ export type RoadReward =
 export type CosmeticArena = ArenaDef['id'];
 export interface Cosmetic {
   id: string;
-  kind: 'towerSkin' | 'cardBack' | 'badge';
+  kind: 'towerSkin' | 'cardBack' | 'badge' | 'emote';
   name: string;
   colors: [string, string];
   /** An arena-only skin. Original Trophy Road skins still work in all arenas. */
@@ -238,13 +238,14 @@ export interface CosmeticLoadout {
   towerSkin: string;
   cardBack: string;
   badge: string;
+  emoteSlots: string[];
   arenaSkins: Partial<Record<CosmeticArena, string>>;
 }
 export interface PlayerCosmetics extends CosmeticLoadout { owned: string[] }
 
 export const defaultCosmetics = (): PlayerCosmetics => ({
   owned: ['skin.classic', 'back.classic', 'badge.none'],
-  towerSkin: 'skin.classic', cardBack: 'back.classic', badge: 'badge.none', arenaSkins: {},
+  towerSkin: 'skin.classic', cardBack: 'back.classic', badge: 'badge.none', arenaSkins: {}, emoteSlots: [],
 });
 export const COSMETICS: Cosmetic[] = [
   { id: 'skin.classic', kind: 'towerSkin', name: 'Classic', colors: ['#2f9bff', '#ffffff'] },
@@ -272,9 +273,30 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'badge.rival', kind: 'badge', name: 'Rising Rival', colors: ['#9abadf', '#2b5ab4'], verifiedTrophies: 40 },
   { id: 'badge.ace', kind: 'badge', name: 'Arena Ace', colors: ['#ffcb49', '#b0612f'], verifiedTrophies: 400, achievement: 'cosmeticAce' },
   { id: 'badge.chaos', kind: 'badge', name: 'Chaos Champion', colors: ['#ff88de', '#813bd4'], verifiedTrophies: 2000, achievement: 'cosmeticChaos' },
+  { id: 'yeticheer', kind: 'emote', name: 'Yeti Cheer', colors: ['#a1efff', '#3166bc'], verifiedTrophies: 90 },
+  { id: 'overload', kind: 'emote', name: 'Overload', colors: ['#ffac51', '#db4f8c'], verifiedTrophies: 180, chestKinds: ['gold'], achievement: 'cosmeticOverload' },
 ];
 
 export const cosmeticById = (id: unknown): Cosmetic | undefined => typeof id === 'string' ? COSMETICS.find((c) => c.id === id) : undefined;
+
+export const FREE_EMOTES = ['laugh', 'wow', 'angry', 'gg', 'cry', 'cool', 'think', 'chaos'] as const;
+const INITIAL_EMOTES = ['laugh', 'wow', 'angry', 'gg'] as const;
+export function isFreeEmote(id: unknown): boolean { return (FREE_EMOTES as readonly unknown[]).includes(id); }
+export function isEarnableEmote(id: unknown): boolean { return cosmeticById(id)?.kind === 'emote'; }
+export function canEquipEmote(p: Profile, id: unknown): id is string {
+  return typeof id === 'string' && (isFreeEmote(id) || (isEarnableEmote(id) && p.cosmetics.owned.includes(id)));
+}
+export function equippedEmotes(p: Profile): string[] {
+  const ids = p.cosmetics.emoteSlots.length ? p.cosmetics.emoteSlots : (p.emotes ?? INITIAL_EMOTES).filter(isFreeEmote);
+  const legal = ids.filter((id) => canEquipEmote(p, id));
+  return legal.length ? legal : [...INITIAL_EMOTES];
+}
+export function equipEmoteSlots(p: Profile, ids: unknown): string | null {
+  if (!Array.isArray(ids) || !ids.length || ids.length > 4 || new Set(ids).size !== ids.length) return 'choose one to four different emotes';
+  if (!ids.every((id) => canEquipEmote(p, id))) return 'emote not earned';
+  p.cosmetics.emoteSlots = ids.slice();
+  return null;
+}
 
 export function grantChestCosmetics(p: Profile, kind: ChestKind, verifiedTrophies = 0): string[] {
   const newlyEarned = COSMETICS.filter((c) => c.chestKinds?.includes(kind)
@@ -286,6 +308,7 @@ export function grantChestCosmetics(p: Profile, kind: ChestKind, verifiedTrophie
 export function equipCosmetic(p: Profile, id: unknown, arena?: unknown): string | null {
   const c = cosmeticById(id);
   if (!c) return 'unknown cosmetic';
+  if (c.kind === 'emote') return 'equip an emote in the reaction tray';
   if (!p.cosmetics.owned.includes(c.id)) return 'cosmetic not earned';
   if (arena !== undefined && !ARENAS.some((a) => a.id === arena)) return 'unknown arena';
   if (c.kind !== 'towerSkin' && arena !== undefined) return 'not an arena cosmetic';
@@ -374,6 +397,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'lab', text: 'Reach the Lab', stat: 'bestTrophies', goal: 3500, gems: 150 },
   { id: 'cosmeticAce', text: 'Arena Ace badge: reach 400 verified trophies', stat: 'verifiedTrophies', goal: 400, gems: 0 },
   { id: 'cosmeticChaos', text: 'Chaos Champion badge: reach 2,000 verified trophies', stat: 'verifiedTrophies', goal: 2000, gems: 0 },
+  { id: 'cosmeticOverload', text: 'Overload emote: reach 400 verified trophies', stat: 'verifiedTrophies', goal: 400, gems: 0 },
 ];
 
 // ------------------------------------------------------------------ the profile
@@ -382,6 +406,8 @@ export interface OwnedCard { level: number; count: number }
 /** base: the quest's stat value when it was handed out (progress = stat now - base) */
 export interface QuestState { id: string; base: number; claimed: boolean }
 export type TutorialStep = 'battle' | 'chest' | 'upgrade' | 'done';
+export const ONBOARDING_TIPS = ['cards', 'road', 'modes'] as const;
+export type OnboardingTip = (typeof ONBOARDING_TIPS)[number];
 
 export interface Profile {
   v: number;
@@ -406,6 +432,8 @@ export interface Profile {
   achievements: Record<string, { claimed: boolean }>;
   stats: Record<string, number>;
   tutorial: TutorialStep;
+  /** First-open tips acknowledged on this account. No gameplay or reward effect. */
+  onboardingTips: OnboardingTip[];
   /** hashes of redeemed secret codes */
   codes?: string[];
   /** unlocks from codes for cards that aren't in the game yet (granted when they arrive) */
@@ -446,7 +474,7 @@ export function newProfile(seed: number, name = 'You'): Profile {
     v: PROFILE_VERSION, seed: seed >>> 0, name, coins: 100, gems: 10, xp: 0, level: 1, trophies: 0, bestTrophies: 0,
     cards, deck: STARTER_DECK.slice(), chests: Array(CHEST_SLOTS).fill(null), cycle: 0,
     road: { claimed: [] }, cosmetics: defaultCosmetics(),
-    quests: { day: -1, list: [] }, achievements: {}, stats: {}, tutorial: 'battle',
+    quests: { day: -1, list: [] }, achievements: {}, stats: {}, tutorial: 'battle', onboardingTips: [],
   };
 }
 
@@ -615,6 +643,14 @@ export interface BattleRewards {
   newArena: number | null;
 }
 
+/** Both first-battle paths grant the same single guaranteed starter chest. */
+export function finishFirstBattle(p: Profile, now: number): boolean {
+  if (p.tutorial !== 'battle') return false;
+  p.chests[0] = { kind: 'wooden', arena: 0, unlockStart: now, unlockEnd: now };
+  p.tutorial = 'chest';
+  return true;
+}
+
 /** Apply a finished battle to the profile: trophies, XP, chest, quest & stat progress. */
 export function applyBattle(p: Profile, b: BattleSummary, now: number, tzOffsetMin = 0): BattleRewards {
   refreshQuests(p, now, tzOffsetMin);
@@ -634,11 +670,8 @@ export function applyBattle(p: Profile, b: BattleSummary, now: number, tzOffsetM
   const levelsGained = addXp(p, xp);
   let chest: ChestKind | null = null;
   let slotsFull = false;
-  if (p.tutorial === 'battle') {
-    // tutorial: the first battle always gives a chest that opens right away
+  if (finishFirstBattle(p, now)) {
     chest = 'wooden';
-    p.chests[0] = { kind: 'wooden', arena: 0, unlockStart: now, unlockEnd: now };
-    p.tutorial = 'chest';
   } else if (b.result === 'win') {
     const slot = freeSlot(p);
     if (slot >= 0) {

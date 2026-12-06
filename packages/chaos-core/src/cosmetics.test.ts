@@ -65,7 +65,7 @@ describe('cosmetics catalogue, loadout and progress codec', () => {
     legacy.cosmeticsOwned = ['back.bolt'];
     expect(profileFromProgress(legacy).cosmetics).toMatchObject({ arenaSkins: {}, badge: 'badge.none', cardBack: 'back.classic' });
     const bad = { ...legacy, cosmeticsOwned: ['back.bolt', 'skin.neon.arcade', 'badge.rival', 'not-real'], cosmeticsEquipped: {
-      towerSkin: 'back.bolt', cardBack: 'badge.rival', badge: 'badge.ace', arenaSkins: { sunny: 'skin.neon.arcade', neon: 'back.bolt' },
+      towerSkin: 'back.bolt', cardBack: 'badge.rival', badge: 'badge.ace', arenaSkins: { sunny: 'skin.neon.arcade', neon: 'back.bolt' }, emoteSlots: [],
     } };
     const restored = profileFromProgress(bad);
     expect(restored.cosmetics).toMatchObject({ towerSkin: 'skin.classic', cardBack: 'back.classic', badge: 'badge.none', arenaSkins: {} });

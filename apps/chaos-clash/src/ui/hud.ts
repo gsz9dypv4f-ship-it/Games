@@ -209,11 +209,11 @@ export class Hud {
       // an aimed ability (Tempest Dive): first press arms it ("tap where to dive"); a second
       // press dives on the unit's current target instead
       const aimKind = CARDS[card].ability?.effect.kind;
-      if ((aimKind === 'dive' || aimKind === 'blackhole') && this.aiming !== card) {
+      if ((aimKind === 'dive' || aimKind === 'blackhole' || aimKind === 'worldsplitter') && this.aiming !== card) {
         this.aiming = card;
         this.select(null);
         this.abilityBtn.classList.add('aiming');
-        this.note(aimKind === 'blackhole' ? 'Tap where to open the Black Hole' : 'Tap where to dive', 3000);
+        this.note(aimKind === 'blackhole' ? 'Tap where to open the Black Hole' : aimKind === 'worldsplitter' ? 'Tap the ground where Riftjaw should erupt' : 'Tap where to dive', 3000);
         return;
       }
       this.aiming = null;
@@ -489,9 +489,9 @@ export class Hud {
     // regular time counts down; overtime has no end, so it counts up
     const secs = sim.overtime ? Math.floor(sim.overtimeTicks / TICK_RATE) : Math.ceil(sim.timeLeftTicks / TICK_RATE);
     this.setText(this.timer, `${sim.overtime ? '+' : ''}${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
-    this.setText(this.timerLabel, sim.overtime ? 'Overtime' : sim.doubleEnergy ? 'Elixir x2!' : 'Time left');
+    this.setText(this.timerLabel, sim.event?.id==='tripleElixir' ? 'Elixir x3!' : sim.event?.id==='suddenDeath' ? 'First tower' : sim.overtime ? 'Overtime' : sim.doubleEnergy ? 'Elixir x2!' : 'Time left');
     this.timerBox.classList.toggle('ot', sim.overtime);
-    this.timerBox.classList.toggle('x2', sim.doubleEnergy && !sim.overtime);
+    this.timerBox.classList.toggle('x2', sim.event?.id==='tripleElixir' || (sim.doubleEnergy && !sim.overtime));
     // crowns
     ([ours.stars, them.stars] as const).forEach((n, side) => {
       if (n === this.crownCount[side]) return;
@@ -508,7 +508,7 @@ export class Hud {
     this.setText(this.elixirNum, String(Math.floor(e)));
     const ew = `${((this.shownElixir / RULES.energyMax) * 100).toFixed(1)}%`;
     if (ew !== this.elixirW) { this.elixirW = ew; this.elixirFill.style.width = ew; }
-    this.elixirBox.classList.toggle('x2', sim.doubleEnergy);
+    this.elixirBox.classList.toggle('x2', sim.elixirRate >= 2);
     const full = e >= RULES.energyMax - 0.01;
     if (full && !this.elixirBox.classList.contains('full') && this.started) this.cb.sound('elixirFull');
     this.elixirBox.classList.toggle('full', full);

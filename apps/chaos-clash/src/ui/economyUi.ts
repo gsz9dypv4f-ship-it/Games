@@ -1,3 +1,4 @@
+import { emoteById } from './emotes';
 import { arenaRoadArt, rewardRoadArt, roadPicture } from './roadArt';
 // Economy screens: chest pictures, the chest-opening sequence, the trophy road,
 // daily quests + achievements, toasts and tab badges. Rules come from
@@ -65,6 +66,7 @@ const rewardHtml = (r: RoadReward): { icon: string; text: string } => {
   if (r.type === 'chest') return { icon: chestSvg(r.chest), text: CHESTS[r.chest].name };
   if (r.type === 'arena') return { icon: ICON.flag, text: `${ARENAS[r.arena].name} unlocked` };
   const c = COSMETICS.find((x) => x.id === r.id)!;
+  if (c.kind === 'emote') return { icon: emoteById(c.id).svg, text: `Emote: ${c.name}` };
   if (c.kind === 'badge') return { icon: `<svg viewBox="0 0 24 24"><path d="M12 2 21 6v7c0 4-5 8-9 10-4-2-9-6-9-10V6Z" fill="${c.colors[0]}" stroke="#17203a" stroke-width="1.8"/><path d="m8 12 4-5 4 5-4 5z" fill="${c.colors[1]}"/></svg>`, text: `Badge: ${c.name}` };
   return { icon: c.kind === 'towerSkin' ? `<svg viewBox="0 0 24 24"><path d="M6 21h12l-1-9H7z" fill="${c.colors[0]}" stroke="#17203a" stroke-width="1.8"/><path d="M8 12V5h2v2h4V5h2v7" fill="${c.colors[1]}" stroke="#17203a" stroke-width="1.8" stroke-linejoin="round"/></svg>` : `<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="${c.colors[0]}" stroke="#17203a" stroke-width="1.8"/><path d="M12 7l2 4-2 4-2-4z" fill="${c.colors[1]}"/></svg>`, text: `${c.kind === 'towerSkin' ? 'Tower skin' : 'Card back'}: ${c.name}` };
 };
@@ -125,6 +127,7 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
   let i = -1;
   let opened = false;
   const showSummary = () => {
+    delete root.dataset.newCard;
     stage.innerHTML = '';
     root.classList.add('summary');
     stage.append(eyebrow, titleEl, subEl);
@@ -158,7 +161,11 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
     stage.querySelector('.reveal')?.remove();
     counter.before(card);
     const isCard = it.cls.startsWith('card');
-    setHead(isCard ? (it.cls.includes('new') ? 'Card unlocked!' : 'Card reward') : it.sub ?? '', isCard ? (it.cls.includes('new') ? 'A new unit joins your collection' : 'Copies added to your collection') : `Added to your wallet`);
+    const isNewCard = isCard && it.cls.includes('new');
+    root.dataset.newCard = String(isNewCard);
+    stage.querySelector('.new-unlock-mark')?.remove();
+    setHead(isCard ? (isNewCard ? 'Card unlocked!' : 'Card reward') : it.sub ?? '', isCard ? (isNewCard ? 'Ready to try in your battle deck' : 'Copies added to your collection') : 'Added to your wallet');
+    if (isNewCard) subEl.after(el('span', 'new-unlock-mark', '✦ COLLECTION UNLOCK'));
     const more = items.length - i - 1;
     counter.textContent = more > 0 ? `${more} more reward${more > 1 ? 's' : ''}` : '';
     act.innerHTML = `Next reward ${CHEV.right}`;
@@ -305,7 +312,7 @@ export function buildQuests(page: HTMLElement, p: Profile, now: number, claimQ: 
     const claimed = !!p.achievements[a.id]?.claimed;
     const done = prog >= a.goal;
     const row = el('div', `cc-quest${done ? ' done' : ''}${claimed ? ' claimed' : ''}`);
-    row.innerHTML = `<div class="tx"><b>${a.text}</b><div class="bar"><i style="width:${(prog / a.goal) * 100}%"></i><span>${prog}/${a.goal}</span></div></div><div class="rw">${a.gems ? `<span>${ICON.gem}${a.gems}</span>` : `<span>${ICON.trophy}Badge</span>`}</div>`;
+    row.innerHTML = `<div class="tx"><b>${a.text}</b><div class="bar"><i style="width:${(prog / a.goal) * 100}%"></i><span>${prog}/${a.goal}</span></div></div><div class="rw">${a.gems ? `<span>${ICON.gem}${a.gems}</span>` : `<span>${ICON.trophy}${a.id === 'cosmeticOverload' ? 'Emote' : 'Badge'}</span>`}</div>`;
     const act = el('div', 'act');
     if (claimed) act.innerHTML = '<span class="done">✓</span>';
     else if (done) { const b = el('button', 'cc-btn small green', 'Claim'); b.type = 'button'; b.setAttribute('aria-label', `Claim ${a.text}`); b.addEventListener('click', () => claimA(a.id)); act.appendChild(b); }

@@ -13,7 +13,7 @@ import { countQuestEvents, type QuestBattleCounters } from './questJournal';
 import { CARDS, deckProblem, LEVELS, type CardId } from './balance';
 import {
   applyBattle, claimAchievement, claimLogin, claimQuest, claimRoad, openChest, refreshQuests, startUnlock, upgradeCard,
-  PLAYER_MAX_LEVEL, PLAYER_XP, STARTER_DECK, defaultCosmetics, equipCosmetic, grantChestCosmetics, towerLevel, upgradeCost, type BattleSummary, type CosmeticArena, type CosmeticLoadout, type Profile,
+  PLAYER_MAX_LEVEL, PLAYER_XP, STARTER_DECK, defaultCosmetics, equipCosmetic, equipEmoteSlots, grantChestCosmetics, towerLevel, upgradeCost, type BattleSummary, type CosmeticArena, type CosmeticLoadout, type Profile,
 } from './economy';
 import { buy } from './shop';
 import { claimPendingCards, redeemCode, SECRET_CODES } from './codes';
@@ -21,12 +21,17 @@ import { botBrainSeed, botMatchOptions, botRecordProblem, type BotMatchRecord } 
 import { sanitize } from './save';
 import { MAX_MATCH_TICKS, Simulation, type SimEvent } from './sim';
 import { Bot } from './bot';
+import { verifyTutorialPractice, type TutorialPracticeRecord } from './tutorialPractice';
+import { finishFirstBattle, ONBOARDING_TIPS, type OnboardingTip } from './economy';
 
 export type ProgressOp =
   /** a battle against a bot: the player's moves; the server re-runs it (bot included) */
   | { t: 'battle'; record: BotMatchRecord; match?: string }
   /** the tutorial's first battle (a soft scripted bot: the result is taken as reported) */
   | { t: 'tutorial'; summary: BattleSummary }
+  /** Unranked practice completion. Clients cannot attach a score or stats to this. */
+  | { t: 'tutorialPractice'; record: TutorialPracticeRecord }
+  | { t: 'tutorialTip'; tip: OnboardingTip }
   /** left a bot battle early: a loss */
   | { t: 'quit'; match?: string }
   | { t: 'unlock'; slot: number }
@@ -34,6 +39,7 @@ export type ProgressOp =
   | { t: 'upgrade'; card: CardId }
   | { t: 'road'; i: number }
   | { t: 'cosmetic'; id: string; arena?: CosmeticArena }
+  | { t: 'emoteSlots'; ids: string[] }
   | { t: 'quest'; id: string }
   | { t: 'ach'; id: string }
   | { t: 'login' }
@@ -49,11 +55,11 @@ export type OpResult = { ok: true; value: unknown } | { ok: false; reason: strin
 
 /** the profile fields the server owns (identity, deck and regular emote selection stay on the phone) */
 export const SERVER_FIELDS = ['seed', 'coins', 'gems', 'xp', 'level', 'trophies', 'bestTrophies', 'cards', 'chests', 'cycle', 'road', 'quests', 'achievements', 'stats', 'tutorial', 'codes', 'pendingCards', 'codeFails', 'login', 'shop', 'questJournal'] as const;
-export type ServerProgress = Pick<Profile, (typeof SERVER_FIELDS)[number]> & { cosmeticsOwned: string[]; cosmeticsEquipped?: CosmeticLoadout };
+export type ServerProgress = Pick<Profile, (typeof SERVER_FIELDS)[number]> & { cosmeticsOwned: string[]; cosmeticsEquipped?: CosmeticLoadout; onboardingTips?: OnboardingTip[] };
 
 export function progressOf(p: Profile): ServerProgress {
   const { owned, ...equipped } = p.cosmetics;
-  const out = { cosmeticsOwned: owned.slice(), cosmeticsEquipped: structuredClone(equipped) } as ServerProgress;
+  const out = { cosmeticsOwned: owned.slice(), cosmeticsEquipped: structuredClone(equipped), onboardingTips: p.onboardingTips.slice() } as ServerProgress;
   for (const k of SERVER_FIELDS) (out as unknown as Record<string, unknown>)[k] = structuredClone(p[k] as unknown);
   return out;
 }
@@ -64,6 +70,7 @@ export function adoptProgress(p: Profile, s: ServerProgress) {
   for (const k of SERVER_FIELDS) (p as unknown as Record<string, unknown>)[k] = merged[k];
   // Old relays omitted the loadout; preserve a valid legacy selection only in that case.
   p.cosmetics = merged.cosmetics;
+  p.onboardingTips = merged.onboardingTips;
   if (p.tutorial === 'done' && p.deck.some((c) => !p.cards[c])) {
     const spare = (Object.keys(p.cards) as CardId[]).filter((c) => !p.deck.includes(c) && CARDS[c].rarity !== 'mythic' && CARDS[c].rarity !== 'god');
     const deck = p.deck.map((c) => (p.cards[c] ? c : spare.shift() ?? c));
@@ -170,6 +177,17 @@ export function applyOp(p: Profile, op: TimedOp, o: ApplyOptions = {}): OpResult
       for (const [c, n] of Object.entries(s.deployed ?? {})) if (c in CARDS) clean.deployed[c as CardId] = clampInt(n, 0, 100);
       return res(applyBattle(p, clean, now, tz));
     }
+    case 'tutorialPractice': {
+      if (p.tutorial !== 'battle') return bad('tutorial done');
+      if (!verifyTutorialPractice(p, op.record)) return bad('practice drill incomplete');
+      finishFirstBattle(p, now);
+      return res(null);
+    }
+    case 'tutorialTip': {
+      if (!ONBOARDING_TIPS.includes(op.tip)) return bad('unknown tutorial tip');
+      if (!p.onboardingTips.includes(op.tip)) p.onboardingTips = ONBOARDING_TIPS.filter((tip) => tip === op.tip || p.onboardingTips.includes(tip));
+      return res(null);
+    }
     case 'quit':
       if (p.tutorial === 'battle') return bad('tutorial first');
       return res(applyBattle(p, { result: 'loss', crowns: 0, elixir: 0, chaosPicks: 0, deployed: {} }, now, tz));
@@ -187,6 +205,7 @@ export function applyOp(p: Profile, op: TimedOp, o: ApplyOptions = {}): OpResult
       const e = equipCosmetic(p, op.id, op.arena);
       return e ? bad(e) : res(null);
     }
+    case 'emoteSlots': { const e = equipEmoteSlots(p, op.ids); return e ? bad(e) : res(null); }
     case 'road': { const r = claimRoad(p, clampInt(op.i, 0, 999), now, o.verifiedTrophies); return r ? res(r) : bad('not ready'); }
     case 'quest': { if (o.verify) return bad('Use the verified Quest Journal'); refreshQuests(p, now, tz); const r = claimQuest(p, String(op.id)); return r ? res(r) : bad('not done'); }
     case 'ach': { const r = claimAchievement(p, String(op.id), o.verifiedTrophies); return r !== null ? res(r) : bad('not done'); }
