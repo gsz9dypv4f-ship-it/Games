@@ -1,3 +1,4 @@
+import { claimJournalLogin, claimJournalQuest, recordQuestBattle, refreshJournal, type QuestBattleCounters } from '@games/chaos-core';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  PLAYER DIRECTORY: names (name#tag) and public profiles               ║
 // ╚══════════════════════════════════════════════════════════════════════╝
@@ -102,6 +103,7 @@ export class Directory extends DurableObject {
     if (!cols.has('vtrophies')) this.sql.exec('ALTER TABLE players ADD COLUMN vtrophies INTEGER NOT NULL DEFAULT 0');
     if (!cols.has('vtime')) this.sql.exec('ALTER TABLE players ADD COLUMN vtime INTEGER NOT NULL DEFAULT 0');
     this.sql.exec('CREATE INDEX IF NOT EXISTS players_v ON players (vtrophies DESC, vtime ASC)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS quest_bot_receipts (player TEXT NOT NULL, seed INTEGER NOT NULL, PRIMARY KEY (player, seed))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS matches (id TEXT PRIMARY KEY, player TEXT NOT NULL, seed INTEGER NOT NULL, bot_trophies INTEGER NOT NULL, created INTEGER NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS matches_player ON matches (player)');
     // server-stored progress: the whole economy part of the profile as JSON, a version counter, the
@@ -176,6 +178,7 @@ export class Directory extends DurableObject {
       case 'invite': return this.invite(meRow, b, now);
       case 'match': return ok(this.newMatch(meRow, b, now));
       case 'result': return this.result(meRow, b, now);
+      case 'quest-journal': return this.questJournal(meRow.id, b, now);
       case 'top': return ok(this.top(meRow.id));
       case 'sync': return this.sync(meRow, b, now);
       default: return fail(404, 'not_found', 'Unknown action.');
@@ -449,6 +452,19 @@ export class Directory extends DurableObject {
     try { return { p: profileFromProgress(JSON.parse(row.data) as ServerProgress), row }; } catch { return null; }
   }
 
+  private questJournal(id: string, b: Body, now: number): ApiResult {
+    const cur = this.loadProgress(id);
+    if (!cur) return fail(409, 'not_synced', 'Sync your profile before using the Quest Journal.');
+    const { p, row } = cur;
+    if (b.action === 'read') return ok({ journal: refreshJournal(p, now), now });
+    if (b.action !== 'quest' && b.action !== 'login') return fail(400, 'bad_request', 'Unknown journal action.');
+    if (p.tutorial !== 'done') return fail(409, 'tutorial', 'Finish the tutorial first.');
+    const result = b.action === 'quest' ? claimJournalQuest(p, now, b.quest, b.period) : claimJournalLogin(p, now, b.period);
+    if (!result.ok) return fail(409, 'quest_claim', result.reason);
+    this.sql.exec('UPDATE progress SET data = ?, ver = ? WHERE id = ?', JSON.stringify(progressOf(p)), row.ver + 1, id);
+    return ok({ journal: p.questJournal, now, reward: result.reward });
+  }
+
   private sync(me: PlayerRow, b: Body, now: number): ApiResult {
     const cur = this.loadProgress(me.id);
     let migrated = false, cut: string[] = [];
@@ -460,17 +476,17 @@ export class Directory extends DurableObject {
       const raw = b.migrate && typeof b.migrate === 'object' ? (b.migrate as Partial<Profile>) : {};
       const seed = typeof raw.seed === 'number' ? raw.seed : crypto.getRandomValues(new Uint32Array(1))[0];
       // A save code or first-sync body is not proof that a cosmetic was earned.
-      const m = migrateProgress({ ...raw, cosmetics: undefined }, seed);
+      const m = migrateProgress({ ...raw, cosmetics: undefined, questJournal: undefined }, seed);
       // Only future verified claims may restore phone-only legacy Trophy Road cosmetics.
       m.profile.road.claimed = m.profile.road.claimed.filter((i) => TROPHY_ROAD[i]?.reward.type !== 'cosmetic');
       for (const a of ACHIEVEMENTS) if (a.stat === 'verifiedTrophies') delete m.profile.achievements[a.id];
-      p = m.profile; cut = m.cut; migrated = true;
+      p = m.profile; refreshJournal(p, now); cut = m.cut; migrated = true;
       at = now; lastBattle = 0; seeds = []; ver = 0;
       const prog = progressOf(p);
       this.sql.exec('INSERT INTO progress (id, data, ver, at, last_battle, seeds, migrated) VALUES (?, ?, ?, ?, ?, ?, ?)', me.id, JSON.stringify(prog), 1, now, 0, '[]', now);
       return ok({ progress: prog, ver: 1, applied: ops.length, rejected: [], now, migrated, cut, ...this.verified(me.id) });
     }
-    p = cur.p; at = cur.row.at; lastBattle = cur.row.last_battle; ver = cur.row.ver;
+    p = cur.p; refreshJournal(p, now); at = cur.row.at; lastBattle = cur.row.last_battle; ver = cur.row.ver;
     try { seeds = JSON.parse(cur.row.seeds) as number[]; } catch { seeds = []; }
     const rejected: Array<{ i: number; reason: string }> = [];
     let applied = 0, battles = 0;
@@ -480,7 +496,11 @@ export class Directory extends DurableObject {
       // the server's clock decides: never in the future, never before the last change it accepted
       const op = { ...raw, at: Math.max(at, Math.min(now, int(raw.at, 0, now))), tz: int(raw.tz, -14 * 60, 14 * 60) } as TimedOp;
       const why = this.opProblem(me, p, op, lastBattle, seeds);
-      const r = why ? { ok: false as const, reason: why } : applyOp(p, op, { verify: true, verifiedTrophies: this.verifiedTrophies(me.id), minBotTrophies: op.t === 'battle' && !op.match ? p.trophies : undefined });
+      const r = why ? { ok: false as const, reason: why } : applyOp(p, op, { verify: true, verifiedTrophies: this.verifiedTrophies(me.id), minBotTrophies: op.t === 'battle' && !op.match ? p.trophies : undefined,
+        onVerifiedBattle: op.t === 'battle' ? (won, counters) => {
+          const inserted = this.sql.exec('INSERT OR IGNORE INTO quest_bot_receipts (player, seed) VALUES (?, ?) RETURNING seed', me.id, op.record.seed).toArray().length > 0;
+          if (inserted) recordQuestBattle(p, now, won, false, counters);
+        } : undefined });
       if (op.t === 'battle' || op.t === 'quit') {
         this.leaderboardResult(me, op, r.ok, now);
       }
@@ -565,6 +585,8 @@ export class Directory extends DurableObject {
     for (const [seat, id] of (ids as string[]).entries()) {
       const { p, row } = progs[seat]!;
       const outcome = winner === null ? 'draw' : winner === seat ? 'win' : 'loss';
+      const evidence = Array.isArray(b.quest) ? b.quest[seat] as QuestBattleCounters | undefined : undefined;
+      if (evidence && typeof evidence === 'object') recordQuestBattle(p, now, outcome === 'win', true, evidence);
       const change = trophyChange(p.trophies, outcome);
       p.trophies = Math.max(0, p.trophies + change);
       p.bestTrophies = Math.max(p.bestTrophies, p.trophies);

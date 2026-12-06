@@ -1,3 +1,4 @@
+import { countQuestEvents, type QuestBattleCounters } from './questJournal';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  SERVER-STORED PROGRESS: every change to cards, coins, gems, chests   ║
 // ╚══════════════════════════════════════════════════════════════════════╝
@@ -47,7 +48,7 @@ export type TimedOp = ProgressOp & { at: number; tz: number };
 export type OpResult = { ok: true; value: unknown } | { ok: false; reason: string };
 
 /** the profile fields the server owns (identity, deck and regular emote selection stay on the phone) */
-export const SERVER_FIELDS = ['seed', 'coins', 'gems', 'xp', 'level', 'trophies', 'bestTrophies', 'cards', 'chests', 'cycle', 'road', 'quests', 'achievements', 'stats', 'tutorial', 'codes', 'pendingCards', 'codeFails', 'login', 'shop'] as const;
+export const SERVER_FIELDS = ['seed', 'coins', 'gems', 'xp', 'level', 'trophies', 'bestTrophies', 'cards', 'chests', 'cycle', 'road', 'quests', 'achievements', 'stats', 'tutorial', 'codes', 'pendingCards', 'codeFails', 'login', 'shop', 'questJournal'] as const;
 export type ServerProgress = Pick<Profile, (typeof SERVER_FIELDS)[number]> & { cosmeticsOwned: string[]; cosmeticsEquipped?: CosmeticLoadout };
 
 export function progressOf(p: Profile): ServerProgress {
@@ -92,7 +93,7 @@ export function summaryFromSim(sim: Simulation, deployed: Partial<Record<CardId,
 }
 
 /** Re-run a recorded bot battle; the summary if it ends the way the record says. */
-export function replayBotMatch(r: BotMatchRecord): { ok: true; summary: BattleSummary } | { ok: false; reason: string } {
+export function replayBotMatch(r: BotMatchRecord): { ok: true; summary: BattleSummary; quest: QuestBattleCounters } | { ok: false; reason: string } {
   const problem = botRecordProblem(r);
   if (problem) return { ok: false, reason: problem };
   const { options, bot } = botMatchOptions(r);
@@ -100,16 +101,18 @@ export function replayBotMatch(r: BotMatchRecord): { ok: true; summary: BattleSu
   const brain = new Bot(1, bot.skill, botBrainSeed(r.seed));
   for (const c of r.commands) sim.queue({ ...c });
   const counter: SummaryCounter = { deployed: {} };
+  const quest = { deploys: 0, unstoppable: 0 };
   const limit = MAX_MATCH_TICKS;
   while (!sim.result && sim.tick < limit) {
     for (const c of brain.think(sim)) sim.queue(c);
     sim.step();
     countPlays(sim.events, 0, counter);
+    countQuestEvents(sim.events, 0, quest);
   }
   if (!sim.result) return { ok: false, reason: 'no result' };
   const res = sim.result;
   if (res.winner !== r.result.winner || res.stars[0] !== r.result.stars[0] || res.stars[1] !== r.result.stars[1] || res.tick !== r.result.tick) return { ok: false, reason: 'result differs' };
-  return { ok: true, summary: summaryFromSim(sim, counter.deployed) };
+  return { ok: true, summary: summaryFromSim(sim, counter.deployed), quest };
 }
 
 /** the battle the player claims to have played must use their own cards at their own levels */
@@ -126,6 +129,7 @@ export interface ApplyOptions {
   summary?: BattleSummary;
   /** server side: check the record (owned cards, levels, the bot's strength) and re-run it */
   verify?: boolean;
+  onVerifiedBattle?: (won: boolean, counters: QuestBattleCounters) => void;
   /** Trusted relay value; the phone's last confirmed snapshot only for its optimistic UI. */
   verifiedTrophies?: number;
   /** server side: the smallest bot trophy count allowed (the player's trophies; or the server's match) */
@@ -150,6 +154,7 @@ export function applyOp(p: Profile, op: TimedOp, o: ApplyOptions = {}): OpResult
         const v = replayBotMatch(r);
         if (!v.ok) return bad(v.reason);
         summary = v.summary;
+        o.onVerifiedBattle?.(summary.result === 'win', v.quest);
       }
       if (!summary) return bad('no summary');
       return res(applyBattle(p, summary, now, tz));
@@ -183,14 +188,14 @@ export function applyOp(p: Profile, op: TimedOp, o: ApplyOptions = {}): OpResult
       return e ? bad(e) : res(null);
     }
     case 'road': { const r = claimRoad(p, clampInt(op.i, 0, 999), now, o.verifiedTrophies); return r ? res(r) : bad('not ready'); }
-    case 'quest': { refreshQuests(p, now, tz); const r = claimQuest(p, String(op.id)); return r ? res(r) : bad('not done'); }
+    case 'quest': { if (o.verify) return bad('Use the verified Quest Journal'); refreshQuests(p, now, tz); const r = claimQuest(p, String(op.id)); return r ? res(r) : bad('not done'); }
     case 'ach': { const r = claimAchievement(p, String(op.id), o.verifiedTrophies); return r !== null ? res(r) : bad('not done'); }
-    case 'login': { const r = claimLogin(p, now, tz); return r ? res(r) : bad('already claimed'); }
+    case 'login': { if (o.verify) return bad('Use the verified Quest Journal'); const r = claimLogin(p, now, tz); return r ? res(r) : bad('already claimed'); }
     case 'buy': { const r = buy(p, String(op.item), now, tz); return r.ok ? res(r) : bad(r.reason); }
     // a wrong code still counts as a try (the rate limit lives in the progress too)
     case 'code': { const r = redeemCode(p, String(op.code).slice(0, 64), SECRET_CODES, now); return res(r); }
     case 'pending': return res(claimPendingCards(p));
-    case 'quests': return res(refreshQuests(p, now, tz));
+    case 'quests': return o.verify ? res(false) : res(refreshQuests(p, now, tz));
     default: return bad('unknown op');
   }
 }
