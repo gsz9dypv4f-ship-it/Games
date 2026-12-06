@@ -470,7 +470,7 @@ export class Menus {
     const odds = chestOdds(c.kind);
     const pct = (p: number) => `${(p * 100).toLocaleString('en-GB', { maximumFractionDigits: 4 })}%`;
     const details = el('details', 'cc-chest-odds');
-    details.innerHTML = `<summary>Card drop odds</summary><p>Each chest can drop any card in any arena. Arena changes reward size, not the card pool. Common copies make up most of the reward.</p><p>Chance per chest: Rare ${pct(odds.rare)} · Epic ${pct(odds.epic)} · Legendary ${pct(odds.legendary)} · Mythic ${pct(odds.mythic)}${odds.otherGod ? ` · ${odds.reactorRex ? 'Other GOD' : 'GOD'} ${pct(odds.otherGod)}` : ''}${odds.reactorRex ? ` · Reactor Rex ${pct(odds.reactorRex)}` : ''}.</p><p>Owned cards, especially those with fewer than three spare copies, get a small preference within their rarity. Reactor Rex has fixed odds.</p>`;
+    details.innerHTML = `<summary>Card drop odds</summary><p>Each chest can drop any card in any arena. Arena changes reward size, not the card pool. Common copies make up most of the reward.</p><p>Chance per chest: Rare ${pct(odds.rare)} · Epic ${pct(odds.epic)} · Legendary ${pct(odds.legendary)} · Mythic ${pct(odds.mythic)}${odds.otherGod ? ` · ${odds.reactorRex ? 'Other GOD' : 'GOD'} ${pct(odds.otherGod)}` : ''}${odds.reactorRex ? ` · Reactor Rex ${pct(odds.reactorRex)}` : ''}.</p><p>Unowned cards and cards with fewer than three spare copies get a small boost within their rarity.${odds.reactorRex ? " Reactor Rex has fixed odds." : ""}</p>`;
     box.appendChild(details);
     const row = el('div', 'cc-row');
     const gems = gemsToOpen(c, now);
