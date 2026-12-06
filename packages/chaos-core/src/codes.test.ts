@@ -67,10 +67,11 @@ describe('secret codes', () => {
     }
   });
 
-  it('Chaos Chest drop odds stay the normal ones: Mythic 5%, GOD 0.5%', async () => {
-    const { CHESTS } = await import('./economy');
+  it('instant Chaos Chests share 5% Mythic and the fixed 0.5% Reactor Rex rate', async () => {
+    const { CHESTS, REACTOR_REX_CHEST_ODDS } = await import('./economy');
     expect(CHESTS.chaos.mythicChance).toBe(0.05);
-    expect(CHESTS.chaos.godChance).toBe(0.005);
+    expect(REACTOR_REX_CHEST_ODDS.chaos).toBe(0.005);
+    expect(CHESTS.chaos.godChance).toBeGreaterThan(0);
   });
 
   it('100,000 gems', () => {

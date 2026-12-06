@@ -4,7 +4,7 @@
 // the server's copy, and online rooms use the server's card levels, never the phone's.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, dayNumber, deckLevels, newProfile, MAX_MATCH_TICKS, profileFromProgress, progressOf,
+  Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, dayNumber, deckLevels, newProfile, openChest, MAX_MATCH_TICKS, profileFromProgress, progressOf,
   Simulation, towerLevel, TROPHY_ROAD, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
 } from '@games/chaos-core';
 import { PROTOCOL_VERSION, type Hello, type ServerMsg } from '@games/chaos-online';
@@ -161,6 +161,27 @@ describe('server-stored progress', () => {
     expect(paid.rejected).toEqual([]);
     expect(paid.progress.gems).toBeLessThan(gems);
     expect(paid.progress.chests[0]).toBeNull();
+  });
+
+  it('uses the relay-issued chest seed and rolls the same canonical reward as an exact profile replay', async () => {
+    const a = newPlayer(), p = veteran();
+    p.chests[0] = { kind: 'legendary', arena: 0, unlockStart: Date.now() - 10_000, unlockEnd: Date.now() - 5_000 };
+    const forged = { ...progressOf(p), cards: { ...p.cards, reactorRex: { level: 1, count: 97 } },
+      pendingCards: [{ card: 'reactorRex', count: 50 }] };
+    const first = await api('sync', { ...a, ops: [], migrate: forged });
+    expect(first.progress.seed).not.toEqual(p.seed);
+    expect(first.progress.cards).not.toHaveProperty('reactorRex');
+    expect(first.progress.pendingCards ?? []).not.toContainEqual({ card: 'reactorRex', count: 50 });
+    const replay = profileFromProgress(first.progress);
+    const opened = openChest(replay, 0, Date.now(), false);
+    expect(opened).toBeTruthy();
+    const result = await api('sync', { ...a, ops: [op({ t: 'open', slot: 0, gems: false })] });
+    expect(result.rejected).toEqual([]);
+    expect(result.progress).toMatchObject({ seed: first.progress.seed, cards: replay.cards, coins: replay.coins, gems: replay.gems });
+    expect(result.progress.stats.chestsOpened).toBe(1);
+    const again = await api('sync', { ...a, ops: [op({ t: 'open', slot: 0, gems: false })], migrate: { seed: p.seed } });
+    expect(again.rejected).toHaveLength(1);
+    expect(again.progress).toEqual(result.progress);
   });
 
   it('offline battles sent later are re-run; replays, tampered levels and impossibly fast battles are refused', async () => {

@@ -113,19 +113,47 @@ export interface ChestDef {
   cards: number; cardsPerArena: number;
   coins: [number, number];
   gems: [number, number];
-  /** chance per chest of one guaranteed better card */
+  /** Bonus roll chances per chest. godChance is the non-Reactor GOD pool only. */
   rareChance: number; epicChance: number; legendaryChance: number; mythicChance: number; godChance: number;
   /** guaranteed minimum rarity for one stack */
   guaranteed?: CardRarity;
 }
 
 export const CHESTS: Record<ChestKind, ChestDef> = {
-  wooden: { name: 'Wooden Chest', minutes: 5, cards: 4, cardsPerArena: 2, coins: [20, 40], gems: [0, 1], rareChance: 0.6, epicChance: 0.04, legendaryChance: 0.002, mythicChance: 0, godChance: 0 },
-  silver: { name: 'Silver Chest', minutes: 30, cards: 10, cardsPerArena: 5, coins: [60, 110], gems: [1, 3], rareChance: 1, epicChance: 0.12, legendaryChance: 0.006, mythicChance: 0.001, godChance: 0 },
-  gold: { name: 'Gold Chest', minutes: 60, cards: 24, cardsPerArena: 12, coins: [200, 320], gems: [4, 8], rareChance: 1, epicChance: 0.5, legendaryChance: 0.03, mythicChance: 0.004, godChance: 0 },
-  legendary: { name: 'Legendary Chest', minutes: 180, cards: 30, cardsPerArena: 10, coins: [500, 700], gems: [10, 15], rareChance: 1, epicChance: 1, legendaryChance: 1, mythicChance: 0.02, godChance: 0, guaranteed: 'legendary' },
-  chaos: { name: 'Chaos Chest', minutes: 240, cards: 70, cardsPerArena: 25, coins: [1500, 2200], gems: [40, 60], rareChance: 1, epicChance: 1, legendaryChance: 0.35, mythicChance: 0.05, godChance: 0.005, guaranteed: 'epic' },
+  wooden: { name: 'Wooden Chest', minutes: 5, cards: 4, cardsPerArena: 2, coins: [20, 40], gems: [0, 1], rareChance: 0.6, epicChance: 0.04, legendaryChance: 0.002, mythicChance: 0.0002, godChance: 0.00001 },
+  silver: { name: 'Silver Chest', minutes: 30, cards: 10, cardsPerArena: 5, coins: [60, 110], gems: [1, 3], rareChance: 1, epicChance: 0.12, legendaryChance: 0.006, mythicChance: 0.001, godChance: 0.00004 },
+  gold: { name: 'Gold Chest', minutes: 60, cards: 24, cardsPerArena: 12, coins: [200, 320], gems: [4, 8], rareChance: 1, epicChance: 0.5, legendaryChance: 0.03, mythicChance: 0.004, godChance: 0.00016 },
+  legendary: { name: 'Legendary Chest', minutes: 180, cards: 30, cardsPerArena: 10, coins: [500, 700], gems: [10, 15], rareChance: 1, epicChance: 1, legendaryChance: 1, mythicChance: 0.02, godChance: 0.0005, guaranteed: 'legendary' },
+  chaos: { name: 'Chaos Chest', minutes: 240, cards: 70, cardsPerArena: 25, coins: [1500, 2200], gems: [40, 60], rareChance: 1, epicChance: 1, legendaryChance: 0.35, mythicChance: 0.05, godChance: 0.002, guaranteed: 'epic' },
 };
+
+/** Exact per-open Reactor Rex chance, separate from other GOD cards and unaffected by ownership. */
+export const REACTOR_REX_CHEST_ODDS: Readonly<Record<ChestKind, number>> = {
+  wooden: 0.000005, silver: 0.00002, gold: 0.00008, legendary: 0.001, chaos: 0.005,
+};
+const isReactorRex = (id: string): boolean => id === 'reactorRex';
+const CHEST_ODDS_UNITS = 1_000_000;
+const U32 = 0x1_0000_0000;
+function uniformChanceTicket(rng: Rng): number {
+  // Reject the uneven uint32 tail so every ticket has equal probability.
+  const limit = U32 - U32 % CHEST_ODDS_UNITS;
+  let roll: number;
+  do { roll = rng.nextU32(); } while (roll >= limit);
+  return roll % CHEST_ODDS_UNITS;
+}
+
+/** A new card always has full base weight. Existing cards get only a mild same-tier preference. */
+export const chestCardWeight = (copies: number | undefined) => copies === undefined ? 20 : copies < 3 ? 25 : 22;
+
+export function chestOdds(kind: ChestKind) {
+  const chest = CHESTS[kind];
+  const hasRex = CARD_IDS.some(id => !CARDS[id].dev && isReactorRex(id) && CARDS[id].rarity === 'god');
+  return {
+    rare: chest.rareChance, epic: chest.epicChance, legendary: chest.legendaryChance, mythic: chest.mythicChance,
+    otherGod: CARD_IDS.some(id => !CARDS[id].dev && !isReactorRex(id) && CARDS[id].rarity === 'god') ? chest.godChance : 0,
+    reactorRex: hasRex ? REACTOR_REX_CHEST_ODDS[kind] : 0,
+  };
+}
 
 /** The fixed repeating cycle of chests earned from wins (120 long): mostly Wooden,
  *  Silver every 3rd, Gold every 12th, 2 Legendary and 1 Chaos Chest. */
@@ -166,8 +194,9 @@ export interface ChestReward {
   cards: Array<{ card: CardId; count: number; rarity: CardRarity; isNew: boolean }>;
 }
 
-/** Roll a chest's contents. Seeded, so the same profile + chest number always gives the same result. */
-export function rollChest(kind: ChestKind, arena: number, seed: number, owned: ReadonlySet<CardId> = new Set()): ChestReward {
+/** Seeded by canonical profile RNG and chest number. Arena changes quantity, never eligibility. */
+export function rollChest(kind: ChestKind, arena: number, seed: number, owned: ReadonlySet<CardId> = new Set(),
+  copies: Readonly<Partial<Record<CardId, { count: number }>>> = {}): ChestReward {
   const d = CHESTS[kind];
   const rng = new Rng((seed ^ 0x51ed27) >>> 0);
   const between = ([a, b]: [number, number]) => a + rng.int(b - a + 1);
@@ -175,29 +204,37 @@ export function rollChest(kind: ChestKind, arena: number, seed: number, owned: R
   const coins = Math.round(between(d.coins) * arenaK);
   const gems = between(d.gems);
   let total = d.cards + d.cardsPerArena * arena;
-  const pool = cardPool(arena);
-  const byRarity = (r: CardRarity) => pool.filter((c) => CARDS[c].rarity === r);
+  const byRarity = (r: CardRarity) => CARD_IDS.filter((c) => !CARDS[c].dev && CARDS[c].rarity === r && !isReactorRex(c));
   const out: ChestReward['cards'] = [];
-  const add = (r: CardRarity, n: number) => {
-    let list = byRarity(r);
-    if (r === 'god') list = CARD_IDS.filter((c) => CARDS[c].rarity === 'god'); // GOD cards only come from Chaos Chests, any arena
-    if (!list.length || n <= 0) return false;
-    const card = list[rng.int(list.length)];
+  const give = (card: CardId, n: number) => {
     const have = out.find((s) => s.card === card);
-    if (have) have.count += n; else out.push({ card, count: n, rarity: r, isNew: !owned.has(card) });
+    if (have) have.count += n; else out.push({ card, count: n, rarity: CARDS[card].rarity, isNew: !owned.has(card) });
     total -= n;
-    return true;
   };
-  // special drops first (each one card)
-  if (d.godChance > 0 && rng.next() < d.godChance) add('god', 1);
-  if (d.mythicChance > 0 && rng.next() < d.mythicChance) add('mythic', 1);
-  if (d.guaranteed === 'legendary' || rng.next() < d.legendaryChance) add('legendary', 1) || add('epic', 2);
-  const epicN = d.guaranteed === 'epic' ? Math.max(1, Math.round(total * 0.05)) : rng.next() < d.epicChance ? Math.max(1, Math.round(total * 0.04)) : 0;
-  if (epicN) add('epic', epicN) || add('rare', epicN * 3);
+  const add = (r: CardRarity, n: number) => {
+    const list = byRarity(r);
+    if (!list.length || n <= 0) return;
+    const weights = list.map(id => chestCardWeight(owned.has(id) ? copies[id]?.count ?? 3 : undefined));
+    let draw = rng.int(weights.reduce((sum, w) => sum + w, 0));
+    const i = weights.findIndex(w => (draw -= w) < 0);
+    give(list[i], n);
+  };
+  // Mutually exclusive GOD slots share one roll. Ownership never dilutes Reactor Rex's fixed interval.
+  const ticket = uniformChanceTicket(rng);
+  const rex = CARD_IDS.find(id => !CARDS[id].dev && isReactorRex(id) && CARDS[id].rarity === 'god');
+  const reserved = Math.round(REACTOR_REX_CHEST_ODDS[kind] * CHEST_ODDS_UNITS);
+  if (ticket < reserved && rex) give(rex, 1);
+  if (ticket >= reserved && ticket < reserved + Math.round(d.godChance * CHEST_ODDS_UNITS)) add('god', 1);
+  if (rng.next() < d.mythicChance) add('mythic', 1);
+  if (d.guaranteed === 'legendary' || rng.next() < d.legendaryChance) add('legendary', 1);
+  // Even Legendary Chests award more Epic copies than their one Legendary copy.
+  const epicN = d.guaranteed === 'epic' || rng.next() < d.epicChance
+    ? Math.max(kind === 'legendary' ? 2 : 1, Math.round(total * (kind === 'chaos' ? 0.05 : 0.04))) : 0;
+  add('epic', epicN);
   const rareN = rng.next() < d.rareChance ? Math.max(1, Math.round(total * 0.22)) : 0;
   if (rareN) { const a = Math.ceil(rareN * 0.6); add('rare', a); if (rareN - a > 0) add('rare', rareN - a); }
   // the rest: commons, split over up to 3 different cards
-  const commonN = Math.max(0, total);
+  const commonN = Math.max(1, total); // an exceptional Wooden jackpot may add up to two bonus copies
   const parts = commonN >= 6 ? 3 : commonN >= 2 ? 2 : 1;
   let left = commonN;
   for (let i = 0; i < parts && left > 0; i++) {
@@ -597,7 +634,7 @@ export function openChest(p: Profile, slot: number, now: number, useGems = false
 export function grantChest(p: Profile, kind: ChestKind, arena: number, forced?: CardId[]): ChestReward {
   const n = (p.stats.chestsOpened ?? 0) + 1;
   const owned = new Set(Object.keys(p.cards) as CardId[]);
-  const reward = rollChest(kind, arena, (p.seed + n * 7919) >>> 0, owned);
+  const reward = rollChest(kind, arena, (p.seed + n * 7919) >>> 0, owned, p.cards);
   if (forced) for (const card of forced) {
     const have = reward.cards.find((s) => s.card === card);
     if (!have) reward.cards.unshift({ card, count: 2, rarity: CARDS[card].rarity, isNew: !owned.has(card) });
