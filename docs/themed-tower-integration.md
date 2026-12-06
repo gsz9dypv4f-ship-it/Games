@@ -14,3 +14,5 @@ node scripts/build-themed-towers.mjs /path/to/approved-90-checkout
 ```
 
 The script requires exact approved commit `a876fa5e3d11bf7e889364a4cc1631a16d2158f9`, only reads its tower art and writes the runtime pack. No network asset lookup happens in the packer.
+
+[See all five approved-to-runtime proof sheets](art-integration/themed-towers/).
