@@ -194,11 +194,11 @@ export class Room extends DurableObject<Env> {
       // looked at below must not be taken for a broken hello)
       if (!msg || typeof msg !== 'object' || (msg as { type?: unknown }).type !== 'hello') return;
       // card levels come from the server-stored progress, never from the phone
-      msg = await this.realLevels(msg as Record<string, unknown>);
+      const { hello, verifiedEmotes } = await this.realLevels(msg as Record<string, unknown>);
       // (the socket may have closed while waiting)
       if (ws.readyState !== WebSocket.OPEN) return;
       this.helloBuffer = [];
-      const r = this.room.hello(msg, now);
+      const r = this.room.hello(hello, now, verifiedEmotes);
       if (!r.ok) {
         this.helloBuffer = null;
         ws.send(JSON.stringify({ type: 'error', code: r.code, message: r.message } satisfies ServerMsg));
@@ -216,15 +216,15 @@ export class Room extends DurableObject<Env> {
     await this.after();
   }
 
-  private async realLevels(h: Record<string, unknown>): Promise<Record<string, unknown>> {
+  private async realLevels(h: Record<string, unknown>): Promise<{ hello: Record<string, unknown>; verifiedEmotes: string[] }> {
     const a = (h.account ?? {}) as { id?: unknown; key?: unknown };
     try {
       const r = await this.env.DIR.get(this.env.DIR.idFromName('global')).fetch('https://dir/internal/levels', { method: 'POST', body: JSON.stringify({ id: a.id, key: a.key, deck: h.deck }) });
-      const v = (await r.json()) as { levels: Record<string, number>; towerLevel: number; known: boolean };
+      const v = (await r.json()) as { levels: Record<string, number>; towerLevel: number; known: boolean; verifiedEmotes?: string[] };
       // the id only goes in when the key checked out (online 1v1 trophies are tied to it)
-      return { ...h, account: undefined, accountId: v.known ? a.id : undefined, levels: v.levels, towerLevel: v.towerLevel };
+      return { hello: { ...h, account: undefined, accountId: v.known ? a.id : undefined, levels: v.levels, towerLevel: v.towerLevel }, verifiedEmotes: v.known ? v.verifiedEmotes ?? [] : [] };
     } catch {
-      return { ...h, account: undefined, accountId: undefined, levels: {}, towerLevel: 1 };
+      return { hello: { ...h, account: undefined, accountId: undefined, levels: {}, towerLevel: 1 }, verifiedEmotes: [] };
     }
   }
 

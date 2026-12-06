@@ -26,7 +26,7 @@
 // hibernation API, so an idle connection costs nothing.
 import { DurableObject } from 'cloudflare:workers';
 import {
-  applyOp, CARDS, cleanName, ACHIEVEMENTS, TROPHY_ROAD, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
+  applyOp, CARDS, cleanName, ACHIEVEMENTS, TROPHY_ROAD, equippedEmotes, isEarnableEmote, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
   TICK_RATE, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
 } from '@games/chaos-core';
 
@@ -581,16 +581,16 @@ export class Directory extends DurableObject {
   }
 
   /** the levels an online room uses for this player (their real ones; level 1 for anyone unknown) */
-  private async levels(b: Body): Promise<{ levels: Partial<Record<CardId, number>>; towerLevel: number; known: boolean }> {
+  private async levels(b: Body): Promise<{ levels: Partial<Record<CardId, number>>; towerLevel: number; known: boolean; verifiedEmotes: string[] }> {
     const deck = Array.isArray(b.deck) ? (b.deck as unknown[]).filter((c): c is CardId => typeof c === 'string' && c in CARDS).slice(0, 8) : [];
     const id = typeof b.id === 'string' ? b.id : '', key = typeof b.key === 'string' ? b.key : '';
-    const ones = { levels: Object.fromEntries(deck.map((c) => [c, 1])), towerLevel: 1, known: false };
+    const ones = { levels: Object.fromEntries(deck.map((c) => [c, 1])), towerLevel: 1, known: false, verifiedEmotes: [] as string[] };
     if (!ID.test(id) || !KEY.test(key)) return ones;
     const row = this.sql.exec<PlayerRow>('SELECT * FROM players WHERE id = ?', id).toArray()[0];
     if (!row || row.keyhash !== (await sha256(key))) return ones;
     const prog = this.loadProgress(id);
     if (!prog) return ones;
-    return { levels: Object.fromEntries(deck.map((c) => [c, prog.p.cards[c]?.level ?? 1])), towerLevel: towerLevel(prog.p), known: true };
+    return { levels: Object.fromEntries(deck.map((c) => [c, prog.p.cards[c]?.level ?? 1])), towerLevel: towerLevel(prog.p), known: true, verifiedEmotes: equippedEmotes(prog.p).filter(isEarnableEmote) };
   }
 
   top(id: string) {

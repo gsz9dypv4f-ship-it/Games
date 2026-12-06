@@ -82,6 +82,26 @@ describe('joining', () => {
   });
 });
 
+describe('earned emote presentation', () => {
+  it('rejects client assertions and preserves trusted equipment through a room restart', () => {
+    const sent: Array<{ to: number; msg: ServerMsg }> = [];
+    let n = 0;
+    const io = { send: (to: number, msg: ServerMsg) => sent.push({ to, msg }), close: () => {}, rand32: () => 4, token: () => `token-${++n}` };
+    const room = new RoomCore(io);
+    room.claim('ABCDEF', 0);
+    expect(room.hello({ ...hello('create', DECK_A), verifiedEmotes: ['yeticheer'] }, 0)).toMatchObject({ ok: true, team: 0 });
+    expect(room.hello(hello('join', DECK_B), 0, ['overload'])).toMatchObject({ ok: true, team: 1 });
+    const restored = RoomCore.restore(room.snapshot(), io);
+    restored.message(0, { type: 'emote', id: 'yeticheer' }, 1);
+    restored.message(0, { type: 'emote', id: 'laugh' }, 2);
+    restored.message(1, { type: 'emote', id: 'overload' }, 3);
+    expect(sent.filter(({ msg }) => msg.type === 'emote')).toEqual([
+      { to: 1, msg: { type: 'emote', id: 'laugh', from: 0 } },
+      { to: 0, msg: { type: 'emote', id: 'overload', from: 1 } },
+    ]);
+  });
+});
+
 describe('moves', () => {
   it('cleans move shapes', () => {
     expect(cleanCommand({ tick: 5, type: 'play', card: 'scrapBot', x: 3.14159, y: 7 })).toEqual({ tick: 5, type: 'play', card: 'scrapBot', x: 3.14, y: 7 });

@@ -35,8 +35,7 @@ export function badgeArt(id: string | undefined): { icon: string; name: string }
 }
 
 export function cosmeticsControls(m: Menus) {
-  const block = el('details', 'cc-looks');
-  const title = el('summary', '', 'Cosmetics');
+  const block = el('div', 'cc-looks');
   const subtitle = el('small', '', 'Win verified trophies to unlock looks. Tower trim never replaces team colours.');
   const tabs = el('label', 'cc-look-area', 'Tower arena');
   const arena = el('select');
@@ -92,6 +91,6 @@ export function cosmeticsControls(m: Menus) {
   };
   arena.addEventListener('change', draw);
   draw();
-  block.append(title, subtitle, tabs, groups, status);
+  block.append(subtitle, tabs, groups, status);
   return block;
 }

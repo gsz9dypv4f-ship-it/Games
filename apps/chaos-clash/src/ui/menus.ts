@@ -786,8 +786,8 @@ export class Menus {
         const g = claimAchievement(this.p, id);
         if (g !== null) {
           this.save(); this.snd('win');
-          const badge = COSMETICS.find((c) => c.achievement === id);
-          toast(this.overlayParent, badge ? `New badge: ${badge.name}. Equip it in Settings.` : `+${g} gems`, 'good');
+          const reward = COSMETICS.find((c) => c.achievement === id);
+          toast(this.overlayParent, reward ? `New ${reward.kind}: ${reward.name}. Equip it in Settings.` : `+${g} gems`, 'good');
           this.buildTopbar(); this.buildEvents(); this.badges();
         }
       });
