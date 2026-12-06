@@ -17,3 +17,4 @@ export * from './names';
 export * from './botmatch';
 export * from './progress';
 export * from './chaos';
+export * from './events';

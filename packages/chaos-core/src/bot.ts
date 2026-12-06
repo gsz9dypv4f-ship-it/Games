@@ -53,7 +53,7 @@ export class Bot {
   /** keep a running estimate of the opponent's energy from the cards they play */
   private watch(sim: Simulation) {
     const enemy: Team = this.team === 0 ? 1 : 0;
-    const perTick = (sim.doubleEnergy ? 2 : 1) / (RULES.energySeconds * 20);
+    const perTick = (sim.event?.id === 'tripleElixir' ? 3 : sim.doubleEnergy ? 2 : 1) / (RULES.energySeconds * 20);
     this.enemyEnergy = Math.min(RULES.energyMax, this.enemyEnergy + perTick);
     for (const ev of sim.events) {
       if (ev.type === 'played' && ev.team === enemy) {
