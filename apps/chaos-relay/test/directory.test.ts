@@ -220,9 +220,13 @@ describe('verified trophies + leaderboard', () => {
     expect(m.botTrophies).toBeGreaterThanOrEqual(verified);
     const rec = playBattle(prog, m.seed, m.botTrophies, BOT_PRESETS.weak);
     const lie: BotMatchRecord = { ...rec, result: { winner: 0, stars: [3, 0], tick: rec.result.tick } };
-    const bad = (await api('result', { ...a, match: m.match, record: rec.result.winner === 0 ? { ...rec, botTrophies: 0 } : lie })).body as { verified: boolean; vtrophies: number };
+    const bad = (await api('result', { ...a, match: m.match, record: rec.result.winner === 0 ? { ...rec, botTrophies: 0 } : lie })).body as { verified: boolean; vtrophies: number; outcome: string; change: number };
     expect(bad.verified).toBe(false);
-    expect(bad.vtrophies).toBe(verified);
+    // ...and it counts as a loss, like a battle never reported (audit S4)
+    expect(bad.outcome).toBe('loss');
+    expect(bad.vtrophies).toBe(verified + bad.change);
+    expect(bad.vtrophies).toBeLessThanOrEqual(verified);
+    verified = bad.vtrophies;
     // the leaderboard
     const top = (await api('top', a)).body as { top: Array<{ rank: number; name: string; tag: string; trophies: number; level: number }>; me: { rank: number; trophies: number } };
     expect(top.me.trophies).toBe(verified);

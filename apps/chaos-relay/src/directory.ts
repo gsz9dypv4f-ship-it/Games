@@ -51,6 +51,10 @@ export const ABANDON_MS = 30 * 60_000;
 /** most ops one sync takes (the rest wait for the next call) and most battles it re-runs */
 export const SYNC_MAX_OPS = 200;
 export const SYNC_MAX_BATTLES = 10;
+/** win-trading limits for ranked online 1v1 (audit S5) */
+export const PAIR_RESULTS_PER_DAY = 3;
+export const EARLY_FORFEIT_TICKS = 60 * TICK_RATE;
+const DAY_MS = 24 * 3600_000;
 /** how many recent battle seeds are remembered (the same battle can't count twice) */
 const SEEDS_KEPT = 200;
 /**
@@ -122,6 +126,7 @@ export class Directory extends DurableObject {
     // time of the last change the server accepted, the end of the last battle and recent battle seeds
     // online 1v1 results already counted (a match counts once, however often it's reported)
     this.sql.exec('CREATE TABLE IF NOT EXISTS online_results (key TEXT PRIMARY KEY, at INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS online_pairs (pair TEXT NOT NULL, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS progress (id TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL, at INTEGER NOT NULL, last_battle INTEGER NOT NULL, seeds TEXT NOT NULL, migrated INTEGER NOT NULL)');
     // the player's time zone as the server keeps it (null = not known yet) and when it last changed
     const pcols = new Set(this.sql.exec<{ name: string }>('PRAGMA table_info(progress)').toArray().map((c) => c.name));
@@ -432,21 +437,31 @@ export class Directory extends DurableObject {
     // (without it any deck at any level was accepted)
     const prog = this.loadProgress(me.id);
     if (!prog && b.forfeit !== true) return fail(409, 'sync_first', 'Your progress is not on the server yet.');
-    this.sql.exec('DELETE FROM matches WHERE id = ?', id);
     const rec = b.record as BotMatchRecord;
     const before = (me.vtrophies as number) ?? 0;
+    // a battle can't end sooner after it was started than it lasted: the battle stays open (it can be
+    // sent again later, or is counted lost once abandoned)
+    if (b.forfeit !== true && rec && typeof rec === 'object' && Number.isInteger(rec.result?.tick) && now - m.created < (rec.result.tick / TICK_RATE) * 1000 * this.pace) {
+      return ok({ verified: false, reason: 'too fast', vtrophies: before, change: 0 });
+    }
+    this.sql.exec('DELETE FROM matches WHERE id = ?', id);
     // leaving a battle early = a loss (no need to check: it only costs the one who reports it)
     if (b.forfeit === true) {
       const after = this.applyOutcome(me.id, before, 'loss', now);
       return ok({ verified: true, outcome: 'loss', vtrophies: after, change: after - before, rank: this.rankOf(me.id) });
     }
-    if (!rec || rec.seed !== m.seed || rec.botTrophies !== m.bot_trophies) return ok({ verified: false, reason: 'wrong battle', vtrophies: before, change: 0 });
-    // a battle can't end sooner after it was started than it lasted
-    if (!Number.isInteger(rec.result?.tick) || now - m.created < (rec.result.tick / TICK_RATE) * 1000 * this.pace) return ok({ verified: false, reason: 'too fast', vtrophies: before, change: 0 });
+    // a battle that fails the check counts as lost, like one never reported: otherwise sending a
+    // broken record after losing would dodge the loss (audit S4)
+    const lost = (reason: string) => {
+      const after = this.applyOutcome(me.id, before, 'loss', now);
+      return ok({ verified: false, reason, outcome: 'loss', vtrophies: after, change: after - before, rank: this.rankOf(me.id) });
+    };
+    if (!rec || typeof rec !== 'object' || rec.seed !== m.seed || rec.botTrophies !== m.bot_trophies) return lost('wrong battle');
+    if (!Number.isInteger(rec.result?.tick)) return lost('missing record');
     // card levels come from the server's copy of your progress, not from what the phone says
-    if (prog && Array.isArray(rec.deck) && (rec.deck.some((c) => (rec.levels?.[c] ?? 1) !== (prog.p.cards[c]?.level ?? 0)) || rec.towerLevel !== towerLevel(prog.p))) return ok({ verified: false, reason: 'levels', vtrophies: before, change: 0 });
+    if (prog && Array.isArray(rec.deck) && (rec.deck.some((c) => (rec.levels?.[c] ?? 1) !== (prog.p.cards[c]?.level ?? 0)) || rec.towerLevel !== towerLevel(prog.p))) return lost('levels');
     const v = verifyBotMatch(rec);
-    if (!v.ok) return ok({ verified: false, reason: v.reason, vtrophies: before, change: 0 });
+    if (!v.ok) return lost(v.reason);
     const outcome = v.winner === 0 ? 'win' : v.winner === 1 ? 'loss' : 'draw';
     const after = this.applyOutcome(me.id, before, outcome, now);
     return ok({ verified: true, outcome, vtrophies: after, change: after - before, rank: this.rankOf(me.id) });
@@ -543,7 +558,7 @@ export class Directory extends DurableObject {
           if (inserted) recordQuestBattle(p, now, won, false, counters);
         } : undefined });
       if (op.t === 'battle' || op.t === 'quit') {
-        this.leaderboardResult(me, op, r.ok, now);
+        this.leaderboardResult(me, op, r, now);
       }
       if (!r.ok) rejected.push({ i, reason: r.reason });
       else {
@@ -589,14 +604,17 @@ export class Directory extends DurableObject {
   }
 
   /** a synced battle that the server seeded also counts on the leaderboard */
-  private leaderboardResult(me: PlayerRow, op: TimedOp, valid: boolean, now: number) {
+  private leaderboardResult(me: PlayerRow, op: TimedOp, r: { ok: boolean; reason?: string }, now: number) {
     if ((op.t !== 'battle' && op.t !== 'quit') || !op.match) return;
     const m = this.sql.exec<{ id: string; player: string; seed: number }>('SELECT * FROM matches WHERE id = ?', String(op.match)).toArray()[0];
     if (!m || m.player !== me.id) return;
-    if (op.t === 'battle' && (!valid || op.record.seed !== m.seed)) { this.sql.exec('DELETE FROM matches WHERE id = ?', m.id); return; }
+    // sent too soon, or a repeat: the battle stays open (it can come again, or is lost once abandoned)
+    if (op.t === 'battle' && !r.ok && (r.reason === 'too fast' || r.reason === 'already counted')) return;
     this.sql.exec('DELETE FROM matches WHERE id = ?', m.id);
     const before = this.sql.exec<{ v: number }>('SELECT vtrophies AS v FROM players WHERE id = ?', me.id).one().v;
-    const outcome = op.t === 'quit' ? 'loss' : op.record.result.winner === 0 ? 'win' : op.record.result.winner === 1 ? 'loss' : 'draw';
+    // a server-seeded battle that fails the check counts as lost, like one never reported (audit S4)
+    const failed = op.t === 'battle' && (!r.ok || op.record.seed !== m.seed);
+    const outcome = op.t === 'quit' || failed ? 'loss' : op.record.result.winner === 0 ? 'win' : op.record.result.winner === 1 ? 'loss' : 'draw';
     this.applyOutcome(me.id, before, outcome, now);
   }
 
@@ -623,10 +641,18 @@ export class Directory extends DurableObject {
     if (progs.some((p) => !p)) return { counted: false, reason: 'unknown player' };
     this.sql.exec('INSERT INTO online_results (key, at) VALUES (?, ?)', key, now);
     this.sql.exec('DELETE FROM online_results WHERE at < ?', now - 7 * 24 * 3600_000);
+    // win-trading (audit S5): the same two players count at most PAIR_RESULTS_PER_DAY times a day,
+    // and a match the loser left within the first minute costs the leaver but wins nothing
+    const pair = [...(ids as string[])].sort().join(':');
+    this.sql.exec('DELETE FROM online_pairs WHERE at < ?', now - DAY_MS);
+    if (this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM online_pairs WHERE pair = ?', pair).one().n >= PAIR_RESULTS_PER_DAY) return { counted: false, reason: 'same opponent too often' };
+    this.sql.exec('INSERT INTO online_pairs (pair, at) VALUES (?, ?)', pair, now);
+    const early = b.left === true && !(typeof b.ticks === 'number' && b.ticks >= EARLY_FORFEIT_TICKS);
     const out: Array<{ change: number; trophies: number }> = [];
     for (const [seat, id] of (ids as string[]).entries()) {
       const { p, row } = progs[seat]!;
       const outcome = winner === null ? 'draw' : winner === seat ? 'win' : 'loss';
+      if (early && outcome !== 'loss') { out.push({ change: 0, trophies: p.trophies }); continue; }
       const evidence = Array.isArray(b.quest) ? b.quest[seat] as QuestBattleCounters | undefined : undefined;
       if (evidence && typeof evidence === 'object') recordQuestBattle(p, now, outcome === 'win', true, evidence);
       const change = trophyChange(p.trophies, outcome);

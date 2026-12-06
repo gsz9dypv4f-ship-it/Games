@@ -128,4 +128,39 @@ describe('anti-cheat (live hotfix)', () => {
     expect(good.body).toMatchObject({ verified: true });
     expect(typeof good.body.vtrophies).toBe('number');
   }, 120_000);
+
+  it('a lost battle can\'t be dodged by sending a broken record, on /api/result or through sync (audit S4)', async () => {
+    const a = newPlayer();
+    const synced = await api('sync', { ...a, ops: [op({ t: 'tutorial', summary: { result: 'win', crowns: 3, elixir: 0, chaosPicks: 0, deployed: {} } }), op({ t: 'open', slot: 0, gems: false })] });
+    let me = profileFromProgress(synced.body.progress);
+    // first some verified trophies to lose: win a real battle
+    let v = 0;
+    for (let i = 0; i < 4 && v === 0; i++) {
+      const m = (await api('match', { ...a, trophies: 0 })).body as unknown as { match: string; seed: number; botTrophies: number };
+      const t = Date.now();
+      const rec = playBattle(me, m.seed, m.botTrophies);
+      const wait = (rec.result.tick / 20) * 1000 * PACE - (Date.now() - t) + 300;
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      const r = await api('result', { ...a, match: m.match, record: rec });
+      v = r.body.vtrophies as number;
+      me = profileFromProgress((await api('sync', { ...a, ops: [] })).body.progress);
+    }
+    expect(v).toBeGreaterThan(0);
+    // lost a battle? send nonsense instead of the record: it counts as the loss
+    const m1 = (await api('match', { ...a, trophies: 0 })).body as unknown as { match: string };
+    const dodge = await api('result', { ...a, match: m1.match, record: { v: 0 } });
+    expect(dodge.body).toMatchObject({ verified: false, outcome: 'loss' });
+    expect(dodge.body.vtrophies as number).toBeLessThan(v);
+    v = dodge.body.vtrophies as number;
+    // ...and it can't be sent again
+    expect((await api('result', { ...a, match: m1.match, record: { v: 0 } })).status).toBe(404);
+    // the same through sync: a battle tied to the server's match with someone else's record
+    if (v > 0) {
+      const m2 = (await api('match', { ...a, trophies: 0 })).body as unknown as { match: string; seed: number; botTrophies: number };
+      const other = playBattle(me, m2.seed + 1, m2.botTrophies);
+      const s = await api('sync', { ...a, ops: [op({ t: 'battle', record: other, match: m2.match }, 0, Date.now() + 3_600_000)] });
+      expect(s.body.rejected.length).toBe(1);
+      expect(s.body.vtrophies as number).toBeLessThan(v);
+    }
+  }, 120_000);
 });

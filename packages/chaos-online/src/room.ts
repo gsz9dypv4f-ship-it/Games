@@ -68,6 +68,9 @@ export interface OnlineResult {
   winner: Team | null;
   match: number;
   quest?: [QuestBattleCounters, QuestBattleCounters];
+  /** the loser left (a forfeit), and how long the match had run: an early forfeit wins nothing */
+  left?: boolean;
+  ticks?: number;
 }
 
 export type RoomStatus = 'new' | 'waiting' | 'drafting' | 'playing' | 'ended' | 'void' | 'expired' | 'closed';
@@ -691,6 +694,7 @@ export class RoomCore {
     const [a, b] = this.players;
     if (this.size === 2 && this.verified() && m.result && a?.accountId && b?.accountId && a.accountId !== b.accountId) {
       this.io.report?.({ key: `${this.code}:${this.createdAt}:${m.n}`, players: [a.accountId, b.accountId], winner: m.result.winner as Team | null, match: m.n,
+        left: m.result.reason === 'opponent left', ticks: m.result.tick,
         ...(m.result.reason === 'opponent left' ? {} : { quest: [m.quest[0], m.quest[1]] }) });
     }
   }

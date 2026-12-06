@@ -201,6 +201,35 @@ describe('relay on the local Cloudflare runtime', () => {
     a.close(); b.close();
   }, 90_000);
 
+  it('win-trading: an early leave wins nothing, and the same two players count at most 3 times a day (audit S5)', async () => {
+    const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    const api = async (path: string, body: Record<string, unknown>) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify({ cv: PROTOCOL_VERSION, ...body }) })).json()) as Record<string, any>;
+    const ids = [{ id: hex(16), key: hex(32) }, { id: hex(16), key: hex(32) }];
+    for (const [seat, acc] of ids.entries()) {
+      const p = newProfile(8); p.tutorial = 'done'; p.trophies = p.bestTrophies = 1200;
+      for (const card of seat === 0 ? DECK_A : DECK_B) p.cards[card] ??= { level: 1, count: 0 };
+      expect((await api('sync', { ...acc, ops: [], migrate: progressOf(p) })).migrated).toBe(true);
+    }
+    const trophies = async () => Promise.all(ids.map(async (acc) => (await api('sync', { ...acc, ops: [] })).progress.trophies as number));
+    // B joins A's room and leaves straight away, four times
+    const seen: number[][] = [];
+    for (let round = 0; round < 4; round++) {
+      const a = new Phone('Ana', DECK_A), b = new Phone('Ben', DECK_B);
+      await a.open('/ws/create', { mode: 'create', account: ids[0] });
+      const room = await a.waitFor('room');
+      await b.open(`/ws/join/${room.code}`, { mode: 'join', code: room.code, account: ids[1] });
+      await a.waitFor('start'); await b.waitFor('start');
+      b.send({ type: 'leave' });
+      const r = await a.waitFor('result', 15_000);
+      expect(r.result).toMatchObject({ winner: 0, reason: 'opponent left' });
+      await sleep(600); // the directory counts it in the background
+      seen.push(await trophies());
+      a.close(); b.close();
+    }
+    // the leaver loses each counted time; the "winner" gains nothing; the 4th time doesn't count
+    expect(seen).toEqual([[1200, 1180], [1200, 1160], [1200, 1140], [1200, 1140]]);
+  }, 90_000);
+
   it('rate limits room creation per device', async () => {
     const codes: string[] = [];
     for (let i = 0; i < 4; i++) {
