@@ -349,6 +349,7 @@ async function main() {
       } else if (!match) ensureWorld(); // (the baked Sunny Park: Medium <-> High changes its textures and shadows)
     },
     start: () => void startMatch(),
+    chaosEvents: { create:(rules,bot)=>online.createEvent(rules,bot), join:(code)=>online.join(code) },
     online: {
       available: () => OnlineFlow.available(),
       create: (equal: boolean) => online.create(equal),
@@ -372,6 +373,7 @@ async function main() {
       toast(ui, change ? `${change > 0 ? '+' : ''}${change} trophies` : 'Draw: trophies unchanged', change > 0 ? 'good' : undefined);
       void progressSync.sync().then(() => { saveProfile(profile); loadTop(true); });
     },
+    onEventReward: () => { void progressSync.sync().then(() => { saveProfile(profile); menus.refreshAll(); }); },
     me: () => ({ name: profile.name, deck: profile.deck.slice(), levels: deckLevels(profile), towerLevel: towerLevel(profile), trophies: profile.trophies, account: profile.account ? { id: profile.account.id, key: profile.account.key } : undefined }),
     startBattle: (start: MatchStart, lock: LockstepClient, conn: Connection, onEnd: () => void) => {
       match?.dispose();

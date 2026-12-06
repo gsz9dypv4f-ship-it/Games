@@ -380,7 +380,10 @@ export class RoomCore {
       type: 'resume', ...this.matchStart(team), cmds: m.log, upto: m.H, horizon: Math.max(p.horizon, m.H), seq: 0,
       ended: this.status === 'playing' ? null : m.result,
     });
-    if (m.result && m.resultSent) this.io.send(team, { type: 'result', match: m.n, result: m.result, verified: this.verified(), replays: m.verdicts });
+    if (m.result && m.resultSent) {
+      this.io.send(team,{type:'result',match:m.n,result:m.result,verified:this.verified(),replays:m.verdicts});
+      if(this.event) this.reportEventResult();
+    }
   }
 
   // ------------------------------------------------------------------ the match
@@ -687,15 +690,20 @@ export class RoomCore {
     for (const t of this.humans()) this.io.send(t, { type: 'result', match: m.n, result: m.result!, verified: this.verified(), replays: m.verdicts });
     // online 1v1 between two known players: a verified result moves trophies (2v2 stays friendly)
     const [a, b] = this.players;
-    if(this.event){
-      if(this.verified() && m.result && (a?.accountId || b?.accountId)) this.io.reportEvent?.({
-        key:`event:${this.code}:${this.createdAt}:${m.n}`,rules:this.event.rules,players:[a?.accountId??null,b?.accountId??null],winner:m.result.winner,bot:this.event.bot,match:m.n,
-      });
-      return;
-    }
+    if(this.event){this.reportEventResult();return;}
     if (this.size === 2 && this.verified() && m.result && a?.accountId && b?.accountId && a.accountId !== b.accountId) {
       this.io.report?.({ key: `${this.code}:${this.createdAt}:${m.n}`, players: [a.accountId, b.accountId], winner: m.result.winner as Team | null, match: m.n });
     }
+  }
+
+  private reportEventResult() {
+    const e=this.event,m=this.match,[a,b]=this.players;
+    if(!e||!m?.result||!this.verified()||!a?.accountId||(!e.bot&&!b?.accountId))return;
+    this.io.reportEvent?.({
+      key:`event:${this.code}:${this.createdAt}:${m.n}`,
+      rules:e.rules,players:[a.accountId,b?.accountId??null],
+      winner:m.result.winner,bot:e.bot,match:m.n,
+    });
   }
 
   private onReplay(team: Seat, msg: Extract<ClientMsg, { type: 'replay' }>) {
