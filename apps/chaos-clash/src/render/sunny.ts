@@ -1,3 +1,4 @@
+import { markTowerArena } from './themedTowers';
 // "Sunny Park" arena: bright, clean and readable. Neon only as accents
 // (bridge rails, lanterns, corner caps). Sun shadows on both tiers, sharper on high.
 import { THEMES, type ArenaId, type SmallProp, type TallProp } from './arenaThemes';
@@ -157,6 +158,7 @@ const wz = (y: number) => ARENA.riverCenter - y;
 
 /** Build an arena (Sunny Park by default; other arenas swap colours and prop shapes, see arenaThemes.ts). */
 export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', renderer?: THREE.WebGPURenderer, arena: ArenaId = 'sunny', props?: Map<PropName, Prop> | null): World {
+  markTowerArena(scene, arena, renderer);
   /** the Tripo props, once loaded (render/props.ts); without them the code-built ones are used */
   const tripo = props && props.size ? props : null;
   // Sunny Park baked from Astra's approved scene, once its files have loaded (render/sunnyBaked.ts)

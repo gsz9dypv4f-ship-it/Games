@@ -20,7 +20,7 @@
 // Medium and Low use soft contact shadows, which the baked light makes hard to tell apart.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { arenaKTX2Loader } from './arenaTextureLoader';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { abs, float, length, mix, normalLocal, positionLocal, sin, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { ARENA, towerSpots } from '@games/chaos-core';
@@ -60,7 +60,6 @@ const dir = () => `${base()}arenas/sunny/`;
 export const bakeStore: { sunny: SunnyBake | null } = { sunny: null };
 let loading: Promise<SunnyBake | null> | null = null;
 const texLoading = new Map<Tier, Promise<void>>();
-let ktx2: KTX2Loader | null = null;
 
 const ORDER: Tier[] = ['high', 'medium', 'low'];
 /** the texture tier to draw with: this tier's if loaded, else the nearest loaded one */
@@ -75,9 +74,9 @@ export function sunnyTexTier(want: Tier): Tier | null {
 function loadTex(bake: SunnyBake, tier: Tier, renderer: THREE.WebGPURenderer): Promise<void> {
   let p = texLoading.get(tier);
   if (!p) {
-    if (!ktx2) ktx2 = new KTX2Loader().setTranscoderPath(`${base()}basis/`).detectSupport(renderer);
+    const ktx2 = arenaKTX2Loader(renderer);
     const files = bake.layout.tex[tier];
-    const one = (name: 'inner' | 'outer') => ktx2!.loadAsync(`${dir()}${files[name]}`).then((t) => {
+    const one = (name: 'inner' | 'outer') => ktx2.loadAsync(`${dir()}${files[name]}`).then((t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = name === 'inner' ? 8 : 4;
       t.minFilter = THREE.LinearMipmapLinearFilter;
