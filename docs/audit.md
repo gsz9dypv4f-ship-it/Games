@@ -27,13 +27,13 @@ Audited: preview `1c666cb`, 2026-12-06.
 | S2 | high | Daily login reward and the shop's free gift can be claimed without limit by changing time zone | Fixed live (#133, preview #134) |
 | S3 | high | `/api/result` raises verified trophies for accounts with no server progress (any card levels), and has no pace check or rate limit | Fixed live (#133, preview #134) |
 | S4 | high | A trophy loss can always be dodged: a bad record deletes the match without counting it as a loss | For Astra |
-| O1 | high | In ranked 1v1 the loser can void the result: a garbage replay, a bogus hash after the end, or two moves on one tick | For Astra |
-| O2 | high | Honest replays are rejected when two moves share a tick, because the server's log order differs from the sim's | For Astra |
+| O1 | high | In ranked 1v1 the loser can void the result: a garbage replay, a bogus hash after the end, or two moves on one tick | **Fixed** (online-result-fixes PR) |
+| O2 | high | Honest replays are rejected when two moves share a tick, because the server's log order differs from the sim's | **Fixed** (online-result-fixes PR) |
 | S5 | high | Win-trading: an opponent who leaves gives a verified win without any replay | For Astra |
 | O3 | high | 2v2: one network blip with no human left closes the room for good, so the rejoin fails | For Astra |
 | S6 | medium | CPU denial of service: `/api/sync` isn't rate-limited and each call can replay 10 forged battles | For Astra |
 | O4 | medium | A relay restart mid-match restores a snapshot up to 20 s old, so the match desyncs and is voided | For Astra |
-| O5 | medium | `BOT_MATCH_VERSION` wasn't bumped with the Dec 5 rules change | For Astra |
+| O5 | medium | `BOT_MATCH_VERSION` wasn't bumped with the Dec 5 rules change | **Fixed** (now 3; the release rehearsal shows old records refused as `version`) |
 | O6 | medium | A crafted bot-battle record (pickMod choice −1) crashed the server re-run | **Fixed** in #130 |
 | P1 | medium | Desktop High busy battle uses 166–170 draw calls; the test limit is 150 | Decided: option A (#136) |
 | S7 | low | Room-join rate limit is keyed on a device id the client picks | For Astra |
@@ -238,6 +238,8 @@ Trophies are reported only when `verified()` is true (`room.ts:596-608`), and an
 
 **Fix:** report the result from the room's own `m.sim.result`. A bad replay or hash only flags the player who sent it, and hashes are ignored unless the status is `playing`.
 
+**Fixed (overnight 2026-12-06):** `verified()` is the room's own result (every move was already checked against the rules as it was applied); a bad or missing replay is still marked `mismatch`/`missing` against its sender. `onHash` only acts while `playing`. Tests in `room.test.ts` (garbage replays from both players still count once; a late hash can't void).
+
 ### O2 (high): honest replays are rejected for same-tick moves
 
 `m.log` is kept in arrival order (`room.ts:536-547`), but the sim sorts by tick, team and type (`sim.ts:298-300`), and the comparison is exact.
@@ -245,6 +247,8 @@ Trophies are reported only when `verified()` is true (`room.ts:596-608`), and an
 **Repro:** a play and a pickMod on the same tick make both honest replays `mismatch`. This happens without cheating in 2v2, because the room bot emits pickMod, ability and play together (`bot.ts:84-111`).
 
 **Fix:** log moves in the sim's applied order.
+
+**Fixed (overnight 2026-12-06):** replays are compared with `m.sim.log` (the applied order, which is what phones record) for every match, as events already did. Test: a card and a chaos pick sent for one tick, card first; both replays `ok`.
 
 ### O3 (high): a 2v2 room closes for good when no human is left
 
@@ -324,3 +328,13 @@ WebKit, iPhone 13 profile, Medium quality, busy battle with 10 troops. This is s
   - **No tests for the O1–O6 cases:** same-tick moves, a hash after the end, a 2v2 room where every human drops, a stale restore, and malformed records (the last now covered).
   - **Incomplete portability scan.** It skips `chaos.ts`, `godCards.ts`, `botSetup.ts`, `botTiers.ts`, `botmatch.ts` and `names.ts`. They are clean today.
 - **Flaky:** `online-friends.spec` (WebKit cancelled-download report) was fixed on 12-06. The full-suite shard 3/8 hung once on the main push run for `afd40cf`; watch for it again.
+
+## Overnight audit of Astra's merges (2026-12-06, night)
+
+| PR | What | Bugs | Server-checked earnings | Determinism / replays | Performance |
+|---|---|---|---|---|---|
+| #141 Arena World menus and battle UI | UI and CSS only (menus, HUD, results, friends, road) | none found | not touched (no relay, economy or `applyOp` change) | not touched (no sim change) | new CSS only; player names still escaped (`esc`/`escHtml`) |
+| #142 exact Reactor Rex | model files + jaw-aimed breath, tail curl | none found | not touched | render only: reads the sim's breath zone to aim, never writes | model files smaller than before (high 798 KB, low 398 KB); one extra `zones.find` per Rex per frame |
+
+Note on #142: with the exact model the beam now stops at the sim's aim point (`reach = 1`), replacing #140's visual extension for that model. That's a deliberate art choice, not a bug.
+

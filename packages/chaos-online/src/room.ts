@@ -639,7 +639,8 @@ export class RoomCore {
 
   private onHash(team: Seat, msg: Extract<ClientMsg, { type: 'hash' }>) {
     const m = this.match;
-    if (!m || msg.m !== m.n || !isInt(msg.tick) || typeof msg.hash !== 'string') return;
+    // only while playing: a hash sent after the end can't void a finished match (audit O1b)
+    if (!m || this.status !== 'playing' || msg.m !== m.n || !isInt(msg.tick) || typeof msg.hash !== 'string') return;
     const mine = m.hashes[msg.tick];
     if (mine === undefined || mine === msg.hash) return;
     // the two copies disagree: nobody can trust this match
@@ -676,8 +677,10 @@ export class RoomCore {
   private verified(): boolean {
     const m = this.match!;
     if(this.event) return !!m.result && m.result.reason!=='opponent left' && this.players.every((p,seat)=>!p?.human || m.verdicts[seat]==='ok');
-    if (m.result?.reason === 'opponent left') return true; // decided by the server itself
-    return m.verdicts.includes('ok') && !m.verdicts.includes('mismatch');
+    // The room ran every move itself (each one checked against the rules), so its own result is
+    // the result. A bad or missing replay only marks the player who sent it: the loser can't
+    // cancel a lost match by sending garbage (audit O1).
+    return !!m.result;
   }
 
   private sendResult() {
@@ -704,8 +707,9 @@ export class RoomCore {
       r = decodeReplay(msg.data);
     } catch { m.verdicts[team] = 'mismatch'; return this.maybeFinish(this.now); }
     // quick checks first: same match, same moves, same result as the server's own copy
-    // Events compare canonical applied commands for playback only; leave ordinary earned-result adjudication unchanged.
-    const expectedCommands = this.event ? m.sim.log : m.log;
+    // compare with the moves in the order the sim applied them (sorted by tick, team, type), which is
+    // what the phones record; m.log is in arrival order and differs when two moves share a tick (audit O2)
+    const expectedCommands = m.sim.log;
     const same = stable(r.options) === stable(m.options) && stable(r.commands) === stable(expectedCommands) && stable(r.result) === stable(m.sim.result);
     if (!same) { m.verdicts[team] = 'mismatch'; return this.maybeFinish(this.now); }
     // then re-run the whole match from the replay (spread over work() calls)
