@@ -192,12 +192,16 @@ describe('chests', () => {
     expect(r.profile.chests[1]).toMatchObject({ unlockEnd: null });
   });
 
-  it('rewards scale with the arena and only drop cards unlocked there', () => {
+  it('rewards scale with the arena, and any card can drop in any arena', () => {
     const a0 = rollChest('silver', 0, 42), a3 = rollChest('silver', 3, 42);
     const total = (r: typeof a0) => r.cards.reduce((s, c) => s + c.count, 0);
     expect(total(a3)).toBeGreaterThan(total(a0));
     expect(a3.coins).toBeGreaterThan(a0.coins);
-    for (let s = 0; s < 50; s++) for (const st of rollChest('gold', 0, s).cards) expect(ARENAS[0].cards).toContain(st.card);
+    const seen = new Set<string>();
+    for (let s = 0; s < 200; s++) for (const st of rollChest('gold', 0, s).cards) seen.add(st.card);
+    expect([...seen].some((c) => !ARENAS[0].cards.includes(c as CardId))).toBe(true);
+    const lastArena = new Set(ARENAS[ARENAS.length - 1].cards);
+    expect([...seen].some((c) => lastArena.has(c as CardId))).toBe(true);
     // Legendary chests always contain a legendary card once one is unlocked
     expect(rollChest('legendary', 4, 7).cards.some((c) => c.rarity === 'legendary')).toBe(true);
     expect(rollChest('silver', 1, 9)).toEqual(rollChest('silver', 1, 9)); // seeded
