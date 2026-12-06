@@ -451,6 +451,15 @@
 .cc-battle .cc-opp .tr { order: 2; position: absolute; right: 10px; bottom: 6px; margin: 0; gap: 3px; font-size: 11px; font-weight: 700; color: var(--e-cream); }
 .cc-battle .cc-opp .tr img { width: 14px; height: 14px; }
 .cc-battle .cc-opp .cc-enemymods { position: absolute; top: 100%; left: 4px; margin-top: 4px; }
+/* In a framed landscape layout the arena is 60dvh wide. Leave room for
+   the centred King health bar and level badge instead of covering them. */
+@media (min-aspect-ratio: 3/4) and (max-height: 780px) {
+  .cc-battle .cc-opp {
+    width: clamp(122px, calc(30dvh - 62px), 172px);
+    padding-left: clamp(36px, calc(14dvh - 57px), 46px);
+  }
+  .cc-battle .cc-opp .nm { max-width: 100%; }
+}
 .cc-battle .cc-time { position: relative; width: 84px; min-width: 0; height: 47px; padding: 5px 0 0; border: 0; border-radius: 0; text-align: center; background: url('./kit/battle/timer-plate.svg') center / 100% 100% no-repeat; }
 .cc-battle .cc-time::after { display: none; }
 .cc-battle .cc-time .lb { font-size: 8px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--e-key); line-height: 10px; }
@@ -825,3 +834,8 @@ body .cc-roadlist.has-road-art .node { grid-template-columns: minmax(0, 1fr) aut
 body .cc-roadlist.has-road-art .node.arena { grid-template-areas: "name action" "banner banner"; }
 body .cc-roadlist.has-road-art .node.arena .tro { grid-area: auto; }
 .cc-roadlist .act .lock small { max-width: 70px; text-align: center; line-height: 1.1; white-space: normal; }
+
+/* Atlas perimeter only; centre stays transparent to keep team colors and health visible. */
+.cc-worldsplitter-layer { position:absolute; inset:0; z-index:3; pointer-events:none; overflow:hidden; }
+.cc-worldsplitter-frame { position:absolute; top:0; left:0; width:var(--cc-rift-size,202px); height:var(--cc-rift-size,202px);
+  pointer-events:none; background-size:400% 300%; background-repeat:no-repeat; }

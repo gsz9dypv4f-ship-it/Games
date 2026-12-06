@@ -6,6 +6,7 @@ import { ARENAS, CHESTS, type BattleRewards, type MatchResult, type Simulation, 
 import { chestSvg } from './economyUi';
 import { button, el } from './dom';
 import { kitUrl } from './kit';
+import { decorateBattleResults } from '../game/battleMoments';
 import type { Menus } from './menus';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -19,7 +20,7 @@ export function showResults(m: Menus, result: MatchResult, sim: Simulation, me: 
   d.append(el('div', `cc-resmedal ${kind}`));
   d.append(el('h2', `outline ${kind}`, win ? 'Victory!' : draw ? 'Draw' : 'Defeat'));
   const box = el('div', 'cc-resbox');
-  const why = { 'main tower': 'Main tower destroyed!', 'more towers': 'More crowns when time ran out', 'overtime tower': 'First tower down in overtime', draw: 'Same crowns at the end' }[result.reason];
+  const why = { 'main tower': 'Main tower destroyed!', 'more towers': 'More crowns when time ran out', 'overtime tower': 'First tower down in overtime', 'first tower': 'First tower down in Sudden Death', draw: 'Same crowns at the end' }[result.reason];
   box.append(el('div', 'stat', why));
   const them: Team = me === 0 ? 1 : 0;
   const crowns = (n: number, rival: boolean) => `<div class="big">${[0, 1, 2].map((i) => `<i class="cr${i < n ? ' on' : ''}${rival ? ' rival' : ''}" style="animation-delay:${0.3 + i * 0.25}s"></i>`).join('')}</div><b class="n">${n}</b>`;
@@ -48,4 +49,5 @@ export function showResults(m: Menus, result: MatchResult, sim: Simulation, me: 
   box.append(row);
   d.append(box);
   m.show('results');
+  decorateBattleResults(d, kind, rw.trophies);
 }

@@ -1,0 +1,672 @@
+{
+  "scope": "Production Medium renderer, battle sim and touch HUD in a fixed-clock Chromium viewport fixture. Not a physical iPhone frame time test.",
+  "world": {
+    "init": {
+      "quality": "medium",
+      "viewport": [
+        390,
+        845
+      ],
+      "backend": "webgpu-webgl2-fallback",
+      "scans": {
+        "riftjawLeviathan": {
+          "tris": 7214,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "ability"
+          ],
+          "h": 1.1
+        },
+        "pinballPunk": {
+          "tris": 8746,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.65
+        },
+        "grudgeGorilla": {
+          "tris": 7588,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.55
+        },
+        "wreckingDuchess": {
+          "tris": 10710,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.55
+        },
+        "mimicMuncher": {
+          "tris": 8530,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.48
+        },
+        "boomerangBakery": {
+          "tris": 8438,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.22
+        }
+      },
+      "atlas": true
+    },
+    "before": {
+      "energy": 0.448,
+      "spent": 0,
+      "tick": 740,
+      "target": {
+        "a": {
+          "x": 13,
+          "y": 18.9
+        },
+        "ground": 1510,
+        "groundMax": 1510,
+        "air": 290,
+        "airMax": 290
+      },
+      "atlas": true,
+      "overlays": [],
+      "quality": "medium",
+      "slots": {
+        "riftjawLeviathan": {
+          "tris": 7214,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "ability"
+          ],
+          "h": 1.1
+        },
+        "pinballPunk": {
+          "tris": 8746,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.65
+        },
+        "grudgeGorilla": {
+          "tris": 7588,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.55
+        },
+        "wreckingDuchess": {
+          "tris": 10710,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.55
+        },
+        "mimicMuncher": {
+          "tris": 8530,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.48
+        },
+        "boomerangBakery": {
+          "tris": 8438,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.22
+        }
+      },
+      "events": []
+    },
+    "after": {
+      "energy": 0.359,
+      "spent": 2,
+      "tick": 763,
+      "target": {
+        "a": {
+          "x": 15.35,
+          "y": 18.55
+        },
+        "ground": 1160,
+        "groundMax": 1510,
+        "air": 290,
+        "airMax": 290
+      },
+      "atlas": true,
+      "overlays": [
+        {
+          "background": "100% 0%",
+          "opacity": "1",
+          "transform": "translate3d(206.1px, 442.4px, 0px) translate(-50%, -50%)"
+        }
+      ],
+      "quality": "medium",
+      "slots": {
+        "riftjawLeviathan": {
+          "tris": 7214,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "ability"
+          ],
+          "h": 1.1
+        },
+        "pinballPunk": {
+          "tris": 8746,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.65
+        },
+        "grudgeGorilla": {
+          "tris": 7588,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.55
+        },
+        "wreckingDuchess": {
+          "tris": 10710,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.55
+        },
+        "mimicMuncher": {
+          "tris": 8530,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.48
+        },
+        "boomerangBakery": {
+          "tris": 8438,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.22
+        }
+      },
+      "events": [
+        {
+          "type": "expansionFx",
+          "card": "riftjawLeviathan",
+          "cue": "windup",
+          "team": 0,
+          "x": 13,
+          "y": 18.9,
+          "id": 7,
+          "tx": 15.35,
+          "ty": 18.55,
+          "tick": 740
+        },
+        {
+          "type": "ability",
+          "team": 0,
+          "seat": 0,
+          "card": "riftjawLeviathan",
+          "ids": [
+            7
+          ],
+          "tick": 740
+        },
+        {
+          "type": "knock",
+          "id": 8,
+          "tick": 751
+        },
+        {
+          "type": "expansionFx",
+          "card": "riftjawLeviathan",
+          "cue": "impact",
+          "team": 0,
+          "x": 15.35,
+          "y": 18.55,
+          "id": 7,
+          "tx": 15.35,
+          "ty": 18.55,
+          "tick": 760
+        },
+        {
+          "type": "hit",
+          "id": 8,
+          "amount": 350,
+          "x": 15.29110784448149,
+          "y": 17.05549264165614,
+          "team": 1,
+          "tick": 760
+        },
+        {
+          "type": "knock",
+          "id": 8,
+          "tick": 760
+        }
+      ]
+    },
+    "cast": {
+      "type": "expansionFx",
+      "card": "riftjawLeviathan",
+      "cue": "windup",
+      "team": 0,
+      "x": 13,
+      "y": 18.9,
+      "id": 7,
+      "tx": 15.35,
+      "ty": 18.55,
+      "tick": 740
+    },
+    "impact": {
+      "type": "expansionFx",
+      "card": "riftjawLeviathan",
+      "cue": "impact",
+      "team": 0,
+      "x": 15.35,
+      "y": 18.55,
+      "id": 7,
+      "tx": 15.35,
+      "ty": 18.55,
+      "tick": 760
+    },
+    "spot": {
+      "x": 206.03125399854733,
+      "y": 452.278513112573
+    },
+    "errors": [],
+    "assets": [
+      "/src/render/worldsplitter.ts",
+      "/props/bridge.glb",
+      "/props/tree.glb",
+      "/props/lamp-post.glb",
+      "/props/rock-cluster.glb",
+      "/props/team-banner.glb",
+      "/models/riftjaw-leviathan.high.glb",
+      "/models/pinball-punk.high.glb",
+      "/models/grudge-gorilla.high.glb",
+      "/models/wrecking-duchess.high.glb",
+      "/models/mimic-muncher.high.glb",
+      "/models/boomerang-bakery.high.glb",
+      "/arenas/sunny/ground.glb",
+      "/arenas/sunny/props.glb",
+      "/arenas/sunny/lod-lamp-post.glb",
+      "/arenas/sunny/lod-rock-cluster.glb",
+      "/arenas/sunny/lod-tree.glb",
+      "/models/pinball-punk.low.glb",
+      "/models/grudge-gorilla.low.glb",
+      "/models/boomerang-bakery.low.glb",
+      "/models/wrecking-duchess.low.glb",
+      "/models/mimic-muncher.low.glb",
+      "/models/riftjaw-leviathan.low.glb",
+      "/vfx/worldsplitter-low.webp",
+      "/themed-towers/sunny/low/king-intact.glb",
+      "/themed-towers/sunny/low/princess-intact.glb",
+      "/themed-towers/sunny/low/king-chipped.glb",
+      "/themed-towers/sunny/low/princess-chipped.glb",
+      "/themed-towers/sunny/low/king-major.glb",
+      "/themed-towers/sunny/low/princess-major.glb",
+      "/themed-towers/sunny/low/king-rubble.glb",
+      "/themed-towers/sunny/low/princess-rubble.glb",
+      "/vfx/worldsplitter-low.webp"
+    ]
+  },
+  "second": {
+    "init": {
+      "quality": "medium",
+      "viewport": [
+        390,
+        845
+      ],
+      "backend": "webgpu-webgl2-fallback",
+      "scans": {
+        "riftjawLeviathan": {
+          "tris": 7214,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "ability"
+          ],
+          "h": 1.1
+        },
+        "pinballPunk": {
+          "tris": 8746,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.65
+        },
+        "grudgeGorilla": {
+          "tris": 7588,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.55
+        },
+        "wreckingDuchess": {
+          "tris": 10710,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.55
+        },
+        "mimicMuncher": {
+          "tris": 8530,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.48
+        },
+        "boomerangBakery": {
+          "tris": 8438,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.22
+        }
+      },
+      "atlas": true
+    },
+    "errors": [],
+    "assets": [
+      "/src/render/worldsplitter.ts",
+      "/props/bridge.glb",
+      "/props/tree.glb",
+      "/props/rock-cluster.glb",
+      "/props/team-banner.glb",
+      "/props/lamp-post.glb",
+      "/models/riftjaw-leviathan.high.glb",
+      "/models/pinball-punk.high.glb",
+      "/models/grudge-gorilla.high.glb",
+      "/models/wrecking-duchess.high.glb",
+      "/models/mimic-muncher.high.glb",
+      "/models/boomerang-bakery.high.glb",
+      "/arenas/sunny/ground.glb",
+      "/arenas/sunny/props.glb",
+      "/arenas/sunny/lod-lamp-post.glb",
+      "/arenas/sunny/lod-rock-cluster.glb",
+      "/arenas/sunny/lod-tree.glb",
+      "/models/mimic-muncher.low.glb",
+      "/models/boomerang-bakery.low.glb",
+      "/models/grudge-gorilla.low.glb",
+      "/models/pinball-punk.low.glb",
+      "/models/wrecking-duchess.low.glb",
+      "/models/riftjaw-leviathan.low.glb",
+      "/vfx/worldsplitter-low.webp",
+      "/themed-towers/sunny/low/king-intact.glb",
+      "/themed-towers/sunny/low/princess-intact.glb",
+      "/themed-towers/sunny/low/king-chipped.glb",
+      "/themed-towers/sunny/low/princess-chipped.glb",
+      "/themed-towers/sunny/low/king-major.glb",
+      "/themed-towers/sunny/low/princess-major.glb",
+      "/themed-towers/sunny/low/king-rubble.glb",
+      "/themed-towers/sunny/low/princess-rubble.glb"
+    ]
+  },
+  "first": {
+    "init": {
+      "quality": "medium",
+      "viewport": [
+        390,
+        845
+      ],
+      "backend": "webgpu-webgl2-fallback",
+      "scans": {
+        "riftjawLeviathan": {
+          "tris": 7214,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy",
+            "ability"
+          ],
+          "h": 1.1
+        },
+        "pinballPunk": {
+          "tris": 8746,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.65
+        },
+        "grudgeGorilla": {
+          "tris": 7588,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.55
+        },
+        "wreckingDuchess": {
+          "tris": 10710,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.55
+        },
+        "mimicMuncher": {
+          "tris": 6874,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.48
+        },
+        "boomerangBakery": {
+          "tris": 8438,
+          "mask": true,
+          "clips": [
+            "idle",
+            "walk",
+            "attack",
+            "hit",
+            "death",
+            "deploy"
+          ],
+          "h": 1.22
+        }
+      },
+      "atlas": true
+    },
+    "errors": [],
+    "assets": [
+      "/props/bridge.glb",
+      "/props/tree.glb",
+      "/props/rock-cluster.glb",
+      "/props/lamp-post.glb",
+      "/props/team-banner.glb",
+      "/models/riftjaw-leviathan.high.glb",
+      "/models/pinball-punk.high.glb",
+      "/models/wrecking-duchess.high.glb",
+      "/models/mimic-muncher.high.glb",
+      "/models/boomerang-bakery.high.glb",
+      "/models/grudge-gorilla.high.glb",
+      "/arenas/sunny/ground.glb",
+      "/arenas/sunny/props.glb",
+      "/arenas/sunny/lod-lamp-post.glb",
+      "/arenas/sunny/lod-rock-cluster.glb",
+      "/arenas/sunny/lod-tree.glb",
+      "/models/wrecking-duchess.low.glb",
+      "/models/boomerang-bakery.low.glb",
+      "/models/mimic-muncher.low.glb",
+      "/models/pinball-punk.low.glb",
+      "/models/grudge-gorilla.low.glb",
+      "/models/riftjaw-leviathan.low.glb",
+      "/vfx/worldsplitter-low.webp",
+      "/themed-towers/sunny/low/king-intact.glb",
+      "/themed-towers/sunny/low/princess-intact.glb",
+      "/themed-towers/sunny/low/king-chipped.glb",
+      "/themed-towers/sunny/low/princess-chipped.glb",
+      "/themed-towers/sunny/low/king-major.glb",
+      "/themed-towers/sunny/low/princess-major.glb",
+      "/themed-towers/sunny/low/king-rubble.glb",
+      "/themed-towers/sunny/low/princess-rubble.glb"
+    ]
+  }
+}

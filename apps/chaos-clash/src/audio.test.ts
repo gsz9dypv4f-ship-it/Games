@@ -118,6 +118,27 @@ describe('battle sound and phase mixing', () => {
     expect(sounds.map((s) => s.start.mock.calls[0][1])).toEqual(keys.map((k) => manifest.clips[k].o));
   });
 
+  it('mutes effects and character voice independently and leaves the score available', async () => {
+    const e = new AudioEngine();
+    e.unlock();
+    await drain();
+    e.setVolume(0);
+    e.setMusicVolume(.4);
+    e.unit('riftjawLeviathan', 'deploy');
+    e.spell('floorIsLava', 'cast');
+    e.play('click');
+    await e.startMusic();
+    expect(Ctx.last.sources.filter((s) => !s.loop)).toHaveLength(1);
+    expect(Ctx.last.sources.filter((s) => s.loop)).toHaveLength(1);
+    e.setVolume(.3);
+    e.setVoiceVolume(0);
+    e.unit('riftjawLeviathan', 'ability');
+    e.spell('floorIsLava', 'cast');
+    e.play('click');
+    expect(Ctx.last.sources.filter((s) => !s.loop)).toHaveLength(3);
+    expect(Ctx.last.sources.filter((s) => s.loop)).toHaveLength(1);
+  });
+
   it('keeps usable fallback feedback if an installed PWA serves the pre-refresh manifest', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({
       ok: true, json: async () => ({ ui_select: { o: 0, d: .2, rms: -16 } }),

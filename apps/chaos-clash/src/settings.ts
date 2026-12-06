@@ -1,3 +1,4 @@
+import { ACCESSIBILITY_DEFAULTS, type MotionPreference, type TeamPalette } from './accessibility';
 import { CARDS, type CardId } from '@games/chaos-core';
 
 export interface Settings {
@@ -7,6 +8,11 @@ export interface Settings {
   /** 0..1 */
   volume: number;
   musicVolume: number;
+  voiceVolume: number;
+  teamPalette: TeamPalette;
+  largeText: boolean;
+  motion: MotionPreference;
+  vibration: boolean;
   quality: 'auto' | 'low' | 'medium' | 'high';
   /** unit models: the scanned 3D models ('scans', the default) or the hand-painted cartoon models
    *  built in code ('classic'); units with no scanned model always use their cartoon model */
@@ -27,7 +33,7 @@ const KEY = 'chaos-clash.settings.v1';
 export const MODELS_V = 3;
 
 export function loadSettings(): Settings {
-  const base: Settings = { deck: DEFAULT_DECK.slice(), sound: true, music: true, volume: 0.8, musicVolume: 0.5, quality: 'auto', models: 'scans', modelsV: MODELS_V, trophies: 0, name: 'You', coins: 500, gems: 25 };
+  const base: Settings = { deck: DEFAULT_DECK.slice(), sound: true, music: true, volume: 0.8, musicVolume: 0.5, voiceVolume: 0.8, ...ACCESSIBILITY_DEFAULTS, quality: 'auto', models: 'scans', modelsV: MODELS_V, trophies: 0, name: 'You', coins: 500, gems: 25 };
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return base;
@@ -36,8 +42,17 @@ export function loadSettings(): Settings {
     if (typeof v.sound === 'boolean') base.sound = v.sound;
     if (typeof v.music === 'boolean') base.music = v.music;
     const unit = (x: unknown) => typeof x === 'number' && x >= 0 && x <= 1;
+    // Preserve existing listeners' effective mix on migration. Previously volume
+    // scaled both voice/SFX and the multiplier on the score.
     if (unit(v.volume)) base.volume = v.volume!;
+    base.voiceVolume = unit(v.voiceVolume) ? v.voiceVolume! : base.volume;
     if (unit(v.musicVolume)) base.musicVolume = v.musicVolume!;
+    if (!unit(v.voiceVolume)) base.musicVolume *= base.volume / 0.8;
+    base.musicVolume = Math.min(1, base.musicVolume);
+    if (v.teamPalette === 'blue-amber') base.teamPalette = v.teamPalette;
+    if (v.motion === 'reduce') base.motion = v.motion;
+    if (typeof v.largeText === 'boolean') base.largeText = v.largeText;
+    if (typeof v.vibration === 'boolean') base.vibration = v.vibration;
     if (v.quality === 'auto' || v.quality === 'low' || v.quality === 'medium' || v.quality === 'high') base.quality = v.quality;
     // everyone was reset to the scanned models once (the Ultra update had switched them to the cartoon
     // ones): only a choice saved since then counts
