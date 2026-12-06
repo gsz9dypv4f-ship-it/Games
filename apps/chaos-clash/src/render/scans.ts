@@ -21,10 +21,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { PartPose } from '../models/kit';
 import type { ClipInfo, SkinAnim } from './skinClips';
+import { pilotEnvironment } from './pilotPbr';
 
 // the shader graph below uses TSL loosely typed (its typings don't model swizzles on mixed nodes)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const { abs, add, atan, attribute, cos, dot, float, floor, int, ivec2, max, min, mix, mrt, normalize, normalMap, normalView, positionLocal, normalLocal, positionViewDirection, pow, saturation, sin, smoothstep, step, texture, textureLoad, uniform, uv, vec3, vec4 } = TSL as any;
+const { abs, add, atan, attribute, cos, dot, float, floor, int, ivec2, max, min, mix, mrt, normalize, normalMap, normalView, positionLocal, normalLocal, output, positionViewDirection, pow, saturation, sin, smoothstep, step, texture, textureLoad, toneMapping, uniform, uv, vec2, vec3, vec4 } = TSL as any;
 import { bloomState, MODEL_SATURATION, OUTLINE_COLOR, RIM, rimScale, TEAM_RIM, unitOutput } from './materials';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -44,6 +45,10 @@ interface ManifestEntry {
   heightK?: number;
   /** both levels share one skeleton (the low model can be the High tier's outline shell) */
   sharedRig?: boolean;
+  pbr?: true;
+  /** Exact Reactor Rex has an animated socket; the fallback model does not. */
+  rexJawSocket?: true;
+  rexTailTurn?: true;
 }
 export type Manifest = Record<string, ManifestEntry>;
 
@@ -58,12 +63,16 @@ export interface Scan {
    *  and roughness (G) / metalness (B) */
   normalMap?: THREE.Texture;
   rmMap?: THREE.Texture;
+  pbr?: { normal: THREE.Texture; orm: THREE.Texture; normalScale: number };
   /** bone pivots in model space (height 1, feet at 0, facing +Z) */
   bones: Record<string, [number, number, number]>;
   tris: number;
   bytes: number;
   /** rigged: every clip sampled into a bone-matrix texture (3 texels per bone per frame) */
   skin?: { tex: THREE.DataTexture; bones: number; anim: SkinAnim };
+  /** A normalized bind-space muzzle point and its GLB jaw bone index. */
+  rexJawSocket?: { point: [number, number, number]; bone: number };
+  rexTailTurn?: true;
   /** the artist's team-paint mask (white = team colour), same UVs as `map`; `map`'s alpha is baked shade */
   teamMask?: THREE.Texture;
   /** drawn height per world unit of footprint (see unitSize.scanHeight) */
@@ -99,17 +108,27 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
       g.scene.traverse((o) => { if (!mesh && (o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh; });
       if (!mesh) return;
       const mm = mesh as THREE.Mesh;
-      const skin = m.anim && (mm as THREE.SkinnedMesh).isSkinnedMesh ? bakeSkin(g, mm as THREE.SkinnedMesh, m.anim) : undefined;
-      const map = (mm.material as THREE.MeshStandardMaterial).map;
+      const std = mm.material as THREE.MeshStandardMaterial;
+      const skin = m.anim && (mm as THREE.SkinnedMesh).isSkinnedMesh ? bakeSkin(g, mm as THREE.SkinnedMesh, m.anim, kind === 'reactorRex' && m.rexTailTurn === true) : undefined;
+      const socketPoint = kind === 'reactorRex' && m.rexJawSocket === true && skin ? e.rig.mouth : undefined;
+      const jaw = socketPoint?.length === 3 && socketPoint.every(Number.isFinite)
+        ? (mm as THREE.SkinnedMesh).skeleton.bones.findIndex((b) => b.name.toLowerCase() === 'jaw') : -1;
+      const rexJawSocket = socketPoint && jaw >= 0 ? { point: socketPoint, bone: jaw } : undefined;
+      const map = std.map;
       if (!map) return;
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 4;
-      const std = mm.material as THREE.MeshStandardMaterial;
+      const pbr = kind === 'reactorRex' && m.pbr && std.normalMap && std.roughnessMap
+        ? { normal: std.normalMap, orm: std.roughnessMap, normalScale: std.normalScale.x } : undefined;
+      if (pbr) {
+        pbr.normal.colorSpace = pbr.orm.colorSpace = THREE.NoColorSpace;
+        pbr.normal.anisotropy = pbr.orm.anisotropy = 2;
+      }
       // the cartoon outline shell is drawn from the light version of the model (High only:
       // ~40% of the triangles; it only shows past the silhouette, so the detail isn't missed)
       // (a skinned model only when both levels share one skeleton)
       let outlineGeometry: THREE.BufferGeometry | undefined;
-      if (level === 'high' && (!skin || m.sharedRig)) {
+      if (!pbr && level === 'high' && (!skin || m.sharedRig)) {
         try {
           const lo = await loader.loadAsync(`${base()}models/${m.low.file}`);
           lo.scene.traverse((o) => { if (!outlineGeometry && (o as THREE.Mesh).isMesh) outlineGeometry = (o as THREE.Mesh).geometry; });
@@ -119,7 +138,7 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
       const teamMask = m.pipeline === 'astra' || m.pipeline === 'blender' ? std.aoMap ?? undefined : undefined;
       if (teamMask) teamMask.colorSpace = THREE.NoColorSpace;
       out.set(kind, {
-        kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, bones: e.rig, tris: e.tris, bytes: e.bytes, skin, teamMask, heightK: m.heightK,
+        kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, bones: e.rig, tris: e.tris, bytes: e.bytes, skin, rexJawSocket, rexTailTurn: kind === 'reactorRex' ? m.rexTailTurn : undefined, teamMask, pbr, heightK: m.heightK,
         // (the artist's models carry no normal / roughness maps; the occlusion slot is the team mask)
         normalMap: skin ? undefined : std.normalMap ?? undefined, rmMap: skin ? undefined : std.roughnessMap ?? std.metalnessMap ?? undefined,
       });
@@ -137,7 +156,7 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
  *  row = clip frame, 3 texels per bone = the top three rows of (bone * boneInverse * bindMatrix),
  *  i.e. straight from the mesh's rest geometry to the posed model (1 tall, feet at 0, +Z front).
  *  One extra row repeats the last frame (the shader reads the frame after the current one). */
-function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, mesh: THREE.SkinnedMesh, meta: NonNullable<ManifestEntry['anim']>): Scan['skin'] {
+function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, mesh: THREE.SkinnedMesh, meta: NonNullable<ManifestEntry['anim']>, tailTurns = false): Scan['skin'] {
   const skel = mesh.skeleton;
   const nb = skel.bones.length;
   const clips: Record<string, ClipInfo> = {};
@@ -148,6 +167,57 @@ function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] 
     rows += c.frames;
   }
   if (!rows || !clips.idle) return undefined;
+  const tails = tailTurns ? ['tail1', 'tail2', 'tail3', 'tail4'].map((name) =>
+    skel.bones.find((bone) => bone.name.toLowerCase() === name)) : [];
+  const activeTail = tails.length === 4 && tails.every((bone) => bone != null);
+  if (activeTail) for (const name of ['idle', 'walk', 'hit', 'attack', 'attack_alt']) {
+    const original = clips[name];
+    if (original) { clips[`turn:${name}`] = { ...original, row: rows }; rows += original.frames; }
+  }
+  const bindTail = tails.map((bone) => bone?.quaternion.clone());
+  const curlLift = [0.40, 0.76, 0.31, 0.12], curlYaw = [0, 0.05, 0.54, 0.61];
+  const worldUp = new THREE.Vector3(0,1,0), worldDir = new THREE.Vector3(), liftAxis = new THREE.Vector3();
+  const parentInv = new THREE.Quaternion(), adjust = new THREE.Quaternion();
+  // Hit clips can send the distal tail outside the lane. In those samples keep
+  // the same torso reaction and use a compact, near-ground tail arc. Segment
+  // lengths, bone roots and the exact upload's bind/skinning data never change.
+  const hitArc = [
+    new THREE.Vector3(0, -0.88, -0.48).normalize(),
+    new THREE.Vector3(-0.82, 0.17, -0.52).normalize(),
+    new THREE.Vector3(0.10, 0.20, 0.97).normalize(),
+    new THREE.Vector3(0.75, 0.14, 0.64).normalize(),
+  ];
+  const arcBlend = new THREE.Vector3();
+  const tightenTail = (rimHit: boolean) => {
+    for (let i = 0; i < tails.length; i++) {
+      const bone = tails[i]!;
+      bone.quaternion.slerp(bindTail[i]!, i === 0 ? 0.38 : 0.58);
+      bone.updateWorldMatrix(false, false);
+      if (!rimHit) applyCurl(bone, i);
+      // Guide the last two joints of the preceding turn pose into the same compact
+      // silhouette as the incoming hit. Both sides of the crossfade retain their
+      // authored sway and the torso's exact pose matrices.
+      if (rimHit || i >= 2) {
+        bone.parent!.getWorldQuaternion(parentInv).invert();
+        worldDir.set(0, 1, 0).applyQuaternion(bone.quaternion);
+        arcBlend.copy(hitArc[i]).applyQuaternion(parentInv);
+        arcBlend.lerp(worldDir, rimHit ? 0.08 : i === 2 ? 0.15 : 0.12).normalize();
+        adjust.setFromUnitVectors(worldDir, arcBlend);
+        bone.quaternion.premultiply(adjust);
+      }
+      bone.updateWorldMatrix(false, true);
+    }
+  };
+  const applyCurl = (bone: THREE.Bone, i: number) => {
+    bone.parent!.getWorldQuaternion(parentInv).invert();
+    bone.getWorldQuaternion(adjust);
+    worldDir.set(0,1,0).applyQuaternion(adjust);
+    liftAxis.crossVectors(worldDir, worldUp).normalize().applyQuaternion(parentInv);
+    // Flex along the real five-bone chain; no vertex scaling or root translation.
+    bone.quaternion.premultiply(adjust.setFromAxisAngle(liftAxis, curlLift[i]));
+    liftAxis.copy(worldUp).applyQuaternion(parentInv);
+    bone.quaternion.premultiply(adjust.setFromAxisAngle(liftAxis, curlYaw[i]));
+  };
   const data = new Float32Array(nb * 3 * 4 * (rows + 1));
   const mixer = new THREE.AnimationMixer(g.scene);
   const m = new THREE.Matrix4();
@@ -161,14 +231,22 @@ function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] 
     }
   };
   for (const [name, c] of Object.entries(clips)) {
-    const action = mixer.clipAction(g.animations.find((a) => a.name === name)!);
+    const turn = name.startsWith('turn:');
+    const action = mixer.clipAction(g.animations.find((a) => a.name === (turn ? name.slice(5) : name))!);
     action.setLoop(THREE.LoopOnce, 1);
     action.clampWhenFinished = true;
     action.reset().play();
     for (let f = 0; f < c.frames; f++) {
       mixer.setTime(f / meta.fps);
       g.scene.updateMatrixWorld(true);
-      write(c.row + f);
+      if (turn) {
+        const old = tails.map((bone) => bone!.quaternion.clone());
+        tightenTail(name === 'turn:hit');
+        write(c.row + f);
+        // Restore the exact clip sample before advancing or padding the shared texture.
+        tails.forEach((bone, i) => bone!.quaternion.copy(old[i]));
+        g.scene.updateMatrixWorld(true);
+      } else write(c.row + f);
     }
     action.stop();
   }
@@ -535,7 +613,7 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     const lumA = dot(c, vec3(0.2126, 0.7152, 0.0722));
     const astraTeam = mix(vec3(...ASTRA_TEAM[0]), mix(vec3(...ASTRA_TEAM[1]), amber, alternateTeam), team);
     col = mix(c, astraTeam.mul(lumA.mul(1.1).add(0.08)), paint);
-    col = col.mul(mix(float(1), tex.a.mul(1.14), float(0.9)));
+    if (!scan.pbr) col = col.mul(mix(float(1), tex.a.mul(1.14), float(0.9)));
     glowMask = glow.min(1);
     glowCol = c.mul(glow).mul(0.9);
     if (plates) {
@@ -558,7 +636,7 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     glowCol = teamCol.mul(glowMask.mul(wyrm ? 1.6 : 0.85));
   }
   // Update D look: brighter, more saturated colours (the glowing parts are already pure)
-  mat.colorNode = vec4(saturation(col, MODEL_SATURATION), 1);
+  mat.colorNode = vec4(scan.pbr ? col : saturation(col, MODEL_SATURATION), 1);
   // Ultra look (as on the cartoon troops): a rim light in team colour (cool blue / warm red) with a
   // crisp cartoon edge, so each side's troops pop off the arena; glowing parts glow in team colour
   const facing = normalView.dot(positionViewDirection).clamp(0, 1);
@@ -570,11 +648,22 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   const L = normalize(vec3(-0.35, 0.85, 0.45));
   const H = normalize(L.add(positionViewDirection));
   const spec = smoothstep(0.6, 0.78, pow(max(dot(normalView, H), 0), 40)).mul(0.22);
-  mat.emissiveNode = glowCol.add(rimCol.mul(rim).mul(rimScale).mul(lum.mul(0.6).add(0.5))).add(vec3(1.0, 0.98, 0.9).mul(spec));
-  mat.outputNode = unitOutput();
-  // kept surface detail (the Storm Wyrm's scales): normal map, roughness / metalness map
-  if (scan.normalMap) mat.normalNode = normalMap(texture(scan.normalMap, uv()));
-  if (scan.rmMap) { const rm = texture(scan.rmMap, uv()); mat.roughnessNode = rm.g.mul(0.9).add(0.08); mat.metalnessNode = rm.b.mul(0.6); }
+  if (scan.pbr) {
+    const orm = texture(scan.pbr.orm, uv());
+    mat.normalNode = normalMap(texture(scan.pbr.normal, uv()), vec2(scan.pbr.normalScale));
+    mat.roughnessNode = orm.g.clamp(0.1, 1);
+    mat.metalnessNode = orm.b.clamp(0, 1);
+    mat.aoNode = mix(float(1), orm.r, float(0.65)).clamp(0.35, 1);
+    mat.envNode = pilotEnvironment();
+    mat.envMapIntensity = 0.68;
+    mat.emissiveNode = glowCol.add(vec3(0.71, 0.80, 1.0).mul(edge.pow(3).mul(0.115)));
+    mat.outputNode = toneMapping(THREE.NeutralToneMapping, float(1), output);
+  } else {
+    mat.emissiveNode = glowCol.add(rimCol.mul(rim).mul(rimScale).mul(lum.mul(0.6).add(0.5))).add(vec3(1.0, 0.98, 0.9).mul(spec));
+    mat.outputNode = unitOutput();
+    if (scan.normalMap) mat.normalNode = normalMap(texture(scan.normalMap, uv()));
+    if (scan.rmMap) { const rm = texture(scan.rmMap, uv()); mat.roughnessNode = rm.g.mul(0.9).add(0.08); mat.metalnessNode = rm.b.mul(0.6); }
+  }
   // glowing veins bloom on High
   if (wyrm && bloomState.active && opts.bloom !== false) mat.mrtNode = mrt({ bloomIntensity: glowMask.mul(1.4) });
   // the artist's fixed glows: "a little bloom is optional on high quality"
@@ -584,11 +673,11 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   mesh.count = 0;
   mesh.frustumCulled = false;
   mesh.castShadow = opts.shadows;
-  mesh.receiveShadow = false;
+  mesh.receiveShadow = !!scan.pbr;
   mesh.setColorAt(0, new THREE.Color(1, 1, 1));
   let outline: THREE.InstancedMesh | null = null;
   let outlineWidth: { value: number } | null = null;
-  if (opts.outline) {
+  if (opts.outline && !scan.pbr) {
     const width = uniform(0.02);
     outlineWidth = width;
     const om = new ScanOutlineMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide });

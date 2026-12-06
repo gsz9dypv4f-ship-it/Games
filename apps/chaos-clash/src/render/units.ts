@@ -10,6 +10,7 @@ import { hoverOf, primeFootprint, RING_SCALE, scanHeight, unitScale } from './un
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 import { commitPose, makeScanInstances, packPose, packSkin, rexPlateGlow, type PlateGlow, type Scan, type ScanInstances } from './scans';
+import { sampleRexJaw } from './rexJaw';
 import { chooseClip, clipSeconds, stepBlend, type ClipBlend } from './skinClips';
 import { CARDS, inRiver, onBridge, TICK_RATE } from '@games/chaos-core';
 
@@ -72,6 +73,10 @@ interface Visual {
   /** charging last frame / when the last blow landed (the Thunder Rhino's charge clip) */
   wasCharging?: boolean; chargedBlow?: boolean;
   riftImpact?: number;
+  /** Mouth on the actual rendered instance, only valid while breathing. */
+  rexMouth?: THREE.Vector3;
+  rexMouthLive?: boolean;
+  rexTailHold?: number; rexTailStart?: number;
 }
 
 /** Update D: a unit that just died keeps being drawn for a moment: it flinches, topples and
@@ -422,9 +427,23 @@ export class UnitRenderer {
       let wantYaw = Math.atan2(e.dirX, -e.dirY);
       const target = e.targetId >= 0 ? sim.entity(e.targetId) : undefined;
       if (target && (v.move < 0.3 || e.kind === 'building')) wantYaw = Math.atan2(target.x - x, -(target.y - y));
+      // Face the existing canonical aim only on the exact uploaded scan. Never change sim directions.
+      const breath = scanned?.scan.rexJawSocket && e.breathing
+        ? sim.zones.find((z) => z.kind === 'breath' && z.owner === e.id) : undefined;
+      if (breath?.aimX !== undefined && breath.aimY !== undefined) {
+        wantYaw = Math.atan2(breath.aimX - x, -(breath.aimY - y));
+      }
+      v.rexMouthLive = !!breath;
       let dy = wantYaw - v.yaw;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      v.yaw += dy * Math.min(1, dt * 10);
+      const tightening = scanned?.scan.rexTailTurn && (breath || Math.abs(dy) > 0.82);
+      if (tightening) {
+        if ((v.rexTailHold ?? -1) <= time) v.rexTailStart = time;
+        v.rexTailHold = time + 0.42;
+      }
+      // Let the pose begin to fold before the root makes its sharpest turn, not afterwards.
+      const enteringCurl = tightening && time - (v.rexTailStart ?? -1) < 0.11;
+      v.yaw += dy * Math.min(1, dt * (enteringCurl ? 6.5 : breath ? 14 : 10));
       // rigged units wind up before the blow: seconds until the sim's cooldown runs out (in range, standing)
       v.untilAttack = target && (v.move < 0.3 || e.kind === 'building') && !(e.frozen > 0 || e.stunned > 0) ? Math.max(0, e.cooldown - alpha) / TICK_RATE : Infinity;
       v.turn = (v.turn ?? 0) + ((dt > 0 ? (dy * Math.min(1, dt * 10)) / dt : 0) - (v.turn ?? 0)) * Math.min(1, dt * 4);
@@ -654,6 +673,11 @@ export class UnitRenderer {
    *  anything set through setRexPlateGlow(id, ...) */
   plateGlow: ReadonlyMap<number, number> | null = null;
 
+  atomicBreathMouth(id: number): THREE.Vector3 | undefined {
+    const v = this.visuals.get(id);
+    return v?.rexMouthLive ? v.rexMouth : undefined;
+  }
+
   private writeSkin(sc: { si: ScanInstances; scan: Scan; n: number }, root: THREE.Matrix4, height: number, v: Visual, time: number, team: 0 | 1, id: number, pick: { clip: string; t: number }) {
     const i = sc.n;
     if (i >= sc.si.max) return;
@@ -663,7 +687,15 @@ export class UnitRenderer {
     if (i === 0 && sc.si.outlineWidth) sc.si.outlineWidth.value = (OUTLINE_WIDTH * 1.2) / height;
     sc.si.mesh.setColorAt(i, tint);
     const b = (v.blend ??= { clip: pick.clip, row: 0, prevRow: 0, since: -9 });
+    const turn = id > 0 && sc.scan.rexTailTurn && (v.rexTailHold ?? -1) > time ? `turn:${pick.clip}` : '';
+    if (turn && anim.clips[turn]) pick.clip = turn;
     const kPrev = stepBlend(b, anim, pick, time);
+    const jaw = sc.scan.rexJawSocket, skin = sc.scan.skin!;
+    if (id > 0 && v.rexMouthLive && jaw) {
+      sampleRexJaw(v.rexMouth ??= new THREE.Vector3(),
+        skin.tex.image.data as Float32Array, skin.bones, jaw.bone, jaw.point, b.row, b.prevRow, kPrev)
+        .applyMatrix4(rootScanM);
+    }
     let plate: PlateGlow | undefined;
     if (sc.si.plates) {
       const set = rexPlateGlow.get(id), fx = this.plateGlow?.get(id) ?? 0;
