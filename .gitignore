@@ -8,3 +8,4 @@ playwright-report/
 screenshots/
 *.tsbuildinfo
 .wrangler/
+.claude/worktrees/

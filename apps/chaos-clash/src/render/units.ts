@@ -15,6 +15,7 @@ import { CARDS, inRiver, onBridge, TICK_RATE } from '@games/chaos-core';
 
 /** Tempest Dive time in the air, in ticks (the renderer draws the climb and the swoop) */
 const DIVE_TICKS = (() => { const e = CARDS.stormWyrm.ability?.effect; return e && e.kind === 'dive' ? Math.round(e.airSeconds * TICK_RATE) : 22; })();
+import { ThemedTowerPack, ThemedTowerSlot, towerArtStage, type TowerArtStage, type TowerArtTier } from './themedTowers';
 import { TOWER_HEIGHT } from '../models/towers';
 
 const RARITY_COLOR = { rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('#b45cff'), legendary: new THREE.Color('#ffc93d'), unstoppable: new THREE.Color('#ff2d78') };
@@ -112,6 +113,7 @@ export interface TowerView {
   fellAt: number;
   /** the scanned tower model (null = code-built parts) */
   scan: ScanInstances | null; team: 0 | 1;
+  stock: THREE.Group; themed: ThemedTowerSlot | null; themedLiveStage: TowerArtStage;
 }
 
 const tmpM = new THREE.Matrix4(), tmpM2 = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
@@ -182,7 +184,9 @@ export class UnitRenderer {
 
   /** skin: the player's tower skin colours (trophy road cosmetic); null = classic
    *  scans: the scanned models (from render/scans.ts); kinds missing there use the code-built model */
-  constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null) {
+  private readonly towerArt: ThemedTowerPack | null;
+  constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null, towerTier?: TowerArtTier) {
+    this.towerArt = ThemedTowerPack.forScene(scene, towerTier);
     const mats = makeMaterials();
     for (const kind of Object.keys(UNIT_MODELS) as UnitModelKind[]) {
       const max = kind === 'alienSwarm' || kind === 'miniBot' ? 90 : kind === 'smallGoo' ? 30 : 40;
@@ -235,6 +239,10 @@ export class UnitRenderer {
       const type = t.towerType!;
       const towerScale = TOWER_SCALE[type] * TOWER_VISUAL * (t.radius / (type === 'main' ? 1.6 : 1.2));
       const group = new THREE.Group();
+      const stock = new THREE.Group();
+      group.add(stock);
+      const themed = this.towerArt ? new ThemedTowerSlot(this.towerArt, type, colorOf(t.team), shadowsOn) : null;
+      if (themed) group.add(themed.root);
       const parts = new Map<string, THREE.Object3D>();
       const towerScan = scans?.get(type === 'main' ? 'mainTower' : 'sideTower');
       let scanSi: ScanInstances | null = null;
@@ -245,7 +253,7 @@ export class UnitRenderer {
         if (scanSi.outline) { scanSi.outline.count = 1; scanSi.outlineWidth!.value = OUTLINE_WIDTH * 1.4 / (TOWER_HEIGHT[type] * towerScale); }
         scanSi.mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(TOWER_HEIGHT[type], TOWER_HEIGHT[type], TOWER_HEIGHT[type]));
         scanSi.mesh.receiveShadow = shadowsOn;
-        group.add(scanSi.mesh);
+        stock.add(scanSi.mesh);
       }
       for (const bp of towerScan ? [] : builtTower(type, detail)) {
         const holder = new THREE.Group();
@@ -256,7 +264,7 @@ export class UnitRenderer {
         if (bp.lit[colorOf(t.team)]) { const m = new THREE.Mesh(bp.lit[colorOf(t.team)]!, mats.lit); m.castShadow = shadowsOn && !/^(flag|crack)/.test(bp.name); m.receiveShadow = shadowsOn; inner.add(m); } // small flags / damage marks: no shadow pass
         if (bp.glow[colorOf(t.team)]) inner.add(new THREE.Mesh(bp.glow[colorOf(t.team)]!, mats.glow));
         if (bp.outline) inner.add(new THREE.Mesh(bp.outline, towerOutline(type, towerScale)));
-        group.add(holder);
+        stock.add(holder);
         parts.set(bp.name, holder);
         if (bp.name.startsWith('crack')) holder.visible = false; // damage stages, shown as health drops
       }
@@ -283,7 +291,7 @@ export class UnitRenderer {
       shard.castShadow = shadowsOn;
       rubble.add(shard);
       rubble.visible = false;
-      group.add(rubble);
+      stock.add(rubble);
       // tower skin: a pennant in the skin's colours on top of the player's towers
       if (skin && colorOf(t.team) === 0) {
         const flag = new THREE.Group();
@@ -303,7 +311,7 @@ export class UnitRenderer {
       // blue faces the enemy (away from camera), red faces the camera
       group.rotation.y = t.team === 0 ? Math.PI : 0;
       scene.add(group);
-      this.towers.set(t.id, { group, parts, rubble, destroyed: false, fellAt: -1, entityId: t.id, type, aim: group.rotation.y, recoil: 0, lastShot: -9, scan: scanSi, team: colorOf(t.team) });
+      this.towers.set(t.id, { group, parts, rubble, destroyed: false, fellAt: -1, entityId: t.id, type, aim: group.rotation.y, recoil: 0, lastShot: -9, scan: scanSi, team: colorOf(t.team), stock, themed, themedLiveStage: 'intact' });
     }
   }
 
@@ -638,6 +646,10 @@ export class UnitRenderer {
         const t = Math.min(1, (time - tv.fellAt) / 1.4);
         const ease = t * t;
         const lean = (e.id % 2 ? 1 : -1);
+        if (tv.themed) {
+          tv.stock.visible = !tv.themed.show(tv.themedLiveStage);
+          tv.themed.fall(ease, lean);
+        }
         let i = 0;
         for (const [name, p] of tv.parts) {
           if (name.startsWith('crack')) { p.visible = true; continue; }
@@ -656,6 +668,10 @@ export class UnitRenderer {
           tv.rubble.scale.setScalar(1);
           tv.group.position.x = tv.group.userData.x0 ?? tv.group.position.x;
         }
+      }
+      if (tv.destroyed && tv.themed) {
+        tv.stock.visible = !tv.themed.show('rubble');
+        tv.themed.stand();
       }
       return;
     }
@@ -682,6 +698,15 @@ export class UnitRenderer {
     if (dish) dish.rotation.y = Math.sin(time * 0.4 + e.id) * 0.7;
     // aim at the current target, recoil when firing
     const target = e.targetId >= 0 ? sim.entity(e.targetId) : undefined;
+    if (tv.themed) {
+      tv.themedLiveStage = towerArtStage(e.hp, e.maxHp);
+      tv.stock.visible = !tv.themed.show(tv.themedLiveStage);
+      tv.themed.stand();
+      const yaw = target ? Math.atan2(target.x - e.x, -(target.y - e.y)) - tv.group.rotation.y : null;
+      const since = time - tv.lastShot;
+      const recoil = since < 0.25 ? Math.sin((since / 0.25) * Math.PI) * 0.12 : 0;
+      tv.themed.pose(yaw, dt, recoil, e.frozen > 0, disabled && Math.floor(time * 12) % 2 === 0);
+    }
     const head = tv.parts.get('head');
     if (head) {
       let want = tv.aim;
@@ -730,7 +755,8 @@ export class UnitRenderer {
   dispose() {
     for (const list of this.kinds.values()) for (const pm of list) for (const im of [...pm.lit, ...pm.glow, ...pm.outline]) if (im) this.scene.remove(im);
     for (const im of [this.shadows, this.rings, this.auras, this.barBg, this.barFill]) this.scene.remove(im);
-    for (const t of this.towers.values()) this.scene.remove(t.group);
+    for (const t of this.towers.values()) { t.themed?.dispose(); this.scene.remove(t.group); }
+    this.towerArt?.dispose();
     for (const sc of this.scanned.values()) this.scene.remove(sc.si.mesh);
   }
 }

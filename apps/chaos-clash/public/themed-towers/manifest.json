@@ -1,0 +1,836 @@
+{
+  "approved": "a876fa5e3d11bf7e889364a4cc1631a16d2158f9",
+  "note": "Original approved meshes, GPU-decodable meshopt, team colors baked from proof albedo. All dimensions, triangle counts and proper pivots are retained.",
+  "arenas": {
+    "sunny": {
+      "low": [
+        {
+          "role": "king",
+          "stage": "intact",
+          "geometry": "king-intact.glb",
+          "triangles": 3852,
+          "bytes": 91196,
+          "original": "sunny-king-intact-low.glb",
+          "sourceSHA256": "6bc46223393ce6b32d740c371d6ee72e63943db9e51817d3c0801622868eef82",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "chipped",
+          "geometry": "king-chipped.glb",
+          "triangles": 3944,
+          "bytes": 93480,
+          "original": "sunny-king-chipped-low.glb",
+          "sourceSHA256": "d1bb1bf23a1d6f1d9a10388fedf0cd5721148a6d25a023c9c386c0d8adef19b3",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "major",
+          "geometry": "king-major.glb",
+          "triangles": 1830,
+          "bytes": 45236,
+          "original": "sunny-king-major-low.glb",
+          "sourceSHA256": "4c2620488f5646fca95224d9dffc07a34d62bd0cead335ee1d6922d24daf3d62",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "rubble",
+          "geometry": "king-rubble.glb",
+          "triangles": 832,
+          "bytes": 23352,
+          "original": "sunny-king-rubble-low.glb",
+          "sourceSHA256": "bdcb79585b95e64e289ab7a36bcadf807244f80c74550bf96398b4d9b4830db8",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "intact",
+          "geometry": "princess-intact.glb",
+          "triangles": 3292,
+          "bytes": 78280,
+          "original": "sunny-princess-intact-low.glb",
+          "sourceSHA256": "c22b101cadb6de2df68d85144c34b87493994bfde2c048fbceee50c512ddae24",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "chipped",
+          "geometry": "princess-chipped.glb",
+          "triangles": 3480,
+          "bytes": 83092,
+          "original": "sunny-princess-chipped-low.glb",
+          "sourceSHA256": "c21340a4c52df09255a616bcafbd0e8503ffd918c9a3fa3f5d2899d58b5b7988",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "major",
+          "geometry": "princess-major.glb",
+          "triangles": 1830,
+          "bytes": 45580,
+          "original": "sunny-princess-major-low.glb",
+          "sourceSHA256": "5e8111e77cedb76ed8af3f50f55a351616e7eb92278f1687dce422b95cc68ee5",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "rubble",
+          "geometry": "princess-rubble.glb",
+          "triangles": 772,
+          "bytes": 22204,
+          "original": "sunny-princess-rubble-low.glb",
+          "sourceSHA256": "7087e565985b6bf45382cbfaf4493b5762a052bc40e894b86b2110c9b147ee11",
+          "atlas": "shared"
+        }
+      ],
+      "high": [
+        {
+          "role": "king",
+          "stage": "intact",
+          "geometry": "king-intact.glb",
+          "triangles": 6212,
+          "bytes": 142008,
+          "original": "sunny-king-intact-high.glb",
+          "sourceSHA256": "6c3103d15974dfedddc893cd67f5d43435cf60fb4187668cac9ec898e93218d6",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "chipped",
+          "geometry": "king-chipped.glb",
+          "triangles": 6444,
+          "bytes": 147944,
+          "original": "sunny-king-chipped-high.glb",
+          "sourceSHA256": "08e22d79e40442b523bfa4a9c3491878d3a4c362328773b04930ba101618932c",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "major",
+          "geometry": "king-major.glb",
+          "triangles": 2818,
+          "bytes": 66892,
+          "original": "sunny-king-major-high.glb",
+          "sourceSHA256": "5533c12d01b1e1a777f200c3d5e67cd710f8363ea8cc38a11cc258854d3ad3c3",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "rubble",
+          "geometry": "king-rubble.glb",
+          "triangles": 1476,
+          "bytes": 38348,
+          "original": "sunny-king-rubble-high.glb",
+          "sourceSHA256": "470c576f4ec5b85ebfdce2ee4ec12819d439c6538cfa718fb2ec5efd1c832992",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "intact",
+          "geometry": "princess-intact.glb",
+          "triangles": 5660,
+          "bytes": 131440,
+          "original": "sunny-princess-intact-high.glb",
+          "sourceSHA256": "6eb8df959b797a074666e541988bf8faab3859ec96f99edf9ee082804eda7d4c",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "chipped",
+          "geometry": "princess-chipped.glb",
+          "triangles": 6000,
+          "bytes": 139908,
+          "original": "sunny-princess-chipped-high.glb",
+          "sourceSHA256": "d2007201984ea2b2deabd34808fb50ea11bcd145825777545e9642aa56362c8c",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "major",
+          "geometry": "princess-major.glb",
+          "triangles": 2818,
+          "bytes": 67060,
+          "original": "sunny-princess-major-high.glb",
+          "sourceSHA256": "9be30be8d96de265b8631949a726a7c5134cc440403024540a2e93a3d55a481f",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "rubble",
+          "geometry": "princess-rubble.glb",
+          "triangles": 1416,
+          "bytes": 37528,
+          "original": "sunny-princess-rubble-high.glb",
+          "sourceSHA256": "0a6c76d57e7e77578a9b6589870404159bdc5fc304f46381bb8a48cf0ea453ab",
+          "atlas": "shared"
+        }
+      ]
+    },
+    "neon": {
+      "low": [
+        {
+          "role": "king",
+          "stage": "intact",
+          "geometry": "king-intact.glb",
+          "triangles": 6968,
+          "bytes": 163940,
+          "original": "neon-king-intact-low.glb",
+          "sourceSHA256": "0a5c4e6a2a67228fc90c21010ff158630408637724963dce5bf4f196a4c8acac",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "chipped",
+          "geometry": "king-chipped.glb",
+          "triangles": 6968,
+          "bytes": 165676,
+          "original": "neon-king-chipped-low.glb",
+          "sourceSHA256": "99c56894aef4f1dfa643a6d88cacb3c9eab2f8d32b9561b891fe7af0733ad863",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "major",
+          "geometry": "king-major.glb",
+          "triangles": 6968,
+          "bytes": 166240,
+          "original": "neon-king-major-low.glb",
+          "sourceSHA256": "50c2c5aa1c2b6a65491bcd8be36519669c5bb0c8ad83f4a1e2f138a8fb025d40",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "rubble",
+          "geometry": "king-rubble.glb",
+          "triangles": 1834,
+          "bytes": 43420,
+          "original": "neon-king-rubble-low.glb",
+          "sourceSHA256": "a0ccf2da2b0415c65f3618706a036a1a02ea0c546b756660a4dcbeccb0447c3e",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "intact",
+          "geometry": "princess-intact.glb",
+          "triangles": 4730,
+          "bytes": 96156,
+          "original": "neon-princess-intact-low.glb",
+          "sourceSHA256": "e15e0fa298e4220959e46cc76f8793b32bb842631cf6a783411e14ab4d7fa0c5",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "chipped",
+          "geometry": "princess-chipped.glb",
+          "triangles": 4894,
+          "bytes": 97736,
+          "original": "neon-princess-chipped-low.glb",
+          "sourceSHA256": "d7103c1a06033994e9509f40fb3a4465b6427290784e2414401df50f55c92984",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "major",
+          "geometry": "princess-major.glb",
+          "triangles": 4812,
+          "bytes": 96720,
+          "original": "neon-princess-major-low.glb",
+          "sourceSHA256": "eb056720fa4be6d886582049c975f5707f90bbc9a532347ac0def7887a86b8ac",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "rubble",
+          "geometry": "princess-rubble.glb",
+          "triangles": 1370,
+          "bytes": 34728,
+          "original": "neon-princess-rubble-low.glb",
+          "sourceSHA256": "419de6125405a6032afceeadc60e50152ee018a9bbf7b5def8bcb15938ea5e53",
+          "atlas": "shared"
+        }
+      ],
+      "high": [
+        {
+          "role": "king",
+          "stage": "intact",
+          "geometry": "king-intact.glb",
+          "triangles": 10736,
+          "bytes": 193752,
+          "original": "neon-king-intact-high.glb",
+          "sourceSHA256": "918553d52f5252c0eb282403575690664a04f1a0cad456e3bb8bad1332b24f0f",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "chipped",
+          "geometry": "king-chipped.glb",
+          "triangles": 10936,
+          "bytes": 195660,
+          "original": "neon-king-chipped-high.glb",
+          "sourceSHA256": "f15ddc356e6ea670fc885309a9c2e4ac48f0e74dfcab8741e28371565bb6c87c",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "major",
+          "geometry": "king-major.glb",
+          "triangles": 9430,
+          "bytes": 184364,
+          "original": "neon-king-major-high.glb",
+          "sourceSHA256": "86763d340e4706b962040c8f2e900a32a904cb9db45db8f3eb4caa9406d6e39e",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "rubble",
+          "geometry": "king-rubble.glb",
+          "triangles": 2154,
+          "bytes": 48792,
+          "original": "neon-king-rubble-high.glb",
+          "sourceSHA256": "79572d574948041d96d5a87a0f5918509dd9ffb4d375f1e5a9fa442c34480c83",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "intact",
+          "geometry": "princess-intact.glb",
+          "triangles": 6754,
+          "bytes": 120400,
+          "original": "neon-princess-intact-high.glb",
+          "sourceSHA256": "a2f3c8013c7c54bf9a737d2168ae7b00574679145be333360a5bddf6edd68d5c",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "chipped",
+          "geometry": "princess-chipped.glb",
+          "triangles": 6954,
+          "bytes": 122204,
+          "original": "neon-princess-chipped-high.glb",
+          "sourceSHA256": "2f0127acb0434b66269384e714cbbb10b3a4de44e33b5335b323e8e7c597974c",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "major",
+          "geometry": "princess-major.glb",
+          "triangles": 6604,
+          "bytes": 118492,
+          "original": "neon-princess-major-high.glb",
+          "sourceSHA256": "c1019e832ea0a92908bcb95b26d668b5f66b24b6908464488e7ab8cfe868771f",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "rubble",
+          "geometry": "princess-rubble.glb",
+          "triangles": 1602,
+          "bytes": 38916,
+          "original": "neon-princess-rubble-high.glb",
+          "sourceSHA256": "7056d60d80d237825ac3e87fa4de84fb9857980a8f8ea0303a655156926a8b46",
+          "atlas": "shared"
+        }
+      ]
+    },
+    "junkyard": {
+      "low": [
+        {
+          "role": "king",
+          "stage": "intact",
+          "geometry": "king-intact.glb",
+          "triangles": 6944,
+          "bytes": 95720,
+          "original": "junkyard-king-intact-low.glb",
+          "sourceSHA256": "54e593f55e7650ddbf9cda4b93247f0b4d8475361dcd4e796b3d42950045d642",
+          "atlas": "king"
+        },
+        {
+          "role": "king",
+          "stage": "chipped",
+          "geometry": "king-chipped.glb",
+          "triangles": 6998,
+          "bytes": 99832,
+          "original": "junkyard-king-chipped-low.glb",
+          "sourceSHA256": "597ec8fe8d35d504b3a6b3a46acbd65df16816347da735fec3c35ce1e050fb2a",
+          "atlas": "king"
+        },
+        {
+          "role": "king",
+          "stage": "major",
+          "geometry": "king-major.glb",
+          "triangles": 6998,
+          "bytes": 105616,
+          "original": "junkyard-king-major-low.glb",
+          "sourceSHA256": "d1e59b51808e6ddc807b7f3ecba94b3758af526cdd03679cfe0fdc15824a8d6b",
+          "atlas": "king"
+        },
+        {
+          "role": "king",
+          "stage": "rubble",
+          "geometry": "king-rubble.glb",
+          "triangles": 6670,
+          "bytes": 84504,
+          "original": "junkyard-king-rubble-low.glb",
+          "sourceSHA256": "865d3c63bed2964e3cbd719f2ba133f8a3c82790c94fab52c45d683cc1f30932",
+          "atlas": "king"
+        },
+        {
+          "role": "princess",
+          "stage": "intact",
+          "geometry": "princess-intact.glb",
+          "triangles": 5898,
+          "bytes": 97176,
+          "original": "junkyard-princess-intact-low.glb",
+          "sourceSHA256": "c5a374c5945aa316614621904aacf16c6c168d229d8bf5ff0471a65cdc194f73",
+          "atlas": "princess"
+        },
+        {
+          "role": "princess",
+          "stage": "chipped",
+          "geometry": "princess-chipped.glb",
+          "triangles": 5998,
+          "bytes": 102952,
+          "original": "junkyard-princess-chipped-low.glb",
+          "sourceSHA256": "6dece1bb7dc8dcf621cb301a899cf47c223196e7443dab00c60fdfb5a93d736d",
+          "atlas": "princess"
+        },
+        {
+          "role": "princess",
+          "stage": "major",
+          "geometry": "princess-major.glb",
+          "triangles": 5998,
+          "bytes": 111632,
+          "original": "junkyard-princess-major-low.glb",
+          "sourceSHA256": "88071acae7da9e9d406dc1ab599e9cc94a318fe3a27d94da947ad5af549b7140",
+          "atlas": "princess"
+        },
+        {
+          "role": "princess",
+          "stage": "rubble",
+          "geometry": "princess-rubble.glb",
+          "triangles": 5669,
+          "bytes": 71900,
+          "original": "junkyard-princess-rubble-low.glb",
+          "sourceSHA256": "a01bf1f95b7a6084bdec22d18abc3cbee387fb2d1c998a40302315a7c1a3506c",
+          "atlas": "princess"
+        }
+      ],
+      "high": [
+        {
+          "role": "king",
+          "stage": "intact",
+          "geometry": "king-intact.glb",
+          "triangles": 17998,
+          "bytes": 228972,
+          "original": "junkyard-king-intact-high.glb",
+          "sourceSHA256": "f3191fabca4b795cf1a50c7b89c135a285b6fd9c799bb3c2861257b7bb7039e2",
+          "atlas": "king"
+        },
+        {
+          "role": "king",
+          "stage": "chipped",
+          "geometry": "king-chipped.glb",
+          "triangles": 17997,
+          "bytes": 235068,
+          "original": "junkyard-king-chipped-high.glb",
+          "sourceSHA256": "fe35c1233b79548084450240d6c5aa4c73839d4a8922ef316a02508f8fc1c138",
+          "atlas": "king"
+        },
+        {
+          "role": "king",
+          "stage": "major",
+          "geometry": "king-major.glb",
+          "triangles": 17997,
+          "bytes": 248160,
+          "original": "junkyard-king-major-high.glb",
+          "sourceSHA256": "ea337f3be285f14222c73ac681726620800c84a91fe623cdd24ded2f33bc9124",
+          "atlas": "king"
+        },
+        {
+          "role": "king",
+          "stage": "rubble",
+          "geometry": "king-rubble.glb",
+          "triangles": 14497,
+          "bytes": 171812,
+          "original": "junkyard-king-rubble-high.glb",
+          "sourceSHA256": "86a30dc5ff9873d28753b1982f451f870bc36b139c358c10bcea45022d38f075",
+          "atlas": "king"
+        },
+        {
+          "role": "princess",
+          "stage": "intact",
+          "geometry": "princess-intact.glb",
+          "triangles": 15998,
+          "bytes": 238012,
+          "original": "junkyard-princess-intact-high.glb",
+          "sourceSHA256": "1996af8a32bdf086c5b1b9f89c6e3b2b0a465d7c96b3b1154511bfd5a7e9f7e6",
+          "atlas": "princess"
+        },
+        {
+          "role": "princess",
+          "stage": "chipped",
+          "geometry": "princess-chipped.glb",
+          "triangles": 15998,
+          "bytes": 244832,
+          "original": "junkyard-princess-chipped-high.glb",
+          "sourceSHA256": "32b48a98413d9ce0e4af4a7f23de424a546d8e067e33aa0d0c4ba1b905a86a3c",
+          "atlas": "princess"
+        },
+        {
+          "role": "princess",
+          "stage": "major",
+          "geometry": "princess-major.glb",
+          "triangles": 15997,
+          "bytes": 258820,
+          "original": "junkyard-princess-major-high.glb",
+          "sourceSHA256": "d624d735bf7b5970dabcf5a22d66593129862d23bad139a8f5a9df6efbcc23eb",
+          "atlas": "princess"
+        },
+        {
+          "role": "princess",
+          "stage": "rubble",
+          "geometry": "princess-rubble.glb",
+          "triangles": 11573,
+          "bytes": 139416,
+          "original": "junkyard-princess-rubble-high.glb",
+          "sourceSHA256": "dea2ed301e60fcbd744d9317c23005998dd19f63cfc3a2197deabc8a51c663a1",
+          "atlas": "princess"
+        }
+      ]
+    },
+    "alien": {
+      "low": [
+        {
+          "role": "king",
+          "stage": "intact",
+          "geometry": "king-intact.glb",
+          "triangles": 3964,
+          "bytes": 87400,
+          "original": "king-intact.low.glb",
+          "sourceSHA256": "59fcf97b3b8fed5c1bfb892c33e1ba66cd18e75925f458efbfa4732602b22c49",
+          "atlas": "king"
+        },
+        {
+          "role": "king",
+          "stage": "chipped",
+          "geometry": "king-chipped.glb",
+          "triangles": 4220,
+          "bytes": 93344,
+          "original": "king-chipped.low.glb",
+          "sourceSHA256": "cfae89729b0dc5515e465248d21c302c370272f54356a56367819e9615bd422c",
+          "atlas": "king"
+        },
+        {
+          "role": "king",
+          "stage": "major",
+          "geometry": "king-major.glb",
+          "triangles": 4084,
+          "bytes": 92128,
+          "original": "king-severe.low.glb",
+          "sourceSHA256": "2ca94dd233e360da7de825bafef86b5d0f92cfe05e1d2423dc7753008ba4e0bc",
+          "atlas": "king"
+        },
+        {
+          "role": "king",
+          "stage": "rubble",
+          "geometry": "king-rubble.glb",
+          "triangles": 1324,
+          "bytes": 33884,
+          "original": "king-rubble.low.glb",
+          "sourceSHA256": "251eb74cf231d33058253272807c411feb9b65744ce451fa87fe3ceb765a84e9",
+          "atlas": "king"
+        },
+        {
+          "role": "princess",
+          "stage": "intact",
+          "geometry": "princess-intact.glb",
+          "triangles": 3058,
+          "bytes": 72376,
+          "original": "princess-intact.low.glb",
+          "sourceSHA256": "30cc4aaefc362e28d582f9a1c464ce2f92b039282286986d07c13edede5e3390",
+          "atlas": "princess"
+        },
+        {
+          "role": "princess",
+          "stage": "chipped",
+          "geometry": "princess-chipped.glb",
+          "triangles": 3314,
+          "bytes": 78360,
+          "original": "princess-chipped.low.glb",
+          "sourceSHA256": "b4f90f2064d923f4b05f09d64d570cd58ad425c32199140a41d5edd12e16a4a7",
+          "atlas": "princess"
+        },
+        {
+          "role": "princess",
+          "stage": "major",
+          "geometry": "princess-major.glb",
+          "triangles": 3478,
+          "bytes": 82028,
+          "original": "princess-severe.low.glb",
+          "sourceSHA256": "96c9766eb650abfe0d1a334bdb89b4511346a0a942852fff431ae9a181884878",
+          "atlas": "princess"
+        },
+        {
+          "role": "princess",
+          "stage": "rubble",
+          "geometry": "princess-rubble.glb",
+          "triangles": 1124,
+          "bytes": 29672,
+          "original": "princess-rubble.low.glb",
+          "sourceSHA256": "c47e4d3a257efe935a55314fed9493aa5d819764e6f89ff70ec8f4fe4d92194e",
+          "atlas": "princess"
+        }
+      ],
+      "high": [
+        {
+          "role": "king",
+          "stage": "intact",
+          "geometry": "king-intact.glb",
+          "triangles": 6412,
+          "bytes": 126692,
+          "original": "king-intact.high.glb",
+          "sourceSHA256": "b88d68932c754bd42fe36285a3499cdc88bff843637bd86f8f16a212038317f6",
+          "atlas": "king"
+        },
+        {
+          "role": "king",
+          "stage": "chipped",
+          "geometry": "king-chipped.glb",
+          "triangles": 6756,
+          "bytes": 134384,
+          "original": "king-chipped.high.glb",
+          "sourceSHA256": "dcd1b586fafeb57e03cad82007b4527b1931e11d0d004dd1aa51743664c0f56b",
+          "atlas": "king"
+        },
+        {
+          "role": "king",
+          "stage": "major",
+          "geometry": "king-major.glb",
+          "triangles": 6608,
+          "bytes": 135584,
+          "original": "king-severe.high.glb",
+          "sourceSHA256": "c1a1db02ac3c016fe9e5c20d575e87fb6d6bec3f3a6f9ee719f438be80159fc9",
+          "atlas": "king"
+        },
+        {
+          "role": "king",
+          "stage": "rubble",
+          "geometry": "king-rubble.glb",
+          "triangles": 2184,
+          "bytes": 48336,
+          "original": "king-rubble.high.glb",
+          "sourceSHA256": "0d6d23c75802d0ce6d0fff7ee097f9ef840a8e138765b79e3f5d52fc42136cfa",
+          "atlas": "king"
+        },
+        {
+          "role": "princess",
+          "stage": "intact",
+          "geometry": "princess-intact.glb",
+          "triangles": 4812,
+          "bytes": 102436,
+          "original": "princess-intact.high.glb",
+          "sourceSHA256": "19f0e408ae8cf53d5dfc4b4a96d334c19ea63defb4ccf3e54b3bb7887ec85c3e",
+          "atlas": "princess"
+        },
+        {
+          "role": "princess",
+          "stage": "chipped",
+          "geometry": "princess-chipped.glb",
+          "triangles": 5156,
+          "bytes": 110144,
+          "original": "princess-chipped.high.glb",
+          "sourceSHA256": "ea7ab3040de7ee93cc5e393726d338aa806b816206b0b0775672e67c8ae67b8a",
+          "atlas": "princess"
+        },
+        {
+          "role": "princess",
+          "stage": "major",
+          "geometry": "princess-major.glb",
+          "triangles": 5564,
+          "bytes": 119152,
+          "original": "princess-severe.high.glb",
+          "sourceSHA256": "436e6ceca7c9651e4080e784efe8e0e4c657bb02d628de984588ce7687b8548e",
+          "atlas": "princess"
+        },
+        {
+          "role": "princess",
+          "stage": "rubble",
+          "geometry": "princess-rubble.glb",
+          "triangles": 1928,
+          "bytes": 42920,
+          "original": "princess-rubble.high.glb",
+          "sourceSHA256": "e16f84dcb4c5a7b7d5680e7ed5cb232f763693cd1d68b4838ae6e3f4730819ef",
+          "atlas": "princess"
+        }
+      ]
+    },
+    "lab": {
+      "low": [
+        {
+          "role": "king",
+          "stage": "intact",
+          "geometry": "king-intact.glb",
+          "triangles": 4224,
+          "bytes": 105780,
+          "original": "lab-king-intact-low.glb",
+          "sourceSHA256": "99276ed04aa1795513e2c6b8cf61f91b00d80345a3d0bc7ee2549d34f9f47103",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "chipped",
+          "geometry": "king-chipped.glb",
+          "triangles": 4434,
+          "bytes": 114180,
+          "original": "lab-king-chipped-low.glb",
+          "sourceSHA256": "2539e9a10e4de602f2e3d2dca6c1905f13c3d9e225ee3801d1d61f350695750e",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "major",
+          "geometry": "king-major.glb",
+          "triangles": 3708,
+          "bytes": 97544,
+          "original": "lab-king-major-low.glb",
+          "sourceSHA256": "d5450938e8a24ba45ccf3697ec3581ec01dfc498d2ffeca662b41e00ec72d3c7",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "rubble",
+          "geometry": "king-rubble.glb",
+          "triangles": 636,
+          "bytes": 20200,
+          "original": "lab-king-rubble-low.glb",
+          "sourceSHA256": "e58faa568392111b94772d945e1c5414ffbb3a10765b61e629e0b04fbcad9c7c",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "intact",
+          "geometry": "princess-intact.glb",
+          "triangles": 2228,
+          "bytes": 59604,
+          "original": "lab-princess-intact-low.glb",
+          "sourceSHA256": "69ee0943ec811cbee7a341245429bd5d547dc65f9b2eec7f648714ef9f04e456",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "chipped",
+          "geometry": "princess-chipped.glb",
+          "triangles": 2300,
+          "bytes": 64576,
+          "original": "lab-princess-chipped-low.glb",
+          "sourceSHA256": "b47e5090860357e32b578be6554a2d6f6cd0fbc2bfbf8b9f91af9032243dfed4",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "major",
+          "geometry": "princess-major.glb",
+          "triangles": 2062,
+          "bytes": 59648,
+          "original": "lab-princess-major-low.glb",
+          "sourceSHA256": "387416a7daba6bd52f2355201d6958a5e7b8c139ef9c6334fd64c11e6f419d6d",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "rubble",
+          "geometry": "princess-rubble.glb",
+          "triangles": 548,
+          "bytes": 18080,
+          "original": "lab-princess-rubble-low.glb",
+          "sourceSHA256": "403e6f6d5a3c62d51e742db5e16edd4300a7acc5bea14f448dcaa51d18bf09ed",
+          "atlas": "shared"
+        }
+      ],
+      "high": [
+        {
+          "role": "king",
+          "stage": "intact",
+          "geometry": "king-intact.glb",
+          "triangles": 7216,
+          "bytes": 172408,
+          "original": "lab-king-intact-high.glb",
+          "sourceSHA256": "e19b2b427b769ac96db96bfd66bcef3b1343250fc1c602ca1a87dd42bfb2ff28",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "chipped",
+          "geometry": "king-chipped.glb",
+          "triangles": 7512,
+          "bytes": 183548,
+          "original": "lab-king-chipped-high.glb",
+          "sourceSHA256": "40c842fd6ee4347caaa821b4077c51b002087d672920771885ba4b85b686f293",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "major",
+          "geometry": "king-major.glb",
+          "triangles": 6380,
+          "bytes": 156608,
+          "original": "lab-king-major-high.glb",
+          "sourceSHA256": "1f622b400a3fa2b2cbbdbc7d215c98753c670a385073605fb59b181edc1a3fe4",
+          "atlas": "shared"
+        },
+        {
+          "role": "king",
+          "stage": "rubble",
+          "geometry": "king-rubble.glb",
+          "triangles": 860,
+          "bytes": 25352,
+          "original": "lab-king-rubble-high.glb",
+          "sourceSHA256": "38dbeabe84766b8c3ebfafb22fad22c8bcbf67584a305fffdd3f7ca435f0567d",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "intact",
+          "geometry": "princess-intact.glb",
+          "triangles": 3884,
+          "bytes": 94552,
+          "original": "lab-princess-intact-high.glb",
+          "sourceSHA256": "89ab486cc67416023218c04f9760692d1d8d2777ecf6e7cb2761833b917b4301",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "chipped",
+          "geometry": "princess-chipped.glb",
+          "triangles": 3986,
+          "bytes": 100436,
+          "original": "lab-princess-chipped-high.glb",
+          "sourceSHA256": "4a52038ea50cc616558d26096369122739d6cde425e3f1b92cd16194a6051efd",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "major",
+          "geometry": "princess-major.glb",
+          "triangles": 3564,
+          "bytes": 91892,
+          "original": "lab-princess-major-high.glb",
+          "sourceSHA256": "d3b624cb7b1eecdb1de17a3aa70210b522dd203e3d6acdc216abcc4617a70c29",
+          "atlas": "shared"
+        },
+        {
+          "role": "princess",
+          "stage": "rubble",
+          "geometry": "princess-rubble.glb",
+          "triangles": 724,
+          "bytes": 21920,
+          "original": "lab-princess-rubble-high.glb",
+          "sourceSHA256": "914224fe42082a44bdbee3719f93bba36eed973eaca195e3de41d382ca884aa8",
+          "atlas": "shared"
+        }
+      ]
+    }
+  }
+}

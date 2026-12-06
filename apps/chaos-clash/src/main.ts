@@ -14,7 +14,8 @@ import { useIcons3d } from './ui/icons';
 import { useChests3d } from './ui/economyUi';
 import type { PerfOverlay } from './ui/perfOverlay';
 import { buildSunnyWorld } from './render/sunny';
-import { bakeStore, loadSunnyBake, sunnyTexTier } from './render/sunnyBaked';
+import { loadSunnyBake, sunnyTexTier } from './render/sunnyBaked';
+import { arenaBakeTier, keepArenaBake, loadArenaBake } from './render/arenaBaked';
 import { View, type Quality } from './render/view';
 import { autoStartTier, tierBelow } from './render/tiers';
 import { toWorld, viewer, type World } from './render/coords';
@@ -35,6 +36,7 @@ import { loadSettings, saveSettings, type Settings } from './settings';
 import { allArt, cardArt, clearCardArt, hasAllArt, setCardArt, setPaintedArt } from './ui/art';
 import { artKey, loadCachedArt, loadCachedIcons, saveCachedArt, saveCachedIcons } from './ui/artCache';
 import { loadPaintedArt, PAINTED } from './render/paintedArt';
+import { ASTRA_CARDS } from './ui/astraArt';
 import { renderCardArt } from './render/cardArt';
 import { initInstall, maybeShowInstallHint } from './ui/install';
 import { Menus } from './ui/menus';
@@ -241,15 +243,31 @@ async function main() {
   // the battle arena is only needed once a battle starts: built right after the menu shows
   let world: World | null = null;
   let worldArena = '';
-  // the arena you're in (by trophies) decides the battle world
+  // The existing trophy arena selection also chooses the presentation assets.
+  const currentArena = () => ARENAS[arenaIndex(profile.trophies)].id;
+  const dropWorld = () => {
+    world?.group.removeFromParent();
+    world?.dispose?.();
+    world = null;
+  };
   const ensureWorld = () => {
-    const arena = ARENAS[arenaIndex(profile.trophies)].id;
-    // the baked Sunny Park also depends on the exact tier (its texture size and live shadows):
-    // its textures for this tier are fetched on first use, the nearest loaded tier stands in
-    const baked = arena === 'sunny' && bakeStore.sunny ? sunnyTexTier(view.quality) : null;
-    if (baked && baked !== view.quality) void loadSunnyBake(view.quality, view.renderer).then(() => setTimeout(() => { if (!match) ensureWorld(); }, 50));
-    const key = `${arena}|${viewer.team}|${propStore.arena ? 'props' : ''}|${baked ? `baked-${view.quality}-${baked}` : ''}`; // online as the second player: the arena is drawn from the other end, in your colours
-    if (world && worldArena !== key) { world.group.removeFromParent(); world = null; }
+    const arena = currentArena();
+    const tier = view.quality;
+    const baked = arena === 'sunny' ? sunnyTexTier(tier) : arenaBakeTier(arena, tier);
+    if (arena === 'sunny' && baked !== tier) {
+      void loadSunnyBake(tier, view.renderer).then(() => {
+        if (!match && currentArena() === arena && view.quality === tier && sunnyTexTier(tier) === tier) ensureWorld();
+      });
+    }
+    const key = `${arena}|${viewer.team}|${propStore.arena ? 'props' : ''}|${baked ? `baked-${tier}-${baked}` : ''}`;
+    if (world && worldArena !== key) dropWorld();
+    keepArenaBake(arena); // detach the previous world before releasing its shared textures
+    if (arena !== 'sunny' && baked !== tier) {
+      void loadArenaBake(arena, tier, view.renderer).then((loaded) => {
+        // Never swap an arena part-way through a match or when a request completes for an old selection.
+        if (loaded && !match && currentArena() === arena && view.quality === tier) ensureWorld();
+      });
+    }
     if (!world) { world = buildSunnyWorld(view.scene, worldQuality, view.renderer, arena, propStore.arena); worldArena = key; view.fitFog(); }
     return world;
   };
@@ -261,7 +279,11 @@ async function main() {
   // (pictures from an earlier start of this same version are reused: no rendering at all)
   let cachedScanArt = false;
   const artLevel = () => (worldQuality === 'high' ? 'high' : 'low');
+  // Astra's finished card art covers every card: no portraits to render from the models
+  setPaintedArt(ASTRA_CARDS);
+  const allPainted = hasAllArt(CARD_IDS);
   const loadArt = async () => {
+    if (allPainted) { artReady = true; menus.refreshArt(); return; }
     const cached = await loadCachedArt(artKey(artLevel()));
     if (cached && CARD_IDS.every((id) => cached.art[id])) {
       setCardArt(cached.art);
@@ -311,16 +333,15 @@ async function main() {
         const scansReady = scanStore.enabled && !scanStore.scans?.size
           ? loadScans(worldQuality === 'high' ? 'high' : 'low').then((m) => { scanStore.scans = m; scanStore.level = worldQuality === 'high' ? 'high' : 'low'; }).catch(() => undefined)
           : Promise.resolve();
-        void scansReady.then(() => renderPortraits(view.renderer)).then((a) => { setCardArt(a); menus.refreshArt(); }).catch(() => undefined);
+        if (!allPainted) void scansReady.then(() => renderPortraits(view.renderer)).then((a) => { setCardArt(a); menus.refreshArt(); }).catch(() => undefined);
       }
       if (s.music && s.sound) audio.startMusic();
       const q = quality();
       view.setQuality(q);
       if (worldOf(q) !== worldQuality && !match) {
         // rebuild the arena for the new graphics tier
-        world?.group.removeFromParent();
+        dropWorld();
         worldQuality = worldOf(q);
-        world = null;
         ensureWorld();
       } else if (!match) ensureWorld(); // (the baked Sunny Park: Medium <-> High changes its textures and shadows)
     },
@@ -470,6 +491,7 @@ async function main() {
     match = null;
     menus.show('main');
     resize();
+    ensureWorld(); // prefetch a newly unlocked arena while the menu is up
     identityAfterBattle(menus, ASK_NAME);
     // after a finished battle, once: how to get the game on the Home Screen
     setTimeout(() => maybeShowInstallHint(menus.overlayParent, (n) => audio.play(n)), 900);
@@ -521,13 +543,17 @@ async function main() {
   scanStore.enabled = wantScans;
   const once = <T,>(f: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= f()); };
   const artOnce = once(loadArt);
-  const propsOnce = once(() => Promise.all([loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; }), loadSunnyBake(view.quality, view.renderer)]).then(() => {}));
+  const propsOnce = once(() => {
+    const arena = currentArena();
+    const baked = arena === 'sunny' ? loadSunnyBake(view.quality, view.renderer) : loadArenaBake(arena, view.quality, view.renderer);
+    return Promise.all([loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; }), baked]).then(() => {});
+  });
   const scansOnce = once(() => (wantScans ? loadScans(scanLevel).then((m) => { scanStore.scans = m; scanStore.level = scanLevel; }) : Promise.resolve()));
   const audioOnce = once(() => audio.prefetch());
   /** card pictures drawn from the scanned models (borrows the main canvas: only while no battle runs) */
   const portraitsOnce = once(async () => {
     await scansOnce();
-    if (!wantScans || !scanStore.scans?.size) return;
+    if (!wantScans || !scanStore.scans?.size || allPainted) return;
     while (match || !artReady) await new Promise((r) => setTimeout(r, match ? 2000 : 300));
     if (cachedScanArt) { scanStore.portraits = true; return; } // already drawn from these models last time
     try {
