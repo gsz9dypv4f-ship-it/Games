@@ -388,11 +388,6 @@ export class Hud {
 
   toast(text: string, ms = 1600) { this.note(text, ms); }
 
-  towerDestroyed(team: Team, type: 'main' | 'side') {
-    const mine = team === this.team;
-    this.banner(mine ? (type === 'main' ? 'Main tower lost!' : 'Tower lost!') : type === 'main' ? 'Main tower down!' : 'Tower down!', mine ? 'red' : 'blue');
-  }
-
   /** Sim events: name + level pops up where a card is played. */
   onEvents(events: SimEvent[]) {
     for (const ev of events) {
@@ -673,15 +668,6 @@ export class Hud {
     }
   }
 
-  /** an UNSTOPPABLE was picked (by you or the opponent): a full-screen moment both players see */
-  unstoppablePicked(name: string, card: string, mine: boolean) {
-    const d = el('div', `cc-ustpick ${mine ? 'mine' : 'theirs'}`);
-    d.innerHTML = `<small>${mine ? 'You unleashed' : 'Enemy unleashed'}</small><b>${escHtml(name)}</b><span>${escHtml(card)} is UNSTOPPABLE</span>`;
-    this.root.appendChild(d);
-    this.cb.sound('unstoppable');
-    setTimeout(() => d.remove(), 2200);
-  }
-
   private updateOffer(sim: Simulation) {
     const offer = sim.players[this.seat].offer;
     const okey = offer ? `${offer.id}` : '';
@@ -712,7 +698,7 @@ export class Hud {
           b.innerHTML = `<div class="ic">${chaosIcon(m)}</div><div class="r">${t.label}</div><div class="n">${m.name}</div>`
             + `<div class="who">${art ? `<img src="${art}" alt="">` : `<span class="ph">${cardGlyph(m.card)}</span>`}<span>${CARDS[m.card].name}</span></div><div class="d">${m.description}</div>`;
           b.setAttribute('aria-label', `${t.label}: ${m.name} for ${CARDS[m.card].name}. ${m.description}`);
-          b.addEventListener('click', () => { this.cb.pick(i as 0 | 1 | 2); this.offerBox.hidden = true; if (m.rarity === 'unstoppable') this.unstoppablePicked(m.name, CARDS[m.card].name, true); });
+          b.addEventListener('click', () => { this.cb.pick(i as 0 | 1 | 2); this.offerBox.hidden = true; });
           opts.appendChild(b);
         });
         const timer = el('div', 'timer');

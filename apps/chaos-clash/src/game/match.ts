@@ -13,6 +13,8 @@ import { scansWanted, scanStore } from '../render/scans';
 import type { View } from '../render/view';
 import { framePace, type LockstepClient } from '@games/chaos-online';
 import { Hud } from '../ui/hud';
+import { toWorld } from '../render/coords';
+import { BattleMoments } from './battleMoments';
 
 export interface MatchOptions {
   deck: CardId[];
@@ -66,6 +68,7 @@ export class Match {
   private modelUnits: ModelUnitRenderer;
   private fx: FxRenderer;
   private placement: PlacementView;
+  private moments: BattleMoments;
   private acc = 0;
   /** cards the player deployed this match (quests / stats) */
   readonly deployed: Partial<Record<CardId, number>> = {};
@@ -114,6 +117,7 @@ export class Match {
       toggleMute: () => opts.toggleMute(),
       sound: (n) => audio.play(n),
     }, opts.names, opts.levels, opts.muted, opts.trophies);
+    this.moments = new BattleMoments(this.hud.root);
     if (opts.cardBack) { this.hud.root.style.setProperty('--cb1', opts.cardBack[0]); this.hud.root.style.setProperty('--cb2', opts.cardBack[1]); }
     const backArt = cardBackArt(opts.cardBackId ?? '');
     if (backArt) { this.hud.root.style.setProperty('--cb-art', backArt); this.hud.root.dataset.customBack = '1'; }
@@ -180,10 +184,12 @@ export class Match {
     if (this.sim.result && !this.ended) {
       this.ended = true;
       if (!online) { if (this.sim.result.winner === 1) this.botEmote(Math.random() < 0.5 ? 'gg' : 'laugh'); else if (this.sim.result.winner === 0) this.botEmote('cry'); }
-      this.endTimer = 1.8;
       const r = this.sim.result;
-      audio.play(r.winner === this.myTeam ? 'win' : r.winner === null ? 'draw' : 'lose');
-      this.hud.banner(r.winner === this.myTeam ? 'Victory!' : r.winner === null ? 'Draw' : 'Defeat', r.winner === this.myTeam ? 'sun' : r.winner === null ? 'gem' : 'red');
+      const kind = r.winner === this.myTeam ? 'win' : r.winner === null ? 'draw' : 'lose';
+      audio.play(kind);
+      this.endTimer = this.moments.result(kind, [r.stars[this.myTeam], r.stars[this.myTeam === 0 ? 1 : 0]], () => {
+        if (this.endTimer > 0) this.endTimer = Number.EPSILON;
+      });
     }
     if (this.endTimer > 0) {
       this.endTimer -= dt;
@@ -203,6 +209,7 @@ export class Match {
     this.modelUnits.update(this.sim, alpha, this.animTime, animDt);
     this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
     this.hud.update(dt, alpha);
+    this.moments.update(dt);
   }
 
   private lastBotEmote = -99;
@@ -228,7 +235,7 @@ export class Match {
   }
 
   get shake() {
-    return this.fx.shake;
+    return this.moments.reducedMotion ? 0 : Math.max(this.fx.shake, this.moments.shake);
   }
 
   private voice(e: { card: CardId | null; variant: string }): VoiceId | null {
@@ -301,21 +308,24 @@ export class Match {
         case 'teleport': audio.play('portal'); break;
         case 'stomp': audio.play('stomp'); break;
         case 'hack': audio.play('hack'); break;
-        case 'towerDestroyed':
+        case 'towerDestroyed': {
           // the bot gloats or grumbles now and then
           if (!this.opts.online && Math.random() < 0.55) this.botEmote(ev.team === this.myTeam ? (Math.random() < 0.5 ? 'laugh' : 'cool') : (Math.random() < 0.5 ? 'angry' : 'cry'));
           audio.play('towerFall');
-          setTimeout(() => audio.play('crown'), 450);
-          this.hud.towerDestroyed(ev.team, ev.towerType);
+          const hit = toWorld(ev.x, ev.y, ev.towerType === 'main' ? 2.8 : 1.2).project(this.view.camera);
+          this.moments.tower(ev.towerType === 'main', ev.team === this.myTeam, { x: 50 * (1 + hit.x), y: 50 * (1 - hit.y) }, () => audio.play('crown'));
           break;
-        case 'doubleEnergy': audio.play('double'); audio.intensity(1); this.hud.banner('Double elixir!', 'gem'); break;
-        case 'overtime': audio.play('overtime'); audio.intensity(2); this.hud.banner('Overtime!', 'red'); this.hud.note('No draws: take the main tower to win!', 3000); break;
+        }
+        case 'doubleEnergy': audio.play('double'); audio.intensity(1); this.moments.phase(false); break;
+        case 'overtime': audio.play('overtime'); audio.intensity(2); this.moments.phase(true); break;
         case 'modPicked': {
           const m = MOD_BY_ID[ev.modId];
           const who = ev.team === this.me ? 'You' : 'Enemy';
-          // an UNSTOPPABLE picked: both players see the big moment (yours shows on the click already)
-          if (m.rarity === 'unstoppable' && (ev.team !== this.me || ev.auto)) this.hud.unstoppablePicked(m.name, CARDS[m.card].name, ev.team === this.me);
-          else this.hud.note(`${who} upgraded ${CARDS[m.card].name}: ${m.name}${ev.auto && ev.team === this.me ? ' (auto-picked)' : ''}`, 2600);
+          // One fanfare per accepted pick, equal for local, auto and lockstep paths.
+          if (m.rarity === 'unstoppable') {
+            audio.play('unstoppable');
+            this.moments.unstoppable(m.name, CARDS[m.card].name, ev.team === this.me ? 'you' : seatTeam(ev.team) === this.myTeam ? 'ally' : 'enemy');
+          } else this.hud.note(`${who} upgraded ${CARDS[m.card].name}: ${m.name}${ev.auto && ev.team === this.me ? ' (auto-picked)' : ''}`, 2600);
           break;
         }
       }
@@ -327,6 +337,7 @@ export class Match {
     this.units.dispose();
     this.modelUnits.dispose();
     this.fx.dispose();
+    this.moments.dispose();
     this.hud.dispose();
     this.placement.dispose();
   }
