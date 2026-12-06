@@ -36,9 +36,13 @@ import type { Sfx } from '../audio';
 import { openSettings as openSettingsSheet } from './settingsSheet';
 import { ChaosEventsPanel, type EventsActions } from './chaosEvents';
 import { showResults as showResultsScreen } from './resultsScreen';
+import { firstOpenTip, guidedBattleButton } from './onboarding';
+import { seeOnboardingTip } from '../progressOps';
+import type { OnboardingTip } from '@games/chaos-core';
 
 export interface MenuCallbacks {
   start(): void;
+  startPractice(): void;
   settingsChanged(s: Settings): void;
   saveProfile(): void;
   /** a save code was imported: replace the whole profile */
@@ -166,7 +170,7 @@ export class Menus {
   show(which: 'main' | 'results' | null) {
     this.menu.hidden = which !== 'main';
     this.results.hidden = which !== 'results';
-    if (which !== 'main') { this.closeSheet(); this.closeModes(); this.road.hidden = true; this.duel.hidden = true; }
+    if (which !== 'main') { this.pages.get('cards')?.querySelector('.cc-first-tip')?.remove(); this.closeSheet(); this.closeModes(); this.road.hidden = true; this.duel.hidden = true; }
     this.current = which;
     if (which === 'main') this.refreshAll();
   }
@@ -287,7 +291,17 @@ export class Menus {
       p.setAttribute('aria-hidden', String(id !== tab));
       if (animate && id === tab) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); }
     }
+    if (was === 'cards' && tab !== 'cards') this.pages.get('cards')?.querySelector('.cc-first-tip')?.remove();
+    if (tab === 'cards' && this.current === 'main') this.maybeFirstOpen('cards', this.pages.get('cards')!);
     if (!animate) requestAnimationFrame(() => { this.track.style.transition = ''; });
+  }
+
+  private maybeFirstOpen(tip: OnboardingTip, parent: HTMLElement, anchor?: Element) {
+    if (this.p.onboardingTips.includes(tip)) return;
+    const node = firstOpenTip(tip);
+    if (anchor) anchor.before(node);
+    else parent.prepend(node);
+    if (seeOnboardingTip(tip)) this.save();
   }
 
   private swipe(box: HTMLElement) {
@@ -408,7 +422,6 @@ export class Menus {
     const battle = button(`<span class="sw">${kitIcon('battle')}</span><span class="bt"><span class="big">BATTLE</span><span class="sub">vs Bot</span></span>`, 'sun cc-battlebtn', () => { this.cb.click(); this.cb.start(); });
     battle.appendChild(el('span', 'cc-shine'));
     battle.setAttribute('aria-label', 'Battle vs Bot');
-    if (p.tutorial === 'battle') { battle.classList.add('cc-tut'); battle.appendChild(el('div', 'cc-tutbubble', 'Tap <b>Battle</b> for your first match!')); }
     const modesBtn = el('button', 'cc-modesbtn', `${kitIcon('modes')}<span>Modes</span>`);
     modesBtn.type = 'button';
     modesBtn.setAttribute('aria-label', 'Game modes');
@@ -419,7 +432,9 @@ export class Menus {
     this.chestHead = el('div', 'cc-sechead', '<h3>Chest Bay</h3><span></span>');
     this.chestRow = el('div', 'cc-chests');
     this.drawChests(nowServer());
-    page.append(stage, row, this.chestHead, this.chestRow);
+    page.append(stage, row);
+    if (p.tutorial === 'battle') page.append(guidedBattleButton(() => { this.cb.click(); this.cb.startPractice(); }));
+    page.append(this.chestHead, this.chestRow);
   }
 
   private drawChests(now: number) {
@@ -548,6 +563,7 @@ export class Menus {
     }, progressSync.enabled ? (this.p.account?.vtrophies ?? 0) : undefined);
     draw();
     r.hidden = false;
+    this.maybeFirstOpen('road', r, body);
     // scroll so the player's position is in view
     requestAnimationFrame(() => {
       const nodes = [...body.querySelectorAll<HTMLElement>('.node.reached')];
@@ -587,7 +603,8 @@ export class Menus {
     const p = this.p;
     const page = this.pages.get('cards')!;
     const scroll = page.scrollTop;
-    page.innerHTML = '';
+    const firstTip = page.querySelector('.cc-first-tip');
+    page.replaceChildren(...(firstTip ? [firstTip] : []));
     const deckPanel = el('section', 'cc-cpanel', `<div class="cc-chead">${kitIcon('deck')}<h3>Battle Deck</h3><span>${p.deck.length} / 8 CARDS</span></div>`);
     const avg = (p.deck.reduce((a, c) => a + CARDS[c].cost, 0) / 8).toFixed(1);
     if (this.swapCard) {
@@ -914,7 +931,10 @@ export class Menus {
     this.current = 'main';
   }
 
-  openModes() { this.buildModes(); this.modes.hidden = false; this.current = 'main'; }
+  openModes() {
+    this.buildModes(); this.modes.hidden = false; this.current = 'main';
+    this.maybeFirstOpen('modes', this.modes, this.modes.querySelector('.cc-modes-list') ?? undefined);
+  }
   closeModes() { this.modes.hidden = true; }
 
   // ------------------------------------------------------------ sheets

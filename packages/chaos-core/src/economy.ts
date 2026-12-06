@@ -405,6 +405,8 @@ export interface OwnedCard { level: number; count: number }
 /** base: the quest's stat value when it was handed out (progress = stat now - base) */
 export interface QuestState { id: string; base: number; claimed: boolean }
 export type TutorialStep = 'battle' | 'chest' | 'upgrade' | 'done';
+export const ONBOARDING_TIPS = ['cards', 'road', 'modes'] as const;
+export type OnboardingTip = (typeof ONBOARDING_TIPS)[number];
 
 export interface Profile {
   v: number;
@@ -428,6 +430,8 @@ export interface Profile {
   achievements: Record<string, { claimed: boolean }>;
   stats: Record<string, number>;
   tutorial: TutorialStep;
+  /** First-open tips acknowledged on this account. No gameplay or reward effect. */
+  onboardingTips: OnboardingTip[];
   /** hashes of redeemed secret codes */
   codes?: string[];
   /** unlocks from codes for cards that aren't in the game yet (granted when they arrive) */
@@ -468,7 +472,7 @@ export function newProfile(seed: number, name = 'You'): Profile {
     v: PROFILE_VERSION, seed: seed >>> 0, name, coins: 100, gems: 10, xp: 0, level: 1, trophies: 0, bestTrophies: 0,
     cards, deck: STARTER_DECK.slice(), chests: Array(CHEST_SLOTS).fill(null), cycle: 0,
     road: { claimed: [] }, cosmetics: defaultCosmetics(),
-    quests: { day: -1, list: [] }, achievements: {}, stats: {}, tutorial: 'battle',
+    quests: { day: -1, list: [] }, achievements: {}, stats: {}, tutorial: 'battle', onboardingTips: [],
   };
 }
 
@@ -637,6 +641,14 @@ export interface BattleRewards {
   newArena: number | null;
 }
 
+/** Both first-battle paths grant the same single guaranteed starter chest. */
+export function finishFirstBattle(p: Profile, now: number): boolean {
+  if (p.tutorial !== 'battle') return false;
+  p.chests[0] = { kind: 'wooden', arena: 0, unlockStart: now, unlockEnd: now };
+  p.tutorial = 'chest';
+  return true;
+}
+
 /** Apply a finished battle to the profile: trophies, XP, chest, quest & stat progress. */
 export function applyBattle(p: Profile, b: BattleSummary, now: number, tzOffsetMin = 0): BattleRewards {
   refreshQuests(p, now, tzOffsetMin);
@@ -656,11 +668,8 @@ export function applyBattle(p: Profile, b: BattleSummary, now: number, tzOffsetM
   const levelsGained = addXp(p, xp);
   let chest: ChestKind | null = null;
   let slotsFull = false;
-  if (p.tutorial === 'battle') {
-    // tutorial: the first battle always gives a chest that opens right away
+  if (finishFirstBattle(p, now)) {
     chest = 'wooden';
-    p.chests[0] = { kind: 'wooden', arena: 0, unlockStart: now, unlockEnd: now };
-    p.tutorial = 'chest';
   } else if (b.result === 'win') {
     const slot = freeSlot(p);
     if (slot >= 0) {

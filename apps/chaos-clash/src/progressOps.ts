@@ -3,7 +3,7 @@ import { TROPHY_ROAD } from '@games/chaos-core';
 // functions, but each one goes through the server sync (online/progressSync.ts): applied
 // here at once, queued, and checked by the server. The `now` arguments are ignored: the
 // time is the server's clock.
-import type { BotMatchRecord, BattleRewards, BattleSummary, BuyResult, ChestReward, CardId, LoginReward, Profile, RedeemResult, RoadReward, UpgradeCost } from '@games/chaos-core';
+import type { TutorialPracticeRecord, BotMatchRecord, BattleRewards, BattleSummary, BuyResult, ChestReward, CardId, OnboardingTip, LoginReward, Profile, RedeemResult, RoadReward, UpgradeCost } from '@games/chaos-core';
 import { progressSync } from './online/progressSync';
 
 type Fail = { ok: false; reason: string };
@@ -42,6 +42,8 @@ export const refreshQuests = (_p: Profile, _now?: number, _tz?: number) => !!v<b
 /** a finished bot battle (the record lets the server re-run it) */
 export const battleDone = (record: BotMatchRecord, match: string | undefined, summary: BattleSummary) => v<BattleRewards>(progressSync.act({ t: 'battle', record, match }, summary))!;
 export const tutorialDone = (summary: BattleSummary) => v<BattleRewards>(progressSync.act({ t: 'tutorial', summary }))!;
+export const finishPractice = (record: TutorialPracticeRecord) => progressSync.act({ t: 'tutorialPractice', record });
+export const seeOnboardingTip = (tip: OnboardingTip) => progressSync.act({ t: 'tutorialTip', tip }).ok;
 export const quitBattle = (match?: string) => v<BattleRewards>(progressSync.act({ t: 'quit', match }));
 
 /** Equip an owned cosmetic; the relay validates its authoritative inventory and arena. */

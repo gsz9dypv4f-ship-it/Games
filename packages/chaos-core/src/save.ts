@@ -1,6 +1,7 @@
 // Saving the player's progress: versioned JSON with migrations, a checksum, and
 // a "save code" to move progress to another device. (No server: the checksum is
 // a basic tamper check that stops casual edits, not a security feature.)
+import { ONBOARDING_TIPS } from './economy';
 import { CARDS, deckProblem, type CardId } from './balance';
 import { ARENAS, arenaIndex, chestMs, CHEST_SLOTS, COSMETICS, equipCosmetic, equipEmoteSlots, isFreeEmote, newProfile, PROFILE_VERSION, STARTER_CARDS, STARTER_DECK, type ChestKind, type Profile } from './economy';
 
@@ -113,6 +114,7 @@ export function sanitize(o: Partial<Profile>, seed: number): Profile {
       if (typeof a.rank === 'number' && Number.isFinite(a.rank)) p.account.rank = Math.max(1, Math.floor(a.rank));
     }
   }
+  if (Array.isArray(o.onboardingTips)) p.onboardingTips = ONBOARDING_TIPS.filter((tip) => o.onboardingTips!.includes(tip));
   if (o.tutorial === 'battle' || o.tutorial === 'chest' || o.tutorial === 'upgrade' || o.tutorial === 'done') p.tutorial = o.tutorial;
   return p;
 }

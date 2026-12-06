@@ -57,6 +57,8 @@ export class Simulation {
   private nextId = 1;
   private pending: Command[] = [];
   private nextOfferId = 1;
+  private readonly tutorialPractice: boolean;
+  private tutorialFirstPlay = -1;
   private hiveSpawned = new Map<number, number>();
   private nextGroup = 1;
   private lavaMarks: { card: 'floorIsLava'|'riftjawLeviathan'|'wreckingDuchess'; id:number; team:Team; at:number; step:number; x:number; y:number; r:number; damage:number; tower:number; seen:Set<number>; ember:number }[] = [];
@@ -102,6 +104,7 @@ export class Simulation {
         });
       }
     }
+    this.tutorialPractice = opts.tutorialPractice === true && opts.decks.length === 2;
   }
 
   // ------------------------------------------------------------------ queries
@@ -1179,8 +1182,13 @@ export class Simulation {
   private updateOffers() {
     if (this.event?.id === 'allUnstoppable') return;
     const t = this.tick;
-    if (t > 0 && t % MOD_INTERVAL === 0) {
-      for (const p of this.players) {
+    if (this.tutorialPractice && this.tutorialFirstPlay < 0 && this.players[0].cardsPlayed > 0) this.tutorialFirstPlay = t;
+    const practiceAge = t - this.tutorialFirstPlay - ticks(6);
+    const offerDue = this.tutorialPractice
+      ? this.tutorialFirstPlay >= 0 && practiceAge >= 0 && practiceAge % ticks(16) === 0
+      : t > 0 && t % MOD_INTERVAL === 0;
+    if (offerDue) {
+      for (const p of this.tutorialPractice ? this.players.slice(0, 1) : this.players) {
         // an unanswered offer is auto-picked before the new one arrives
         if (p.offer) this.pickMod(p.seat, p.offer.id, this.rng.int(p.offer.options.length), true);
         const options = this.rollOffer(p);

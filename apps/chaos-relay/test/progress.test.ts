@@ -9,6 +9,7 @@ import {
 } from '@games/chaos-core';
 import { PROTOCOL_VERSION, type Hello, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
+import { CARDS, makeBotOpponent, STARTER_DECK, ticks, tutorialPracticeRecord } from '@games/chaos-core';
 
 let relay: LocalRelay;
 beforeAll(async () => { relay = await startLocalRelay(8792, { API_PER_IP: 1000, CREATES_PER_DEVICE: 1000, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, COUNTDOWN_MS: 100, MIGRATE_BEFORE: 9e15, BATTLE_PACE: 0 }); }, 120_000);
@@ -65,6 +66,29 @@ describe('server-stored progress', () => {
     expect(again.progress.cards.scrapBot!.level).toBe(4);
     // trophies for the leaderboard still start at 0
     expect(again.vtrophies).toBe(0);
+  });
+
+  it('replays practice on the relay and keeps the starter chest and first-open tips on the account', async () => {
+    const a = newPlayer(), p = newProfile(4321), seed = 81937;
+    await api('sync', { ...a, ops: [], migrate: progressOf(p) });
+    const bot = makeBotOpponent(0, seed, { tutorial: true });
+    const sim = new Simulation({ seed, decks: [STARTER_DECK, bot.deck], levels: [{}, bot.levels], towerLevels: [1, 1], tutorialPractice: true });
+    const brain = new Bot(1, bot.skill, botBrainSeed(seed));
+    const card = sim.players[0].hand.find((c) => CARDS[c].kind === 'unit' && CARDS[c].cost <= 5)!;
+    const step = () => { for (const c of brain.think(sim)) sim.queue(c); sim.step(); };
+    sim.queue({ team: 0, type: 'play', tick: 0, card, x: 5.8, y: 22 });
+    for (let i = 0; i <= ticks(6); i++) step();
+    const rejected = await api('sync', { ...a, ops: [op({ t: 'tutorialPractice', record: tutorialPracticeRecord(seed, sim.log) })] });
+    expect(rejected.rejected).toEqual([{ i: 0, reason: 'practice drill incomplete' }]);
+    expect(rejected.progress.tutorial).toBe('battle');
+    sim.queue({ team: 0, type: 'pickMod', tick: sim.tick, offerId: sim.players[0].offer!.id, choice: 0 });
+    step();
+    const done = await api('sync', { ...a, ops: [op({ t: 'tutorialPractice', record: tutorialPracticeRecord(seed, sim.log) }), op({ t: 'tutorialTip', tip: 'cards' })] });
+    expect(done.rejected).toEqual([]);
+    expect(done.progress).toMatchObject({ tutorial: 'chest', onboardingTips: ['cards'], trophies: 0, xp: 0 });
+    const anotherDevice = await api('sync', { ...a, ops: [] });
+    expect(anotherDevice.progress).toMatchObject({ tutorial: 'chest', onboardingTips: ['cards'] });
+    expect(anotherDevice.progress.chests[0]?.kind).toBe('wooden');
   });
 
   it('keeps cosmetic unlocks and public badges authoritative across crafted migration and sync', async () => {

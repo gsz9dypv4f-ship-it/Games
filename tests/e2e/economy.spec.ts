@@ -22,7 +22,7 @@ test('new player: tutorial battle -> first chest -> first upgrade', { tag: '@smo
   await boot(page);
   const prof = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__chaos!.profile!())));
   expect((await prof()).tutorial).toBe('battle');
-  await expect(page.locator('.cc-tutbubble')).toContainText('first match');
+  await expect(page.getByRole('button', { name: /Guided practice/ })).toBeVisible();
   await tap(page, page.getByRole('button', { name: 'Battle vs Bot' }));
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');
   // the tutorial bot is easy and its cards are all level 1
