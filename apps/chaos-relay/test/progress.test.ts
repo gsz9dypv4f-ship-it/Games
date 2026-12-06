@@ -19,7 +19,7 @@ const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b
 const newPlayer = () => ({ id: hex(16), key: hex(32) });
 type Reply = { progress: ServerProgress; ver: number; applied: number; rejected: Array<{ i: number; reason: string }>; now: number; migrated: boolean; cut: string[] };
 async function api(path: string, body: unknown) {
-  const r = await fetch(`${relay.url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(body) });
+  const r = await fetch(`${relay.url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ cv: PROTOCOL_VERSION, ...(body as object) }) });
   return (await r.json()) as Reply & Record<string, unknown>;
 }
 const op = (o: ProgressOp, at = Date.now()) => ({ ...o, at, tz: 0 });
@@ -247,7 +247,7 @@ describe('server-stored progress', () => {
     expect(r.progress.gems).not.toBe(99_999);
     expect(r.progress.shop?.bought).toContain(GIFT());
     // the wrong key can't read or change it
-    const thief = await fetch(`${relay.url}/api/sync`, { method: 'POST', body: JSON.stringify({ id: a.id, key: hex(32), ops: [] }) });
+    const thief = await fetch(`${relay.url}/api/sync`, { method: 'POST', body: JSON.stringify({ cv: PROTOCOL_VERSION, id: a.id, key: hex(32), ops: [] }) });
     expect(thief.status).toBe(403);
   });
 

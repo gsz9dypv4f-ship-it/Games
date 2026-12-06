@@ -168,7 +168,7 @@ describe('relay on the local Cloudflare runtime', () => {
 
   it('online 1v1 counts for trophies: a verified win/loss moves both players\' server trophies and leaderboard trophies, once', async () => {
     const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
-    const api = async (path: string, body: unknown) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify(body) })).json()) as Record<string, any>;
+    const api = async (path: string, body: unknown) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify({ cv: PROTOCOL_VERSION, ...(body as object) }) })).json()) as Record<string, any>;
     const ids = [{ id: hex(16), key: hex(32) }, { id: hex(16), key: hex(32) }];
     for (const [seat, acc] of ids.entries()) {
       const p = newProfile(7); p.tutorial = 'done'; p.trophies = p.bestTrophies = 1200;

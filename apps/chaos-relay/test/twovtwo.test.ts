@@ -100,7 +100,7 @@ describe('2v2 on the relay', () => {
   it('four players: seats 0 + 2 vs 1 + 3, every phone in sync, all replays checked; 2v2 never changes trophies', async () => {
     // four known players (server progress at 1200 trophies)
     const hex = (k: number) => [...crypto.getRandomValues(new Uint8Array(k))].map((x) => x.toString(16).padStart(2, '0')).join('');
-    const api = async (path: string, body: unknown) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify(body) })).json()) as Record<string, any>;
+    const api = async (path: string, body: unknown) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify({ cv: PROTOCOL_VERSION, ...(body as object) }) })).json()) as Record<string, any>;
     const accs: Acc[] = [0, 1, 2, 3].map(() => ({ id: hex(16), key: hex(32) }));
     for (const [i, acc] of accs.entries()) {
       const p = newProfile(3); p.tutorial = 'done'; p.trophies = p.bestTrophies = 1200;

@@ -3,6 +3,7 @@
 // changed", "Milo#4821 invites you"); everything else is a plain API call.
 import { normalizeRoomCode, type Profile } from '@games/chaos-core';
 import { api, isError, relayBase, type PublicProfile } from './account';
+import { PROTOCOL_VERSION } from '@games/chaos-online';
 
 export type Presence = 'online' | 'battle' | 'offline';
 export interface Friend extends PublicProfile { presence: Presence }
@@ -58,7 +59,7 @@ export class Social {
     const base = relayBase()!;
     const a = this.p().account!;
     let ws: WebSocket;
-    try { ws = new WebSocket(`${base}/social?id=${encodeURIComponent(a.id)}`); } catch { this.again(); return; }
+    try { ws = new WebSocket(`${base}/social?id=${encodeURIComponent(a.id)}&cv=${PROTOCOL_VERSION}`); } catch { this.again(); return; }
     this.ws = ws;
     this.authenticated = false;
     const generation = this.generation;

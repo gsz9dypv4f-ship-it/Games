@@ -11,7 +11,7 @@ async function account(owned:boolean) {
   const a={id:hex(16),key:hex(32)};
   const p=newProfile(24); p.tutorial='done';
   if(owned){p.cards.stormWyrm={level:1,count:0};p.deck[0]='stormWyrm';}
-  const r=await fetch(relay.url+'/api/sync',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({...a,ops:[],migrate:progressOf(p)})});
+  const r=await fetch(relay.url+'/api/sync',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({cv:PROTOCOL_VERSION,...a,ops:[],migrate:progressOf(p)})});
   expect(r.ok).toBe(true);
   const v=await r.json() as {progress:{cards:Record<string,unknown>; deck:string[]; trophies:number}};
   expect(v.progress.trophies).toBe(0);

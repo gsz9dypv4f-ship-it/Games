@@ -2,6 +2,7 @@
 // a brand-new account can't import a maxed-out profile on its first sync, switching time zones
 // can't repeat the daily reward / free gift, and a bot battle can't be reported without the
 // server's copy of your cards or sooner than it could have been played. Normal play still works.
+import { PROTOCOL_VERSION } from '@games/chaos-online';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   Bot, BOT_MATCH_VERSION, BOT_PRESETS, botBrainSeed, botMatchOptions, dayNumber, deckLevels, MAX_MATCH_TICKS, newProfile, profileFromProgress,
@@ -20,7 +21,7 @@ const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b
 const newPlayer = () => ({ id: hex(16), key: hex(32) });
 type Reply = { progress: ServerProgress; ver: number; applied: number; rejected: Array<{ i: number; reason: string }>; migrated: boolean; cut: string[] };
 async function api(path: string, body: unknown) {
-  const r = await fetch(`${relay.url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(body) });
+  const r = await fetch(`${relay.url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ cv: PROTOCOL_VERSION, ...(body as object) }) });
   return { status: r.status, body: (await r.json()) as Reply & Record<string, unknown> };
 }
 const op = (o: ProgressOp, tz = 0, at = Date.now()) => ({ ...o, at, tz });
