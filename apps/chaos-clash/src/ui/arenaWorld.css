@@ -25,7 +25,9 @@
 .cc-aw-profile>span:last-child { min-width:0; }
 .cc-aw-profile small, .cc-aw-profile strong { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; line-height:1.18; }
 .cc-aw-profile small { font:650 10px/1.2 system-ui,sans-serif; color:var(--aw-muted); }
-.cc-aw-profile strong { font-size:clamp(13px,4vw,17px); }
+.cc-aw-profile strong { display:flex; align-items:baseline; gap:2px; font-size:clamp(13px,4vw,17px); }
+.cc-aw-player-name { overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.cc-aw-player-tag { flex:none; font-size:.72em; color:var(--aw-muted); font-variant-numeric:tabular-nums; }
 .cc-aw-badge { position:relative; display:grid; place-items:center; color:var(--aw-on-active); height:35px; width:35px; border-radius:9px; background:var(--aw-active); }
 .cc-aw-badge svg { width:23px; height:23px; opacity:.25; }
 .cc-aw-badge b { position:absolute; line-height:1; font-size:17px; font-weight:760; }

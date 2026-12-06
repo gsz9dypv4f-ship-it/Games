@@ -338,8 +338,10 @@ export class Menus {
     const p = this.p;
     const coins = p.coins.toLocaleString('en-GB'), gems = p.gems.toLocaleString('en-GB');
     const row = el('div', 'cc-aw-player');
-    const profile = el('button', 'cc-aw-profile', `<span class="cc-aw-badge" aria-hidden="true">${kitIcon('level')}<b>${p.level}</b></span><span><small>Player · Lv ${p.level}</small><strong>${escHtml(p.name)}</strong></span>`);
+    const tag = p.account?.tag ? `#${p.account.tag}` : '';
+    const profile = el('button', 'cc-aw-profile', `<span class="cc-aw-badge" aria-hidden="true">${kitIcon('level')}<b>${p.level}</b></span><span><small>Player · Lv ${p.level}</small><strong><span class="cc-aw-player-name">${escHtml(p.name)}</span>${tag ? `<span class="cc-aw-player-tag">${escHtml(tag)}</span>` : ''}</strong></span>`);
     profile.type = 'button'; profile.setAttribute('aria-label', 'My profile');
+    profile.title = `${p.name}${tag}`;
     profile.addEventListener('click', () => { this.cb.click(); openProfile(this, 'me'); });
     const wallet = el('div', 'cc-aw-wallet');
     const currency = (name: string, value: string, art: string, cls: string) => {
@@ -564,7 +566,7 @@ export class Menus {
     const strip = owned
       ? `<span class="lv${ready ? ' full' : ''}"><i style="width:${fill}%"></i><small>${pr.max ? 'MAX' : `LV ${pr.level}`}</small><b>${pr.max ? '' : `${pr.count}/${pr.need}`}</b></span>`
       : `<span class="lv locked"><small>${where ? where.name : 'Chaos Chest'}</small></span>`;
-    c.innerHTML = `<span class="win"><img src="${astraHero(id)}" alt="" draggable="false" loading="lazy"></span><span class="cost">${def.cost}</span><span class="nm">${def.name}</span>${strip}`;
+    c.innerHTML = `<span class="win"><img src="${astraHero(id)}" alt="" draggable="false" decoding="async" loading="lazy" fetchpriority="${inDeck ? 'auto' : 'low'}"></span><span class="cost">${def.cost}</span><span class="nm">${def.name}</span>${strip}`;
     wrap.appendChild(c);
     if (inDeck && this.swapCard) c.classList.add('wiggle');
     return wrap;
