@@ -27,6 +27,7 @@ import { ARENA, towerSpots } from '@games/chaos-core';
 import { gfx, gradeAmount, rimScale, troopDraw, unitGrade } from './materials';
 import { viewer, type World } from './coords';
 import { propMaterial, type Prop, type PropName } from './props';
+import { bendParkTree, sunnyFlags, sunnyFountainJets, sunnyMotionTime } from './sunnyLife';
 
 type Tier = 'low' | 'medium' | 'high';
 interface Region { x0: number; x1: number; z0: number; z1: number }
@@ -163,6 +164,14 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
   const tex = bake.tex[sunnyTexTier(tier) ?? tier]!;
   const group = new THREE.Group();
   scene.add(group);
+  const low = tier === 'low';
+  const motion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const owned: Array<() => void> = [];
+  const own = (...items: { dispose(): void }[]) => owned.push(() => { for (const item of items) item.dispose(); });
+  const movingTrees: THREE.InstancedMesh[] = [];
+  const treeSpots = L.tripo.tree ?? [];
+  const treeMatrix = new THREE.Matrix4();
+  let lastTime = 0, lastTreeTime = 0, disposed = false;
   // Astra's colours are final (her colour transform is in the bake): no grade on the frame;
   // troops and towers grade themselves on Medium/High so they keep their punch
   gradeAmount.value = 0;
@@ -200,6 +209,7 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
     sun.shadow.radius = 3;
   }
   group.add(sun, sun.target);
+  if (shadows) own(sun.shadow);
 
   // ---- ground: the two baked renders projected from above onto the real shape ----
   // (KTX2 textures are stored top row first: no flip)
@@ -212,12 +222,14 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
   // walls (field edge, banks, terrace steps) take the edge colour of the render: shade them a bit
   groundMat.colorNode = col.mul(mix(float(0.62), float(1), abs(normalLocal.y)));
   const ground = new THREE.Mesh(bake.ground, groundMat);
+  own(groundMat); // the shared geometry and textures stay cached
   ground.name = 'baked-ground';
   group.add(ground);
   // live shadows of troops and towers (High), on a shadow-only layer over the field
   if (shadows) {
     const catcher = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width + 1, ARENA.height + 1).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: '#1d3412', opacity: 0.32 }));
     catcher.position.y = 0.012;
+    own(catcher.geometry, catcher.material);
     catcher.receiveShadow = true;
     catcher.renderOrder = 1;
     group.add(catcher);
@@ -234,15 +246,18 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
     const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }), spots.length);
     const m = new THREE.Matrix4();
     spots.forEach((s, i) => { const rad = s.type === 'main' ? 3.4 : 2.7; blobs.setMatrixAt(i, m.makeScale(rad, 1, rad).setPosition(s.x - ARENA.width / 2, 0.3, ARENA.riverCenter - s.y)); });
+    blobs.instanceMatrix.needsUpdate = true;
+    own(blobs, blobs.geometry, blobs.material, t);
     blobs.renderOrder = 2;
     group.add(blobs);
   }
 
   // ---- river: the baked water with two layers of ripples drifting over it ----
-  const rip = [ripples(11), ripples(29)];
-  rip[0].repeat.set(6, 1); rip[1].repeat.set(9, 1);
+  const rip = low ? [ripples(11)] : [ripples(11), ripples(29)];
+  rip[0].repeat.set(6, 1); rip[1]?.repeat.set(9, 1);
   for (const [i, t] of rip.entries()) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.width + 2, 2.1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: i ? 0.35 : 0.5, depthWrite: false }));
+    own(m.geometry, m.material, t);
     m.position.y = -0.29 + i * 0.005;
     m.renderOrder = 3;
     group.add(m);
@@ -259,13 +274,23 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
     const f = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), mat, L.fountains.length);
     const m = new THREE.Matrix4();
     L.fountains.forEach((p, i) => f.setMatrixAt(i, m.makeScale(p.r, 1, p.r).setPosition(p.x, p.y + 0.015, p.z)));
+    f.instanceMatrix.needsUpdate = true;
+    own(f, f.geometry, mat);
     f.renderOrder = 3;
     f.name = 'fountain-ripples';
     group.add(f);
   }
 
+  // One opaque batch each for jets and pennants; Low keeps static flags only.
+  if (!low) {
+    const jets = sunnyFountainJets(group, L.fountains ?? [], time);
+    if (jets) owned.push(jets);
+  }
+  owned.push(sunnyFlags(group, time, !low));
+
   // ---- baked props: one mesh, one draw ----
   const propMesh = new THREE.Mesh(bake.props, new THREE.MeshBasicMaterial({ vertexColors: true }));
+  own(propMesh.material);
   propMesh.name = 'baked-props';
   group.add(propMesh);
 
@@ -280,7 +305,14 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
         const mat = propMaterial(part.material, { glow: name === 'lamp-post' ? 0.6 : 0 });
         const mesh = new THREE.InstancedMesh(lod?.[k] ?? part.geometry, mat, mats.length);
         mats.forEach((a, i) => mesh.setMatrixAt(i, m.fromArray(a)));
+        mesh.instanceMatrix.needsUpdate = true;
         mesh.computeBoundingSphere();
+        if (!low && name === 'tree') {
+          mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          if (mesh.boundingSphere) mesh.boundingSphere.radius += 0.34;
+          movingTrees.push(mesh);
+        }
+        own(mesh, mat);
         // their shadows are in the bake; only the bridges catch the troops' live shadows (High)
         mesh.castShadow = false;
         mesh.receiveShadow = shadows && name === 'bridge';
@@ -295,10 +327,31 @@ export function buildBakedSunny(scene: THREE.Scene, quality: 'low' | 'high', ren
     setRain() { /* no rain in the park */ },
     setShadows(on: boolean) { sun.castShadow = on && shadows; },
     update(_dt: number, t: number) {
-      rip[0].offset.x = (t * 0.03) % 1;
-      rip[1].offset.x = (-t * 0.045) % 1;
-      rip[1].offset.y = Math.sin(t * 0.7) * 0.04;
-      time.value = t;
+      if (disposed) return;
+      const now = sunnyMotionTime(t, motion?.matches === true);
+      if (now !== lastTime) {
+        rip[0].offset.x = (now * 0.03) % 1;
+        if (rip[1]) {
+          rip[1].offset.x = (-now * 0.045) % 1;
+          rip[1].offset.y = Math.sin(now * 0.7) * 0.04;
+        }
+        time.value = lastTime = now;
+      }
+      // Eight original placement transforms. 30 Hz is ample for this slow sway.
+      if (movingTrees.length && (now === 0 ? lastTreeTime !== 0 : Math.abs(now - lastTreeTime) >= 1 / 30)) {
+        for (let i = 0; i < treeSpots.length; i++) {
+          bendParkTree(treeMatrix, treeSpots[i], now);
+          for (const tree of movingTrees) tree.setMatrixAt(i, treeMatrix);
+        }
+        for (const tree of movingTrees) tree.instanceMatrix.needsUpdate = true;
+        lastTreeTime = now;
+      }
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      group.removeFromParent();
+      for (const dispose of owned) dispose();
     },
   };
 }
