@@ -506,6 +506,7 @@ export class FxRenderer {
 
   /** Reactor Rex: how lit its dorsal plates are (0..1, filling tail to neck) per unit id; the unit renderer reads it */
   readonly plateGlow = new Map<number, number>();
+  rexBreathMouth?: (id: number) => THREE.Vector3 | undefined;
   private breathScorchAt = new Map<number, number>();
 
   /** Atomic Breath: plates light up bottom to top while it charges, then a blue plasma beam
@@ -526,7 +527,7 @@ export class FxRenderer {
         const h = 0.6 + fill * (height - 0.6);
         this.add.emit(toWorld(u.x + rnd(0.5), u.y + rnd(0.5), h), vv(rnd(0.4), 1.5 + Math.random(), rnd(0.4)), 0.35, 0.22, 0.04, Math.random() < 0.6 ? '#4fc3ff' : '#d8f4ff', 0, 0);
       }
-      if (fill > 0.85) this.burst('flash', toWorld(u.x, u.y, height), '#8fdcff', 0.2, 1.1, 0.12, 0.5);
+      if (fill > 0.85) this.burst('flash', this.rexBreathMouth?.(u.id) ?? toWorld(u.x, u.y, height), '#8fdcff', 0.2, 1.1, 0.12, 0.5);
       return;
     }
     const ax = z.aimX ?? u.x, ay = z.aimY ?? u.y;
@@ -1150,11 +1151,14 @@ export class FxRenderer {
       // arcs down over Rex onto its targets instead of hiding behind its own head and shoulders
       const ax = z.aimX ?? u.x, ay = z.aimY ?? u.y, h = breathMouthHeight(u) * 0.7;
       const d = Math.hypot(ax - u.x, ay - u.y) || 1, ahead = Math.min(d * 0.45, u.radius * 1.6) / d;
-      const mouth = toWorldInto(vv(), u.x + (ax - u.x) * ahead, u.y + (ay - u.y) * ahead, h);
+      const jaw = this.rexBreathMouth?.(u.id);
+      const mouth = jaw ?? toWorldInto(vv(), u.x + (ax - u.x) * ahead, u.y + (ay - u.y) * ahead, h);
       // the beam carries on past its target and ploughs into the ground further out: from the
       // battle camera a beam that stops a few tiles in front of a model this tall would point
       // almost straight away from the viewer and look like a short stub (damage is unchanged)
-      const reach = Math.max(d, BREATH_VISUAL_REACH) / d;
+      // The exact uploaded model already aims visually and provides its animated muzzle.
+      // Its visible beam ends precisely at the unchanged simulation aim; legacy #140 keeps its extension.
+      const reach = jaw ? 1 : Math.max(d, BREATH_VISUAL_REACH) / d;
       const end = toWorldInto(vv(), u.x + (ax - u.x) * reach, u.y + (ay - u.y) * reach, 0.25);
       const w = (z.width ?? 1) * (0.55 + Math.random() * 0.12);
       beam(mouth, end, tmpCol.set('#1f7bff').multiplyScalar(1.4), w * 2.8, true);
