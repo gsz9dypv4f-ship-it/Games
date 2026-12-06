@@ -14,12 +14,12 @@ describe('painted chaos upgrade glyphs', () => {
     for (const id of ids) {
       const key = id.replace('.', '--');
       expect(raw).toContain(`id="u-${key}"`);
-      expect(chaosIcon(ALL_MODS.find(m => m.id === id)!)).toContain(`glyphs.svg#u-${key}`);
+      expect(chaosIcon(ALL_MODS.find(m => m.id === id)!)).toContain(`href="#u-${key}"`);
     }
     for (const tier of ['rare','epic','legendary','unstoppable']) expect(raw).toContain(`id="f-${tier}"`);
   });
   it('retains the fallback and does not inject an animation in non-browser or reduced-motion contexts', () => {
-    expect(chaosIcon({id:'synthetic.not-painted',rarity:'rare',icon:'shield'})).not.toContain('glyphs.svg');
+    expect(chaosIcon({id:'synthetic.not-painted',rarity:'rare',icon:'shield'})).not.toContain('#u-');
     const unstoppable=ALL_MODS.find(m => m.rarity==='unstoppable' && paintedIds.includes(m.id))!;
     expect(chaosIcon(unstoppable)).not.toContain('unstoppable-sparkle.svg');
     const extra=readFileSync(new URL('../../public/chaos-upgrades/unstoppable-sparkle.svg', import.meta.url), 'utf8');
