@@ -491,19 +491,28 @@ export class Menus {
   /** the trophy road: full screen, scrolled to where you are */
   openRoad() {
     const r = this.road;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dismiss = () => {
+      this.cb.click();
+      r.hidden = true;
+      this.refreshAll();
+      if (previous && previous.isConnected) previous.focus();
+      else this.pages.get('battle')?.querySelector<HTMLButtonElement>('.cc-road')?.focus();
+    };
     r.innerHTML = '';
     r.setAttribute('role', 'dialog');
     r.setAttribute('aria-label', 'Trophy road');
     const close = el('button', 'cc-modes-close', ICON.chevDown);
     close.type = 'button';
     close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', () => { this.cb.click(); r.hidden = true; this.refreshAll(); });
+    close.addEventListener('click', dismiss);
+    r.onkeydown = (event) => { if (event.key === 'Escape') { event.stopPropagation(); dismiss(); } };
     const body = el('div', 'cc-roadbody');
     const head = el('div', 'cc-roadhead');
     head.append(close, el('h2', 'cc-modes-title', 'Trophy Road'));
     const nextM = TROPHY_ROAD.find((m) => m.trophies > this.p.trophies);
-    const sum = el('div', 'cc-roadsum', `<span class="medal"><img src="${kitUrl('img/trophy.webp')}" alt=""></span><span class="you"><small>YOU ARE HERE</small><b>${this.p.trophies} trophies</b></span>${nextM ? `<span class="nx"><small>NEXT REWARD</small><b>${nextM.trophies} trophies</b></span>` : ''}`);
-    r.append(head, sum, el('div', 'cc-roadmile', '<span>MILESTONES</span><span>↑ Scroll to climb</span>'), body);
+    const sum = el('div', 'cc-roadsum', `<span class="medal"><img src="${kitUrl('img/trophy.webp')}" alt=""></span><span class="you"><small>YOUR TROPHIES</small><b>${this.p.trophies.toLocaleString('en-GB')}</b></span>${nextM ? `<span class="nx"><small>NEXT MILESTONE</small><b>${nextM.trophies.toLocaleString('en-GB')} trophies</b><span>${(nextM.trophies - this.p.trophies).toLocaleString('en-GB')} to go</span></span>` : ''}`);
+    r.append(head, sum, el('div', 'cc-roadmile', '<span>Rewards and arenas</span><span>↑ Higher trophies</span>'), body);
     const draw = () => buildRoad(body, this.p, (index, node) => {
       const reward = claimRoad(this.p, index, nowServer());
       if (!reward) return;
@@ -524,6 +533,7 @@ export class Menus {
     }, progressSync.enabled ? (this.p.account?.vtrophies ?? 0) : undefined);
     draw();
     r.hidden = false;
+    close.focus({ preventScroll: true });
     this.maybeFirstOpen('road', r, body);
     // scroll so the player's position is in view
     requestAnimationFrame(() => {

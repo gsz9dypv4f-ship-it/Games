@@ -1,6 +1,7 @@
 import type { RoadReward } from '@games/chaos-core';
 import { el } from './dom';
 import './roadArt.css';
+import './roadLayout.css';
 
 const arenas = ['sunny', 'neon', 'junkyard', 'alien', 'lab'] as const;
 const cosmetics = new Set(['back.bolt', 'back.circuit', 'back.lab', 'skin.gold', 'skin.neon', 'skin.alien']);
@@ -46,21 +47,21 @@ export function openArenaUnlockArt(parent: HTMLElement, index: number, title: st
   const src = arenaRoadArt(index, 'unlock');
   if (!src || index === 0 || parent.querySelector('.cc-road-unlock')) return;
   const modal = document.createElement('dialog');
-  modal.className = 'cc-road-unlock';
+  modal.className = 'cc-road-unlock cc-road-unlock-summary';
   modal.setAttribute('aria-label', `Arena unlocked: ${title}`);
   const image = document.createElement('img');
   image.alt = '';
   image.src = src;
   image.width = image.height = 720;
   image.decoding = 'async';
-  const heading = el('h2', '', 'Arena unlocked');
-  const subtitle = el('p', '');
-  subtitle.textContent = title;
+  const tag = el('p', 'cc-road-unlock-label', 'Arena unlocked');
+  const heading = el('h2');
+  heading.textContent = title;
   const done = el('button', 'cc-btn green', 'Continue');
   done.type = 'button';
   done.addEventListener('click', () => modal.close());
   modal.addEventListener('close', () => { modal.remove(); if (focusBack?.isConnected) focusBack.focus(); }, { once: true });
-  modal.append(heading, image, subtitle, done);
+  modal.append(tag, heading, image, done);
   parent.append(modal);
   modal.showModal();
   done.focus();
