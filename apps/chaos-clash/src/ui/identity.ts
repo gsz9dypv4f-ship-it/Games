@@ -1,5 +1,6 @@
+import { openHistory } from './historyScreen';
 // "Choose your name" (name#tag) and the profile popup (yours or another player's).
-import { CARDS, cleanName, NAME_MAX, nameProblem, type CardId } from '@games/chaos-core';
+import { CARDS, CARD_IDS, cleanName, NAME_MAX, nameProblem, type CardId } from '@games/chaos-core';
 import { apiBase, ensureAccount, favouriteCard, fullNameOf, hasName, setName, syncMe, type PublicProfile } from '../online/account';
 import { cardArt } from './art';
 import { badgeArt } from './cosmetics';
@@ -88,6 +89,9 @@ export function openProfile(m: Menus, who: PublicProfile | 'me', extra?: (box: H
   const row = el('div', 'cc-row');
   if (who === 'me') {
     if (!d.tag) box.querySelector('.pf-name')!.insertAdjacentHTML('beforeend', '<small class="noname">No name picked yet</small>');
+    const available = CARD_IDS.filter(id => CARDS[id].rarity !== 'god');
+    box.append(el('p', 'history-collection', 'Collection: '+available.filter(id => !!p.cards[id]).length+' / '+available.length+' regular cards'));
+    row.appendChild(button('Match history','small blue',()=>openHistory(m,()=>openProfile(m,'me',extra))));
     row.appendChild(button(d.tag ? 'Change name' : 'Choose a name', 'small blue', () => { m.cb.click(); openNameSheet(m); }));
   }
   box.appendChild(row);
