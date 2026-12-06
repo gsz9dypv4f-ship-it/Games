@@ -1134,11 +1134,19 @@ export class Simulation {
 
   private updateSiren(e: Entity) {
     const r=e.sirenTurn!;
-    let speed=e.speed*1.58;
+    let speed=e.speed*1.86;
     if(e.slowed>0) speed*=.6;
     if(e.warped) speed*=.5;
-    e.x=clamp(e.x+r.dx*speed,.4,ARENA.width-.4); e.y=clamp(e.y+r.dy*speed,.4,ARENA.height-.4);
-    e.dirX=r.dx; e.dirY=r.dy; this.keepOutOfRiver(e);
+    let dx=r.dx, dy=r.dy;
+    // Don't step endlessly into the river's edge. When a forced reverse route
+    // meets water, run to the nearest bridge rather than gaining an illegal crossing.
+    if(inRiver(e.y+dy*speed) && !onBridge(e.x+dx*speed)){
+      const bridge=ARENA.bridges.reduce((a,b)=>Math.abs(a-e.x)<=Math.abs(b-e.x)?a:b);
+      dx=Math.sign(bridge-e.x);
+      dy=0;
+    }
+    e.x=clamp(e.x+dx*speed,.4,ARENA.width-.4); e.y=clamp(e.y+dy*speed,.4,ARENA.height-.4);
+    e.dirX=dx; e.dirY=dy; this.keepOutOfRiver(e);
     if(r.pileup) for(const o of this.entities) if(o!==e && o.kind==='unit'&&this.groundEnemy(o,r.team)&&dist2(e.x,e.y,o.x,o.y)<=(e.radius+o.radius+.04)**2){
       this.damage(o,r.pileup,r.team,'uTurnSiren',{}); o.slowed=Math.max(o.slowed,14); r.pileup=0; break;
     }
@@ -1408,7 +1416,11 @@ export class Simulation {
         const m=e.mimic;
         e.damage=m.damage; e.hitTicks=m.hitTicks; e.range=m.range; e.hitsGround=m.hitsGround; e.hitsAir=m.hitsAir; e.mimic=undefined;
       }
-      if (e.sirenTurn && this.tick>=e.sirenTurn.until) e.sirenTurn=undefined;
+      if (e.sirenTurn && this.tick>=e.sirenTurn.until) {
+        e.sirenTurn=undefined;
+        // The troop needs a short beat to get its bearings after turning back.
+        e.slowed=Math.max(e.slowed,12);
+      }
       if (e.card==='wreckingDuchess' && (e.frozen || e.stunned || e.disabled)) this.endCharge(e);
       if (e.pinball) this.updatePinball(e);
       if (e.frozen > 0 || e.stunned > 0 || e.disabled > 0) continue;

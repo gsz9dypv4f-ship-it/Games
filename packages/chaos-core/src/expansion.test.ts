@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ARENA, onBridge } from './arena';
 import { CARD_IDS, CARDS, EXPANSION_CARD_IDS, type CardId } from './balance';
 import { ARENAS, newProfile } from './economy';
 import { hashCode, redeemCode } from './codes';
@@ -95,6 +96,21 @@ describe('selected expansion cards',()=>{
    const ys=ground.slice(0,3).map(t=>t.y);scan(s,5);
    expect(ground.slice(0,3).every((t,i)=>t.y>ys[i])).toBe(true);
    expect([ally,air,building].every(t=>!t.sirenTurn&&t.hp===t.maxHp)).toBe(true);
+ });
+ it('a reversed troop finds the bridge rather than crossing open water or staying stuck',()=>{
+   const s=match('uTurnSiren');
+   const bx=ARENA.bridges[0], x=bx+ARENA.bridgeHalfWidth+1.2, y=ARENA.riverMax+.3;
+   const foe=spawn(s,1,'streetBrawler',x,y);
+   foe.dirX=0;foe.dirY=1;
+   s.debugSpawn(0,'uTurnSiren',x,y);
+   expect(foe.sirenTurn).toBeTruthy();
+   scan(s,13);
+   expect(foe.x).toBeLessThan(x);
+   scan(s,8);
+   expect(foe.y).toBeLessThan(ARENA.riverMax);
+   expect(onBridge(foe.x)).toBe(true);
+   scan(s,30);
+   expect(foe.sirenTurn).toBeUndefined();
  });
  it('replays deterministic new-card moves in the compact representation',()=>{
    const opts={seed:3,decks:[deck('floorIsLava'),deck('uTurnSiren')]};
