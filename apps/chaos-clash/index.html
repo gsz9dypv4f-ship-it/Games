@@ -3,17 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#3f9cff" />
+    <meta name="theme-color" content="#3694e8" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="description" content="Chaos Clash: a bright, chunky lane battler with chaotic card upgrades." />
     <title>Chaos Clash</title>
-    <link rel="icon" type="image/png" href="/app/favicon-32.png" />
+    <!-- Astra's Arcade Portal brand (scripts/pack-astra-brand.mjs) -->
+    <link rel="icon" type="image/svg+xml" href="/app/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/app/favicon-32.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/app/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Chaos Clash" />
-    <!-- iOS home-screen launch images (scripts/make-app-icons.mjs) -->
+    <!-- iOS home-screen launch images: Astra's brand pack (scripts/pack-astra-brand.mjs) -->
     <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/app/splash-750x1334.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app/splash-1242x2208.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app/splash-1125x2436.png" />
@@ -31,24 +33,23 @@
     <link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/app/splash-2048x2732.png" />
     <!-- Astra's Fredoka (SIL OFL), one bundled copy: no font CDN -->
     <link rel="preload" as="font" type="font/woff2" href="/ui/fonts/fredoka.woff2" crossorigin />
+    <link rel="preload" as="image" href="/ui/brand/wordmark.webp" />
     <style>
       /* the loading screen, painted before any script arrives (the game takes it over).
          Astra's Bright Toy Enamel loading target (art-astra/ui/match-states/loading-bright). */
       @font-face{font-family:'Fredoka';src:url('/ui/fonts/fredoka.woff2') format('woff2');font-weight:300 700;font-display:swap}
       html,body{margin:0;height:100%;background:#3694e8;overflow:hidden}
       #cc-boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 7vh) 18px 0;
-        background:#3694e8 url('/ui/boot-background.webp') center top/cover no-repeat;transition:opacity .4s;font:600 15px Fredoka,'Arial Rounded MT Bold',system-ui,sans-serif;color:#fff4d7}
+        background:#2369c7 url('/ui/brand/loading-splash.webp') center bottom/cover no-repeat;transition:opacity .4s;font:600 15px Fredoka,'Arial Rounded MT Bold',system-ui,sans-serif;color:#fff4d7}
       #cc-boot.hidden{opacity:0;pointer-events:none}
       #cc-boot>*{position:relative}
-      #cc-boot .logo{font:700 clamp(54px,16vw,74px)/.86 Fredoka,'Arial Rounded MT Bold',system-ui,sans-serif;text-align:center;color:#fff4d7;letter-spacing:.5px;
-        text-shadow:0 3px 0 #182d63,3px 0 0 #182d63,-3px 0 0 #182d63,0 -3px 0 #182d63,2px 2px 0 #182d63,-2px 2px 0 #182d63,2px -2px 0 #182d63,-2px -2px 0 #182d63,0 6px 0 #182d63;opacity:0;transition:opacity .25s}
-      #cc-boot.fonts .logo{opacity:1}
-      #cc-boot .logo span{color:#ffd23f}
-      #cc-boot .ops{margin-top:12px;padding:3px 16px 4px;border-radius:9px;background:#2a5fb4;border:2px solid #182d63;font-size:10px;font-weight:600;letter-spacing:.5px;color:#fff4d7}
+      #cc-boot .logo{width:min(72vw,300px);margin-top:-2vh}
+      #cc-boot .logo img{display:block;width:100%;height:auto}
+      #cc-boot .logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
       #cc-boot .bar{margin-top:auto;width:min(100%,340px);height:18px;border-radius:9px;background:#244e91;border:2.5px solid #182d63;overflow:hidden;box-shadow:0 3px 0 #182d63}
       #cc-boot .bar i{position:absolute;inset:0 auto 0 0;width:4%;background:linear-gradient(#fff398,#ffda61 55%,#f4ab38);transition:width .25s;border-radius:0 7px 7px 0}
       #cc-boot .bar b{position:absolute;inset:0;display:grid;place-items:center;font:700 12px Fredoka,system-ui,sans-serif;color:#fff4d7;text-shadow:0 1.3px 0 #182d63,1.3px 0 0 #182d63,-1.3px 0 0 #182d63,0 -1.3px 0 #182d63}
-      #cc-boot .msg{margin:12px 0 calc(env(safe-area-inset-bottom,0px) + 136px);min-height:1.2em;padding:7px 18px 9px;width:min(100%,300px);box-sizing:border-box;text-align:center;border-radius:12px;border:2px solid #182d63;
+      #cc-boot .msg{margin:10px 0 calc(env(safe-area-inset-bottom,0px) + 112px);min-height:1.2em;padding:7px 18px 9px;width:min(100%,300px);box-sizing:border-box;text-align:center;border-radius:12px;border:2px solid #182d63;
         background:linear-gradient(#78c9ff,#53a9f5 55%,#3e86df);box-shadow:0 2px 0 #2d5dae,0 3.5px 0 #182d63;font-weight:700;font-size:15px;text-shadow:0 1.3px 0 #182d63,1.3px 0 0 #182d63,-1.3px 0 0 #182d63,0 -1.3px 0 #182d63}
       #cc-boot .tip{position:absolute;left:18px;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);margin:0 auto;max-width:360px;padding:10px 16px 12px;border-radius:18px;
         background:linear-gradient(#78c9ff,#4f9ff0 60%,#3e86df);border:2.5px solid #182d63;box-shadow:0 3px 0 #2d5dae,0 5px 0 #182d63;font:600 14px/1.35 Fredoka,system-ui,sans-serif;text-align:center;transition:opacity .3s;color:#fff4d7;text-shadow:0 1px 0 #182d63}
@@ -58,8 +59,7 @@
   <body>
     <noscript style="color:#fff;font:16px system-ui;padding:24px;display:block">Chaos Clash needs JavaScript turned on.</noscript>
     <div id="cc-boot" role="progressbar" aria-label="Loading Chaos Clash" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <div class="logo">CHAOS<br /><span>CLASH</span></div>
-      <div class="ops">ARENA OPERATIONS</div>
+      <div class="logo"><img src="/ui/brand/wordmark.webp" alt="" width="640" height="386" /><span>CHAOS CLASH</span></div>
       <div class="bar"><i></i><b>0%</b></div>
       <div class="msg">Loading the game...</div>
       <div class="tip" aria-live="polite"><em>BATTLE TIP</em><span></span></div>
