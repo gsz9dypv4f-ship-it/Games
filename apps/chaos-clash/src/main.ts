@@ -3,7 +3,7 @@ import './preview'; // first: the preview copy keeps its own save (no-op in the 
 import './ui/style.css';
 import './ui/enamel.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, equippedEmotes, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
+import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, equippedEmotes, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
@@ -440,7 +440,8 @@ async function main() {
     const botTrophies = ranked?.botTrophies ?? profile.trophies;
     const bot = makeBotOpponent(botTrophies, seed, { tutorial });
     const names: [string, string] = [profile.name, bot.name];
-    const deck = tutorial ? STARTER_DECK.slice() : profile.deck.slice();
+    // The tutorial changes the opponent and rewards, not the player’s saved loadout.
+    const deck = profile.deck.slice();
     const myLevels = Object.fromEntries(deck.map((c) => [c, cardLevel(profile, c)]));
     const lvl = towerLevel(profile);
     match = new Match(view, ui, {

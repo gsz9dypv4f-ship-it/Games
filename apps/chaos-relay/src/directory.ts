@@ -27,7 +27,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
   applyOp, CARDS, cleanName, ACHIEVEMENTS, TROPHY_ROAD, equippedEmotes, isEarnableEmote, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
-  TICK_RATE, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
+  STARTER_DECK, TICK_RATE, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
 } from '@games/chaos-core';
 
 export interface PublicStats { trophies: number; best: number; level: number; fav: string | null; wins: number }
@@ -581,7 +581,7 @@ export class Directory extends DurableObject {
   }
 
   /** the levels an online room uses for this player (their real ones; level 1 for anyone unknown) */
-  private async levels(b: Body): Promise<{ levels: Partial<Record<CardId, number>>; towerLevel: number; known: boolean; verifiedEmotes: string[] }> {
+  private async levels(b: Body): Promise<{ levels: Partial<Record<CardId, number>>; towerLevel: number; known: boolean; verifiedEmotes: string[]; unowned?: CardId }> {
     const deck = Array.isArray(b.deck) ? (b.deck as unknown[]).filter((c): c is CardId => typeof c === 'string' && c in CARDS).slice(0, 8) : [];
     const id = typeof b.id === 'string' ? b.id : '', key = typeof b.key === 'string' ? b.key : '';
     const ones = { levels: Object.fromEntries(deck.map((c) => [c, 1])), towerLevel: 1, known: false, verifiedEmotes: [] as string[] };
@@ -590,7 +590,10 @@ export class Directory extends DurableObject {
     if (!row || row.keyhash !== (await sha256(key))) return ones;
     const prog = this.loadProgress(id);
     if (!prog) return ones;
-    return { levels: Object.fromEntries(deck.map((c) => [c, prog.p.cards[c]?.level ?? 1])), towerLevel: towerLevel(prog.p), known: true, verifiedEmotes: equippedEmotes(prog.p).filter(isEarnableEmote) };
+    // Arena relates to progression, never admission. Allow the first battle's starter
+    // loans just as the bot verifier does; nothing else can enter a verified loadout unowned.
+    const unowned = deck.find((c) => !prog.p.cards[c] && !STARTER_DECK.includes(c));
+    return { levels: Object.fromEntries(deck.map((c) => [c, prog.p.cards[c]?.level ?? 1])), towerLevel: towerLevel(prog.p), known: true, verifiedEmotes: equippedEmotes(prog.p).filter(isEarnableEmote), unowned };
   }
 
   top(id: string) {

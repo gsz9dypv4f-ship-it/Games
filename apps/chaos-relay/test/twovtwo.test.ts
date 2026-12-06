@@ -102,7 +102,11 @@ describe('2v2 on the relay', () => {
     const hex = (k: number) => [...crypto.getRandomValues(new Uint8Array(k))].map((x) => x.toString(16).padStart(2, '0')).join('');
     const api = async (path: string, body: unknown) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify(body) })).json()) as Record<string, any>;
     const accs: Acc[] = [0, 1, 2, 3].map(() => ({ id: hex(16), key: hex(32) }));
-    for (const acc of accs) { const p = newProfile(3); p.tutorial = 'done'; p.trophies = p.bestTrophies = 1200; await api('sync', { ...acc, ops: [], migrate: progressOf(p) }); }
+    for (const [i, acc] of accs.entries()) {
+      const p = newProfile(3); p.tutorial = 'done'; p.trophies = p.bestTrophies = 1200;
+      for (const card of DECKS[i]) p.cards[card] ??= { level: 1, count: 0 };
+      await api('sync', { ...acc, ops: [], migrate: progressOf(p) });
+    }
     const ps = await room2v2(4, [], accs);
     // the fourth player starts it
     for (const p of ps) await p.waitFor('start');
