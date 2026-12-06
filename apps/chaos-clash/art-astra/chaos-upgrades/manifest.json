@@ -9,7 +9,7 @@
     "legendary",
     "unstoppable"
   ],
-  "runtimeSpriteGzipBytes": 29505,
+  "runtimeSpriteGzipBytes": 29521,
   "byUpgradeId": {
     "scrapBot.split": {
       "id": "scrapBot.split",
@@ -327,7 +327,7 @@
       "file": "icons/raptorRider--stampede.svg",
       "frame": "frames/epic.svg",
       "symbol": "u-raptorRider--stampede",
-      "sha256": "eb200d8e7beaa0a4df1d3e77bd13bc59bb189101f7c9bee243bd7e3795e64bb0"
+      "sha256": "6f1cd1330d31dc90084c68423cb81fb89d39627be9bed1060db49373f1a947a6"
     },
     "raptorRider.twins": {
       "id": "raptorRider.twins",
@@ -817,7 +817,7 @@
       "file": "icons/gravityWell--implode.svg",
       "frame": "frames/epic.svg",
       "symbol": "u-gravityWell--implode",
-      "sha256": "80fd617cc934012ae8f6cf2760d35d46e200dbc4fc610008b76edef0eb8fe386"
+      "sha256": "a923033b8f1eec5a40ae81c5ebb84b3097da0eb29cfe069fdafcc75cf6f8787f"
     },
     "gravityWell.haste": {
       "id": "gravityWell.haste",
