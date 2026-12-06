@@ -215,6 +215,8 @@ describe('a full match', () => {
     expect(w.phones[0].results[0].verified).toBe(true);
     expect(w.reports).toHaveLength(1);
     expect(w.reports[0]).toMatchObject({ players: [A, B], winner: w.phones[0].results[0].result.winner, match: 1 });
+    expect(w.reports[0].quest?.map(e => e.deploys)).toEqual([expect.any(Number), expect.any(Number)]);
+    expect(w.reports[0].quest!.reduce((n, e) => n + e.deploys, 0)).toBeGreaterThan(0);
     // a changed replay: not verified, nothing counted
     const t = new World();
     t.tamper = (team, data) => (team === 1 ? data.replace(/("k":\[\[100,")([0-9a-f]{8})/, (_, x) => `${x}deadbeef`) : data);
@@ -235,6 +237,7 @@ describe('a full match', () => {
     l.toRoom(0, { type: 'leave' });
     l.run(100);
     expect(l.reports).toEqual([expect.objectContaining({ players: [A, B], winner: 1 })]);
+    expect(l.reports[0].quest).toBeUndefined();
   }, 120_000);
 
   it('a state hash that disagrees voids the match for both', () => {
