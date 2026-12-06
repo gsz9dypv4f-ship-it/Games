@@ -1,3 +1,4 @@
+import './secondaryMenu.css';
 import './collectionShop.css';
 import { buildQuestJournal, claimVerifiedJournal, formatJournalReward, updateJournalClock } from './questJournal';
 import { progressSync } from '../online/progressSync';
@@ -64,7 +65,6 @@ type TabId = (typeof TABS)[number]['id'];
 
 
 const soon = (txt = 'Coming soon') => `<span class="cc-soon">${txt}</span>`;
-const ribbon = (txt: string, cls = '') => `<div class="cc-ribbon ${cls}"><span>${txt}</span></div>`;
 
 /** a shop section header: big outlined title, optional clock + timer */
 const shopHead = (title: string, timer: string) => `<div class="cc-shead"><h3>${title}</h3>${timer ? `<span>${kitIcon('clock')}${timer}</span>` : ''}</div>`;
@@ -252,7 +252,7 @@ export class Menus {
       if (tab === 'shop') this.buildShop();
       if (tab === 'friends') this.buildFriends();
       if (tab === 'chaos' && this.cb.chaosEvents) {
-        this.chaosEventsPanel = new ChaosEventsPanel(this.pages.get('chaos')!, this.cb.chaosEvents);
+        this.chaosEventsPanel = new ChaosEventsPanel(this.pages.get('chaos')!, this.cb.chaosEvents, (streak) => this.openQuests(streak));
       }
     }
     this.tab = tab;
@@ -771,23 +771,19 @@ export class Menus {
   private buildFriends() {
     const p = this.pages.get('friends')!;
     p.innerHTML = '';
-    const board = el('div', 'cc-board');
-    board.innerHTML = `<div class="b">${ICON.shield}<span>2v2</span></div><div class="b">${ICON.swords}<span>Clubs</span></div><div class="b">${ICON.chat}<span>Chat</span></div>`;
-    p.appendChild(board);
-    const duel = el('div', 'cc-ticket purple soon cc-duelentry');
+    p.classList.add('aw-social');
+    p.append(el('header', 'aw-page-title', '<span>PLAY TOGETHER</span><h2>Social</h2><p>Friends, invites and leaderboards.</p>'));
     const live = this.cb.online?.available() ?? false;
-    duel.innerHTML = `<div class="main"><div class="t">1v1 Friends</div><div class="d">Battle a friend with a room code${live ? '' : ` · ${soon(ONLINE_OFF_TEXT)}`}</div></div><div class="stub">${ICON.swords}</div>`;
-    duel.setAttribute('role', 'button');
+    const invite = el('section', 'aw-invite-hero');
+    invite.innerHTML = `<div class="aw-invite-copy"><span aria-hidden="true">${ICON.swords}</span><div><h3>Play with a friend</h3><p>${live ? 'Private battles and invite links' : 'Online connection needed to start a room'}</p></div></div>`;
+    const duel = button('Invite a friend', 'green aw-primary', () => { this.cb.click(); this.openDuel(); });
     duel.setAttribute('aria-label', 'Open 1v1 Friends');
-    duel.addEventListener('click', () => { this.cb.click(); this.openDuel(); });
-    p.appendChild(duel);
-    // 2v2: a room for up to 4 friends; bots fill the empty seats
-    const two = el('div', 'cc-ticket blue soon cc-duelentry cc-2v2entry');
-    two.innerHTML = `<div class="main"><div class="t">2v2</div><div class="d">Team up with friends; bots fill empty seats${live ? '' : ` · ${soon(ONLINE_OFF_TEXT)}`}</div></div><div class="stub">${ICON.shield}</div>`;
-    two.setAttribute('role', 'button');
+    invite.appendChild(duel);
+    const two = button('Team up in 2v2', 'small aw-quiet', () => { this.cb.click(); if (live) this.cb.online?.create2v2?.(); });
     two.setAttribute('aria-label', 'Open 2v2');
-    two.addEventListener('click', () => { this.cb.click(); if (live) this.cb.online?.create2v2?.(); });
-    p.appendChild(two);
+    two.disabled = !live;
+    invite.appendChild(two);
+    p.appendChild(invite);
     p.appendChild(buildFriendsPanel(this, this.social, (f, mode) => this.inviteFriend?.(f, mode)));
     p.appendChild(buildLeaderboardPanel(this, this.top));
   }
@@ -795,6 +791,7 @@ export class Menus {
   private buildEvents() {
     const page = this.pages.get('events')!;
     const scroll = page.scrollTop;
+    page.classList.add('aw-quests');
     buildQuests(page, this.p, nowServer(), () => undefined,
       (id) => {
         const g = claimAchievement(this.p, id);
@@ -815,10 +812,6 @@ export class Menus {
       toast(this.overlayParent, `+${formatJournalReward(r.reward)}`, 'good');
       this.buildEvents(); this.badges();
     }));
-    page.insertAdjacentHTML('beforeend', `${ribbon('Events')}<div class="cc-subline">Special challenges with wild rules · ${soon()}</div>`);
-    for (const [t, d, c] of [['Double Chaos', 'Chaos upgrades every 20 seconds', 'purple'], ['Swarm Party', 'Every deck gets the Alien Swarm', 'green']]) {
-      page.insertAdjacentHTML('beforeend', `<div class="cc-ticket ${c} locked"><div class="main"><div class="t">${t}</div><div class="d">${d}</div></div><div class="stub">${ICON.lock}</div></div>`);
-    }
     page.scrollTop = scroll;
   }
 
