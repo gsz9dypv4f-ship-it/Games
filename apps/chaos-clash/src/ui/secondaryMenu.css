@@ -65,3 +65,21 @@
 .cc-sheet .aw-secondary-settings .cc-shdr h2 { color:#f4fff3;text-shadow:none; }
 .cc-sheet .aw-secondary-settings .cc-stab[aria-current="true"] { background:#80efbd;color:#123c31;text-shadow:none; }
 .aw-social :focus-visible,.aw-events :focus-visible,.aw-secondary-sheet :focus-visible,.aw-secondary-settings :focus-visible { outline:3px solid #fbd47f;outline-offset:2px; }
+/* Preserve contrast against the theme's existing cream text and light panel defaults. */
+.aw-social .cc-social {
+  padding:0; background:none; border:0; box-shadow:none;
+}
+.aw-social .cc-social .inset .row .who b { color:var(--aw-ink); }
+.aw-social .cc-social .inset .row .who .tag { color:#bdd7cd; }
+.aw-social .cc-social .inset .row.friend .who small { color:#cde8dc; }
+.aw-social .cc-social .inset .row .cc-invitebtn {
+  color:#e2faea; background:#276152; border-color:#6ca38b; box-shadow:none; text-shadow:none;
+}
+.aw-secondary-sheet.cc-profilebox .pf-head .pf-name b {
+  color:#173b34; text-shadow:none;
+}
+.aw-secondary-sheet.cc-profilebox .pf-head .pf-name :is(.tag,.pres,.noname) { color:#355d54; }
+.cc-sheet:has(> .aw-secondary-settings) {
+  background:linear-gradient(180deg,#bbdec7,#8bc2ad 30%,#508c78);
+}
+.cc-sheet .aw-secondary-settings .cc-scard { border-color:#315b51; }

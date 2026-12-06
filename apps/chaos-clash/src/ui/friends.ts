@@ -157,7 +157,7 @@ function openFriend(m: Menus, social: Social, f: Friend, invite: (f: Friend, mod
   openProfile(m, f, (row) => {
     row.parentElement!.querySelector('.pf-name')!.insertAdjacentHTML('beforeend', `<small class="pres"><i class="dot ${f.presence}"></i>${PRESENCE[f.presence]}</small>`);
     const one = button('Invite 1v1', 'small green', () => { m.cb.click(); m.closeSheet(); invite(f, '1v1'); });
-    const two = button('Invite 2v2', 'small green', () => { m.cb.click(); m.closeSheet(); invite(f, '2v2'); });
+    const two = button('Invite 2v2', 'small blue', () => { m.cb.click(); m.closeSheet(); invite(f, '2v2'); });
     one.disabled = two.disabled = f.presence !== 'online';
     two.disabled ||= !m.has2v2;
     const rm = button('Remove', 'small', async () => {
