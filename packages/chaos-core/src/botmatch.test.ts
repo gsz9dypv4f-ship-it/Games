@@ -40,4 +40,19 @@ describe('verified bot matches', () => {
     expect(verifyBotMatch({ ...r, commands: [...r.commands, { ...r.commands[0], team: 1 }] }).ok).toBe(false);
     expect(verifyBotMatch({ ...r, levels: { ...r.levels, mechTitan: 99 } }).ok).toBe(false);
   });
+  it('malformed moves are rejected, not crashed on (audit: pickMod choice -1 threw in the re-run)', () => {
+    const r = play(55, 1500);
+    const bad: unknown[] = [
+      { tick: 10, team: 0, type: 'pickMod', offerId: 0, choice: -1 },
+      { tick: 10, team: 0, type: 'pickMod', offerId: 0, choice: 1.5 },
+      { tick: 10, team: 0, type: 'play', card: 'notACard', x: 1, y: 1 },
+      { tick: 10, team: 0, type: 'play', card: 'scrapBot', x: Infinity, y: 1 },
+      { tick: 10, team: 0, type: 'teleport' },
+    ];
+    for (const c of bad) {
+      const rec = { ...r, commands: [c as BotMatchRecord['commands'][number], ...r.commands] };
+      expect(() => verifyBotMatch(rec)).not.toThrow();
+      expect(verifyBotMatch(rec)).toEqual({ ok: false, reason: 'commands' });
+    }
+  });
 });

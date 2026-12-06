@@ -26,13 +26,13 @@ const runUntil = (s: Simulation, n: number, f: () => boolean) => { for (let i = 
 const mine = (s: Simulation, card: CardId) => s.entities.filter((e) => e.alive && e.team === 0 && e.card === card);
 
 describe('the chaos upgrade set', () => {
-  it('every card (except the secret GOD cards) has exactly 4 upgrades, one of each tier: 180 in all', () => {
-    expect(ALL.length).toBe(45);
+  it('every card (except the secret GOD cards) has exactly 4 upgrades, one of each tier: 212 in all', () => {
+    expect(ALL.length).toBe(53);
     for (const c of ALL) {
       expect(CARDS[c].modifiers.map((m) => m.rarity), c).toEqual([...TIERS]);
       expect(CHAOS[c]!.length).toBe(4);
     }
-    expect(ALL_MODS.filter((m) => ALL.includes(m.card)).length).toBe(180);
+    expect(ALL_MODS.filter((m) => ALL.includes(m.card)).length).toBe(212);
   });
 
   it('no old "common" tier, every upgrade has a name, an icon and a short description, and no plain stat bump', () => {
@@ -46,7 +46,7 @@ describe('the chaos upgrade set', () => {
     }
   });
 
-  it('every one of the 180 upgrades runs in a real fight, the same way every time', () => {
+  it('every one of the 212 upgrades runs in a real fight, the same way every time', () => {
     const fight = (id: string) => {
       const m = MOD_BY_ID[id];
       const s = sim(m.card, 11);

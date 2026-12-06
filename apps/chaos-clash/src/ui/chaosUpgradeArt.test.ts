@@ -5,10 +5,10 @@ import paintedIds from './chaosUpgradeAssetIds.json';
 import { chaosIcon } from './chaosIcons';
 
 describe('painted chaos upgrade glyphs', () => {
-  it('maps all 180 real four-tier upgrades to unique symbols, excluding developer God cards', () => {
+  it('maps all 212 real four-tier upgrades to unique symbols, excluding developer God cards', () => {
     const ids = ALL_MODS.filter(m => paintedIds.includes(m.id)).map(m => m.id);
-    expect(ids).toHaveLength(180);
-    expect(new Set(ids).size).toEqual(180);
+    expect(ids).toHaveLength(212);
+    expect(new Set(ids).size).toEqual(212);
     expect(new Set(paintedIds)).toEqual(new Set(ids));
     const raw = readFileSync(new URL('../../public/chaos-upgrades/glyphs.svg', import.meta.url), 'utf8');
     for (const id of ids) {

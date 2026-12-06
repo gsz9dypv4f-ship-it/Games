@@ -1,0 +1,204 @@
+{
+  "fixture": "Actual simulation command + Medium battle View/UnitRenderer/FxRenderer/Hud",
+  "cases": {
+    "ink": {
+      "proof": {
+        "signature": 0,
+        "signatureFrame": null,
+        "signatureOpacity": null,
+        "signatureDepth": null,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 56,
+          "triangles": 223617
+        },
+        "accepted": [
+          "ability"
+        ],
+        "living": 20,
+        "eventZones": [],
+        "subject": "octoOverlord",
+        "subjectMods": [],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [],
+      "mode": "baseline"
+    },
+    "armor": {
+      "proof": {
+        "signature": 0,
+        "signatureFrame": null,
+        "signatureOpacity": null,
+        "signatureDepth": null,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 33,
+          "triangles": 217071
+        },
+        "accepted": [
+          "ability"
+        ],
+        "living": 20,
+        "eventZones": [],
+        "subject": "junkGolem",
+        "subjectMods": [],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [],
+      "mode": "baseline"
+    },
+    "tempest": {
+      "proof": {
+        "signature": 0,
+        "signatureFrame": null,
+        "signatureOpacity": null,
+        "signatureDepth": null,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 38,
+          "triangles": 220367
+        },
+        "accepted": [
+          "ability"
+        ],
+        "living": 20,
+        "eventZones": [
+          [
+            "storm",
+            "stormWyrm",
+            2.8
+          ]
+        ],
+        "subject": "stormWyrm",
+        "subjectMods": [],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [],
+      "mode": "baseline"
+    },
+    "hole": {
+      "proof": {
+        "signature": 0,
+        "signatureFrame": null,
+        "signatureOpacity": null,
+        "signatureDepth": null,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 35,
+          "triangles": 217143
+        },
+        "accepted": [
+          "ability"
+        ],
+        "living": 20,
+        "eventZones": [
+          [
+            "blackhole",
+            "voidColossus",
+            3
+          ]
+        ],
+        "subject": "voidColossus",
+        "subjectMods": [],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [],
+      "mode": "baseline"
+    },
+    "rebirth": {
+      "proof": {
+        "signature": 0,
+        "signatureFrame": null,
+        "signatureOpacity": null,
+        "signatureDepth": null,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 49,
+          "triangles": 223949
+        },
+        "accepted": [
+          "nova",
+          "ability"
+        ],
+        "living": 20,
+        "eventZones": [],
+        "subject": "phoenix",
+        "subjectMods": [],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [],
+      "mode": "baseline"
+    },
+    "aura": {
+      "proof": {
+        "signature": 0,
+        "signatureFrame": null,
+        "signatureOpacity": null,
+        "signatureDepth": null,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 30,
+          "triangles": 212653
+        },
+        "accepted": [],
+        "living": 20,
+        "eventZones": [],
+        "subject": "scrapBot",
+        "subjectMods": [
+          "scrapBot.kaiju"
+        ],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [],
+      "mode": "baseline"
+    }
+  }
+}

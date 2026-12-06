@@ -1,3 +1,4 @@
+import { prefersLessMotion } from '../accessibility';
 import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
 import {
@@ -36,7 +37,6 @@ interface Entry { kind: BattleFlipbook; pos: THREE.Vector3; age: number; css: nu
 export class BattleFlipbooks {
   readonly ready: Promise<void>;
   private readonly cap: number;
-  private readonly prefs = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   private mesh: THREE.InstancedMesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> | null = null;
   private data: THREE.InstancedBufferAttribute | null = null;
   private entries: Entry[] = [];
@@ -52,7 +52,7 @@ export class BattleFlipbooks {
 
   constructor(private scene: THREE.Scene, quality: Tier, warm?: (mesh: THREE.Object3D) => Promise<void>) {
     this.cap = quality === 'high' ? 32 : 16;
-    const tier = this.prefs?.matches ? 'low' : quality;
+    const tier = prefersLessMotion() ? 'low' : quality;
     this.ready = load(tier).then(async (value) => {
       const atlas = value ?? (tier === 'high' && !this.disposed ? await load('low') : null);
       if (!atlas || this.disposed) return;
@@ -104,7 +104,7 @@ export class BattleFlipbooks {
 
   update(dt: number, camera: THREE.Camera, cssWidth: number, cssHeight: number) {
     if (!this.mesh || !this.data || !this.entries.length) return;
-    const reduced = this.prefs?.matches ?? false;
+    const reduced = prefersLessMotion();
     const viewportScale = THREE.MathUtils.clamp(Math.min(cssWidth / 390, cssHeight / 845), 0.65, 1.30);
     this.eye.setFromMatrixPosition(camera.matrixWorld);
     const fa = this.data.array as Float32Array;

@@ -35,8 +35,10 @@ export default defineConfig({
   // `npm run test:e2e` first stops anything still listening on these ports.
   webServer: [
     {
-      // the online relay on the local Cloudflare runtime (online.spec.ts); test limits are relaxed
-      command: 'npx wrangler dev --local --port 8787 --ip 127.0.0.1 --persist-to .wrangler/e2e --var COUNTDOWN_MS:1500 --var CREATES_PER_DEVICE:1000 --var CREATES_PER_IP:1000 --var JOINS_PER_DEVICE:1000 --var API_PER_IP:100000 --var BATTLE_PACE:0',
+      // the online relay on the local Cloudflare runtime (online.spec.ts); test limits are relaxed, and
+      // test accounts count as existing players (their saved progress is kept on the first sync;
+      // the new-account rules are covered by apps/chaos-relay/test/anticheat.test.ts)
+      command: 'npx wrangler dev --local --port 8787 --ip 127.0.0.1 --persist-to .wrangler/e2e --var COUNTDOWN_MS:1500 --var CREATES_PER_DEVICE:1000 --var CREATES_PER_IP:1000 --var JOINS_PER_DEVICE:1000 --var API_PER_IP:100000 --var BATTLE_PACE:0 --var MIGRATE_BEFORE:9000000000000000',
       cwd: 'apps/chaos-relay',
       url: 'http://127.0.0.1:8787/health',
       reuseExistingServer: false,

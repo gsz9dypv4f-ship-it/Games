@@ -15,6 +15,7 @@ export const BATTLE_FLIPBOOKS = {
   fire: make(2, 3, [74, 74, 74, 74, 74, 74, 74, 74, 74, 74, 74, 74]),
   ice: make(3, 4, [30, 37, 47, 56, 63, 65, 66, 64, 61, 60, 53, 73]),
   electricity: make(4, 2, [84, 83, 83, 84, 83, 83, 84, 83, 83, 84, 83, 83]),
+  worldsplitter: make(0, 4, [39, 43, 47, 52, 57, 63, 65, 67, 67, 67, 71, 80]),
   magic: make(5, 2, [67, 66, 67, 67, 66, 67, 67, 66, 67, 67, 66, 67]),
 } as const;
 export type BattleFlipbook = keyof typeof BATTLE_FLIPBOOKS;
@@ -32,7 +33,7 @@ export function flipbookSample(kind: BattleFlipbook, elapsedMs: number, reduced:
   const x = slot % GROUP_COLUMNS * FRAMES_PER_ROW + i % FRAMES_PER_ROW;
   const y = Math.floor(slot / GROUP_COLUMNS) * FRAME_ROWS + Math.floor(i / FRAMES_PER_ROW);
   // Under reduced motion hold a single readable frame and fade it, without cycling flashes.
-  const frame = y * FLIPBOOK_COLUMNS + x;
+  const frame = y * (kind === 'worldsplitter' ? 4 : FLIPBOOK_COLUMNS) + x;
   const opacity = reduced ? 0.55 * (1 - age / duration)
     : kind === 'fire' ? Math.min(1, (duration - age) / 180) : 1;
   out.frame = frame; out.opacity = opacity;

@@ -13,6 +13,9 @@ import { scansWanted, scanStore } from '../render/scans';
 import type { View } from '../render/view';
 import { framePace, type LockstepClient } from '@games/chaos-online';
 import { Hud } from '../ui/hud';
+import { toWorld } from '../render/coords';
+import { BattleMoments } from './battleMoments';
+import { BattleCoach } from '../ui/onboarding';
 
 export interface MatchOptions {
   deck: CardId[];
@@ -29,6 +32,8 @@ export interface MatchOptions {
   trophies: [number, number];
   onEnd(result: MatchResult, sim: Simulation): void;
   onQuit(): void;
+  /** Opt-in local practice only. The coach advances on accepted simulation events. */
+  practice?: { finish(): void };
   toggleMute(): boolean;
   muted: boolean;
   /** cosmetics: tower skin + card back colours (null = classic) */
@@ -62,10 +67,13 @@ export class Match {
   /** seconds the online match has been waiting for the other phone */
   stalled = 0;
   readonly hud: Hud;
+  private readonly coach?: BattleCoach;
+  get practiceComplete() { return this.coach?.complete ?? false; }
   private units: UnitRenderer;
   private modelUnits: ModelUnitRenderer;
   private fx: FxRenderer;
   private placement: PlacementView;
+  private moments: BattleMoments;
   private acc = 0;
   /** cards the player deployed this match (quests / stats) */
   readonly deployed: Partial<Record<CardId, number>> = {};
@@ -81,7 +89,7 @@ export class Match {
 
   constructor(private view: View, uiParent: HTMLElement, private opts: MatchOptions) {
     const online = opts.online;
-    this.sim = online ? online.lock.sim : new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels });
+    this.sim = online ? online.lock.sim : new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels, tutorialPractice: !!opts.practice });
     this.me = online ? online.lock.you : ME;
     this.myTeam = seatTeam(this.me);
     const me = this.me;
@@ -92,6 +100,7 @@ export class Match {
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality, {
       quality: view.quality === 'high' ? 'high' : 'low',
+      worldsplitter: this.sim.players.some((p) => p.deck.includes('riftjawLeviathan')),
       warm: (mesh) => view.warmObject(mesh),
     });
     this.units.onStomp = (x, y) => this.fx.stomp(x, y);
@@ -114,6 +123,8 @@ export class Match {
       toggleMute: () => opts.toggleMute(),
       sound: (n) => audio.play(n),
     }, opts.names, opts.levels, opts.muted, opts.trophies);
+    this.moments = new BattleMoments(this.hud.root);
+    if (!online && opts.practice) this.coach = new BattleCoach(this.hud.root, view, opts.practice.finish, opts.onQuit);
     if (opts.cardBack) { this.hud.root.style.setProperty('--cb1', opts.cardBack[0]); this.hud.root.style.setProperty('--cb2', opts.cardBack[1]); }
     const backArt = cardBackArt(opts.cardBackId ?? '');
     if (backArt) { this.hud.root.style.setProperty('--cb-art', backArt); this.hud.root.dataset.customBack = '1'; }
@@ -127,12 +138,19 @@ export class Match {
     // compile every unit / effect shader now, in the background, so nothing
     // stutters the first time it appears mid-fight
     const done = this.fx.prewarm();
-    this.warm = view.warmUp().finally(done);
+    // Let the entry point size the battle viewport and paint its loading
+    // surface before compilation. The main frame loop skips this interval.
+    this.warm = new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      .then(() => Promise.all([view.warmUp(), this.fx.battleAssetsReady()]))
+      .then(() => undefined)
+      .catch(() => { /* renderer and atlas retain their ordinary fallback paths */ })
+      .finally(() => { done(); this.preparing = false; });
     view.warmOnResize = true;
   }
 
   /** resolves once all battle shaders are compiled (tests / perf overlay) */
   warm: Promise<void>;
+  preparing = true;
 
   /** Called every animation frame. */
   /** online: never draw past the last simulated tick */
@@ -180,10 +198,12 @@ export class Match {
     if (this.sim.result && !this.ended) {
       this.ended = true;
       if (!online) { if (this.sim.result.winner === 1) this.botEmote(Math.random() < 0.5 ? 'gg' : 'laugh'); else if (this.sim.result.winner === 0) this.botEmote('cry'); }
-      this.endTimer = 1.8;
       const r = this.sim.result;
-      audio.play(r.winner === this.myTeam ? 'win' : r.winner === null ? 'draw' : 'lose');
-      this.hud.banner(r.winner === this.myTeam ? 'Victory!' : r.winner === null ? 'Draw' : 'Defeat', r.winner === this.myTeam ? 'sun' : r.winner === null ? 'gem' : 'red');
+      const kind = r.winner === this.myTeam ? 'win' : r.winner === null ? 'draw' : 'lose';
+      audio.play(kind);
+      this.endTimer = this.moments.result(kind, [r.stars[this.myTeam], r.stars[this.myTeam === 0 ? 1 : 0]], () => {
+        if (this.endTimer > 0) this.endTimer = Number.EPSILON;
+      });
     }
     if (this.endTimer > 0) {
       this.endTimer -= dt;
@@ -203,6 +223,8 @@ export class Match {
     this.modelUnits.update(this.sim, alpha, this.animTime, animDt);
     this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
     this.hud.update(dt, alpha);
+    this.moments.update(dt);
+    if (!this.ended) this.coach?.update(this.sim.tick);
   }
 
   private lastBotEmote = -99;
@@ -228,7 +250,7 @@ export class Match {
   }
 
   get shake() {
-    return this.fx.shake;
+    return this.moments.reducedMotion ? 0 : Math.max(this.fx.shake, this.moments.shake);
   }
 
   private voice(e: { card: CardId | null; variant: string }): VoiceId | null {
@@ -237,6 +259,7 @@ export class Match {
   }
 
   private onEvents(events: SimEvent[]) {
+    this.coach?.events(events, this.sim.tick);
     this.fx.onEvents(events, this.sim, this.myTeam);
     this.units.onEvents(events, this.animTime); // the pose clock (see hit-stop)
     this.hud.onEvents(events);
@@ -277,6 +300,9 @@ export class Match {
           else if (t) { const v = this.voice(t); if (v) audio.unit(v, 'hit'); }
           break;
         }
+        case 'expansionFx':
+          if (ev.card !== 'riftjawLeviathan' || (ev.cue === 'impact' || ev.cue === 'erupt')) audio.unit(ev.card, 'ability');
+          break;
         case 'spell': audio.spell(ev.card, ev.phase); break;
         case 'ability': audio.unit(ev.card, 'ability'); this.fx.ability(ev, this.sim); break;
         // Passive signatures only sound when the simulation reports the move. Do not invent gameplay events.
@@ -301,21 +327,24 @@ export class Match {
         case 'teleport': audio.play('portal'); break;
         case 'stomp': audio.play('stomp'); break;
         case 'hack': audio.play('hack'); break;
-        case 'towerDestroyed':
+        case 'towerDestroyed': {
           // the bot gloats or grumbles now and then
           if (!this.opts.online && Math.random() < 0.55) this.botEmote(ev.team === this.myTeam ? (Math.random() < 0.5 ? 'laugh' : 'cool') : (Math.random() < 0.5 ? 'angry' : 'cry'));
           audio.play('towerFall');
-          setTimeout(() => audio.play('crown'), 450);
-          this.hud.towerDestroyed(ev.team, ev.towerType);
+          const hit = toWorld(ev.x, ev.y, ev.towerType === 'main' ? 2.8 : 1.2).project(this.view.camera);
+          this.moments.tower(ev.towerType === 'main', ev.team === this.myTeam, { x: 50 * (1 + hit.x), y: 50 * (1 - hit.y) }, () => audio.play('crown'));
           break;
-        case 'doubleEnergy': audio.play('double'); audio.intensity(1); this.hud.banner('Double elixir!', 'gem'); break;
-        case 'overtime': audio.play('overtime'); audio.intensity(2); this.hud.banner('Overtime!', 'red'); this.hud.note('No draws: take the main tower to win!', 3000); break;
+        }
+        case 'doubleEnergy': audio.play('double'); audio.intensity(1); this.moments.phase(false); break;
+        case 'overtime': audio.play('overtime'); audio.intensity(2); this.moments.phase(true); break;
         case 'modPicked': {
           const m = MOD_BY_ID[ev.modId];
           const who = ev.team === this.me ? 'You' : 'Enemy';
-          // an UNSTOPPABLE picked: both players see the big moment (yours shows on the click already)
-          if (m.rarity === 'unstoppable' && (ev.team !== this.me || ev.auto)) this.hud.unstoppablePicked(m.name, CARDS[m.card].name, ev.team === this.me);
-          else this.hud.note(`${who} upgraded ${CARDS[m.card].name}: ${m.name}${ev.auto && ev.team === this.me ? ' (auto-picked)' : ''}`, 2600);
+          // One fanfare per accepted pick, equal for local, auto and lockstep paths.
+          if (m.rarity === 'unstoppable') {
+            audio.play('unstoppable');
+            this.moments.unstoppable(m.name, CARDS[m.card].name, ev.team === this.me ? 'you' : seatTeam(ev.team) === this.myTeam ? 'ally' : 'enemy');
+          } else this.hud.note(`${who} upgraded ${CARDS[m.card].name}: ${m.name}${ev.auto && ev.team === this.me ? ' (auto-picked)' : ''}`, 2600);
           break;
         }
       }
@@ -327,6 +356,8 @@ export class Match {
     this.units.dispose();
     this.modelUnits.dispose();
     this.fx.dispose();
+    this.moments.dispose();
+    this.coach?.dispose();
     this.hud.dispose();
     this.placement.dispose();
   }
