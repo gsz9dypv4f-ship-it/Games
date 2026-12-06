@@ -214,8 +214,9 @@ describe('verified trophies + leaderboard', () => {
     }
     expect(wins).toBeGreaterThan(0);
     // claiming a win that didn't happen: not counted
+    // the server picks the bot from its own copy of your trophies (the 50 sent here is ignored), never below your verified ones
     const m = (await api('match', { ...a, trophies: 50 })).body as { match: string; seed: number; botTrophies: number };
-    expect(m.botTrophies).toBeGreaterThanOrEqual(Math.max(50, verified));
+    expect(m.botTrophies).toBeGreaterThanOrEqual(verified);
     const rec = playBattle(prog, m.seed, m.botTrophies, BOT_PRESETS.weak);
     const lie: BotMatchRecord = { ...rec, result: { winner: 0, stars: [3, 0], tick: rec.result.tick } };
     const bad = (await api('result', { ...a, match: m.match, record: rec.result.winner === 0 ? { ...rec, botTrophies: 0 } : lie })).body as { verified: boolean; vtrophies: number };
