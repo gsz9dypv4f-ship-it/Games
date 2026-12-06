@@ -1,6 +1,6 @@
 // The Settings sheet (sound, music, quality, models, name, save code, ...).
-import { exportCode, importCode } from '@games/chaos-core';
-import { redeemCode } from '../progressOps';
+import { canEquipEmote, cosmeticById, equippedEmotes, exportCode, importCode } from '@games/chaos-core';
+import { redeemCode, equipEmotes } from '../progressOps';
 import { progressSync } from '../online/progressSync';
 import { type Settings } from '../settings';
 import { toast } from './economyUi';
@@ -8,7 +8,7 @@ import { showCodeRewards } from './codeRewards';
 import { button, el } from './dom';
 import { canOfferInstall, showInstallGuide } from './install';
 import { cosmeticsControls } from './cosmetics';
-import { DEFAULT_EMOTES, EMOTES } from './emotes';
+import { EMOTES } from './emotes';
 import type { Menus } from './menus';
 import { openNameSheet } from './identity';
 import { hasName } from '../online/account';
@@ -109,7 +109,9 @@ export function openSettings(m: Menus) {
   emo.classList.add('cc-emotepick');
   const count = el('div', 'cc-emocount');
   const grid = el('div', 'grid');
-  const chosen = () => m.p.emotes ?? DEFAULT_EMOTES.slice();
+  const chosen = () => equippedEmotes(m.p);
+  const emoteStatus = el('small', 'cc-snote');
+  emoteStatus.setAttribute('role', 'status');
   const drawEmotes = () => {
     grid.innerHTML = '';
     count.innerHTML = `<b>${chosen().length} selected</b><span><i style="width:${(chosen().length / 4) * 100}%"></i></span>`;
@@ -118,20 +120,33 @@ export function openSettings(m: Menus) {
       const b = el('button', `em ${on ? 'on' : ''}`, `${em.svg}<span>${em.text}</span>`);
       b.type = 'button';
       b.setAttribute('aria-pressed', String(on));
-      b.setAttribute('aria-label', `Emote ${em.text}`);
+      const earned = canEquipEmote(m.p, em.id);
+      const item = cosmeticById(em.id);
+      b.setAttribute('aria-label', `Emote ${em.text}${earned ? '' : ' (locked)'}`);
+      if (!earned) { b.setAttribute('aria-disabled', 'true'); b.classList.add('locked'); }
+      b.dataset.emote = em.id;
       b.addEventListener('click', () => {
+        if (!earned) {
+          emoteStatus.textContent = item?.chestKinds
+            ? 'Open a Gold Chest at 180 verified trophies or claim the Overload achievement at 400.'
+            : 'Claim Yeti Cheer at 90 verified trophies on the Trophy Road.';
+          return;
+        }
         const c = chosen().slice();
         if (on) { if (c.length <= 1) return; c.splice(c.indexOf(em.id), 1); } else { if (c.length >= 4) c.shift(); c.push(em.id); }
-        m.p.emotes = c;
+        const r = equipEmotes(c);
+        if (!r.ok) { emoteStatus.textContent = r.reason; return; }
+        emoteStatus.textContent = on ? `${em.text} removed.` : `${em.text} equipped.`;
         m.save();
         m.cb.click();
         drawEmotes();
+        [...grid.querySelectorAll('button')].find((e) => e.dataset.emote === em.id)?.focus({ preventScroll: true });
       });
       grid.appendChild(b);
     }
   };
   drawEmotes();
-  emo.append(count, grid, el('div', 'cc-snote2', '<b>Tap to toggle a favourite.</b><small>The game uses the active four in battle.</small>'));
+  emo.append(count, grid, emoteStatus, el('div', 'cc-snote2', '<b>Tap to toggle a favourite.</b><small>The game uses the active four in battle.</small>'));
   // save code: move progress to another device
   const sc = section('save', kitIcon('cycle'), 'Save code', 'Carry progress to another device.');
   sc.classList.add('cc-savecode');

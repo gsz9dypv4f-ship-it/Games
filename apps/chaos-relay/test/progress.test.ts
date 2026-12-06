@@ -226,4 +226,53 @@ describe('server-stored progress', () => {
     expect(start.options.towerLevels![1]).toBe(1);
     A.ws.close(); B.ws.close();
   });
+  it('relays only authenticated equipped earned emotes, not a client Hello assertion', async () => {
+    const owner = newPlayer(), guest = newPlayer(), p = newProfile(889);
+    p.tutorial = 'done';
+    for (const c of p.deck) p.cards[c] ??= { level: 1, count: 0 };
+    await api('sync', { ...owner, migrate: progressOf(p), ops: [] });
+    let verified = 0;
+    for (let i = 0; i < 16 && verified < 90; i++) {
+      const m = await api('match', owner) as unknown as { match: string; seed: number; botTrophies: number };
+      const r = await api('result', { ...owner, match: m.match, record: playBattle(p, m.seed, m.botTrophies) });
+      expect(r.verified).toBe(true);
+      verified = Number(r.vtrophies);
+    }
+    expect(verified).toBeGreaterThanOrEqual(90);
+    const i = TROPHY_ROAD.findIndex((m) => m.reward.type === 'cosmetic' && m.reward.id === 'yeticheer');
+    const equipped = await api('sync', { ...owner, ops: [op({ t: 'road', i }), op({ t: 'emoteSlots', ids: ['laugh', 'yeticheer'] })] });
+    expect(equipped.rejected).toEqual([]);
+    const sockets: WebSocket[] = [];
+    const open = async (path: string, hello: object) => {
+      const ws = new WebSocket(`${relay.url.replace('http', 'ws')}${path}?device=${hex(4)}`);
+      sockets.push(ws);
+      const messages: ServerMsg[] = [];
+      ws.onmessage = (evt) => messages.push(JSON.parse(String(evt.data)));
+      await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error('socket')); });
+      ws.send(JSON.stringify({ type: 'hello', v: PROTOCOL_VERSION, code: '', deck: p.deck, name: 'Fixture', ...hello }));
+      return { ws, messages };
+    };
+    const expectMessage = async <T extends ServerMsg['type']>(list: ServerMsg[], type: T) => {
+      for (let i = 0; i < 150; i++) {
+        const m = list.find((msg) => msg.type === type);
+        if (m) return m as Extract<ServerMsg, { type: T }>;
+        await new Promise((res) => setTimeout(res, 30));
+      }
+      throw Error(`No ${type}`);
+    };
+    try {
+      const a = await open('/ws/create', { mode: 'create', account: owner });
+      const { code } = await expectMessage(a.messages, 'room');
+      const b = await open(`/ws/join/${code}`, { mode: 'join', code, account: guest, verifiedEmotes: ['yeticheer'] });
+      await expectMessage(a.messages, 'start');
+      b.ws.send(JSON.stringify({ type: 'emote', id: 'yeticheer' }));
+      b.ws.send(JSON.stringify({ type: 'emote', id: 'wow' }));
+      expect(await expectMessage(a.messages, 'emote')).toMatchObject({ id: 'wow', from: 1 });
+      a.ws.send(JSON.stringify({ type: 'emote', id: 'yeticheer' }));
+      expect(await expectMessage(b.messages, 'emote')).toMatchObject({ id: 'yeticheer', from: 0 });
+    } finally {
+      for (const ws of sockets) ws.close();
+    }
+  }, 80_000);
+
 });

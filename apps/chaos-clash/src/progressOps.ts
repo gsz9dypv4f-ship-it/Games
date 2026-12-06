@@ -46,3 +46,5 @@ export const quitBattle = (match?: string) => v<BattleRewards>(progressSync.act(
 
 /** Equip an owned cosmetic; the relay validates its authoritative inventory and arena. */
 export const equipLook = (id: string, arena?: import('@games/chaos-core').CosmeticArena) => progressSync.act({ t: 'cosmetic', id, arena });
+
+export const equipEmotes = (ids: string[]) => progressSync.act({ t: 'emoteSlots', ids });

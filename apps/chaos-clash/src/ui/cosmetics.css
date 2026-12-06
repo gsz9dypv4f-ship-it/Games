@@ -24,3 +24,5 @@
  .cc-battle .cc-emote svg { animation:none; }
  .cc-battle .cc-emote.me,.cc-battle .cc-emote.them { animation:none; }
 }
+
+.cc-settings .cc-emotepick .em.locked { background:#e5edfb; color:#253e72; text-shadow:none; box-shadow:none; }

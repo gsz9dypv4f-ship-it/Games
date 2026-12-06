@@ -3,7 +3,7 @@ import './preview'; // first: the preview copy keeps its own save (no-op in the 
 import './ui/style.css';
 import './ui/enamel.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
+import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, equippedEmotes, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
@@ -394,7 +394,7 @@ async function main() {
         towerSkin: towerSkinFor(profile, ARENAS.findIndex((a) => a.id === currentArena()))?.colors ?? null,
         cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,
         cardBackId: profile.cosmetics.cardBack,
-        emotes: profile.emotes,
+        emotes: equippedEmotes(profile),
         toggleMute: () => { settings.sound = !settings.sound; saveSettings(settings); audio.setSound(settings.sound); return !settings.sound; },
         onQuit: () => online.leave(), // leaving an online match hands the win to your friend
         onEnd: () => onEnd(),
@@ -457,7 +457,7 @@ async function main() {
       towerSkin: towerSkinFor(profile, ARENAS.findIndex((a) => a.id === currentArena()))?.colors ?? null,
       cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,
       cardBackId: profile.cosmetics.cardBack,
-      emotes: profile.emotes,
+      emotes: equippedEmotes(profile),
       toggleMute: () => {
         settings.sound = !settings.sound;
         saveSettings(settings);
