@@ -371,6 +371,7 @@ async function main() {
       } else if (!match) ensureWorld(); // (the baked Sunny Park: Medium <-> High changes its textures and shadows)
     },
     start: () => void startMatch(),
+    chaosEvents: { create:(rules,bot)=>online.createEvent(rules,bot), join:(code)=>online.join(code) },
     online: {
       available: () => OnlineFlow.available(),
       create: (equal: boolean) => online.create(equal),
@@ -422,6 +423,7 @@ async function main() {
         onEnd: () => onEnd(),
         online: { lock, emote: (id) => conn.send({ type: 'emote', id }), speed: testSpeed },
       });
+      if (start.options.event) match.hud.setOpponentTag(`Level ${tl[them]} · ${start.bots?.[them] ? 'Event Bot' : 'Event Duel'}`);
       if (two) match.hud.seatNames = start.names;
       setInBattle(true);
       audio.setTrack('battle');

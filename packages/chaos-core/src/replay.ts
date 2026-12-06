@@ -9,7 +9,7 @@
 import { MAX_MATCH_TICKS, Simulation, type Command, type MatchResult, type SimOptions } from './sim';
 
 // bump whenever card stats or rules change how a recorded match plays out (v2: balance pass after the no-draw rule)
-export const REPLAY_VERSION = 3;
+export const REPLAY_VERSION = 4;
 export const CHECKPOINT = 100; // ticks (5 s)
 
 export interface Replay {
