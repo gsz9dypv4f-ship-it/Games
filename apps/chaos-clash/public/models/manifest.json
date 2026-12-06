@@ -2089,5 +2089,135 @@
    "impact": 0.4,
    "impactSource": "readme"
   }
+ },
+ "reactorRex": {
+  "name": "reactor-rex",
+  "rig": "skinned",
+  "pipeline": "blender",
+  "sourceBytes": 1178048,
+  "heightK": 1.32,
+  "high": {
+   "file": "reactor-rex.high.glb",
+   "tris": 13764,
+   "bytes": 821932,
+   "bones": 23,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 362832
+   },
+   "rig": {
+    "head": [
+     0,
+     0.74,
+     0.08
+    ],
+    "legL": [
+     0.14,
+     0.42,
+     -0.02
+    ],
+    "legR": [
+     -0.14,
+     0.42,
+     -0.02
+    ],
+    "armL": [
+     0.2,
+     0.71,
+     0.09
+    ],
+    "armR": [
+     -0.2,
+     0.71,
+     0.09
+    ],
+    "tail": [
+     0,
+     0.44,
+     -0.1
+    ]
+   }
+  },
+  "low": {
+   "file": "reactor-rex.low.glb",
+   "tris": 5984,
+   "bytes": 446428,
+   "bones": 23,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 115422
+   },
+   "rig": {
+    "head": [
+     0,
+     0.74,
+     0.08
+    ],
+    "legL": [
+     0.14,
+     0.42,
+     -0.02
+    ],
+    "legR": [
+     -0.14,
+     0.42,
+     -0.02
+    ],
+    "armL": [
+     0.2,
+     0.71,
+     0.09
+    ],
+    "armR": [
+     -0.2,
+     0.71,
+     0.09
+    ],
+    "tail": [
+     0,
+     0.44,
+     -0.1
+    ]
+   }
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 91,
+     "loop": true
+    },
+    "walk": {
+     "frames": 49,
+     "loop": true
+    },
+    "attack": {
+     "frames": 45,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 45,
+     "loop": false
+    },
+    "hit": {
+     "frames": 16,
+     "loop": false
+    },
+    "death": {
+     "frames": 73,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 49,
+     "loop": false
+    }
+   },
+   "stride": 0.16,
+   "impact": 0.8,
+   "impactAlt": 0.8,
+   "altUse": "alternate",
+   "impactSource": "authored"
+  }
  }
 }

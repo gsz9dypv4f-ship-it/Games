@@ -35,6 +35,8 @@ export const CARD_MODEL: Partial<Record<CardId, UnitModelKind>> = {
   riftjawLeviathan: 'riftjawLeviathan', pinballPunk: 'pinballPunk', grudgeGorilla: 'grudgeGorilla', wreckingDuchess: 'wreckingDuchess',
   mimicMuncher: 'mimicMuncher', boomerangBakery: 'boomerangBakery',
   mushroomMob: 'mushroomMob', skyHarpoon: 'skyHarpoon', mirrorKnight: 'mirrorKnight', snowballRoller: 'snowballRoller', lanternGhost: 'lanternGhost', beehive: 'beehive',
+  // the GOD card (registered by chaos-core's godCards.ts, outside the static CardId union)
+  ['reactorRex' as CardId]: 'reactorRex',
 };
 
 const cache = new Map<string, BuiltPart[]>();

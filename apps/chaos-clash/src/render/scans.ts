@@ -36,8 +36,9 @@ interface ManifestEntry {
   name: string; rig: ScanRig;
   high: { file: string; tris: number; bytes: number; rig: Record<string, [number, number, number]> };
   low: { file: string; tris: number; bytes: number; rig: Record<string, [number, number, number]> };
-  /** Astra's rigged models (scripts/pack-astra-units.mjs): skeleton + keyframed clips, team mask */
-  pipeline?: 'astra';
+  /** rigged models: Astra's (scripts/pack-astra-units.mjs) and the procedural Blender ones
+   *  (scripts/pack-blender-models.mjs, same runtime format): skeleton + keyframed clips, team mask */
+  pipeline?: 'astra' | 'blender';
   anim?: { fps: number; clips: Record<string, { frames: number; loop: boolean }>; stride: number; impact: number; impactAlt?: number; altUse?: 'alternate' | 'charge' };
   /** drawn height per world unit of the unit's footprint (matches the model it replaced) */
   heightK?: number;
@@ -115,7 +116,7 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
           if (outlineGeometry && !outlineGeometry.getAttribute(skin ? 'skinIndex' : '_skin')) outlineGeometry = undefined;
         } catch { /* the full model is used for the outline */ }
       }
-      const teamMask = m.pipeline === 'astra' ? std.aoMap ?? undefined : undefined;
+      const teamMask = m.pipeline === 'astra' || m.pipeline === 'blender' ? std.aoMap ?? undefined : undefined;
       if (teamMask) teamMask.colorSpace = THREE.NoColorSpace;
       out.set(kind, {
         kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, bones: e.rig, tris: e.tris, bytes: e.bytes, skin, teamMask, heightK: m.heightK,
@@ -127,7 +128,7 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
     }
   }));
   // the artist's selected units must never quietly become the old built-in models
-  const missing = Object.entries(manifest).filter(([k, m]) => m.pipeline === 'astra' && !out.get(k)?.skin).map(([k]) => k);
+  const missing = Object.entries(manifest).filter(([k, m]) => (m.pipeline === 'astra' || m.pipeline === 'blender') && !out.get(k)?.skin).map(([k]) => k);
   if (missing.length) console.error(`selected rigged units fell back to the built-in models: ${missing.join(', ')}`);
   return out;
 }
@@ -180,12 +181,53 @@ function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] 
   return { tex, bones: nb, anim: { fps: meta.fps, clips, stride: meta.stride, impact: meta.impact, impactAlt: meta.impactAlt, altUse: meta.altUse } };
 }
 
-/** pack a rigged unit's clip rows (see skinClips.ts) into its instance's pose floats */
-export function packSkin(out: Float32Array, i: number, row: number, prevRow: number, prevWeight: number, team: number) {
+/** pack a rigged unit's clip rows (see skinClips.ts) into its instance's pose floats
+ *  (`plate`: Reactor Rex's dorsal plate glow, see setRexPlateGlow) */
+export function packSkin(out: Float32Array, i: number, row: number, prevRow: number, prevWeight: number, team: number, plate?: PlateGlow) {
   const o = i * POSE_FLOATS;
   out.fill(0, o, o + POSE_FLOATS);
   out[o] = row; out[o + 1] = prevRow; out[o + 2] = prevWeight;
+  if (plate) { out[o + PLATE_SLOT] = plate.charge; out[o + PLATE_SLOT + 1] = plate.intensity; }
   out[o + 12] = team;
+}
+
+/** Reactor Rex's dorsal plates: `charge` = how far up the back they are lit (0 = none, 1 = tail
+ *  base to neck), `intensity` = how bright the lit part glows (1 = full; the faint blue edge glow
+ *  at idle is always there) */
+export interface PlateGlow { charge: number; intensity: number }
+/** pose floats 4 and 5 (p1.xy: free on rigged models) carry the plate glow per instance */
+const PLATE_SLOT = 4;
+/** live units' plate glow by entity id (read by the unit renderer each frame) */
+export const rexPlateGlow = new Map<number, PlateGlow>();
+
+/**
+ * Light Reactor Rex's dorsal plates, filling from the tail base up to the neck.
+ *
+ *   setRexPlateGlow(target, charge: 0..1 fill height, intensity: 0..1+ brightness of the lit part)
+ *
+ * How it reaches the GPU: every unit type is ONE InstancedMesh, skinned on the GPU from a baked
+ * bone texture (no per-unit Object3D, no per-unit material). The glow is therefore two floats of
+ * the per-instance pose buffer (`p1.xy`, an instanced attribute next to the clip rows), read by
+ * the shared material: a vertex is lit when it is on a plate (`_plate.x`) and its height along the
+ * back (`_plate.y`, 0 at the tail base, 1 at the neck) is below `charge`, with a soft front.
+ *  - target = a unit's entity id (battle): stored here; the unit renderer writes it into that
+ *    unit's instance every frame (charge <= 0 and intensity <= 0 clears it)
+ *  - target = an Object3D (a card picture or any spawned Rex made with makeScanInstances): every
+ *    Rex instance under it is updated at once and the buffer is flagged for upload
+ */
+export function setRexPlateGlow(target: THREE.Object3D | number, charge: number, intensity = 1): void {
+  const g = { charge: Math.min(1, Math.max(0, charge)), intensity: Math.max(0, intensity) };
+  if (typeof target === 'number') {
+    if (g.charge <= 0 && g.intensity <= 0) rexPlateGlow.delete(target);
+    else rexPlateGlow.set(target, g);
+    return;
+  }
+  target.traverse((o) => {
+    const si = o.userData.scanInstances as ScanInstances | undefined;
+    if (!si || !si.plates) return;
+    for (let i = 0; i < si.max; i++) { si.pose[i * POSE_FLOATS + PLATE_SLOT] = g.charge; si.pose[i * POSE_FLOATS + PLATE_SLOT + 1] = g.intensity; }
+    si.buffer.needsUpdate = true;
+  });
 }
 
 /** A static copy of a rigged model in one frame of a clip (CPU skinned once; the placement
@@ -361,6 +403,8 @@ export interface ScanInstances {
   outline: THREE.InstancedMesh | null;
   /** outline width in the model's own units (a scan is 1 tall: world width / drawn height) */
   outlineWidth: { value: number } | null;
+  /** the model has Reactor Rex's glowing dorsal plates (`_plate` attribute; see setRexPlateGlow) */
+  plates: boolean;
 }
 
 /**
@@ -378,6 +422,7 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   const view = (offset: number) => new THREE.BufferAttributeNode(buffer, 'vec4', POSE_FLOATS, offset).setUsage(THREE.DynamicDrawUsage).setInstanced(true);
   const p0 = view(0), p1 = view(4), p2 = view(8), p3 = view(12);
 
+  const plates = !!scan.geometry.getAttribute('_plate');
   const mat = new ScanMaterial();
   mat.roughness = 0.62;
   mat.metalness = 0.0;
@@ -493,6 +538,20 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     col = col.mul(mix(float(1), tex.a.mul(1.14), float(0.9)));
     glowMask = glow.min(1);
     glowCol = c.mul(glow).mul(0.9);
+    if (plates) {
+      // Reactor Rex's dorsal plates: the painted blue edges always glow faintly; the charge fills
+      // them (edges blazing, the dark crystal lit from inside) from the tail base up to `charge`
+      const pl = attribute('_plate', 'vec2');
+      const onPlate = step(0.5, pl.x);
+      const edge = smoothstep(0.06, 0.3, b.sub(r)).mul(onPlate);
+      const charge = g(p1, 'x'), power = g(p1, 'y');
+      const lit = smoothstep(charge.add(0.001), charge.sub(0.06), pl.y).mul(step(0.001, charge)).mul(onPlate).mul(power);
+      const blue = vec3(0.25, 0.72, 1.0);
+      const plateGlow = blue.mul(edge.mul(0.14)).add(blue.mul(lit.mul(edge.mul(3.0).add(0.7))));
+      glowCol = glowCol.add(plateGlow);
+      glowMask = glowMask.max(edge.mul(0.12)).max(lit.mul(edge.add(0.5)).min(1));
+      col = mix(col, vec3(0.5, 0.85, 1.0), lit.mul(0.35).min(0.5));
+    }
   } else {
     col = mix(c, teamCol.mul(lum.mul(1.1).add(0.08)), grey.mul(wyrm ? 0.25 : 0.62));
     col = mix(col, teamCol.mul(1.15), glowMask.mul(0.85));
@@ -561,7 +620,9 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     outline.castShadow = outline.receiveShadow = false;
     mesh.add(outline);
   }
-  return { mesh, pose: poseArr, buffer, max: capacity, outline, outlineWidth };
+  const si: ScanInstances = { mesh, pose: poseArr, buffer, max: capacity, outline, outlineWidth, plates };
+  mesh.userData.scanInstances = si;
+  return si;
 }
 
 /** flag the instance data for upload after writing `count` instances */

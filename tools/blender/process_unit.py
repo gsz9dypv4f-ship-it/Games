@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from anim import FPS, STYLES  # noqa: E402
 from lib import OUT_DIR, add_camera, add_light, cleanup, import_source, log, render_setup, reset, select_only, verts_np, world_color  # noqa: E402
 from models import MODELS  # noqa: E402
-from rig import build_custom, build_humanoid, skin  # noqa: E402
+from rig import build_custom, build_humanoid, material_bones, skin  # noqa: E402
 
 args = [a for a in sys.argv[1:] if not a.endswith('.py')]
 name = [a for a in args if not a.startswith('--')][0]
@@ -41,10 +41,12 @@ os.makedirs(out, exist_ok=True)
 t0 = time.time()
 
 reset()
-obj = import_source(name, cfg.get('yaw', 0))
-clean = cleanup(obj)
+obj = import_source(name, cfg.get('yaw', 0), center=cfg.get('center', True))
+clean = cleanup(obj, min_island_faces=cfg.get('minIsland', 60))
 arm, P = build_humanoid(obj, cfg['joints']) if cfg['rig'] == 'humanoid' else build_custom(obj, cfg['bones'])
-filled = skin(obj, arm, radius=cfg.get('boneRadius'))
+filled = skin(obj, arm, radius=cfg.get('boneRadius'), heat_materials=cfg.get('heatMaterials'))
+if cfg.get('materialBones'):
+    material_bones(obj, cfg['materialBones'])
 acts = STYLES[cfg['style']](arm, cfg['stride'])
 
 
@@ -63,7 +65,9 @@ def bone_world(bone, frame, act, tail=False):
 
 # ---- walk stride actually keyed: how far a planted foot travels per step (no foot sliding in game)
 walk = acts['walk']
-if 'foot.L' in arm.pose.bones:
+if cfg.get('strideFixed'):  # the clip keys its own planted feet (IK): the stride it was built for
+    stride = cfg['stride']
+elif 'foot.L' in arm.pose.bones:
     yl8, yl24 = bone_world('foot.L', 8, walk).y, bone_world('foot.L', 24, walk).y
     stride = abs(yl8 - yl24)
 else:  # no feet (blobs, flyers, hover): the walk clip is not locked to the ground; the given stride paces it
@@ -143,12 +147,42 @@ if '--no-bake' not in flags:
 
 
 # ---- 6. card picture
+def card_glow(g):
+    """the card picture only: the texture's saturated blue parts (glowing plate edges, seams, eyes)
+    emit light, `g` = {'strength': emission strength, 'color': (r, g, b)} (the game's own glow is
+    added in its shader)"""
+    undo = []
+    for m in obj.data.materials:
+        nt = m.node_tree
+        bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        tex = next((n for n in nt.nodes if n.type == 'TEX_IMAGE'), None)
+        if not bsdf or not tex:
+            continue
+        sep = nt.nodes.new('ShaderNodeSeparateColor')
+        nt.links.new(tex.outputs['Color'], sep.inputs[0])
+        blue = nt.nodes.new('ShaderNodeMath'); blue.operation = 'SUBTRACT'
+        nt.links.new(sep.outputs[2], blue.inputs[0]); nt.links.new(sep.outputs[0], blue.inputs[1])
+        k = nt.nodes.new('ShaderNodeMapRange')
+        k.inputs['From Min'].default_value, k.inputs['From Max'].default_value = 0.08, 0.45
+        nt.links.new(blue.outputs[0], k.inputs['Value'])
+        mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+        mix.inputs['Factor'].default_value = 1.0
+        nt.links.new(tex.outputs['Color'], mix.inputs[6])
+        nt.links.new(k.outputs['Result'], mix.inputs[7])
+        link = nt.links.new(mix.outputs[2], bsdf.inputs['Emission Color'])
+        bsdf.inputs['Emission Strength'].default_value = g.get('strength', 6.0)
+        undo.append((nt, link, bsdf))
+    return undo
+
+
 def card_art():
     s = render_setup((480, 600), samples=96, transparent=True)
     s.view_settings.view_transform = 'Standard'
     s.view_settings.look = 'None'
     s.view_settings.exposure = cfg.get('cardExposure', -0.15)
     w = world_color((0.55, 0.6, 0.75), 0.55)  # noqa: F841
+    glow = cfg.get('cardGlow')
+    undo = card_glow(glow) if glow else []
     pose = cfg.get('heroPose', ['attack', 11])
     use(acts[pose[0]])
     s.frame_set(pose[1])
@@ -156,6 +190,9 @@ def card_art():
     dg = bpy.context.evaluated_depsgraph_get()
     ev = obj.evaluated_get(dg)
     co = np.array([ev.matrix_world @ v.co for v in ev.data.vertices])
+    if cfg.get('cardMaxY') is not None:
+        # frame the body: a long tail trailing behind would pull the picture's centre off it
+        co = co[co[:, 1] < cfg['cardMaxY']]
     lo, hi = co.min(0), co.max(0)
     c = (lo + hi) / 2
     h = hi[2] - lo[2]
@@ -167,12 +204,18 @@ def card_art():
     cam.data.sensor_height = 24
     # frame: model fills ~88% of the height
     cam.data.lens = 24 / (max(h * 1.08, (hi[0] - lo[0]) * cfg.get('cardWidth', 1.25) * 600 / 480) * cfg.get('cardFill', 1.0) / dist)
-    add_light('AREA', (c[0] + 1.6, c[1] - 2.2, hi[2] + 1.2), 260, (1.0, 0.93, 0.82), size=1.6, target=tuple(c))      # warm key
-    add_light('AREA', (c[0] - 2.4, c[1] - 0.6, c[2] + 0.2), 50, (0.7, 0.8, 1.0), size=2.5, target=tuple(c))         # cool fill
-    add_light('AREA', (c[0] - 1.2, c[1] + 2.0, hi[2] + 0.6), 420, (1.0, 1.0, 1.0), size=0.8, target=tuple(c))       # rim (left back)
-    add_light('AREA', (c[0] + 1.6, c[1] + 1.8, hi[2] + 0.2), 320, (1.0, 1.0, 1.0), size=0.8, target=tuple(c))       # rim (right back)
+    kk, rk = cfg.get('cardKey', 1.0), cfg.get('cardRimPower', 1.0)   # key / rim strength (dramatic: less key, more rim)
+    log(f'card: bounds {lo.round(3)} .. {hi.round(3)}, dist {dist:.2f}, lens {cam.data.lens:.1f}, fov_y {math.degrees(cam.data.angle_y):.1f}, cam {tuple(round(x, 2) for x in cam.location)}, obj scale {tuple(obj.matrix_world.to_scale())}, res {s.render.resolution_x}x{s.render.resolution_y} {s.render.resolution_percentage}%')
+    add_light('AREA', (c[0] + 1.6, c[1] - 2.2, hi[2] + 1.2), 260 * kk, (1.0, 0.93, 0.82), size=1.6, target=tuple(c))      # warm key
+    add_light('AREA', (c[0] - 2.4, c[1] - 0.6, c[2] + 0.2), 50 * kk, (0.7, 0.8, 1.0), size=2.5, target=tuple(c))         # cool fill
+    rim = tuple(cfg.get('cardRim', (1.0, 1.0, 1.0)))
+    add_light('AREA', (c[0] - 1.2, c[1] + 2.0, hi[2] + 0.6), 420 * rk, rim, size=0.8, target=tuple(c))       # rim (left back)
+    add_light('AREA', (c[0] + 1.6, c[1] + 1.8, hi[2] + 0.2), 320 * rk, rim, size=0.8, target=tuple(c))       # rim (right back)
     s.render.filepath = os.path.join(out, 'card.png')
     bpy.ops.render.render(write_still=True)
+    for nt, link, bsdf in undo:  # the exported models carry no emission (the game adds its own glow)
+        nt.links.remove(link)
+        bsdf.inputs['Emission Strength'].default_value = 0.0
     for o in list(bpy.context.scene.objects):
         if o.type in ('LIGHT', 'CAMERA'):
             bpy.data.objects.remove(o)
@@ -201,6 +244,28 @@ for level, budget in zip(('high', 'low'), cfg['budget']):
     lod = bpy.context.object
     lod.name = f'{name}_{level}'
     tris = sum(len(p.vertices) - 2 for p in lod.data.polygons)
+    keep = cfg.get('lodKeep')
+    kept = None
+    if tris > budget and keep:
+        # small hard-surface parts (the plates, the eyes) keep every triangle: only the rest is decimated
+        km = {i for i, m in enumerate(lod.data.materials) if m and any(m.name.startswith(k) for k in keep)}
+        if not km:
+            raise RuntimeError(f'lodKeep {keep}: no such materials in {[m.name for m in lod.data.materials]}')
+        import bmesh
+        kept = lod.copy()
+        kept.data = lod.data.copy()
+        bpy.context.collection.objects.link(kept)
+        for ob, drop in ((kept, lambda f: f.material_index not in km), (lod, lambda f: f.material_index in km)):
+            bm = bmesh.new()
+            bm.from_mesh(ob.data)
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if drop(f)], context='FACES')
+            bm.to_mesh(ob.data)
+            bm.free()
+            ob.data.update()
+        select_only(lod)
+        kt = sum(len(p.vertices) - 2 for p in kept.data.polygons)
+        budget -= kt
+        tris = sum(len(p.vertices) - 2 for p in lod.data.polygons)
     if tris > budget:
         dm = lod.modifiers.new('lod', 'DECIMATE')
         dm.ratio = budget / tris
@@ -209,6 +274,10 @@ for level, budget in zip(('high', 'low'), cfg['budget']):
         while lod.modifiers[0].name != 'lod':
             bpy.ops.object.modifier_move_up(modifier='lod')
         bpy.ops.object.modifier_apply(modifier='lod')
+    if kept:
+        select_only(lod)
+        kept.select_set(True)
+        bpy.ops.object.join()
     lod.data.calc_loop_triangles()
     n = len(lod.data.loop_triangles)
     for o in bpy.context.view_layer.objects:

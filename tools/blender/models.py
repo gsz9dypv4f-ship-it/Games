@@ -121,6 +121,44 @@ MODELS = {
         'boneRadius': {'upper_arm.R': 0.08, 'upper_arm.L': 0.08, 'forearm.L': 0.08, 'staff': 0.035, 'staffTop': 0.06, 'forearm.R': 0.09, 'wing1.L': 0.12, 'wing1.R': 0.12, 'wing2.L': 0.16, 'wing2.R': 0.16},
         'cardWidth': 1.04, 'heroPose': ['attack', 6], 'cardYaw': -25,
     },
+    'reactor-rex': {
+        # GOD card. Our own original kaiju, built procedurally (tools/blender/make_reactor_rex.py writes the
+        # source): authored facing -Y with its origin between the feet, so no turn and no re-centring (the
+        # long tail would pull the footprint centre behind the feet)
+        'kind': 'reactorRex', 'yaw': 90, 'center': False, 'minIsland': 0,
+        'rig': 'custom', 'budget': [16000, 6000], 'style': 'kaiju',
+        # walk: foot travel per step (the kaiju clips plant the feet with IK, so this is exact)
+        'stride': 0.16, 'strideFixed': True,
+        # the stomp lands at frame 24 of the attack clips (30 fps)
+        'impact': 24 / 30,
+        # spine, neck, head + jaw, arms, legs and a five-bone tail (head towards -Y)
+        'bones': [['hips', None, [0, 0.07, 0.43], [0, 0.0, 0.53]], ['spine', 'hips', [0, 0.0, 0.53], [0, -0.06, 0.63]],
+                  ['chest', 'spine', [0, -0.06, 0.63], [0, -0.08, 0.74]], ['neck', 'chest', [0, -0.08, 0.74], [0, -0.2, 0.775]],
+                  ['head', 'neck', [0, -0.2, 0.775], [0, -0.5, 0.8]], ['jaw', 'head', [0, -0.215, 0.742], [0, -0.5, 0.71]],
+                  ['upper_arm.L', 'chest', [0.2, -0.09, 0.71], [0.255, -0.12, 0.58]], ['forearm.L', 'upper_arm.L', [0.255, -0.12, 0.58], [0.262, -0.31, 0.55]],
+                  ['hand.L', 'forearm.L', [0.262, -0.31, 0.55], [0.265, -0.44, 0.48]],
+                  ['upper_arm.R', 'chest', [-0.2, -0.09, 0.71], [-0.255, -0.12, 0.58]], ['forearm.R', 'upper_arm.R', [-0.255, -0.12, 0.58], [-0.262, -0.31, 0.55]],
+                  ['hand.R', 'forearm.R', [-0.262, -0.31, 0.55], [-0.265, -0.44, 0.48]],
+                  ['thigh.L', 'hips', [0.14, 0.02, 0.42], [0.158, -0.055, 0.235]], ['shin.L', 'thigh.L', [0.158, -0.055, 0.235], [0.168, 0.01, 0.075]],
+                  ['foot.L', 'shin.L', [0.168, 0.01, 0.075], [0.168, -0.17, 0.02]],
+                  ['thigh.R', 'hips', [-0.14, 0.02, 0.42], [-0.158, -0.055, 0.235]], ['shin.R', 'thigh.R', [-0.158, -0.055, 0.235], [-0.168, 0.01, 0.075]],
+                  ['foot.R', 'shin.R', [-0.168, 0.01, 0.075], [-0.168, -0.17, 0.02]],
+                  ['tail1', 'hips', [0, 0.1, 0.44], [0, 0.3, 0.355]], ['tail2', 'tail1', [0, 0.3, 0.355], [0, 0.5, 0.26]],
+                  ['tail3', 'tail2', [0, 0.5, 0.26], [0, 0.7, 0.16]], ['tail4', 'tail3', [0, 0.7, 0.16], [0, 0.88, 0.09]],
+                  ['tail5', 'tail4', [0, 0.88, 0.09], [0, 1.09, 0.04]]],
+        'pivots': {'head': 'neck', 'legL': 'thigh.L', 'legR': 'thigh.R', 'armL': 'upper_arm.L', 'armR': 'upper_arm.R', 'tail': 'tail1'},
+        # rigid parts by material: the upper teeth and eyes ride on the skull, the lower teeth on the jaw
+        'materialBones': {'horn_head': 'head', 'horn_jaw': 'jaw', 'eyes': 'head'},
+        'boneRadius': {'jaw': 0.09},
+        # bone heat on the closed body only; the plates and claws take the weights of the skin under them
+        'heatMaterials': ['skin'],
+        # the low LOD keeps every plate triangle (the glowing edges are the silhouette)
+        'lodKeep': ['plates', 'eyes', 'horn'],
+        # card picture: mid-roar, plates blazing, cold blue rim light
+        'heroPose': ['attack', 18], 'cardYaw': -48, 'cardFill': 1.5, 'cardMaxY': 0.75, 'cardWidth': 1.0, 'cardExposure': -1.3, 'cardKey': 0.6, 'cardRimPower': 1.6,
+        'cardGlow': {'strength': 24.0}, 'cardRim': (0.55, 0.8, 1.0),
+        'previewCam': [(1.7, -2.3, 1.1), (0, 0.15, 0.4)],
+    },
     'storm-wyrm': {
         # the scan's head points along -X: turn it to face forward
         'kind': 'stormWyrm', 'yaw': 90, 'rig': 'custom', 'budget': [16000, 6000], 'style': 'dragon', 'stride': 0.4,

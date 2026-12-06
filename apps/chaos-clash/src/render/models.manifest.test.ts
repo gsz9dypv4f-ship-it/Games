@@ -1,5 +1,6 @@
-// The optimised 3D models in public/models: the scans (scripts/build-models.mjs) and the artist's
-// rigged units (scripts/pack-astra-units.mjs). Both levels of detail, inside their triangle
+// The optimised 3D models in public/models: the scans (scripts/build-models.mjs), the artist's
+// rigged units (scripts/pack-astra-units.mjs) and the procedural Blender models of the GOD cards
+// (tools/blender + scripts/pack-blender-models.mjs). Both levels of detail, inside their triangle
 // budgets (docs/art-specs.md), small, and rigged.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -18,7 +19,7 @@ const BUDGET: Record<string, [number, number]> = {
   alienSwarm: [3150, 1300], gooMonster: [8400, 3300], sideTower: [16800, 6600], mainTower: [18900, 7700],
   stormWyrm: [18900, 7350],
 };
-const scans = Object.entries(manifest).filter(([, m]) => m.pipeline !== 'astra');
+const scans = Object.entries(manifest).filter(([, m]) => m.pipeline === undefined);
 
 describe('scanned models', () => {
   it('the stock scans, two levels of detail each, inside their budgets', () => {
@@ -107,5 +108,50 @@ describe("Astra's rigged units (art-astra/units)", () => {
     expect(manifest.streetBrawler.anim!.impact).toBeCloseTo(9 / 30);
     expect(manifest.scrapBot.anim!.stride).toBe(0.14);
     expect(manifest.thunderRhino.anim!.altUse).toBe('charge');
+  });
+});
+
+// ---- the GOD cards' procedural Blender models ----
+/** per card: [high, low] triangle budget */
+const BLENDER_BUDGET: Record<string, [number, number]> = { reactorRex: [16000, 6000] };
+const blender = Object.entries(manifest).filter(([, m]) => m.pipeline === 'blender');
+
+describe('procedural Blender models (GOD cards)', () => {
+  it('exactly the GOD cards, both levels inside their budgets, small', () => {
+    expect(blender.map(([k]) => k).sort()).toEqual(Object.keys(BLENDER_BUDGET).sort());
+    for (const [kind, m] of blender) {
+      for (const lv of ['high', 'low'] as const) {
+        const f = new URL(m[lv].file, DIR);
+        expect(existsSync(f), `${kind} ${lv}`).toBe(true);
+        expect(statSync(f).size, `${kind} ${lv}`).toBe(m[lv].bytes);
+      }
+      expect(m.high.tris, kind).toBeLessThanOrEqual(BLENDER_BUDGET[kind][0]);
+      expect(m.low.tris, kind).toBeLessThanOrEqual(BLENDER_BUDGET[kind][1]);
+      expect(m.low.tris, kind).toBeLessThan(m.high.tris);
+      expect(m.high.bytes, kind).toBeLessThan(1_000_000);
+      expect(m.low.bytes, kind).toBeLessThan(m.high.bytes);
+    }
+  });
+  it('a shared skeleton, every clip (the stomp both ways), a contact moment and its on-screen height', () => {
+    for (const [kind, m] of blender) {
+      expect(m.rig, kind).toBe('skinned');
+      expect(m.sharedRig, kind).toBe(true);
+      expect(m.high.bones, kind).toBeGreaterThan(3);
+      const a = m.anim!;
+      expect(Object.keys(a.clips), kind).toEqual(expect.arrayContaining(['attack', 'attack_alt', 'death', 'deploy', 'hit', 'idle', 'walk']));
+      expect(a.clips.idle.loop && a.clips.walk.loop && !a.clips.death.loop && !a.clips.attack.loop, kind).toBe(true);
+      expect(a.stride, kind).toBeGreaterThan(0);
+      expect(a.impact, kind).toBeGreaterThan(0.1);
+      expect(a.impact, kind).toBeLessThan((a.clips.attack.frames - 1) / a.fps);
+      expect(a.altUse, kind).toBe('alternate');
+      expect(a.impactAlt!, kind).toBeLessThan((a.clips.attack_alt.frames - 1) / a.fps);
+      expect(m.heightK, kind).toBeGreaterThan(0.5);
+      expect(m.heightK, kind).toBeLessThan(2.5);
+    }
+  });
+  it('Reactor Rex is drawn about as big as the Void Colossus', () => {
+    // footprint radius 1.3 vs 1.25 (chaos-core): the same drawn height within 5%
+    const rex = 1.3 * manifest.reactorRex.heightK!, vc = 1.25 * manifest.voidColossus.heightK!;
+    expect(Math.abs(rex / vc - 1)).toBeLessThan(0.05);
   });
 });

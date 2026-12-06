@@ -19,6 +19,7 @@
     "test:smoke": "node scripts/free-test-ports.mjs && playwright test --trace off --grep @smoke",
     "test:ports": "node scripts/free-test-ports.mjs",
     "models:astra": "node scripts/pack-astra-units.mjs",
+    "models:blender": "node scripts/pack-blender-models.mjs",
     "props": "node scripts/build-props.mjs apps/chaos-clash/assets-src/props apps/chaos-clash/public/props"
   },
   "engines": {
