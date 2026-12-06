@@ -18,7 +18,7 @@ import type { Friend, Social } from '../online/social';
 import {
   ARENAS, TROPHY_ROAD, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, COSMETICS,
   isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
-  gemsToOpen, chestTimeText, loginStatus, LOGIN_CALENDAR, PLAYER_XP, RARITY, setDeckCard,
+  gemsToOpen, chestOdds, chestTimeText, loginStatus, LOGIN_CALENDAR, PLAYER_XP, RARITY, setDeckCard,
   type BattleRewards, type CardId, type ChestKind, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
 import { buy, claimAchievement, claimLogin, claimQuest, claimRoad, nowServer, openChest, refreshQuests, startUnlock } from '../progressOps';
@@ -467,6 +467,11 @@ export class Menus {
     const box = el('div', 'box cc-chestsheet');
     const cards = def.cards + def.cardsPerArena * c.arena;
     box.innerHTML = `<div class="pic">${chestSvg(c.kind)}</div><h2>${def.name}</h2><div class="cc-subline">Arena ${c.arena + 1} · about ${cards} cards · ${Math.round(def.coins[0] * (1 + c.arena * 0.6))}-${Math.round(def.coins[1] * (1 + c.arena * 0.6))} coins</div>`;
+    const odds = chestOdds(c.kind);
+    const pct = (p: number) => `${(p * 100).toLocaleString('en-GB', { maximumFractionDigits: 4 })}%`;
+    const details = el('details', 'cc-chest-odds');
+    details.innerHTML = `<summary>Card drop odds</summary><p>Each chest can drop any card in any arena. Arena changes reward size, not the card pool. Common copies make up most of the reward.</p><p>Chance per chest: Rare ${pct(odds.rare)} · Epic ${pct(odds.epic)} · Legendary ${pct(odds.legendary)} · Mythic ${pct(odds.mythic)}${odds.otherGod ? ` · ${odds.reactorRex ? 'Other GOD' : 'GOD'} ${pct(odds.otherGod)}` : ''}${odds.reactorRex ? ` · Reactor Rex ${pct(odds.reactorRex)}` : ''}.</p><p>Owned cards, especially those with fewer than three spare copies, get a small preference within their rarity. Reactor Rex has fixed odds.</p>`;
+    box.appendChild(details);
     const row = el('div', 'cc-row');
     const gems = gemsToOpen(c, now);
     const unlocking = p.chests.some((o) => o && o !== c && o.unlockEnd !== null && now < o.unlockEnd);

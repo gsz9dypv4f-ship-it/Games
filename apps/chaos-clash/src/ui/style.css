@@ -620,6 +620,10 @@ html.cc-locked body { position: fixed; inset: 0; }
 @keyframes cc-chestwiggle { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(-7deg) scale(1.06); } 86% { transform: rotate(7deg) scale(1.06); } }
 .cc-chestsheet .pic svg { width: 120px; height: 110px; display: block; margin: 0 auto; }
 .cc-chestsheet h2 { text-align: center; }
+.cc-chest-odds { margin: 12px 0; padding: 8px 12px; border-radius: 12px; border: 1px solid currentColor; font-size: .9em; text-align: left; }
+.cc-chest-odds summary { cursor: pointer; min-height: 26px; font-weight: 800; }
+.cc-chest-odds p { margin: 8px 0; line-height: 1.35; }
+
 .cc-chestsheet .cc-row .cc-btn svg { width: 16px; height: 16px; vertical-align: -3px; }
 
 /* chest opening */

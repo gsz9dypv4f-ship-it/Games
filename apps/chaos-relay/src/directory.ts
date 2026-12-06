@@ -458,9 +458,16 @@ export class Directory extends DurableObject {
       // first time: keep the progress the phone already has (cut down where it can't be real). The ops
       // sent along are already part of it.
       const raw = b.migrate && typeof b.migrate === 'object' ? (b.migrate as Partial<Profile>) : {};
-      const seed = typeof raw.seed === 'number' ? raw.seed : crypto.getRandomValues(new Uint32Array(1))[0];
+      // The phone's starter RNG is not a canonical chest seed.
+      const seed = crypto.getRandomValues(new Uint32Array(1))[0];
       // A save code or first-sync body is not proof that a cosmetic was earned.
-      const m = migrateProgress({ ...raw, cosmetics: undefined }, seed);
+      // Reactor Rex is new, so there is no legitimate legacy ownership to import.
+      // Later verified chest and code operations can grant it; a raw snapshot cannot.
+      const cards = raw.cards && typeof raw.cards === 'object'
+        ? Object.fromEntries(Object.entries(raw.cards).filter(([id]) => id !== 'reactorRex')) : raw.cards;
+      const pendingCards = Array.isArray(raw.pendingCards)
+        ? raw.pendingCards.filter(entry => entry?.card !== 'reactorRex') : raw.pendingCards;
+      const m = migrateProgress({ ...raw, seed, cards, pendingCards, cosmetics: undefined }, seed);
       // Only future verified claims may restore phone-only legacy Trophy Road cosmetics.
       m.profile.road.claimed = m.profile.road.claimed.filter((i) => TROPHY_ROAD[i]?.reward.type !== 'cosmetic');
       for (const a of ACHIEVEMENTS) if (a.stat === 'verifiedTrophies') delete m.profile.achievements[a.id];

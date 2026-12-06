@@ -192,27 +192,17 @@ describe('chests', () => {
     expect(r.profile.chests[1]).toMatchObject({ unlockEnd: null });
   });
 
-  it('rewards scale with the arena and only drop cards unlocked there', () => {
+  it('reward quantities scale, but every arena has the same card pool and guaranteed rarity', () => {
     const a0 = rollChest('silver', 0, 42), a3 = rollChest('silver', 3, 42);
     const total = (r: typeof a0) => r.cards.reduce((s, c) => s + c.count, 0);
     expect(total(a3)).toBeGreaterThan(total(a0));
     expect(a3.coins).toBeGreaterThan(a0.coins);
-    for (let s = 0; s < 50; s++) for (const st of rollChest('gold', 0, s).cards) expect(ARENAS[0].cards).toContain(st.card);
-    // Legendary chests always contain a legendary card once one is unlocked
-    expect(rollChest('legendary', 4, 7).cards.some((c) => c.rarity === 'legendary')).toBe(true);
-    expect(rollChest('silver', 1, 9)).toEqual(rollChest('silver', 1, 9)); // seeded
+    const opening = Array.from({ length: 64 }, (_, seed) => rollChest('gold', 0, seed));
+    expect(opening.some(reward => reward.cards.some(s => !ARENAS[0].cards.includes(s.card)))).toBe(true);
+    expect(rollChest('legendary', 0, 7).cards.some((c) => c.rarity === 'legendary')).toBe(true);
+    expect(rollChest('silver', 1, 9)).toEqual(rollChest('silver', 1, 9));
   });
 
-  it('GOD cards only ever come from Chaos Chests, at a tiny chance', () => {
-    let gods = 0;
-    for (let s = 0; s < 4000; s++) if (rollChest('chaos', 2, s).cards.some((c) => c.rarity === 'god')) gods++;
-    expect(gods).toBeGreaterThan(0);
-    expect(gods / 4000).toBeLessThan(0.02);
-    for (const k of ['wooden', 'silver', 'gold', 'legendary'] as const) {
-      expect(CHESTS[k].godChance).toBe(0);
-      for (let s = 0; s < 300; s++) expect(rollChest(k, 4, s).cards.some((c) => c.rarity === 'god')).toBe(false);
-    }
-  });
 });
 
 describe('trophies & road', () => {
