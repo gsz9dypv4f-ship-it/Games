@@ -89,6 +89,46 @@ Astra was away, so the auditor merged her open preview PRs in order, without for
 - **Reactor Rex secret code:** in `SECRET_CODES` as a salted SHA-256 hash only. Until the card exists, redeeming it saves Rex as a pending card, which is granted automatically once the card is added. The plain code is not in the repo; the owner has it.
 - **Tests:** `packages/chaos-core/src/rewards.test.ts` covers the pool, the boost, Rex's rates (with a test card registered) and the code entry.
 
+## For Astra: Reactor Rex and the menu backdrop (2026-12-06, afternoon)
+
+### Reactor Rex: a second version exists, compare before merging yours
+
+While you were away the auditor built the GOD card **Reactor Rex** (card id `reactorRex`) on the preview. **If you have your own unmerged Rex, please compare the two and keep the better model and art. Don't add a second card:** there must be exactly one `reactorRex` entry in `GOD_CARDS`.
+
+What is in this version and where:
+
+- **Card and stats:** `packages/chaos-core/src/godCards.ts`. Cost 9, 7000 HP (the most in the game), very slow (0.5), ground stomp that hurts and briefly stuns troops around its target.
+- **Chaos upgrades:** `chaos.ts`, added by id after the `CHAOS` object (Tremor Steps, Reactor Hide, Meltdown Core, Atomic Fury). They reuse existing upgrade icons.
+- **Ability, Atomic Breath (2 elixir, 14 s cooldown):** a new `breath` zone in `sim.ts` (`useAbility`, `breathPrey`, `updateBreath`). It charges for 1.2 s, then a 3 s beam turns slowly toward the nearest enemy troop within 6 tiles. It does heavy troop damage and half damage to towers and buildings. It pauses while Rex is frozen or stunned. GOD cards can now use abilities (`canUseAbility` allowed only mythics before).
+- **Visuals and sound:**
+  - `render/fx.ts` `breathFx` and the `breath` event: rising blue sparks, beam glow, scorch marks, screen shake.
+  - `Fx.plateGlow`: plate fill 0..1 per unit id, for the model's plate emissive.
+  - `game/match.ts`: the sounds.
+- **Bots:**
+  - `bot.ts` treats Rex like the Void Colossus: it saves up, then plays it at the back as a tank and backs it up.
+  - Bots breathe only when enemy troops are in reach.
+- **Balance:** `rexBalance.test.ts` runs 480 battles between two strong bots, one deck swapping a card for Rex. Rex wins 63.5% (the target is 60-65%). `reactorRex.test.ts` checks:
+  - the charge delay;
+  - the beam tracking and destroying a troop;
+  - towers taking half;
+  - a frozen Rex holding its fire;
+  - the stomp.
+- **Model and art:** made in Blender, headless. Original design (not based on any film monster). See the model section below once it lands: `tools/blender/models.py` (`reactor-rex`), the `kaiju` style in `anim.py`, `public/models/reactor-rex.*`, `public/cards/reactorRex.webp` and `public/cards/hero/reactorRex.webp`. To swap in your model, replace the source GLB or the packed files and keep the `reactorRex` card id.
+- **Rewards (already wired):** 0.5% from Chaos Chests, 0.1% from Legendary Chests, and the secret code (salted hash in `codes.ts`).
+
+**Preview-only test unlock:** `apps/chaos-clash/src/dev/previewUnlocks.ts`.
+- **Why it exists:** the live relay runs the older game (v4) and doesn't know Rex. A code redeemed on the preview would be undone by the next sync.
+- **What it does:** the preview remembers cards unlocked by a code and gives them back after each sync. In the live build `IS_PREVIEW` is `false` and the code is dropped (checked: not in the live bundle).
+- **Remove it** once the relay ships with Rex.
+
+### Menu backdrop (Option A, backgrounds only)
+
+The home and menu screens now sit on a full-bleed painting of the player's current arena (gsz9dypv4f-ship-it/Games#138). It is built to be extended by your full Option A rebuild:
+
+- **Module:** `src/ui/menuBackdrop.ts` and `menuBackdrop.css`. The API is `mountMenuBackdrop`, `setMenuArena`, `setMenuArenaForTrophies` and `setMenuBackdropVisible`. The CSS variables are `--menu-arena-art`, `--menu-arena-fallback` and `--menu-scrim`.
+- **Images:** `public/menu-backdrop/<arena>.webp`, made from your arena unlock panels by `scripts/bake-menu-backdrops.mjs`. To use real Arena World art, drop in new files with the same names.
+- **Missing mockups:** no Option A mockup was found in `art-astra/ui/`, so nothing new was painted.
+
 ## Security and cheating
 
 ### S1 (critical): import a maxed-out profile on first sync

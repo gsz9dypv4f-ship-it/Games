@@ -330,6 +330,70 @@ const pogoBot: ModelDef = {
   },
 };
 
+// ------------------------------------------------------------------ Reactor Rex (GOD)
+// The code-built stand-in for the Blender model (tools/blender/make_reactor_rex.py): an upright
+// charcoal kaiju with a blunt wedge head, thick clawed forearms, a long heavy tail and rows of
+// angular crystal plates down its back whose edges glow reactor blue; cracked glow seams on the chest.
+const REX = '#25272c', REX_D = '#17181c', REX_L = '#3a3d44', REX_GLOW = '#3fb8ff', CLAW = '#d8d2c4';
+function reactorRexParts(k: Kit): PartSpec[] {
+  return [
+    part(k, 'body', [0, 1.2, 0], () => {
+      k.blob(0.62, REX, [0, 1.45, 0], [1.05, 1.25, 0.95]); // barrel chest
+      k.blob(0.55, REX_D, [0, 0.95, -0.05], [1.1, 0.85, 1.0]); // hips
+      k.blob(0.36, REX_L, [0, 1.35, 0.34], [1.1, 1.3, 0.5]); // belly plate
+      // cracked seams on the chest
+      for (const [a, b] of [[[0.18, 1.85, 0.5], [0.02, 1.55, 0.55]], [[-0.22, 1.78, 0.48], [-0.04, 1.5, 0.55]], [[0.02, 1.55, 0.55], [0.12, 1.25, 0.5]]] as Array<[V3, V3]>) k.tube([a, b], 0.028, REX_GLOW, true);
+      // the tail: a heavy taper trailing back and down
+      k.tube([[0, 1.0, -0.45], [0, 0.75, -1.05], [0, 0.45, -1.6], [0, 0.22, -2.1]], 0.2, REX_D);
+      k.cone(0.12, 0.45, REX_D, [0, 0.18, -2.35], [-PI / 2 - 0.25, 0, 0], 6);
+      // three offset rows of crystal plates, edges lit (team-free reactor blue)
+      for (let i = 0; i < 7; i++) {
+        const t = i / 6, y = 2.0 - t * 1.3, z = -0.42 - t * 0.9, s = 1 - t * 0.55;
+        k.cone(0.13 * s, 0.5 * s, REX_D, [0, y + 0.2 * s, z], [-0.35, 0, 0], 4);
+        k.light(0.04, 0.42 * s, 0.04, REX_GLOW, [0, y + 0.2 * s, z - 0.02], [-0.35, 0, 0]);
+        if (i < 6) for (const sx of [1, -1]) {
+          k.cone(0.09 * s, 0.32 * s, REX_D, [sx * 0.2, y + 0.04, z + 0.06], [-0.3, 0, sx * -0.35], 4);
+          k.light(0.03, 0.26 * s, 0.03, REX_GLOW, [sx * 0.21, y + 0.04, z + 0.05], [-0.3, 0, sx * -0.35]);
+        }
+      }
+    }),
+    part(k, 'head', [0, 2.15, 0.25], () => {
+      k.chunk(0.5, 0.36, 0.7, REX, [0, 2.3, 0.55], [0.08, 0, 0]); // blunt armoured wedge
+      k.chunk(0.56, 0.12, 0.34, REX_L, [0, 2.48, 0.62], [0.2, 0, 0]); // heavy brow
+      k.chunk(0.42, 0.14, 0.55, REX_D, [0, 2.1, 0.58], [-0.1, 0, 0]); // jaw
+      for (const sx of [1, -1]) k.light(0.08, 0.04, 0.04, G, [sx * 0.16, 2.38, 0.88]); // team-coloured eyes under the brow
+      for (let i = 0; i < 4; i++) for (const sx of [1, -1]) k.cone(0.025, 0.07, CLAW, [sx * (0.08 + i * 0.04), 2.18, 0.86 - i * 0.08], [PI, 0, 0], 4);
+    }),
+    ...[1, -1].map((sx) => part(k, sx > 0 ? 'armL' : 'armR', [sx * 0.55, 1.85, 0.1], () => {
+      k.limb([sx * 0.55, 1.85, 0.1], [sx * 0.68, 1.45, 0.3], 0.17, REX);
+      k.limb([sx * 0.68, 1.45, 0.3], [sx * 0.66, 1.25, 0.62], 0.19, REX, 0.15); // thick forearm
+      for (let c = -1; c <= 1; c++) k.cone(0.035, 0.16, CLAW, [sx * 0.66 + c * 0.07, 1.2, 0.8], [PI / 2 + 0.4, 0, 0], 5);
+    })),
+    ...[1, -1].map((sx) => part(k, sx > 0 ? 'legL' : 'legR', [sx * 0.38, 0.95, 0], () => {
+      k.limb([sx * 0.38, 0.95, 0], [sx * 0.42, 0.45, 0.12], 0.27, REX);
+      k.limb([sx * 0.42, 0.45, 0.12], [sx * 0.42, 0.12, 0.0], 0.2, REX_D);
+      k.chunk(0.42, 0.18, 0.6, REX_D, [sx * 0.42, 0.09, 0.14]);
+      for (let c = -1; c <= 1; c++) k.cone(0.04, 0.12, CLAW, [sx * 0.42 + c * 0.12, 0.06, 0.46], [PI / 2, 0, 0], 5);
+    })),
+  ];
+}
+const reactorRex: ModelDef = {
+  gait: { legLen: 0.95, swing: 0.24 }, build: reactorRexParts, height: 3.0, scale: 1.3, debris: [REX, REX_D, REX_GLOW], death: 'shatter',
+  anim(s, o) {
+    const m = s.move, sw = sin(s.phase), cw = cos(s.phase);
+    // lumbering: long slow steps, the body rolls over the planted foot
+    o.legL = { rx: sw * 0.24 * m, py: Math.max(0, -cw) * 0.05 * m };
+    o.legR = { rx: -sw * 0.24 * m, py: Math.max(0, cw) * 0.05 * m };
+    // the attack is a stomp: the body rears, then drops on the slam
+    const a = ease.strike(s.attack, 0.8);
+    o.armL = { rx: -sw * 0.15 * m - a * 0.6, rz: 0.08 };
+    o.armR = { rx: sw * 0.15 * m - a * 0.6, rz: -0.08 };
+    const breathe = sin(s.time * 2.1 + s.seed * 3);
+    o.body = { py: Math.abs(cw) * 0.04 * m + breathe * 0.012 - a * 0.08, rz: sw * 0.05 * m, rx: 0.05 * m + a * 0.12, sy: 1 + breathe * 0.01 };
+    o.head = { ry: sin(s.time * 0.45 + s.seed * 4) * 0.18, rx: s.special ? -0.4 : -a * 0.2 };
+  },
+};
+
 export const UNIT_MODELS_A = {
-  voidColossus, voidShard, ravenQueen, raven, mechaShark, graffitiKid, skateGoblins, bubbleCannon, fireflyDrones, pogoBot,
+  reactorRex, voidColossus, voidShard, ravenQueen, raven, mechaShark, graffitiKid, skateGoblins, bubbleCannon, fireflyDrones, pogoBot,
 };

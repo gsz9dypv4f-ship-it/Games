@@ -82,6 +82,8 @@ export interface Entity {
   boostHit: number;
   /** Tempest Dive: ticks left in the air (out of reach, not attacking); then it lands on dive x/y */
   diving?: number;
+  /** Atomic Breath: ticks left standing still while it charges and breathes */
+  breathing?: number;
   diveX?: number;
   diveY?: number;
   /** Raven Queen / Graffiti Kid: ticks until the next raven / paint */
@@ -164,7 +166,7 @@ export interface Projectile {
 export interface Zone {
   id: number;
   team: Team;
-  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm' | 'paint' | 'blackhole' | 'warp' | 'heal' | 'echo';
+  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm' | 'paint' | 'blackhole' | 'warp' | 'heal' | 'echo' | 'breath';
   /** the spell that made it (bombs from new damage spells, pull zones) */
   card?: CardId;
   x: number; y: number; radius: number;
@@ -183,6 +185,15 @@ export interface Zone {
   power?: number;
   /** the seat that cast it (echoes) */
   seat?: Seat;
+  /** Atomic Breath: the breathing unit, where the beam ends, ticks of charging left (plates light up),
+   *  beam width, how fast the end point turns (tiles per tick), towers' share of the damage, beam length */
+  owner?: number;
+  aimX?: number; aimY?: number;
+  charge?: number;
+  width?: number;
+  turn?: number;
+  towerFactor?: number;
+  reach?: number;
 }
 
 /** what a chaos upgrade just did, for the renderer */
@@ -264,6 +275,8 @@ export type SimEvent =
   | { type: 'hatch'; id: number; x: number; y: number; team: Team }
   /** Phoenix Rebirth Flare */
   | { type: 'nova'; x: number; y: number; radius: number; team: Team }
+  /** Atomic Breath: the plates start charging / the beam fires (the zone carries the beam itself) */
+  | { type: 'breath'; x: number; y: number; team: Team; id: number; phase: 'charge' | 'fire' }
   /** a black hole collapsed */
   | { type: 'collapse'; x: number; y: number; radius: number; team: Team }
   /** (team = the seat the offer is for) */

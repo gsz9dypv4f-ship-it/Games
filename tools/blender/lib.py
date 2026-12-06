@@ -31,8 +31,10 @@ def select_only(obj):
     bpy.context.view_layer.objects.active = obj
 
 
-def import_source(name, yaw_deg=0.0):
-    """Import assets-src/models/<name>.glb as one mesh, normalised (facing -Y, feet at 0, height 1)."""
+def import_source(name, yaw_deg=0.0, center=True):
+    """Import assets-src/models/<name>.glb as one mesh, normalised (facing -Y, feet at 0, height 1).
+    center=False keeps the source's own ground origin (a long tail would otherwise pull the
+    footprint centre away from the feet)."""
     bpy.ops.import_scene.gltf(filepath=os.path.join(SRC_MODELS, f'{name}.glb'))
     meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
     for o in list(bpy.context.scene.objects):
@@ -54,7 +56,8 @@ def import_source(name, yaw_deg=0.0):
     co = verts_np(obj)
     lo, hi = co.min(0), co.max(0)
     h = hi[2] - lo[2]
-    obj.data.transform(Matrix.Scale(1 / h, 4) @ Matrix.Translation((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2])))
+    cx, cy = ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2) if center else (0.0, 0.0)
+    obj.data.transform(Matrix.Scale(1 / h, 4) @ Matrix.Translation((-cx, -cy, -lo[2])))
     obj.name = name
     obj.data.name = name
     return obj

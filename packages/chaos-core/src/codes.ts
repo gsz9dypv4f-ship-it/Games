@@ -10,6 +10,7 @@
 // then add it to SECRET_CODES below with its reward. Rewards can be combined with 'bundle'.
 // A code for a card that isn't in the game yet still works: the unlock is saved in the
 // profile and granted automatically once the card is added in a later update.
+import './godCards'; // registers the GOD cards (Reactor Rex) wherever the sim, chests or codes are used
 import { CARD_IDS, CARDS, type CardId } from './balance';
 import { arenaIndex, freeSlot, grantCards, grantChest, type ChestKind, type ChestReward, type Profile } from './economy';
 import { sha256 } from './sha256';

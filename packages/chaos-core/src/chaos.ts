@@ -344,3 +344,11 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'monsoon', name: 'Monsoon', description: 'A huge 8 s storm that heals and speeds your troops up 60%', icon: 'zone', effect: { radiusMult: 1.6, durationAdd: 4, zone: { kind: 'haste', r: 1, s: 8, v: 1.6 } } },
   ),
 };
+
+// Reactor Rex is a GOD card added from data (godCards.ts), so its upgrades are added by id
+(CHAOS as Record<string, Four>).reactorRex = four(
+    { key: 'tremor', name: 'Tremor Steps', description: 'Bigger stomps that stun troops longer', icon: 'stun', effect: { stompRadius: 2.6, stompStun: 0.6 } },
+    { key: 'hide', name: 'Reactor Hide', description: 'Reflects 30% of damage back at attackers', icon: 'reflect', effect: { reflect: 0.3 } },
+    { key: 'meltdown', name: 'Meltdown Core', description: 'Its fall leaves a huge radioactive blaze', icon: 'zone', effect: { deathZone: { kind: 'burn', r: 3, s: 5, v: 140 } } },
+    { key: 'fury', name: 'Atomic Fury', description: 'Hits 30% harder; Atomic Breath reaches 30% farther', icon: 'nuke', effect: { damageMult: 1.3, radiusMult: 1.3 } },
+  );

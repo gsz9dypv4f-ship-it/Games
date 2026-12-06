@@ -489,6 +489,43 @@ export class FxRenderer {
     return hit;
   }
 
+  /** Reactor Rex: how lit its dorsal plates are (0..1, filling tail to neck) per unit id; the unit renderer reads it */
+  readonly plateGlow = new Map<number, number>();
+  private breathScorchAt = new Map<number, number>();
+
+  /** Atomic Breath: plates light up bottom to top while it charges, then a blue plasma beam
+   *  from the jaws to where it's aimed (the sim turns it slowly after troops), scorching the ground */
+  private breathFx(z: Simulation['zones'][number], sim: Simulation) {
+    const u = z.owner !== undefined ? sim.entity(z.owner) : undefined;
+    if (!u) return;
+    const hi = this.quality === 'high', lo = this.quality === 'low';
+    const ab = CARDS[z.card!]?.ability?.effect;
+    const total = ab && ab.kind === 'breath' ? ab.charge * TICK_RATE : 24;
+    const height = 2.6 + u.radius * 1.3;
+    const charging = (z.charge ?? 0) > 0;
+    const fill = charging ? 1 - (z.charge ?? 0) / total : 1;
+    this.plateGlow.set(u.id, fill);
+    if (charging) {
+      // blue sparks climb the back as the plates light up
+      if (Math.random() < (lo ? 0.4 : 1)) {
+        const h = 0.6 + fill * (height - 0.6);
+        this.add.emit(toWorld(u.x + rnd(0.5), u.y + rnd(0.5), h), vv(rnd(0.4), 1.5 + Math.random(), rnd(0.4)), 0.35, 0.22, 0.04, Math.random() < 0.6 ? '#4fc3ff' : '#d8f4ff', 0, 0);
+      }
+      if (fill > 0.85) this.burst('flash', toWorld(u.x, u.y, height), '#8fdcff', 0.2, 1.1, 0.12, 0.5);
+      return;
+    }
+    const ax = z.aimX ?? u.x, ay = z.aimY ?? u.y;
+    const end = toWorld(ax, ay, 0.25);
+    // impact: sparks, glow and a trail of scorch marks
+    // a hot glow where it hits
+    if (Math.random() < (lo ? 0.3 : 0.7)) this.burst('flash', toWorld(ax, ay, 0.6), '#9fe6ff', 0.4, 1.6, 0.12, 0.8);
+    if (Math.random() < (lo ? 0.3 : 0.8)) this.sparks(end, hi ? 4 : 2, Math.random() < 0.5 ? '#7fdcff' : '#ffffff', 5, 0.18, 0.35);
+    if (Math.random() < (hi ? 0.5 : 0.2)) this.puff(toWorld(ax, ay, 0.3), 1, '#2a3344', 0.6, 0.9, 0.7);
+    const last = this.breathScorchAt.get(z.id) ?? -1;
+    if (this.frameNo - last > (lo ? 10 : 5)) { this.breathScorchAt.set(z.id, this.frameNo); this.addScorch(ax, ay, 0.7 + Math.random() * 0.3); }
+    this.shake = Math.max(this.shake, 0.22);
+  }
+
   /** a burn mark / crater that stays on the ground for ~10 s */
   private addScorch(x: number, y: number, r: number) {
     if (this.scorchList.length >= 24) this.scorchList.shift();
@@ -794,6 +831,18 @@ export class FxRenderer {
           }
           break;
         }
+        case 'breath': {
+          // Atomic Breath: a hum and rising light while it charges, then a blinding flash and a big shake as it fires
+          const u = sim.entity(ev.id);
+          const h = 2.6 + (u?.radius ?? 1.3) * 1.3;
+          if (ev.phase === 'charge') this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#4fc3ff', 0.4, 3.2, 0.9, 0.8);
+          else {
+            this.burst('flash', toWorld(ev.x, ev.y, h), '#bfeaff', 0.4, 3.4, 0.3, 1);
+            this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#6fd8ff', 0.6, 4.5, 0.6, 0.9);
+            this.shake = Math.max(this.shake, 0.7);
+          }
+          break;
+        }
         case 'stomp':
           this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#ffe7a0', 0.5, 3.2, 0.45, 0.8);
           this.puff(toWorld(ev.x, ev.y, 0.1), 6, '#cdb894', 1.0, 0.6, 0.7);
@@ -1074,6 +1123,19 @@ export class FxRenderer {
       if (b.age > b.life) { swapRemove(this.beamList, i); continue; }
       beam(b.a, b.b, tmpCol.copy(b.color).multiplyScalar(1 - b.age / b.life), b.width);
     }
+    // Atomic Breath: drawn straight from the sim every frame at full strength (glow, hot core, white centre)
+    for (const z of sim.zones) {
+      if (z.kind !== 'breath' || (z.charge ?? 0) > 0 || z.owner === undefined) continue;
+      const u = sim.entity(z.owner);
+      if (!u) continue;
+      const ax = z.aimX ?? u.x, ay = z.aimY ?? u.y, h = 2.6 + u.radius * 1.3;
+      const mouth = toWorldInto(vv(), u.x + (ax - u.x) * 0.12, u.y + (ay - u.y) * 0.12, h);
+      const end = toWorldInto(vv(), ax, ay, 0.25);
+      const w = (z.width ?? 1) * (0.55 + Math.random() * 0.12);
+      beam(mouth, end, tmpCol.set('#1f7bff').multiplyScalar(2.2), w * 2.8);
+      beam(mouth, end, tmpCol.set('#57d0ff').multiplyScalar(2.6), w * 1.4);
+      if (this.quality !== 'low') beam(mouth, end, tmpCol.set('#ffffff').multiplyScalar(1.8), w * 0.55);
+    }
     const hackColor = COL.hack;
     for (let h = 0; h < nh; h++) {
       const [a, b] = hackers[h];
@@ -1089,6 +1151,8 @@ export class FxRenderer {
     this.beams.count = nb; this.beams.instanceMatrix.needsUpdate = true; if (this.beams.instanceColor) this.beams.instanceColor.needsUpdate = true;
     // zones: bombs-in-flight, burning ground, slime
     let nz = 0;
+    // Reactor Rex's plates fade back down after a breath (breathFx below keeps them lit while it lasts)
+    for (const [id, v] of this.plateGlow) { if (v - dt * 0.7 <= 0) this.plateGlow.delete(id); else this.plateGlow.set(id, v - dt * 0.7); }
     for (const z of sim.zones) {
       if (z.kind === 'storm' && z.card === 'stormWyrm' && !this.announcedStorms.has(z.id)) {
         // One landing accent per storm, not one for every periodic lightning tick.
@@ -1111,6 +1175,7 @@ export class FxRenderer {
         const a = Math.random() * 6.283, r = z.radius * Math.sqrt(Math.random());
         this.add.emit(toWorld(z.x + Math.cos(a) * r, z.y + Math.sin(a) * r, 3.2), vv(0, -8, 0), 0.4, 0.13, 0.22, '#8fe8ff', 0, 0, FRAME.spark, 1);
       }
+      if (z.kind === 'breath') { this.breathFx(z, sim); continue; }
       if (nz >= 60) break;
       const flicker = z.kind === 'burn' ? 0.9 + Math.random() * 0.15 : 1;
       this.zones.setMatrixAt(nz, this.m.compose(toWorldInto(posV, z.x, z.y, 0.03 + nz * 0.002), this.q.identity(), this.s.set(z.radius * flicker, 1, z.radius * flicker)));

@@ -11,7 +11,7 @@ import { TOWER_HEIGHT } from '../models/towers';
 import { spellGroup } from './cardArt';
 import { makeMaterials, OUTLINE_WIDTH } from './materials';
 import { loadModel } from './modelUnits';
-import { commitPose, makeScanInstances, packPose, packSkin, scanStore, scansWanted } from './scans';
+import { commitPose, makeScanInstances, packPose, packSkin, scanStore, scansWanted, setRexPlateGlow } from './scans';
 import { clipRow } from './skinClips';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
@@ -201,6 +201,8 @@ function cardModel(id: CardId, mats: ReturnType<typeof makeMaterials>, files: Ma
     if (scan.skin) packSkin(si.pose, 0, clipRow(scan.skin.anim, 'idle', 0.4), 0, 0, 0);
     else packPose(si.pose, 0, heroPose(kind), 0, 0, 0, 0);
     commitPose(si);
+    // Reactor Rex shows its plates charged (the card picture's look)
+    if (si.plates) setRexPlateGlow(si.mesh, 1, 0.6);
     const holder = new THREE.Group();
     si.mesh.scale.setScalar(h);
     holder.add(si.mesh);

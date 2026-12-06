@@ -9,7 +9,7 @@ import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, type UnitModelK
 import { hoverOf, primeFootprint, RING_SCALE, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
-import { commitPose, makeScanInstances, packPose, packSkin, type Scan, type ScanInstances } from './scans';
+import { commitPose, makeScanInstances, packPose, packSkin, rexPlateGlow, type PlateGlow, type Scan, type ScanInstances } from './scans';
 import { chooseClip, clipSeconds, stepBlend, type ClipBlend } from './skinClips';
 import { CARDS, inRiver, onBridge, TICK_RATE } from '@games/chaos-core';
 
@@ -26,7 +26,7 @@ const SMALL_UNITS = new Set<UnitModelKind>(['alienSwarm', 'miniBot', 'laserDrone
 /** Ultra: Mythics wear a glowing aura and rising sparks in their own colour */
 const MYTHIC_AURA: Partial<Record<UnitModelKind, THREE.Color>> = {
   octoOverlord: new THREE.Color('#d06bff'), junkGolem: new THREE.Color('#ffa034'), stormWyrm: new THREE.Color('#62dcff'),
-  voidColossus: new THREE.Color('#a05cff'), phoenix: new THREE.Color('#ffb02a'),
+  voidColossus: new THREE.Color('#a05cff'), phoenix: new THREE.Color('#ffb02a'), reactorRex: new THREE.Color('#3fb8ff'),
 };
 const SPARKS_PER_MYTHIC = 10;
 /** soft radial blob (contact shadows, auras): white centre fading to clear */
@@ -510,7 +510,7 @@ export class UnitRenderer {
           const riftAnim = e.riftMotion
             ? Math.max(0, sim.tick + alpha - e.riftMotion.start) / TICK_RATE
             : v.riftImpact !== undefined && time - v.riftImpact < .35 ? 1.08 + (time - v.riftImpact) * 1.7 : null;
-          this.writeSkin(sc, root, v.scanH, v, time, ct, riftAnim !== null && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: riftAnim } : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
+          this.writeSkin(sc, root, v.scanH, v, time, ct, e.id, riftAnim !== null && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: riftAnim } : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
         } else this.writeScan(sc, kind, root, v.scanH, st.move, v, time, ct);
       }
       v.wasCharging = e.charging;
@@ -574,7 +574,7 @@ export class UnitRenderer {
         deathM.copy(v.root!).multiply(tmpM2.makeTranslation(0, -drop - sink * sink * 0.9, 0));
         const flash = 1 + 1.2 * Math.max(0, 1 - since * 6);
         tint.setRGB(flash, flash, flash).multiplyScalar(1 - 0.35 * sink);
-        this.writeSkin(sk, deathM, v.scanH ?? 1, v, time, ct, { clip: 'death', t: since });
+        this.writeSkin(sk, deathM, v.scanH ?? 1, v, time, ct, -1, { clip: 'death', t: since });
         continue;
       }
       const fall = k * k;
@@ -650,7 +650,11 @@ export class UnitRenderer {
   }
 
   /** one rigged unit: plain root transform (the clip holds every body motion) + its clip rows */
-  private writeSkin(sc: { si: ScanInstances; scan: Scan; n: number }, root: THREE.Matrix4, height: number, v: Visual, time: number, team: 0 | 1, pick: { clip: string; t: number }) {
+  /** Reactor Rex's plate glow per unit id (0..1 fill height), e.g. FxRenderer.plateGlow; merged with
+   *  anything set through setRexPlateGlow(id, ...) */
+  plateGlow: ReadonlyMap<number, number> | null = null;
+
+  private writeSkin(sc: { si: ScanInstances; scan: Scan; n: number }, root: THREE.Matrix4, height: number, v: Visual, time: number, team: 0 | 1, id: number, pick: { clip: string; t: number }) {
     const i = sc.n;
     if (i >= sc.si.max) return;
     sc.n++;
@@ -660,7 +664,12 @@ export class UnitRenderer {
     sc.si.mesh.setColorAt(i, tint);
     const b = (v.blend ??= { clip: pick.clip, row: 0, prevRow: 0, since: -9 });
     const kPrev = stepBlend(b, anim, pick, time);
-    packSkin(sc.si.pose, i, b.row, b.prevRow, kPrev, team);
+    let plate: PlateGlow | undefined;
+    if (sc.si.plates) {
+      const set = rexPlateGlow.get(id), fx = this.plateGlow?.get(id) ?? 0;
+      plate = set && set.charge >= fx ? set : fx > 0 ? { charge: fx, intensity: 1 } : undefined;
+    }
+    packSkin(sc.si.pose, i, b.row, b.prevRow, kPrev, team, plate);
   }
 
   private updateTower(e: Entity, sim: Simulation, time: number, dt: number) {

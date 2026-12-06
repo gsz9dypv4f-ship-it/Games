@@ -17,13 +17,13 @@ const roster = JSON.parse(readFileSync(new URL('../../art-astra/review/roster/ro
   models: { id: string; selection: 'art' | 'stock'; path?: string }[];
 };
 
-type Source = 'astra' | 'scan' | 'built-in';
+type Source = 'astra' | 'blender' | 'scan' | 'built-in';
 /** the runtime source for a card, exactly as the renderer resolves it */
 function sourceOf(card: string): Source {
   const kind = modelKind({ card: card as never, variant: undefined } as never);
   if (!kind) throw new Error(`${card} has no unit model`);
   const m = manifest[kind];
-  return !m ? 'built-in' : m.pipeline === 'astra' ? 'astra' : 'scan';
+  return !m ? 'built-in' : m.pipeline === 'astra' ? 'astra' : m.pipeline === 'blender' ? 'blender' : 'scan';
 }
 
 /** All 43 modeled cards: 25 approved rigs and 18 stock choices. */
@@ -70,6 +70,30 @@ describe('roster choices and its selected expansion models', () => {
         expect(e[lv].bones ?? 0, `${m.id} ${lv}`).toBeGreaterThan(3);
       }
       expect(Object.keys(e.anim!.clips), m.id).toEqual(expect.arrayContaining(['idle', 'walk', 'attack', 'hit', 'death', 'deploy']));
+    }
+  });
+});
+
+// GOD cards are not part of the roster review: each has its own model, built procedurally in
+// Blender (tools/blender, scripts/pack-blender-models.mjs), plus a code-built fallback
+const GOD_EXPECTED: Record<string, Source> = { reactorRex: 'blender' };
+
+describe('GOD card models', () => {
+  it('each resolves to its own rigged model, with a code-built fallback', () => {
+    for (const [card, src] of Object.entries(GOD_EXPECTED)) {
+      expect(card in CARDS, card).toBe(true);
+      expect(CARD_MODEL[card as keyof typeof CARD_MODEL], card).toBe(card);
+      expect(card in UNIT_MODELS, card).toBe(true);
+      expect(sourceOf(card), card).toBe(src);
+      const e = manifest[card];
+      expect(e.rig, card).toBe('skinned');
+      for (const lv of ['high', 'low'] as const) {
+        const f = new URL(e[lv].file, DIR);
+        expect(existsSync(f), `${card} ${lv}`).toBe(true);
+        expect(statSync(f).size, `${card} ${lv}`).toBe(e[lv].bytes);
+        expect(e[lv].bones ?? 0, `${card} ${lv}`).toBeGreaterThan(3);
+      }
+      expect(Object.keys(e.anim!.clips), card).toEqual(expect.arrayContaining(['idle', 'walk', 'attack', 'attack_alt', 'hit', 'death', 'deploy']));
     }
   });
 });

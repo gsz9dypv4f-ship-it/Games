@@ -96,7 +96,11 @@ export class Bot {
     if (sim.tick >= this.abilityAt) {
       for (const card of me.deck) {
         if (!CARDS[card].ability || !sim.canUseAbility(this.seat, card).ok) continue;
-        const busy = sim.entities.some((e) => e.alive && e.owner === this.seat && e.card === card && e.targetId >= 0);
+        const ef = CARDS[card].ability!.effect;
+        const busy = ef.kind === 'breath'
+          // Atomic Breath only hunts troops: wait until some are close enough to burn
+          ? sim.entities.some((u) => u.alive && u.owner === this.seat && u.card === card && sim.entities.some((e) => e.alive && e.team !== this.team && e.kind === 'unit' && dist2(e.x, e.y, u.x, u.y) <= ef.range * ef.range))
+          : sim.entities.some((e) => e.alive && e.owner === this.seat && e.card === card && e.targetId >= 0);
         if (!busy) continue;
         if (this.roll(this.profile.ability)) {
           const k = CARDS[card].ability!.effect.kind;
@@ -217,7 +221,7 @@ export class Bot {
     const laneX = ARENA.bridges[lane];
     const mine = sim.entities.filter((e) => e.alive && e.team === this.team && e.kind === 'unit');
     const pushing = mine.filter((e) => this.home(e.y) > 11);
-    const tank = pushing.find((e) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler' || e.card === 'woollyMammoth' || e.card === 'thunderRhino' || e.card === 'mirrorKnight' || e.card==='riftjawLeviathan' || e.card==='grudgeGorilla' || e.card==='wreckingDuchess');
+    const tank = pushing.find((e) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler' || e.card === 'woollyMammoth' || e.card === 'thunderRhino' || e.card === 'mirrorKnight' || e.card==='riftjawLeviathan' || e.card==='grudgeGorilla' || e.card==='wreckingDuchess' || e.card === ('reactorRex' as CardId));
 
     // support a tank that's on its way
     if (tank && energy >= 3 && this.roll(sk.combo)) {
@@ -251,10 +255,13 @@ export class Bot {
 
     // the Void Colossus costs 8: save up for it rather than spending on a smaller push
     if (me.hand.includes('voidColossus') && energy < 8.5 && !punishing) return null;
+    // Reactor Rex (GOD, 9): the same, with a nearly full bar
+    const REX = 'reactorRex' as CardId;
+    if (me.hand.includes(REX) && energy < CARDS[REX].cost && !punishing) return null;
     // start a push from the back with a tank
-    const tankCard = this.pick(affordable.filter((c) => c !== 'voidColossus' || energy >= 8.5), ['riftjawLeviathan','voidColossus', 'mechTitan', 'wreckingDuchess', 'grudgeGorilla', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'mirrorKnight', 'snowballRoller', 'gooMonster', 'streetBrawler']);
+    const tankCard = this.pick(affordable.filter((c) => c !== 'voidColossus' || energy >= 8.5), [REX, 'riftjawLeviathan','voidColossus', 'mechTitan', 'wreckingDuchess', 'grudgeGorilla', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'mirrorKnight', 'snowballRoller', 'gooMonster', 'streetBrawler']);
     // (the big ones wait for a near-full bar so there's energy left to back them up)
-    const bigTank = tankCard === 'mechTitan' || tankCard === 'voidColossus' || tankCard==='riftjawLeviathan';
+    const bigTank = tankCard === 'mechTitan' || tankCard === 'voidColossus' || tankCard==='riftjawLeviathan' || tankCard === REX;
     if (tankCard && (tankCard !== 'mechTitan' || energy >= (sk.combo >= 0.95 ? 9 : 8))) {
       const backY = bigTank ? 1.6 : 4;
       return this.at(sim, tankCard, laneX + (lane === 0 ? 1.5 : -1.5) + this.jit(), this.fromHome(backY));

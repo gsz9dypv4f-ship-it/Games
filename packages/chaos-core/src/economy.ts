@@ -1,3 +1,4 @@
+import './godCards'; // registers the GOD cards (Reactor Rex) wherever the sim, chests or codes are used
 import type { QuestJournal } from './questJournal';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  CHAOS CLASH - ECONOMY & PROGRESSION DATA + RULES                    ║

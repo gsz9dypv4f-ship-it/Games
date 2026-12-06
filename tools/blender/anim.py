@@ -690,3 +690,257 @@ def dragon_clips(arm, stride):
 
 STYLES = {'brawler': brawler_clips, 'caster': caster_clips, 'blob': blob_clips, 'crawler': crawler_clips, 'hover': hover_clips,
           'runner': runner_clips, 'queen': queen_clips, 'dragon': dragon_clips}
+
+
+# ------------------------------------------------------------------ kaiju (Reactor Rex: slow, colossal, planted feet)
+
+# leg joints in the rest pose (y, z): hip, knee, ankle (tools/blender/models.py 'reactor-rex'); the
+# hips bone pivots on its head
+_K_HIPS = (0.07, 0.43)
+_K_LEG = {'H': (0.02, 0.42), 'K': (-0.055, 0.235), 'A': (0.01, 0.075)}
+
+
+def _rot2(v, deg):
+    """rotate (y, z) by `deg` about the X axis (positive tips +y towards +z)"""
+    a = math.radians(deg)
+    return (v[0] * math.cos(a) - v[1] * math.sin(a), v[0] * math.sin(a) + v[1] * math.cos(a))
+
+
+def _leg_ik(side, ankle, hips_loc=(0, 0, 0), hips_rx=0.0, foot_pitch=0.0, hips_ry=0.0):
+    """thigh / shin / foot rotations (deg) that put the ankle at `ankle` (y, z), knee forward;
+    the foot keeps its rest angle plus `foot_pitch` (> 0: toes down)"""
+    H0, K0, A0 = _K_LEG['H'], _K_LEG['K'], _K_LEG['A']
+    lt, ls = math.dist(H0, K0), math.dist(K0, A0)
+    r = _rot2((H0[0] - _K_HIPS[0], H0[1] - _K_HIPS[1]), hips_rx)
+    # a roll of the hips lifts one hip joint and drops the other
+    hz = -(0.14 if side == 'L' else -0.14) * math.sin(math.radians(hips_ry))
+    H = (_K_HIPS[0] + r[0] + hips_loc[1], _K_HIPS[1] + r[1] + hips_loc[2] + hz)
+    dy, dz = ankle[0] - H[0], ankle[1] - H[1]
+    d = min(max(math.hypot(dy, dz), 0.05), (lt + ls) * 0.998)
+    al = math.atan2(dz, dy)
+    be = math.acos(max(-1.0, min(1.0, (lt * lt + d * d - ls * ls) / (2 * lt * d))))
+    best = None
+    for phi in (al + be, al - be):
+        K = (H[0] + lt * math.cos(phi), H[1] + lt * math.sin(phi))
+        if best is None or K[0] < best[1][0]:
+            best = (phi, K)
+    pt, K = best
+    A = (H[0] + d * math.cos(al), H[1] + d * math.sin(al))
+    ps = math.atan2(A[1] - K[1], A[0] - K[0])
+    pt0 = math.atan2(K0[1] - H0[1], K0[0] - H0[0])
+    ps0 = math.atan2(A0[1] - K0[1], A0[0] - K0[0])
+    dt, ds = math.degrees(pt - pt0), math.degrees(ps - ps0)
+    return {f'thigh.{side}': (dt - hips_rx, 0, 0), f'shin.{side}': (ds - dt, 0, 0), f'foot.{side}': (foot_pitch - ds, 0, 0)}
+
+
+def _tail(t, amp, lift=0.0, lag=0.75):
+    """a heavy tail: the sway travels down the chain, growing towards the tip"""
+    return {f'tail{i + 1}': (lift * (0.6 + 0.2 * i), 0, amp * (0.55 + 0.3 * i) * math.sin(t - lag * i)) for i in range(5)}
+
+
+def _fcurves(act):
+    return act.fcurves if hasattr(act, 'fcurves') else [fc for layer in act.layers for strip in layer.strips for bag in strip.channelbags for fc in bag.fcurves]
+
+
+def _settle_on_ground(arm, act, frames, groups=None):
+    """the death clip ends ON the ground: measure the posed mesh's lowest point on the given frames
+    and move the root so it touches z = 0 (only vertices mostly weighted to `groups` count, so the
+    torso rests on the ground and a stray claw may sink into it)"""
+    mesh = next((c for c in arm.children if c.type == 'MESH'), None)
+    if mesh is None:
+        return
+    idx = []
+    if groups:
+        gi = {mesh.vertex_groups[g].index for g in groups if g in mesh.vertex_groups}
+        for v in mesh.data.vertices:
+            w = sum(g.weight for g in v.groups if g.group in gi)
+            if w > 0.6:
+                idx.append(v.index)
+    arm.animation_data.action = act
+    if getattr(arm.animation_data, 'action_slot', None) is None and getattr(act, 'slots', None):
+        arm.animation_data.action_slot = act.slots[0]
+    # root's local axes: the root bone points straight up, so its local Y is world Z
+    zc = [fc for fc in _fcurves(act) if fc.data_path == 'pose.bones["root"].location' and fc.array_index == 1]
+    for f in frames:
+        bpy.context.scene.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = mesh.evaluated_get(dg)
+        zs = [(mesh.matrix_world @ ev.data.vertices[i].co).z for i in idx] if idx else [(mesh.matrix_world @ v.co).z for v in ev.data.vertices]
+        lo = min(zs)
+        for fc in zc:
+            for kp in fc.keyframe_points:
+                if int(round(kp.co[0])) == f:
+                    kp.co[1] -= lo
+                    kp.handle_left[1] -= lo
+                    kp.handle_right[1] -= lo
+            fc.update()
+    arm.animation_data.action = None
+
+
+def kaiju_clips(arm, stride):
+    """Reactor Rex: everything slow and heavy. Feet stay planted (2-bone IK in the side plane)."""
+    acts = {}
+    A0 = _K_LEG['A']
+    base = {'neck': (4, 0, 0), 'head': (-4, 0, 0), 'upper_arm.L': (-8, 4, 0), 'upper_arm.R': (-8, -4, 0),
+            'forearm.L': (-10, 0, 0), 'forearm.R': (-10, 0, 0), 'hand.L': (8, 0, 0), 'hand.R': (8, 0, 0)}
+
+    def legs(hl=(0, 0, 0), hrx=0.0, hry=0.0, al=None, ar=None, pl=0.0, pr=0.0):
+        p = _leg_ik('L', al or A0, hl, hrx, pl, hry)
+        p.update(_leg_ik('R', ar or A0, hl, hrx, pr, hry))
+        return p
+
+    def pose(*parts, **kw):
+        out = {}
+        for p in parts:
+            out.update(p)
+        out.update(kw)
+        return out
+
+    # ---- idle: 3 s loop. Deep breaths (the chest swells), a slow look around, the tail sways
+    a = new_action(arm, 'idle')
+    for f in range(0, 91, 5):
+        t = f / 90 * 2 * math.pi
+        br = math.sin(t)
+        hl = (0, 0, -0.004 - 0.004 * br)
+        p = pose(base, legs(hl), _tail(t, 7),
+                 hips=(1.5 * br, 0, 0), spine=(-1.5 * br, 0, 0), chest=(-2 * br, 0, 2 * math.sin(t * 0.5)),
+                 neck=(4 + 2 * br, 0, 6 * math.sin(t + 0.6)), head=(-4 - 3 * br, 0, 5 * math.sin(t + 1.2)), jaw=(1.5 + 1.5 * br, 0, 0),
+                 **{'upper_arm.L': (-8 - 2 * br, 4, 0), 'upper_arm.R': (-8 - 2 * br, -4, 0)})
+        key(arm, f, p, {'hips': hl}, {'chest': (1 + 0.018 * br, 1, 1 + 0.024 * br), 'spine': (1 + 0.01 * br, 1, 1 + 0.012 * br)})
+    acts['idle'] = finish(arm, a, cyclic=True)
+
+    # ---- walk: one cycle = two steps (48 frames). Lumbering: a long stance (60 %), the weight rolls onto
+    # each planted foot (the hips shift and roll over it), a heavy drop on contact, the tail counter-swings
+    a = new_action(arm, 'walk')
+    stance = 0.6
+    travel = 2 * stride * stance          # a planted foot moves back this far while the body walks on
+
+    def foot(u):
+        """ankle (y, z) and toe pitch at cycle phase u (0 = this foot's contact)"""
+        u %= 1.0
+        if u < stance:
+            k = u / stance
+            return (A0[0] - travel / 2 + travel * k, A0[1]), 0.0
+        k = (u - stance) / (1 - stance)
+        e = k * k * (3 - 2 * k)
+        return (A0[0] + travel / 2 - travel * e, A0[1] + 0.06 * math.sin(math.pi * k) ** 0.8), 14 * math.sin(math.pi * k) - (10 if k < 0.2 else 0)
+    for f in range(0, 49, 2):
+        u = f / 48
+        t = u * 2 * math.pi
+        al, pl = foot(u)
+        ar, pr = foot(u + 0.5)
+        # body: lowest just after each contact, highest at mid-stance; shifts over the planted foot
+        drop = -0.006 - 0.012 * max(0.0, math.cos(4 * math.pi * (u - 0.06))) ** 2
+        side = math.cos(2 * math.pi * (u - stance / 2))      # +1 over the left foot, -1 over the right
+        hl = (0.016 * side, 0, drop)
+        hry = 3.5 * side
+        p = pose(base, legs(hl, 4, hry, al, ar, pl, pr), _tail(t + math.pi, 9, lift=-2),
+                 hips=(4, hry, -4 * math.sin(t)), spine=(2, -1.5 * side, 3 * math.sin(t)), chest=(3, -2 * side, 4 * math.sin(t)),
+                 neck=(6, 0, -3 * math.sin(t)), head=(-6 + 3 * max(0.0, math.cos(4 * math.pi * (u - 0.1))), 1.5 * side, -2 * math.sin(t)),
+                 jaw=(2, 0, 0),
+                 **{'upper_arm.L': (-8 + 10 * math.sin(t), 6, 0), 'upper_arm.R': (-8 - 10 * math.sin(t), -6, 0),
+                    'forearm.L': (-14 - 6 * max(0.0, math.sin(t)), 0, 0), 'forearm.R': (-14 - 6 * max(0.0, -math.sin(t)), 0, 0)})
+        key(arm, f, p, {'hips': hl})
+    acts['walk'] = finish(arm, a, cyclic=True)
+
+    # ---- attack: the stomp (right foot; attack_alt = the left). Weight onto the other leg, the foot
+    # rises high (knee up, chest rears back), SLAMS down at frame 24 (impact) with a deep body dip,
+    # arms and head driving down, the tail whipping up; a heavy recovery
+    def stomp(name, s):
+        sx = 1 if s == 'R' else -1             # +x = the weight shifts over the left leg
+        a = new_action(arm, name)
+        rest = pose(base, legs(), _tail(0, 0))
+
+        def lg(hl, hrx, hry, lift_y, lift_z, pitch):
+            fp = (A0[0] + lift_y, A0[1] + lift_z)
+            if s == 'R':
+                return legs(hl, hrx, hry, A0, fp, 0, pitch)
+            return legs(hl, hrx, hry, fp, A0, pitch, 0)
+
+        def arms(rx, spread, fore):
+            return {'upper_arm.L': (rx, 4 + spread, 0), 'upper_arm.R': (rx, -4 - spread, 0), 'forearm.L': (fore, 0, 0), 'forearm.R': (fore, 0, 0)}
+
+        key(arm, 0, rest, {'hips': (0, 0, -0.004)})
+        hl = (0.03 * sx, 0.005, -0.01)
+        key(arm, 10, pose(base, lg(hl, -2, 5 * sx, -0.02, 0.03, 10), _tail(0, 0, lift=4), hips=(-2, 5 * sx, 0), chest=(-4, 0, -4 * sx),
+                          neck=(0, 0, 0), head=(-6, 0, 0), **arms(-14, 6, -16)), {'hips': hl})
+        hl = (0.035 * sx, 0.012, 0.008)
+        key(arm, 18, pose(base, lg(hl, -4, 6 * sx, -0.07, 0.16, 6), _tail(0, 0, lift=8), hips=(-4, 6 * sx, 0), spine=(-3, 0, 0), chest=(-5, 0, -6 * sx),
+                          neck=(-2, 0, 0), head=(-6, 0, 0), jaw=(10, 0, 0), **arms(-34, 14, -30)), {'hips': hl})
+        hl = (0.02 * sx, -0.02, -0.05)
+        slam = pose(base, lg(hl, 6, 2 * sx, -0.1, 0.0, 0), _tail(0, 0, lift=-8), hips=(6, 2 * sx, 0), spine=(4, 0, 0), chest=(6, 0, 4 * sx),
+                    neck=(6, 0, 0), head=(0, 0, 0), jaw=(18, 0, 0), **arms(16, 2, -6))
+        key(arm, 24, slam, {'hips': hl})
+        hl = (0.018 * sx, -0.024, -0.062)
+        key(arm, 28, pose(slam, lg(hl, 7, 2 * sx, -0.1, 0.0, 0), _tail(0, 0, lift=6), hips=(7, 2 * sx, 0), chest=(7, 0, 5 * sx), head=(2, 0, 0), jaw=(12, 0, 0)), {'hips': hl})
+        hl = (0.01 * sx, -0.012, -0.03)
+        key(arm, 36, pose(base, lg(hl, 3, sx, -0.06, 0.0, 0), _tail(0, 0, lift=-2), hips=(3, sx, 0), chest=(3, 0, 2 * sx), head=(0, 0, 0), jaw=(4, 0, 0),
+                          **arms(-4, 2, -12)), {'hips': hl})
+        key(arm, 44, rest, {'hips': (0, 0, -0.004)})
+        return finish(arm, a)
+
+    acts['attack'] = stomp('attack', 'R')
+    acts['attack_alt'] = stomp('attack_alt', 'L')
+
+    # ---- hit: a heavy flinch (0.5 s): chest and head snap back and aside, the tail jerks
+    a = new_action(arm, 'hit')
+    rest = pose(base, legs(), _tail(0, 0))
+    key(arm, 0, rest, {'hips': (0, 0, -0.004)})
+    hl = (0, 0.02, -0.012)
+    key(arm, 4, pose(base, legs(hl, -5), _tail(0, 0, lift=6), hips=(-5, 0, 0), spine=(-6, 0, 3), chest=(-8, 2, 6), neck=(-8, 0, 0), head=(-14, 4, 10), jaw=(12, 0, 0),
+                     **{'upper_arm.L': (-20, 12, 0), 'upper_arm.R': (-16, -12, 0)}), {'hips': hl})
+    hl = (0, -0.006, -0.01)
+    key(arm, 9, pose(base, legs(hl, 3), _tail(0, 0, lift=-3), hips=(3, 0, 0), chest=(4, 0, -2), head=(2, 0, -2)), {'hips': hl})
+    key(arm, 15, rest, {'hips': (0, 0, -0.004)})
+    acts['hit'] = finish(arm, a)
+
+    # ---- death (2.4 s): a last roar to the sky, the knees buckle, it topples forward and over onto its
+    # left side, the tail and head slam down, a final shudder; it ends lying on the ground
+    a = new_action(arm, 'death')
+    key(arm, 0, rest, {'hips': (0, 0, -0.004)})
+    hl = (0, 0.02, 0.0)
+    key(arm, 8, pose(base, legs(hl, -4), _tail(0, 0, lift=10), hips=(-4, 0, 0), spine=(-4, 0, 0), chest=(-6, 0, 0), neck=(-10, 0, 0), head=(-12, 0, 0), jaw=(34, 0, 0),
+                     **{'upper_arm.L': (-30, 18, 0), 'upper_arm.R': (-30, -18, 0), 'forearm.L': (-30, 0, 0), 'forearm.R': (-30, 0, 0)}), {'hips': hl})
+    hl = (0.02, -0.02, -0.09)
+    buckle = pose(base, legs(hl, 14, 6, (A0[0] - 0.01, A0[1]), (A0[0] + 0.02, A0[1])), _tail(0, 0, lift=-4), hips=(14, 6, 4), spine=(10, 0, 4), chest=(10, 4, 6),
+                  neck=(10, 0, 4), head=(14, 0, 6), jaw=(20, 0, 0),
+                  **{'upper_arm.L': (6, 10, 0), 'upper_arm.R': (-4, -14, 0), 'forearm.L': (-20, 0, 0), 'forearm.R': (-16, 0, 0)})
+    key(arm, 22, buckle, {'hips': hl})
+    # topple: the root rolls the body over onto its left side (+x) and pitches it forward; the legs fold
+    fold = {'thigh.L': (-34, 0, 0), 'shin.L': (52, 0, 0), 'foot.L': (-14, 0, 0), 'thigh.R': (-24, 0, 0), 'shin.R': (40, 0, 0), 'foot.R': (-14, 0, 0)}
+    over = pose(base, fold, _tail(0, 0), root=(10, 42, 0), hips=(10, 0, 4), spine=(4, 0, 4), chest=(4, 0, 6), neck=(4, 0, 8), head=(6, 0, 10), jaw=(22, 0, 0),
+                **{'upper_arm.L': (-30, 30, 0), 'upper_arm.R': (-30, -30, 0), 'forearm.L': (-20, 0, 0), 'forearm.R': (-30, 0, 0)})
+    key(arm, 34, over, {'root': (0.05, -0.05, 0.0), 'hips': (0, 0, -0.04)})
+    down = pose(over, _tail(0, 0), root=(6, 84, 0), hips=(6, 0, 2), neck=(0, 0, 6), head=(0, 0, 8), jaw=(28, 0, 0),
+                **{'upper_arm.L': (-10, 20, 0), 'upper_arm.R': (-20, -10, 0), 'forearm.L': (-10, 0, 0), 'forearm.R': (-16, 0, 0)})
+    key(arm, 46, down, {'root': (0.1, -0.08, 0.0), 'hips': (0, 0, -0.04)})
+    key(arm, 52, pose(down, root=(6, 80, 0), head=(-4, 0, 8)), {'root': (0.1, -0.08, 0.0), 'hips': (0, 0, -0.04)})
+    key(arm, 60, pose(down, root=(6, 85, 0), jaw=(30, 0, 0)), {'root': (0.1, -0.08, 0.0), 'hips': (0, 0, -0.04)})
+    key(arm, 72, pose(down, root=(6, 85, 0), jaw=(24, 0, 0)), {'root': (0.1, -0.08, 0.0), 'hips': (0, 0, -0.04)})
+    acts['death'] = finish(arm, a)
+    _settle_on_ground(arm, acts['death'], [46, 52, 60, 72], ['hips', 'spine', 'chest', 'tail1', 'tail2'])
+
+    # ---- deploy: lands crouched (the drop), rises, rears its head and ROARS (jaw wide, arms out, tail up),
+    # then settles into its stance (1.6 s)
+    a = new_action(arm, 'deploy')
+    hl = (0, 0.0, -0.07)
+    key(arm, 0, pose(base, legs(hl, 12), _tail(0, 0, lift=-6), hips=(12, 0, 0), chest=(10, 0, 0), neck=(10, 0, 0), head=(10, 0, 0)), {'hips': hl})
+    hl = (0, 0.0, -0.08)
+    key(arm, 5, pose(base, legs(hl, 14), _tail(0, 0, lift=-10), hips=(14, 0, 0), chest=(12, 0, 0), neck=(12, 0, 0), head=(12, 0, 0),
+                     **{'upper_arm.L': (6, 10, 0), 'upper_arm.R': (6, -10, 0)}), {'hips': hl})
+    hl = (0, 0.02, 0.0)
+    rear = pose(base, legs(hl, -5), _tail(0, 0, lift=8), hips=(-5, 0, 0), spine=(-5, 0, 0), chest=(-7, 0, 0), neck=(-10, 0, 0), head=(-12, 0, 0), jaw=(30, 0, 0),
+                **{'upper_arm.L': (-40, 26, 0), 'upper_arm.R': (-40, -26, 0), 'forearm.L': (-30, 0, 0), 'forearm.R': (-30, 0, 0), 'hand.L': (-10, 0, 0), 'hand.R': (-10, 0, 0)})
+    key(arm, 15, rear, {'hips': hl})
+    for i, f in enumerate(range(18, 37, 3)):
+        tr = 1.5 * (1 if i % 2 else -1)          # the roar shakes the whole body
+        key(arm, f, pose(rear, _tail(f / 6, 4, lift=10), chest=(-7 + tr, 0, tr), neck=(-11, 0, tr), head=(-13 - tr, tr, 0), jaw=(38 + tr, 0, 0)),
+            {'hips': (0, 0.02, 0.002 * tr)})
+    key(arm, 40, pose(base, legs((0, 0.01, -0.012), -2), _tail(0, 0, lift=2), hips=(-2, 0, 0), chest=(-3, 0, 0), neck=(-4, 0, 0), head=(-8, 0, 0), jaw=(10, 0, 0)),
+        {'hips': (0, 0.01, -0.012)})
+    key(arm, 48, pose(base, legs((0, 0, -0.004)), _tail(0, 0)), {'hips': (0, 0, -0.004)})
+    acts['deploy'] = finish(arm, a)
+    return acts
+
+
+STYLES['kaiju'] = kaiju_clips
