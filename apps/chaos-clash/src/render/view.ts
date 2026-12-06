@@ -135,6 +135,8 @@ export class View {
   }
 
   async warmUp() {
+    const oldSize = this.renderer.getDrawingBufferSize(this.sizeTmp);
+    const key = `${oldSize.x}x${oldSize.y}`;
     const restore: Array<() => void> = [this.showHidden()];
     const plain: Array<THREE.Mesh & { count: number }> = [];
     this.scene.traverse((o) => {
@@ -154,12 +156,17 @@ export class View {
     // screen; battles go through the post-processing and shadow passes, so one real, out-of-sight
     // frame down that path builds those versions too.
     const frame = () => { try { if (this.pipeline) this.pipeline.render(); else this.renderer.render(this.scene, this.camera); } catch { /* next frame draws anyway */ } };
-    for (const copies of plain.length ? [1, 2] : [1]) {
-      for (const m of plain) m.count = copies;
-      try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* older backends: compiled on first draw */ }
-      frame();
+    try {
+      for (const copies of plain.length ? [1, 2] : [1]) {
+        for (const m of plain) m.count = copies;
+        try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* older backends: compiled on first draw */ }
+        frame();
+      }
+      const size = this.renderer.getDrawingBufferSize(this.sizeTmp);
+      if (key === `${size.x}x${size.y}`) this.drawnSize = key; // don't prime the identical size again on the first visible frame
+    } finally {
+      for (const r of restore) r();
     }
-    for (const r of restore) r();
   }
 
   setQuality(q: Quality) {

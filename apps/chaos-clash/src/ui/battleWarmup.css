@@ -1,0 +1,24 @@
+/* Shader, shadow and optional atlas preparation is a loading phase, not a running battle. */
+.cc-battle-warmup {
+  position: absolute;
+  inset: 0;
+  z-index: 42;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  pointer-events: auto;
+  background: radial-gradient(ellipse at 50% 42%, #254d94 0%, #17294d 61%, #131d3a 100%);
+  color: #fff3d2;
+  text-align: center;
+}
+.cc-battle-warmup[hidden] { display: none; }
+.cc-battle-warmup strong {
+  padding: 13px 22px;
+  border: 2px solid #fff59b;
+  border-radius: 18px;
+  background: linear-gradient(#ffe97d, #ffb842);
+  color: #23264b;
+  box-shadow: 0 5px 0 #a86132;
+  font-family: var(--head);
+  font-size: clamp(18px, 5vw, 26px);
+}
