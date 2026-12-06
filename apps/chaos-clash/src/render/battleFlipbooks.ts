@@ -102,9 +102,10 @@ export class BattleFlipbooks {
     return true;
   }
 
-  update(dt: number, camera: THREE.Camera, cssHeight: number) {
+  update(dt: number, camera: THREE.Camera, cssWidth: number, cssHeight: number) {
     if (!this.mesh || !this.data || !this.entries.length) return;
     const reduced = this.prefs?.matches ?? false;
+    const viewportScale = THREE.MathUtils.clamp(Math.min(cssWidth / 390, cssHeight / 845), 0.65, 1.30);
     this.eye.setFromMatrixPosition(camera.matrixWorld);
     const fa = this.data.array as Float32Array;
     let active = 0;
@@ -119,7 +120,7 @@ export class BattleFlipbooks {
         continue;
       }
       const depth = -this.v.copy(e.pos).applyMatrix4(camera.matrixWorldInverse).z;
-      const diameter = billboardSize(e.css * (reduced ? 0.82 : 1), depth, camera.projectionMatrix.elements[5], cssHeight);
+      const diameter = billboardSize(e.css * viewportScale * (reduced ? 0.82 : 1), depth, camera.projectionMatrix.elements[5], cssHeight);
       if (diameter <= 0) continue;
       // Keep the camera-facing plane from slicing through the raised terrain.
       // Move and shrink together along the sightline: the screen anchor and

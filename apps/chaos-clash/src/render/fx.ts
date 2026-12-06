@@ -5,6 +5,7 @@ import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
 import { CARDS, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
 import { BattleFlipbooks } from './battleFlipbooks';
+import { spellFlipbookSize } from './battleFlipbookData';
 import { DRAW_SCALE } from './unitSize';
 import { troopDraw } from './materials';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
@@ -251,6 +252,7 @@ export class FxRenderer {
   private add: ParticleSystem;
   private smoke: ParticleSystem;
   private bigFx: BattleFlipbooks;
+  private announcedStorms = new Set<number>();
   private bursts: Burst[] = [];
   private hackPairs = Array.from({ length: 16 }, () => [new THREE.Vector3(), new THREE.Vector3()] as [THREE.Vector3, THREE.Vector3]);
   private free: Record<BurstKind, THREE.Mesh[]> = { ring: [], dome: [], flash: [], disc: [], swirl: [] };
@@ -371,10 +373,10 @@ export class FxRenderer {
 
   /** Layered explosion: flash -> impact star -> fireball flipbook -> shockwave
    *  ring -> chunky smoke -> falling embers. `scale` ~ radius in tiles. */
-  private explosion(x: number, y: number, scale: number, ringColor: THREE.ColorRepresentation) {
+  private explosion(x: number, y: number, scale: number, ringColor: THREE.ColorRepresentation, meteor = false) {
     const hi = this.quality === 'high';
     const p = toWorld(x, y, 0.6);
-    const authored = this.bigFx.emit('explosion', p, THREE.MathUtils.clamp(144 * scale / 2.52, 48, 168));
+    const authored = this.bigFx.emit('explosion', p, spellFlipbookSize(meteor ? 'meteor' : 'blast', scale));
     if (!authored) {
       this.burst('flash', p, '#fff6d0', 0.3, scale * 1.1, 0.2, 1);
       this.burst('flash', p, '#ff9a2a', 0.5, scale * 1.6, 0.4, 0.75);
@@ -592,7 +594,7 @@ export class FxRenderer {
             this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#ffb13d', ev.radius, ev.radius, 0.7, 0.6);
             for (let i = 0; i < 12; i++) this.add.emit(p.clone().setY(12 - i * 0.9), new THREE.Vector3(0, -16, 0), 0.7 - i * 0.04, 0.9, 0.5, '#ffcf6a', 0, 0);
           } else if (ev.card === 'meteorStrike' && ev.phase === 'impact') {
-            this.explosion(ev.x, ev.y, ev.radius, '#ff6a2a');
+            this.explosion(ev.x, ev.y, ev.radius, '#ff6a2a', true);
             this.burst('disc', toWorld(ev.x, ev.y, 0.04), '#2a1408', ev.radius * 0.7, ev.radius * 1.0, 2.6, 0.55); // crater
             this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#ffb070', ev.radius * 0.5, ev.radius * 1.7, 0.55, 0.9); // shockwave
             this.addScorch(ev.x, ev.y, ev.radius * 1.1);
@@ -607,7 +609,11 @@ export class FxRenderer {
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#7a3cff', ev.radius, ev.radius * 0.3, 3, 0.9, -6);
             this.burst('swirl', toWorld(ev.x, ev.y, 0.1), '#2ff3ff', ev.radius * 0.8, ev.radius * 0.2, 3, 0.7, 8);
             this.burst('dome', toWorld(ev.x, ev.y, 0), '#1a0a40', 0.3, 0.9, 3, 0.8);
-            this.burst('flash', toWorld(ev.x, ev.y, 0.8), '#b56cff', 0.2, ev.radius * 0.8, 0.3, 0.8);
+            // The persistent well, pull and rings are unchanged; this is only a cast accent.
+            const p = toWorld(ev.x, ev.y, 0.8);
+            if (ev.phase === 'impact' || !this.bigFx.emit('magic', p, spellFlipbookSize('gravity', ev.radius))) {
+              this.burst('flash', p, '#b56cff', 0.2, ev.radius * 0.8, 0.3, 0.8);
+            }
             this.shake = Math.max(this.shake, 0.25);
           } else if (ev.card === 'timeWarp') {
             this.burst('dome', toWorld(ev.x, ev.y, 0), '#7a5cff', ev.radius * 0.3, ev.radius, 0.6, 0.45);
@@ -639,7 +645,7 @@ export class FxRenderer {
           const p = toWorld(ev.x, ev.y, 0.05);
           this.burst('disc', p, '#bdf2ff', ev.radius * 0.3, ev.radius, 1.0, 0.55);
           this.burst('dome', toWorld(ev.x, ev.y, 0), '#5ac8ff', ev.radius * 0.3, ev.radius, 0.45, 0.22);
-          const authored = this.bigFx.emit('ice', toWorld(ev.x, ev.y, 0.8), THREE.MathUtils.clamp(128 * ev.radius / 3, 72, 160));
+          const authored = this.bigFx.emit('ice', toWorld(ev.x, ev.y, 0.8), spellFlipbookSize('freeze', ev.radius));
           const n = this.quality === 'high' ? 20 : 10;
           for (let i = 0; i < n; i++) {
             const a = (i / n) * Math.PI * 2;
@@ -841,7 +847,7 @@ export class FxRenderer {
         }
         case 'nova': {
           this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#ff7a1a', 0.5, ev.radius, 0.45, 0.95);
-          const authored = this.bigFx.emit('fire', toWorld(ev.x, ev.y, 0.6), THREE.MathUtils.clamp(94 * ev.radius / 3.2, 56, 128));
+          const authored = this.bigFx.emit('fire', toWorld(ev.x, ev.y, 0.6), spellFlipbookSize('nova', ev.radius));
           if (!authored) this.burst('dome', toWorld(ev.x, ev.y, 0), '#ffb02e', 0.4, ev.radius * 0.85, 0.4, 0.55);
           for (let i = 0; i < (authored ? 0 : this.quality === 'high' ? 18 : 9); i++) {
             const a = (i / 9) * Math.PI;
@@ -871,7 +877,7 @@ export class FxRenderer {
   update(dt: number, sim: Simulation, alpha: number, camera: THREE.Camera, width: number, height: number) {
     const camQ = camera.quaternion;
     this.frameNo++;
-    this.bigFx.update(dt, camera, height);
+    this.bigFx.update(dt, camera, width, height);
     // melee slashes land with the swing
     for (let i = this.slashes.length - 1; i >= 0; i--) {
       const sl = this.slashes[i];
@@ -958,6 +964,11 @@ export class FxRenderer {
     // zones: bombs-in-flight, burning ground, slime
     let nz = 0;
     for (const z of sim.zones) {
+      if (z.kind === 'storm' && z.card === 'stormWyrm' && !this.announcedStorms.has(z.id)) {
+        // One landing accent per storm, not one for every periodic lightning tick.
+        this.announcedStorms.add(z.id);
+        this.bigFx.emit('electricity', toWorld(z.x, z.y, 1.3), spellFlipbookSize('tempest', z.radius));
+      }
       // Update F: Healing Rain keeps raining while its cloud lasts
       if (z.kind === 'heal' && z.card === 'healingRain' && Math.random() < (this.quality === 'low' ? 0.25 : 0.7)) {
         const a = Math.random() * 6.283, r = z.radius * Math.sqrt(Math.random());

@@ -44,3 +44,17 @@ export function billboardSize(cssPx: number, depth: number, projectionY: number,
   if (!(depth > 0 && projectionY > 0 && cssHeight > 0)) return 0;
   return cssPx * depth * 2 / (projectionY * cssHeight);
 }
+
+// 390x845 portrait art targets for upgraded gameplay radii from #93.
+// These are sprite sizes only, never the requested range or a hitbox.
+export function spellFlipbookSize(kind: 'blast' | 'meteor' | 'freeze' | 'nova' | 'gravity' | 'tempest', radius: number): number {
+  const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
+  switch (kind) {
+    case 'blast': return clamp(144 * radius / 2.52, 48, 168);
+    case 'meteor': return clamp(254 * radius / (2.8 * 1.7), 144, 254);
+    case 'freeze': return clamp(128 * radius / 3 + Math.max(0, radius - 3) * 164, 96, 206);
+    case 'nova': return clamp(112 * radius / 3.2, 84, 144);
+    case 'gravity': return clamp(117 * radius / 3.0, 84, 146);
+    case 'tempest': return clamp(146 * radius / 2.8, 96, 146);
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BATTLE_FLIPBOOKS, billboardSize, flipbookSample, type BattleFlipbook } from './battleFlipbookData';
+import { BATTLE_FLIPBOOKS, billboardSize, flipbookSample, spellFlipbookSize, type BattleFlipbook } from './battleFlipbookData';
 
 describe('battle flipbook sprite transport', () => {
   it('addresses each authored 4x3 block exactly once across the two atlas rows', () => {
@@ -38,4 +38,14 @@ describe('battle flipbook sprite transport', () => {
     expect(billboardSize(144, -3, projectionY, viewportHeight)).toBe(0);
     expect(billboardSize(144, 100, projectionY, 0)).toBe(0);
   });
+
+  it('uses larger presentation sizes for approved upgraded cases without altering radius data', () => {
+    expect(spellFlipbookSize('blast', 2.8 * 0.9)).toBeCloseTo(144);
+    expect(spellFlipbookSize('meteor', 2.8 * 1.7)).toBe(254);
+    expect(spellFlipbookSize('freeze', 2.5 * 1.35)).toBeCloseTo(205.5);
+    expect(spellFlipbookSize('nova', 3.2)).toBe(112);
+    expect(spellFlipbookSize('gravity', 3)).toBe(117);
+    expect(spellFlipbookSize('tempest', 2.8)).toBe(146);
+  });
+
 });
