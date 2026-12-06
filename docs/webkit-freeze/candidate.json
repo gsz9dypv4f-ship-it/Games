@@ -1,0 +1,1475 @@
+[
+  {
+    "run": 0,
+    "stages": {
+      "boot": {
+        "samples": 15,
+        "longest": 4296,
+        "p95": 3358
+      },
+      "menu": {
+        "samples": 4,
+        "longest": 255,
+        "p95": 212
+      },
+      "enter": {
+        "samples": 165,
+        "longest": 3818,
+        "p95": 202
+      },
+      "busy": {
+        "samples": 39,
+        "longest": 530,
+        "p95": 426
+      }
+    },
+    "minBusyUnits": 30,
+    "errors": [],
+    "viewport": [
+      390,
+      845
+    ],
+    "backend": "webgpu-webgl2-fallback",
+    "viewQuality": "medium",
+    "scanCount": 26,
+    "frames": [
+      {
+        "stage": "boot",
+        "dt": 3358,
+        "end": 3467
+      },
+      {
+        "stage": "boot",
+        "dt": 4296,
+        "end": 7763
+      },
+      {
+        "stage": "boot",
+        "dt": 2066,
+        "end": 9829
+      },
+      {
+        "stage": "boot",
+        "dt": 544,
+        "end": 10373
+      },
+      {
+        "stage": "boot",
+        "dt": 271,
+        "end": 10644
+      },
+      {
+        "stage": "boot",
+        "dt": 232,
+        "end": 10876
+      },
+      {
+        "stage": "boot",
+        "dt": 187,
+        "end": 11063
+      },
+      {
+        "stage": "boot",
+        "dt": 145,
+        "end": 11208
+      },
+      {
+        "stage": "boot",
+        "dt": 28,
+        "end": 11236
+      },
+      {
+        "stage": "boot",
+        "dt": 251,
+        "end": 11487
+      },
+      {
+        "stage": "boot",
+        "dt": 443,
+        "end": 11930
+      },
+      {
+        "stage": "boot",
+        "dt": 1349,
+        "end": 13279
+      },
+      {
+        "stage": "boot",
+        "dt": 1263,
+        "end": 14542
+      },
+      {
+        "stage": "boot",
+        "dt": 260,
+        "end": 14802
+      },
+      {
+        "stage": "boot",
+        "dt": 135,
+        "end": 14937
+      },
+      {
+        "stage": "menu",
+        "dt": 150,
+        "end": 15087
+      },
+      {
+        "stage": "menu",
+        "dt": 212,
+        "end": 15299
+      },
+      {
+        "stage": "menu",
+        "dt": 192,
+        "end": 15491
+      },
+      {
+        "stage": "menu",
+        "dt": 255,
+        "end": 15746
+      },
+      {
+        "stage": "enter",
+        "dt": 188,
+        "end": 15934
+      },
+      {
+        "stage": "enter",
+        "dt": 154,
+        "end": 16088
+      },
+      {
+        "stage": "enter",
+        "dt": 3818,
+        "end": 19906
+      },
+      {
+        "stage": "enter",
+        "dt": 993,
+        "end": 20899
+      },
+      {
+        "stage": "enter",
+        "dt": 484,
+        "end": 21383
+      },
+      {
+        "stage": "enter",
+        "dt": 12,
+        "end": 21395
+      },
+      {
+        "stage": "enter",
+        "dt": 162,
+        "end": 21557
+      },
+      {
+        "stage": "enter",
+        "dt": 31,
+        "end": 21588
+      },
+      {
+        "stage": "enter",
+        "dt": 90,
+        "end": 21678
+      },
+      {
+        "stage": "enter",
+        "dt": 23,
+        "end": 21701
+      },
+      {
+        "stage": "enter",
+        "dt": 8,
+        "end": 21709
+      },
+      {
+        "stage": "enter",
+        "dt": 62,
+        "end": 21771
+      },
+      {
+        "stage": "enter",
+        "dt": 341,
+        "end": 22112
+      },
+      {
+        "stage": "enter",
+        "dt": 1,
+        "end": 22113
+      },
+      {
+        "stage": "enter",
+        "dt": 12,
+        "end": 22125
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 22141
+      },
+      {
+        "stage": "enter",
+        "dt": 68,
+        "end": 22209
+      },
+      {
+        "stage": "enter",
+        "dt": 229,
+        "end": 22438
+      },
+      {
+        "stage": "enter",
+        "dt": 1,
+        "end": 22439
+      },
+      {
+        "stage": "enter",
+        "dt": 28,
+        "end": 22467
+      },
+      {
+        "stage": "enter",
+        "dt": 1,
+        "end": 22468
+      },
+      {
+        "stage": "enter",
+        "dt": 11,
+        "end": 22479
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 22495
+      },
+      {
+        "stage": "enter",
+        "dt": 21,
+        "end": 22516
+      },
+      {
+        "stage": "enter",
+        "dt": 12,
+        "end": 22528
+      },
+      {
+        "stage": "enter",
+        "dt": 39,
+        "end": 22567
+      },
+      {
+        "stage": "enter",
+        "dt": 1,
+        "end": 22568
+      },
+      {
+        "stage": "enter",
+        "dt": 87,
+        "end": 22655
+      },
+      {
+        "stage": "enter",
+        "dt": 1,
+        "end": 22656
+      },
+      {
+        "stage": "enter",
+        "dt": 12,
+        "end": 22668
+      },
+      {
+        "stage": "enter",
+        "dt": 71,
+        "end": 22739
+      },
+      {
+        "stage": "enter",
+        "dt": 13,
+        "end": 22752
+      },
+      {
+        "stage": "enter",
+        "dt": 11,
+        "end": 22763
+      },
+      {
+        "stage": "enter",
+        "dt": 11,
+        "end": 22774
+      },
+      {
+        "stage": "enter",
+        "dt": 51,
+        "end": 22825
+      },
+      {
+        "stage": "enter",
+        "dt": 1,
+        "end": 22826
+      },
+      {
+        "stage": "enter",
+        "dt": 295,
+        "end": 23121
+      },
+      {
+        "stage": "enter",
+        "dt": 17,
+        "end": 23138
+      },
+      {
+        "stage": "enter",
+        "dt": 18,
+        "end": 23156
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 23171
+      },
+      {
+        "stage": "enter",
+        "dt": 62,
+        "end": 23233
+      },
+      {
+        "stage": "enter",
+        "dt": 9,
+        "end": 23242
+      },
+      {
+        "stage": "enter",
+        "dt": 35,
+        "end": 23277
+      },
+      {
+        "stage": "enter",
+        "dt": 12,
+        "end": 23289
+      },
+      {
+        "stage": "enter",
+        "dt": 45,
+        "end": 23334
+      },
+      {
+        "stage": "enter",
+        "dt": 1,
+        "end": 23335
+      },
+      {
+        "stage": "enter",
+        "dt": 88,
+        "end": 23423
+      },
+      {
+        "stage": "enter",
+        "dt": 9,
+        "end": 23432
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 23447
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 23463
+      },
+      {
+        "stage": "enter",
+        "dt": 24,
+        "end": 23487
+      },
+      {
+        "stage": "enter",
+        "dt": 9,
+        "end": 23496
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 23512
+      },
+      {
+        "stage": "enter",
+        "dt": 18,
+        "end": 23530
+      },
+      {
+        "stage": "enter",
+        "dt": 13,
+        "end": 23543
+      },
+      {
+        "stage": "enter",
+        "dt": 32,
+        "end": 23575
+      },
+      {
+        "stage": "enter",
+        "dt": 1,
+        "end": 23576
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 23591
+      },
+      {
+        "stage": "enter",
+        "dt": 17,
+        "end": 23608
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 23624
+      },
+      {
+        "stage": "enter",
+        "dt": 21,
+        "end": 23645
+      },
+      {
+        "stage": "enter",
+        "dt": 11,
+        "end": 23656
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 23672
+      },
+      {
+        "stage": "enter",
+        "dt": 17,
+        "end": 23689
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 23704
+      },
+      {
+        "stage": "enter",
+        "dt": 25,
+        "end": 23729
+      },
+      {
+        "stage": "enter",
+        "dt": 10,
+        "end": 23739
+      },
+      {
+        "stage": "enter",
+        "dt": 25,
+        "end": 23764
+      },
+      {
+        "stage": "enter",
+        "dt": 10,
+        "end": 23774
+      },
+      {
+        "stage": "enter",
+        "dt": 79,
+        "end": 23853
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 23869
+      },
+      {
+        "stage": "enter",
+        "dt": 19,
+        "end": 23888
+      },
+      {
+        "stage": "enter",
+        "dt": 14,
+        "end": 23902
+      },
+      {
+        "stage": "enter",
+        "dt": 21,
+        "end": 23923
+      },
+      {
+        "stage": "enter",
+        "dt": 14,
+        "end": 23937
+      },
+      {
+        "stage": "enter",
+        "dt": 20,
+        "end": 23957
+      },
+      {
+        "stage": "enter",
+        "dt": 14,
+        "end": 23971
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 23986
+      },
+      {
+        "stage": "enter",
+        "dt": 53,
+        "end": 24039
+      },
+      {
+        "stage": "enter",
+        "dt": 6,
+        "end": 24045
+      },
+      {
+        "stage": "enter",
+        "dt": 192,
+        "end": 24237
+      },
+      {
+        "stage": "enter",
+        "dt": 2,
+        "end": 24239
+      },
+      {
+        "stage": "enter",
+        "dt": 17,
+        "end": 24256
+      },
+      {
+        "stage": "enter",
+        "dt": 19,
+        "end": 24275
+      },
+      {
+        "stage": "enter",
+        "dt": 28,
+        "end": 24303
+      },
+      {
+        "stage": "enter",
+        "dt": 50,
+        "end": 24353
+      },
+      {
+        "stage": "enter",
+        "dt": 10,
+        "end": 24363
+      },
+      {
+        "stage": "enter",
+        "dt": 17,
+        "end": 24380
+      },
+      {
+        "stage": "enter",
+        "dt": 34,
+        "end": 24414
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 24429
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 24444
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 24460
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 24476
+      },
+      {
+        "stage": "enter",
+        "dt": 528,
+        "end": 25004
+      },
+      {
+        "stage": "enter",
+        "dt": 10,
+        "end": 25014
+      },
+      {
+        "stage": "enter",
+        "dt": 32,
+        "end": 25046
+      },
+      {
+        "stage": "enter",
+        "dt": 1,
+        "end": 25047
+      },
+      {
+        "stage": "enter",
+        "dt": 10,
+        "end": 25057
+      },
+      {
+        "stage": "enter",
+        "dt": 202,
+        "end": 25259
+      },
+      {
+        "stage": "enter",
+        "dt": 1,
+        "end": 25260
+      },
+      {
+        "stage": "enter",
+        "dt": 8,
+        "end": 25268
+      },
+      {
+        "stage": "enter",
+        "dt": 21,
+        "end": 25289
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 25304
+      },
+      {
+        "stage": "enter",
+        "dt": 13,
+        "end": 25317
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 25332
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 25348
+      },
+      {
+        "stage": "enter",
+        "dt": 36,
+        "end": 25384
+      },
+      {
+        "stage": "enter",
+        "dt": 1,
+        "end": 25385
+      },
+      {
+        "stage": "enter",
+        "dt": 14,
+        "end": 25399
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 25414
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 25430
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 25446
+      },
+      {
+        "stage": "enter",
+        "dt": 22,
+        "end": 25468
+      },
+      {
+        "stage": "enter",
+        "dt": 43,
+        "end": 25511
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 25527
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 25543
+      },
+      {
+        "stage": "enter",
+        "dt": 25,
+        "end": 25568
+      },
+      {
+        "stage": "enter",
+        "dt": 10,
+        "end": 25578
+      },
+      {
+        "stage": "enter",
+        "dt": 14,
+        "end": 25592
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 25608
+      },
+      {
+        "stage": "enter",
+        "dt": 26,
+        "end": 25634
+      },
+      {
+        "stage": "enter",
+        "dt": 14,
+        "end": 25648
+      },
+      {
+        "stage": "enter",
+        "dt": 246,
+        "end": 25894
+      },
+      {
+        "stage": "enter",
+        "dt": 20,
+        "end": 25914
+      },
+      {
+        "stage": "enter",
+        "dt": 12,
+        "end": 25926
+      },
+      {
+        "stage": "enter",
+        "dt": 24,
+        "end": 25950
+      },
+      {
+        "stage": "enter",
+        "dt": 169,
+        "end": 26119
+      },
+      {
+        "stage": "enter",
+        "dt": 11,
+        "end": 26130
+      },
+      {
+        "stage": "enter",
+        "dt": 12,
+        "end": 26142
+      },
+      {
+        "stage": "enter",
+        "dt": 14,
+        "end": 26156
+      },
+      {
+        "stage": "enter",
+        "dt": 22,
+        "end": 26178
+      },
+      {
+        "stage": "enter",
+        "dt": 170,
+        "end": 26348
+      },
+      {
+        "stage": "enter",
+        "dt": 2,
+        "end": 26350
+      },
+      {
+        "stage": "enter",
+        "dt": 17,
+        "end": 26367
+      },
+      {
+        "stage": "enter",
+        "dt": 9,
+        "end": 26376
+      },
+      {
+        "stage": "enter",
+        "dt": 21,
+        "end": 26397
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 26413
+      },
+      {
+        "stage": "enter",
+        "dt": 10,
+        "end": 26423
+      },
+      {
+        "stage": "enter",
+        "dt": 40,
+        "end": 26463
+      },
+      {
+        "stage": "enter",
+        "dt": 17,
+        "end": 26480
+      },
+      {
+        "stage": "enter",
+        "dt": 43,
+        "end": 26523
+      },
+      {
+        "stage": "enter",
+        "dt": 10,
+        "end": 26533
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 26549
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 26564
+      },
+      {
+        "stage": "enter",
+        "dt": 20,
+        "end": 26584
+      },
+      {
+        "stage": "enter",
+        "dt": 12,
+        "end": 26596
+      },
+      {
+        "stage": "enter",
+        "dt": 17,
+        "end": 26613
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 26629
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 26645
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 26661
+      },
+      {
+        "stage": "enter",
+        "dt": 19,
+        "end": 26680
+      },
+      {
+        "stage": "enter",
+        "dt": 13,
+        "end": 26693
+      },
+      {
+        "stage": "enter",
+        "dt": 18,
+        "end": 26711
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 26726
+      },
+      {
+        "stage": "enter",
+        "dt": 19,
+        "end": 26745
+      },
+      {
+        "stage": "enter",
+        "dt": 14,
+        "end": 26759
+      },
+      {
+        "stage": "enter",
+        "dt": 25,
+        "end": 26784
+      },
+      {
+        "stage": "enter",
+        "dt": 9,
+        "end": 26793
+      },
+      {
+        "stage": "enter",
+        "dt": 29,
+        "end": 26822
+      },
+      {
+        "stage": "enter",
+        "dt": 15,
+        "end": 26837
+      },
+      {
+        "stage": "enter",
+        "dt": 19,
+        "end": 26856
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 26872
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 26888
+      },
+      {
+        "stage": "enter",
+        "dt": 16,
+        "end": 26904
+      },
+      {
+        "stage": "enter",
+        "dt": 3784,
+        "end": 30688
+      },
+      {
+        "stage": "busy",
+        "dt": 530,
+        "end": 31218
+      },
+      {
+        "stage": "busy",
+        "dt": 426,
+        "end": 31644
+      },
+      {
+        "stage": "busy",
+        "dt": 269,
+        "end": 31913
+      },
+      {
+        "stage": "busy",
+        "dt": 225,
+        "end": 32138
+      },
+      {
+        "stage": "busy",
+        "dt": 149,
+        "end": 32287
+      },
+      {
+        "stage": "busy",
+        "dt": 158,
+        "end": 32445
+      },
+      {
+        "stage": "busy",
+        "dt": 261,
+        "end": 32706
+      },
+      {
+        "stage": "busy",
+        "dt": 493,
+        "end": 33199
+      },
+      {
+        "stage": "busy",
+        "dt": 202,
+        "end": 33401
+      },
+      {
+        "stage": "busy",
+        "dt": 190,
+        "end": 33591
+      },
+      {
+        "stage": "busy",
+        "dt": 196,
+        "end": 33787
+      },
+      {
+        "stage": "busy",
+        "dt": 246,
+        "end": 34033
+      },
+      {
+        "stage": "busy",
+        "dt": 363,
+        "end": 34396
+      },
+      {
+        "stage": "busy",
+        "dt": 272,
+        "end": 34668
+      },
+      {
+        "stage": "busy",
+        "dt": 240,
+        "end": 34908
+      },
+      {
+        "stage": "busy",
+        "dt": 396,
+        "end": 35304
+      },
+      {
+        "stage": "busy",
+        "dt": 330,
+        "end": 35634
+      },
+      {
+        "stage": "busy",
+        "dt": 243,
+        "end": 35877
+      },
+      {
+        "stage": "busy",
+        "dt": 244,
+        "end": 36121
+      },
+      {
+        "stage": "busy",
+        "dt": 183,
+        "end": 36304
+      },
+      {
+        "stage": "busy",
+        "dt": 175,
+        "end": 36479
+      },
+      {
+        "stage": "busy",
+        "dt": 143,
+        "end": 36622
+      },
+      {
+        "stage": "busy",
+        "dt": 130,
+        "end": 36752
+      },
+      {
+        "stage": "busy",
+        "dt": 152,
+        "end": 36904
+      },
+      {
+        "stage": "busy",
+        "dt": 153,
+        "end": 37057
+      },
+      {
+        "stage": "busy",
+        "dt": 131,
+        "end": 37188
+      },
+      {
+        "stage": "busy",
+        "dt": 153,
+        "end": 37341
+      },
+      {
+        "stage": "busy",
+        "dt": 164,
+        "end": 37505
+      },
+      {
+        "stage": "busy",
+        "dt": 286,
+        "end": 37791
+      },
+      {
+        "stage": "busy",
+        "dt": 248,
+        "end": 38039
+      },
+      {
+        "stage": "busy",
+        "dt": 138,
+        "end": 38177
+      },
+      {
+        "stage": "busy",
+        "dt": 139,
+        "end": 38316
+      },
+      {
+        "stage": "busy",
+        "dt": 134,
+        "end": 38450
+      },
+      {
+        "stage": "busy",
+        "dt": 134,
+        "end": 38584
+      },
+      {
+        "stage": "busy",
+        "dt": 143,
+        "end": 38727
+      },
+      {
+        "stage": "busy",
+        "dt": 138,
+        "end": 38865
+      },
+      {
+        "stage": "busy",
+        "dt": 129,
+        "end": 38994
+      },
+      {
+        "stage": "busy",
+        "dt": 137,
+        "end": 39131
+      },
+      {
+        "stage": "busy",
+        "dt": 138,
+        "end": 39269
+      }
+    ],
+    "async": [
+      {
+        "kind": "audio decode",
+        "start": 16685,
+        "ms": 3851,
+        "stage": "enter"
+      },
+      {
+        "kind": "audio decode",
+        "start": 16686,
+        "ms": 3850,
+        "stage": "enter"
+      },
+      {
+        "kind": "audio decode",
+        "start": 19905,
+        "ms": 631,
+        "stage": "enter"
+      },
+      {
+        "kind": "audio decode",
+        "start": 20536,
+        "ms": 255,
+        "stage": "enter"
+      },
+      {
+        "kind": "audio decode",
+        "start": 20536,
+        "ms": 255,
+        "stage": "enter"
+      },
+      {
+        "kind": "on-demand shader warm-up",
+        "start": 20763,
+        "ms": 620,
+        "stage": "enter"
+      },
+      {
+        "kind": "battle shader warm-up",
+        "start": 20900,
+        "ms": 9544,
+        "stage": "enter"
+      },
+      {
+        "kind": "render submit",
+        "start": 30717,
+        "ms": 255,
+        "stage": "enter"
+      },
+      {
+        "kind": "render submit",
+        "start": 31236,
+        "ms": 142,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 31650,
+        "ms": 164,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 31918,
+        "ms": 205,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 32144,
+        "ms": 122,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 32292,
+        "ms": 147,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 32450,
+        "ms": 133,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 32804,
+        "ms": 374,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 33207,
+        "ms": 148,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 33405,
+        "ms": 169,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 33602,
+        "ms": 173,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 33794,
+        "ms": 184,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 34067,
+        "ms": 213,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 34401,
+        "ms": 230,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 34673,
+        "ms": 211,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 34936,
+        "ms": 305,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 35359,
+        "ms": 252,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 35642,
+        "ms": 199,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 35889,
+        "ms": 220,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 36126,
+        "ms": 157,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 36307,
+        "ms": 158,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 36483,
+        "ms": 129,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 36626,
+        "ms": 118,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 36755,
+        "ms": 132,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 36911,
+        "ms": 137,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 37059,
+        "ms": 120,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 37192,
+        "ms": 116,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 37349,
+        "ms": 132,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 37517,
+        "ms": 237,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 37850,
+        "ms": 165,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 38043,
+        "ms": 122,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 38181,
+        "ms": 124,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 38319,
+        "ms": 115,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 38453,
+        "ms": 124,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 38588,
+        "ms": 127,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 38730,
+        "ms": 118,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 38868,
+        "ms": 116,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 38997,
+        "ms": 124,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 39135,
+        "ms": 128,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 39279,
+        "ms": 123,
+        "stage": "busy"
+      }
+    ],
+    "loads": [
+      {
+        "name": "cc-preload",
+        "duration": 9878
+      },
+      {
+        "name": "cc-load: Drawing the cards...",
+        "duration": 50
+      },
+      {
+        "name": "cc-load: Downloading the troops...",
+        "duration": 4092
+      },
+      {
+        "name": "cc-load: Downloading the arena...",
+        "duration": 0
+      },
+      {
+        "name": "cc-load: Downloading the sounds...",
+        "duration": 0
+      },
+      {
+        "name": "cc-load: Painting the card pictures...",
+        "duration": 0
+      },
+      {
+        "name": "cc-load: Polishing the icons...",
+        "duration": 152
+      },
+      {
+        "name": "cc-load: Building the arena...",
+        "duration": 5565
+      },
+      {
+        "name": "cc-preparing-battle",
+        "duration": 10540
+      }
+    ]
+  }
+]
