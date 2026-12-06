@@ -1,0 +1,24 @@
+.cc-journal{display:grid;gap:11px;padding:14px 12px;color:#172e62;background:#d8edff;border:2px solid #2c589d;border-radius:16px;box-shadow:0 3px 0 #315c9b;text-align:left}
+.journal-head,.journal-period-head,.journal-reward-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.journal-head{justify-content:flex-start}
+.journal-head h2,.cc-journal h3,.cc-journal p{margin:0}
+.journal-head h2{font:800 26px var(--title);color:#132c66}
+.journal-icon{display:grid;place-items:center;width:42px;height:42px;border:2px solid #263c78;border-radius:11px;background:#ffdb76;color:#5f361b}
+.journal-icon svg{width:26px;height:26px}
+.journal-intro,.journal-status,.journal-jackpot,.journal-period-head small,.journal-reward-line span{font-size:12px;line-height:1.35}
+.journal-streak,.journal-period{display:grid;gap:9px;padding:10px;background:#faffff;border:2px solid #83b2e6;border-radius:13px}
+.journal-tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.journal-day{min-height:49px;display:grid;place-items:center;align-content:center;gap:2px;text-align:center;background:#edf3ff;border:1px solid #9ab4d8;border-radius:7px;color:#27385e}
+.journal-day b,.journal-day small{font-size:10px;line-height:1.1}
+.journal-day.current{background:#9bdeff;border-color:#245b90}
+.journal-day.finale{background:#ffe49b;border-color:#a36a31}
+.journal-jackpot{color:#634516;font-weight:800}
+.journal-goal{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px;background:#edf5ff;border-radius:9px}
+.journal-desc{display:grid;gap:4px;min-width:0}
+.journal-desc b{font-size:13px;line-height:1.2}
+.journal-desc small,.journal-claimed{font-size:11px}
+.journal-desc progress{width:100%;height:8px;accent-color:#2f8977}
+.journal-claim{min-width:58px;min-height:44px;align-self:center;padding:4px 7px;color:#2a2515;background:#ffcf68;border:2px solid #4f442b;border-radius:9px;font:800 12px var(--body);cursor:pointer}
+.journal-claim:focus-visible{outline:2px solid #5145cc;outline-offset:2px}
+.journal-claim:disabled{color:#41516f;background:#dee8f5;border-color:#9aaeca;cursor:default}
+.journal-status{min-height:1em;color:#32486b}

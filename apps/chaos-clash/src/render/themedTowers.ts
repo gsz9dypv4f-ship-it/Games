@@ -39,11 +39,6 @@ const stockKey = (role: Role, stage: TowerArtStage) => `${role}/${stage}`;
  * shadow pass). Siblings whose materials are identical apart from their names are merged into
  * one mesh, so the look is unchanged. Nodes stay separate, so an aiming head still turns. */
 export function mergeSameMaterial(root: THREE.Object3D) {
-  const sig = (m: THREE.Material) => {
-    const s = m as THREE.MeshPhysicalMaterial;
-    return JSON.stringify([m.type, m.side, m.transparent, s.color?.getHex(), s.roughness, s.metalness, s.emissive?.getHex(), s.emissiveIntensity,
-      s.specularIntensity, s.specularColor?.getHex(), m.userData.towerPaint, m.userData.towerGlow]);
-  };
   const parents = new Set<THREE.Object3D>();
   root.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.parent) parents.add(o.parent); });
   for (const parent of parents) {
@@ -51,7 +46,7 @@ export function mergeSameMaterial(root: THREE.Object3D) {
     for (const c of parent.children) {
       const m = c as THREE.Mesh;
       if (!m.isMesh || Array.isArray(m.material) || c.children.length || AIM_PIVOT.test(m.name) || !m.matrix.equals(IDENTITY)) continue;
-      const k = sig(m.material);
+      const k = towerMaterialSignature(m.material);
       buckets.set(k, [...(buckets.get(k) ?? []), m]);
     }
     for (const list of buckets.values()) {
@@ -65,6 +60,69 @@ export function mergeSameMaterial(root: THREE.Object3D) {
     }
   }
 }
+function towerMaterialSignature(m: THREE.Material) {
+    const s = m as THREE.MeshPhysicalMaterial;
+    return JSON.stringify([m.type, m.side, m.transparent, s.color?.getHex(), s.roughness, s.metalness, s.emissive?.getHex(), s.emissiveIntensity,
+      s.specularIntensity, s.specularColor?.getHex(), m.userData.towerPaint, m.userData.towerGlow]);
+}
+
+/** King parts never aim independently. Bake each static piece into root space
+ * and combine identical opaque paint into one draw per material. The camera
+ * and shadow pass both still rasterize every original triangle. */
+export function mergeStaticKingParts(root: THREE.Group) {
+  root.updateMatrixWorld(true);
+  const inverse = root.matrixWorld.clone().invert();
+  const buckets = new Map<string, THREE.Mesh[]>();
+  const xform = new THREE.Matrix4();
+  root.traverse((obj) => {
+    const m = obj as THREE.Mesh;
+    if (!m.isMesh || m.children.length || Array.isArray(m.material) || m.material.transparent
+      || m.geometry.groups.length || Object.keys(m.geometry.morphAttributes).length
+      || (m as THREE.SkinnedMesh).isSkinnedMesh || m.matrixWorld.determinant() <= 0) return;
+    const k = m.material.uuid;
+    const bucket = buckets.get(k);
+    if (bucket) bucket.push(m);
+    else buckets.set(k, [m]);
+  });
+  const removedGeo = new Set<THREE.BufferGeometry>();
+  const removedMat = new Set<THREE.Material>();
+  for (const batch of buckets.values()) {
+    if (batch.length < 2) continue;
+    const parts = batch.map((m) => {
+      const g = m.geometry.clone();
+      // GLB positions/normals are normalized 16-bit. Transforming into that
+      // storage would clamp the translated crown to [-1, 1].
+      for (const name of ['position', 'normal', 'tangent']) {
+        const a = g.getAttribute(name);
+        if (!a || (!a.normalized && a.array instanceof Float32Array)) continue;
+        const f = new Float32Array(a.count * a.itemSize);
+        for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = a.getComponent(i, k);
+        g.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize));
+      }
+      return g.applyMatrix4(xform.multiplyMatrices(inverse, m.matrixWorld));
+    });
+    const combined = mergeGeometries(parts);
+    for (const p of parts) p.dispose();
+    if (!combined) continue; // incompatible layouts use precisely the original meshes
+    const mesh = new THREE.Mesh(combined, batch[0].material);
+    mesh.name = 'Static King batch';
+    for (const p of batch) {
+      p.removeFromParent();
+      removedGeo.add(p.geometry);
+      removedMat.add(p.material as THREE.Material);
+    }
+    root.add(mesh);
+  }
+  root.traverse((obj) => {
+    const m = obj as THREE.Mesh;
+    if (!m.isMesh) return;
+    removedGeo.delete(m.geometry);
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) removedMat.delete(mat);
+  });
+  for (const g of removedGeo) g.dispose();
+  for (const m of removedMat) m.dispose();
+}
+
 const IDENTITY = new THREE.Matrix4();
 /** the side tower's aiming head (see ThemedTowerSlot.show) */
 const AIM_PIVOT = /(^head(?:$|[_ |])|turretpivot$)/i;
@@ -137,8 +195,9 @@ export class ThemedTowerPack {
         try {
           const [blue, red] = await Promise.all([this.texture(role, 'blue'), this.texture(role, 'red')]);
           if (this.disposed || !blue || !red) return;
-          const { scene } = await this.loader.loadAsync(`${this.root}${role}-${stage}.glb`);
+          const { scene, animations } = await this.loader.loadAsync(`${this.root}${role}-${stage}.glb`);
           mergeSameMaterial(scene);
+          if (role === 'king' && animations.length === 0) mergeStaticKingParts(scene);
           scene.traverse((obj) => {
             const mesh = obj as THREE.Mesh;
             if (!mesh.isMesh) return;

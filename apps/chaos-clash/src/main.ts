@@ -1,12 +1,15 @@
+import { localReplay, recordHistory } from './matchHistory';
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './preview'; // first: the preview copy keeps its own save (no-op in the live game)
 import './ui/style.css';
 import './ui/enamel.css';
 import './ui/accessibility.css';
 import { applyAccessibility, hapticTap } from './accessibility';
+import './ui/battleWarmup.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
+import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, equippedEmotes, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
+import { tutorialPracticeRecord } from '@games/chaos-core';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
 import { benchmark, decide, saveBackend, storedBackend, urlBackend, webgpuAvailable, type StoredBackend } from './render/backend';
@@ -30,7 +33,7 @@ import { identityAfterBattle, identityOnLaunch } from './ui/identity';
 import { Social, type FriendsList, type Invite } from './online/social';
 import { fetchTop, flushRanked, makeRecord, startRanked } from './online/ranked';
 import { progressSync } from './online/progressSync';
-import { battleDone, claimPendingCards, quitBattle, tutorialDone } from './progressOps';
+import { battleDone, claimPendingCards, finishPractice, quitBattle, tutorialDone } from './progressOps';
 import { openInvitePicker, showInvite } from './ui/friends';
 import { toast } from './ui/economyUi';
 import type { MatchStart, LockstepClient } from '@games/chaos-online';
@@ -306,6 +309,14 @@ async function main() {
   };
 
   let match: Match | null = null;
+  const battleWarmup = document.createElement('div');
+  battleWarmup.className = 'cc-battle-warmup';
+  battleWarmup.hidden = true;
+  battleWarmup.setAttribute('role', 'status');
+  const warmLabel = document.createElement('strong');
+  warmLabel.textContent = 'Getting the arena ready…';
+  battleWarmup.append(warmLabel);
+  ui.append(battleWarmup);
   let frames = 0;
   const resize = () => {
     view.bottomInset = match ? match.hud.trayFraction() : 0.05;
@@ -313,6 +324,19 @@ async function main() {
     // like the reference, the field runs up under the opponent name / timer (they float over the far fence)
     view.topInset = match ? 0.006 : 0.05;
     view.resize(phone.clientWidth, phone.clientHeight);
+  };
+  const warmBattle = (m: Match) => {
+    // Leaving the menu's small diorama first keeps the draw-buffer size used
+    // by compilation identical to the one used when play becomes visible.
+    view.leaveSlot();
+    resize();
+    battleWarmup.hidden = false;
+    const at = performance.now();
+    void m.warm.finally(() => {
+      if (match !== m) return;
+      performance.measure('cc-preparing-battle', { start: at });
+      battleWarmup.hidden = true;
+    });
   };
   new ResizeObserver(resize).observe(phone);
   window.addEventListener('orientationchange', () => setTimeout(resize, 250));
@@ -324,6 +348,7 @@ async function main() {
   const social = new Social(() => profile);
   const menus = new Menus(ui, settings, profile, {
     saveProfile: () => saveProfile(profile),
+    startPractice: () => void startMatch(true),
     // card info pages: the card's model turning (rendered between menu frames, no battle running)
     spin: (id) => (match ? Promise.resolve([]) : renderSpin(view.renderer, id)),
     click: () => { audio.play('click'); hapticTap(); },
@@ -355,6 +380,7 @@ async function main() {
       } else if (!match) ensureWorld(); // (the baked Sunny Park: Medium <-> High changes its textures and shadows)
     },
     start: () => void startMatch(),
+    chaosEvents: { create:(rules,bot)=>online.createEvent(rules,bot), join:(code)=>online.join(code) },
     online: {
       available: () => OnlineFlow.available(),
       create: (equal: boolean) => online.create(equal),
@@ -373,6 +399,7 @@ async function main() {
   })();
   const online = new OnlineFlow({
     parent: ui,
+    onHistory: (owner, entry) => recordHistory(owner, entry),
     // a verified online 1v1 moved my trophies on the server: show it and pick up the new numbers
     onTrophies: (change) => {
       toast(ui, change ? `${change > 0 ? '+' : ''}${change} trophies` : 'Draw: trophies unchanged', change > 0 ? 'good' : undefined);
@@ -400,22 +427,24 @@ async function main() {
         towerSkin: towerSkinFor(profile, ARENAS.findIndex((a) => a.id === currentArena()))?.colors ?? null,
         cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,
         cardBackId: profile.cosmetics.cardBack,
-        emotes: profile.emotes,
+        emotes: equippedEmotes(profile),
         toggleMute: () => { settings.sound = !settings.sound; saveSettings(settings); audio.setSound(settings.sound); return !settings.sound; },
         onQuit: () => online.leave(), // leaving an online match hands the win to your friend
         onEnd: () => onEnd(),
         online: { lock, emote: (id) => conn.send({ type: 'emote', id }), speed: testSpeed },
       });
+      if (start.options.event) match.hud.setOpponentTag(`Level ${tl[them]} · ${start.bots?.[them] ? 'Event Bot' : 'Event Duel'}`);
       if (two) match.hud.seatNames = start.names;
       setInBattle(true);
       audio.setTrack('battle');
-      requestAnimationFrame(resize);
+      warmBattle(match);
       return match;
     },
     endBattle: () => {
       setInBattle(false);
       match?.dispose();
       match = null;
+      battleWarmup.hidden = true;
       viewer.team = 0;
       view.setFlipped(false);
       audio.setTrack('menu');
@@ -428,27 +457,56 @@ async function main() {
 
   const rng = new Rng((Date.now() ^ 0x9e3779b9) >>> 0);
   let starting = false;
-  async function startMatch() {
+  async function startMatch(wantsPractice = false) {
     if (starting) return;
     starting = true;
     match?.dispose();
     match = null;
     ensureWorld();
+    // Prefer the lightweight baked scene even when the player taps as soon as
+    // Home opens. The ongoing prefetch is shared; an asset fault can't gate play.
+    const arena = currentArena();
+    const tier = view.quality;
+    const ready = arena === 'sunny' ? sunnyTexTier(tier) : arenaBakeTier(arena, tier);
+    if (!ready) {
+      menus.menu.setAttribute('aria-busy', 'true');
+      const artwork = arena === 'sunny' ? loadSunnyBake(tier, view.renderer) : loadArenaBake(arena, tier, view.renderer);
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([artwork.catch(() => undefined), new Promise<void>((resolve) => { timeout = setTimeout(resolve, 1_500); })]);
+      } finally {
+        clearTimeout(timeout);
+        menus.menu.removeAttribute('aria-busy');
+      }
+      ensureWorld();
+    }
     menus.show(null);
     // first battle (tutorial): a soft bot with level 1 cards; after that the bot's skill,
     // deck, card levels and towers all come from your trophies (see botTiers.ts)
     const tutorial = profile.tutorial === 'battle';
+    const practice = tutorial && wantsPractice;
     // the server picks the seed (and the bot's strength) so the result can count on the
     // leaderboard; without an answer the battle is simply unverified
     const ranked = tutorial ? null : await startRanked(profile);
     starting = false;
     const seed = ranked?.seed ?? rng.nextU32();
+    const practiceDone = () => {
+      if (!match?.practiceComplete) return;
+      const result = finishPractice(tutorialPracticeRecord(seed, match.sim.log));
+      saveProfile(profile);
+      endToMenu(false);
+      if (result.ok) toast(ui, 'Practice complete! Open your starter chest.', 'good');
+      else toast(ui, 'Could not save practice. Try again or start a regular Battle.');
+    };
     const botTrophies = ranked?.botTrophies ?? profile.trophies;
     const bot = makeBotOpponent(botTrophies, seed, { tutorial });
     const names: [string, string] = [profile.name, bot.name];
-    const deck = tutorial ? STARTER_DECK.slice() : profile.deck.slice();
+    // The tutorial changes the opponent and rewards, not the player’s saved loadout.
+    const deck = profile.deck.slice();
     const myLevels = Object.fromEntries(deck.map((c) => [c, cardLevel(profile, c)]));
     const lvl = towerLevel(profile);
+    const historyId = 'local:'+seed+':'+Date.now();
+    const historyOwner = profile.account?.id;
     match = new Match(view, ui, {
       deck,
       botDeck: bot.deck,
@@ -463,7 +521,7 @@ async function main() {
       towerSkin: towerSkinFor(profile, ARENAS.findIndex((a) => a.id === currentArena()))?.colors ?? null,
       cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,
       cardBackId: profile.cosmetics.cardBack,
-      emotes: profile.emotes,
+      emotes: equippedEmotes(profile),
       toggleMute: () => {
         settings.sound = !settings.sound;
         saveSettings(settings);
@@ -472,12 +530,20 @@ async function main() {
       },
       onQuit: () => {
         // leaving counts as a loss
+        recordHistory(historyOwner, {id:historyId,when:Date.now(),opponent:bot.name,result:'loss',source:'local',verified:false,team:ME});
         if (tutorial) tutorialDone({ result: 'loss', crowns: 0, elixir: 0, chaosPicks: 0, deployed: {} });
         else quitBattle(ranked?.match);
         saveProfile(profile);
         endToMenu();
       },
       onEnd: (result, sim) => {
+        const when = Date.now();
+        recordHistory(historyOwner, {
+          id: historyId, when, opponent: bot.name,
+          result: result.winner === null ? 'draw' : result.winner === ME ? 'win' : 'loss',
+          source: 'local', verified: false, team: ME,
+          replay: localReplay(sim, { seed, decks: [deck,bot.deck], levels: [myLevels,bot.levels], towerLevels: [lvl,bot.playerLevel] }),
+        });
         // results take over the screen: hide the in-match HUD
         if (match) match.hud.root.hidden = true;
         setInBattle(false);
@@ -490,22 +556,34 @@ async function main() {
         saveProfile(profile);
         menus.showResults(result, sim, ME, names, rewards, () => void startMatch(), () => endToMenu());
       },
+      // Practice never runs ranked progression or match-history hooks.
+      ...(practice ? {
+        practice: { finish: practiceDone },
+        onQuit: () => endToMenu(false),
+        onEnd: () => queueMicrotask(() => {
+          if (match?.practiceComplete) practiceDone();
+          else { endToMenu(false); toast(ui, 'Try practice again, or jump into Battle.'); }
+        }),
+      } : {}),
     });
     setInBattle(true);
     audio.setTrack('battle');
-    requestAnimationFrame(resize);
+    warmBattle(match);
   }
-  function endToMenu() {
+  function endToMenu(postBattlePrompts = true) {
     setInBattle(false);
     audio.setTrack('menu');
     match?.dispose();
     match = null;
+    battleWarmup.hidden = true;
     menus.show('main');
     resize();
     ensureWorld(); // prefetch a newly unlocked arena while the menu is up
-    identityAfterBattle(menus, ASK_NAME);
-    // after a finished battle, once: how to get the game on the Home Screen
-    setTimeout(() => maybeShowInstallHint(menus.overlayParent, (n) => audio.play(n)), 900);
+    // Don't put unrelated name/install prompts in front of the first practice chest.
+    if (postBattlePrompts) {
+      identityAfterBattle(menus, ASK_NAME);
+      setTimeout(() => maybeShowInstallHint(menus.overlayParent, (n) => audio.play(n)), 900);
+    }
   }
 
   menus.show('main');
@@ -673,7 +751,9 @@ async function main() {
     units: () => match ? match.sim.entities.filter((e) => e.alive && e.kind !== 'tower').length : 0,
   }); });
   const loop = new Loop((dt, time) => {
-    if (benchRunning) return;
+    // warmUp draws its own deliberately primed frames; don't submit a
+    // competing live render or run the simulation while it does so.
+    if (benchRunning || match?.preparing) return;
     const t0 = performance.now();
     if (world && (match || !menus.coversScreen)) world.update(dt, time);
     if (match) match.frame(dt, time);
@@ -716,7 +796,7 @@ async function main() {
     window.__chaos = {
       // TEST HOOK: a made-up secret code (the real ones are never written down in tests)
       addTestCode: (code: string, reward: CodeReward) => { SECRET_CODES.push({ salt: 'e2e', hash: hashCode(code, 'e2e'), reward }); },
-      screen: () => (match && menus.current === null ? 'match' : menus.current),
+      screen: () => (match && menus.current === null ? (match.preparing ? 'loading' : 'match') : menus.current),
       mods: () => Object.values(MOD_BY_ID).map((m) => [m.id, m.rarity]),
       match: () => match,
       fastForward: (s) => match?.fastForward(s),

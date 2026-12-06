@@ -2,7 +2,7 @@
 // win-rate report (test-results/chaos-balance.md) to spot overpowered cards.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CARDS, CARD_IDS, type CardId } from './balance';
+import { CARDS, CARD_IDS, EXPANSION_CARD_IDS, type CardId } from './balance';
 import { Bot, botController } from './bot';
 import type { BotPreset } from './botTiers';
 import { Rng } from './rng';
@@ -10,7 +10,10 @@ import { MAX_MATCH_TICKS, Simulation } from './sim';
 import type { Team } from './arena';
 
 describe('bot vs bot', () => {
-  it('plays 400 full matches without crashing and reports card win rates', () => {
+  const mixed=process.env.CHAOS_BALANCE_MIXED==='1';
+  const pool=mixed?CARD_IDS:CARD_IDS.filter(c=>!EXPANSION_CARD_IDS.some(x=>x===c));
+  const cohort=mixed?'mixed 53-card':'original 45-card';
+  it(`plays 400 full matches without crashing and reports ${cohort} win rates`, () => {
     const N = 400;
     const rng = new Rng(2026);
     const diffs: BotPreset[] = ['weak', 'average', 'strong'];
@@ -21,7 +24,7 @@ describe('bot vs bot', () => {
     const t0 = Date.now();
     for (let m = 0; m < N; m++) {
       // random legal decks (at most one Mythic)
-      const deck = () => { const d: CardId[] = []; for (const c of rng.shuffle(CARD_IDS.slice())) { if (d.length === 8) break; if (CARDS[c].rarity === 'mythic' && d.some((x) => CARDS[x].rarity === 'mythic')) continue; if (CARDS[c].rarity === 'god') continue; d.push(c); } return d; };
+      const deck = () => { const d: CardId[] = []; for (const c of rng.shuffle(pool.slice())) { if (d.length === 8) break; if (CARDS[c].rarity === 'mythic' && d.some((x) => CARDS[x].rarity === 'mythic')) continue; if (CARDS[c].rarity === 'god') continue; d.push(c); } return d; };
       const decks = [deck(), deck()] as [CardId[], CardId[]];
       // same difficulty on both sides so the card comparison is fair
       const d = diffs[m % 3];
@@ -61,7 +64,7 @@ describe('bot vs bot', () => {
     const lines = [
       '# Chaos Clash - bot vs bot balance report',
       '',
-      `${N} matches (weak/average/strong bots, same on both sides), random legal 8-card decks (max 1 Mythic). ${Date.now() - t0} ms.`,
+      `${N} matches, ${cohort} cohort (weak/average/strong bots, same on both sides), random legal 8-card decks (max 1 Mythic). ${Date.now() - t0} ms.`,
       `Blue wins ${sides[0]}, red wins ${sides[1]}, draws ${sides[2]}. Avg length ${(totalTicks / N / 20).toFixed(0)} s. Endings: ${Object.entries(reasons).map(([k, v]) => `${k} ${v}`).join(', ')}. Modifiers picked per match: ${(mods / N).toFixed(1)}.`,
       '',
       '| Card | Rarity | Cost | Win rate when in deck | Decks | Times played per match |',

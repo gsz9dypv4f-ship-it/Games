@@ -1,0 +1,38 @@
+{
+  "fixture": "Actual simulation command + Medium battle View/UnitRenderer/FxRenderer/Hud",
+  "cases": {
+    "ink": {
+      "proof": {
+        "signature": 1,
+        "signatureFrame": 7,
+        "signatureOpacity": 0.6399999856948853,
+        "signatureDepth": false,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 53,
+          "triangles": 223453
+        },
+        "accepted": [
+          "ability"
+        ],
+        "living": 20,
+        "eventZones": [],
+        "subject": "octoOverlord",
+        "subjectMods": [],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [
+        "http://127.0.0.1:4365/vfx/mythic-signatures.webp"
+      ],
+      "mode": "reduced"
+    }
+  }
+}
