@@ -819,3 +819,8 @@
 /* Card info: give the grid row the stage's height so the spinning model fits whole (feet were cut). */
 .cc-cardinfo .ci-stage { grid-template-rows: minmax(0, 1fr); }
 .cc-cardinfo .ci-stage img { width: auto; }
+
+/* Atlas perimeter only; centre stays transparent to keep team colors and health visible. */
+.cc-worldsplitter-layer { position:absolute; inset:0; z-index:3; pointer-events:none; overflow:hidden; }
+.cc-worldsplitter-frame { position:absolute; top:0; left:0; width:var(--cc-rift-size,202px); height:var(--cc-rift-size,202px);
+  pointer-events:none; background-size:400% 300%; background-repeat:no-repeat; }

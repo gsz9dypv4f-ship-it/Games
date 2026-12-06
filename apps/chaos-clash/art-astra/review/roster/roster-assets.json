@@ -1019,7 +1019,7 @@
         {
           "tier": "high",
           "asset": "mimic-muncher-high.glb",
-          "triangles": 6874,
+          "triangles": 8530,
           "animations": [
             "attack",
             "death",
@@ -1032,7 +1032,7 @@
         {
           "tier": "low",
           "asset": "mimic-muncher-low.glb",
-          "triangles": 2170,
+          "triangles": 2626,
           "animations": [
             "attack",
             "death",

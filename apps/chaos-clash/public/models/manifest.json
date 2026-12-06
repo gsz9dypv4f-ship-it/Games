@@ -1983,12 +1983,12 @@
   "name": "mimic-muncher",
   "rig": "skinned",
   "pipeline": "astra",
-  "sourceBytes": 486952,
+  "sourceBytes": 562032,
   "heightK": 1.48,
   "high": {
    "file": "mimic-muncher.high.glb",
-   "tris": 6874,
-   "bytes": 160604,
+   "tris": 8530,
+   "bytes": 185172,
    "bones": 10,
    "texture": {
     "atlas": 384,
@@ -2000,8 +2000,8 @@
   },
   "low": {
    "file": "mimic-muncher.low.glb",
-   "tris": 2170,
-   "bytes": 98684,
+   "tris": 2626,
+   "bytes": 107752,
    "bones": 10,
    "texture": {
     "atlas": 384,

@@ -5,6 +5,7 @@ import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
 import { CARDS, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
 import { BattleFlipbooks } from './battleFlipbooks';
+import { WorldsplitterOverlay } from './worldsplitter';
 import { spellFlipbookSize } from './battleFlipbookData';
 import { DRAW_SCALE } from './unitSize';
 import { troopDraw } from './materials';
@@ -252,7 +253,7 @@ export class FxRenderer {
   private add: ParticleSystem;
   private smoke: ParticleSystem;
   private bigFx: BattleFlipbooks;
-  private riftFx: BattleFlipbooks | null = null;
+  private riftFx: WorldsplitterOverlay | null = null;
   private lastRiftTrace = -1;
   private announcedStorms = new Set<number>();
   private bursts: Burst[] = [];
@@ -291,7 +292,7 @@ export class FxRenderer {
     this.add = new ParticleSystem(scene, quality === 'high' ? 900 : 380, true, true);
     this.smoke = new ParticleSystem(scene, quality === 'high' ? 260 : 110, false, false);
     this.bigFx = new BattleFlipbooks(scene, flipbooks?.quality ?? quality, flipbooks?.warm);
-    if (flipbooks?.worldsplitter) this.riftFx = new BattleFlipbooks(scene, flipbooks.quality, flipbooks.warm, true);
+    if (flipbooks?.worldsplitter) this.riftFx = new WorldsplitterOverlay(uiRoot, flipbooks.quality);
     const debrisMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.7 }), 220);
     debrisMesh.count = 0; debrisMesh.frustumCulled = false; debrisMesh.castShadow = quality === 'high'; debrisMesh.setColorAt(0, new THREE.Color());
     scene.add(debrisMesh);
@@ -519,7 +520,7 @@ export class FxRenderer {
       } else if (cue === 'impact') {
         const p = toWorld(x, y, 0.75);
         if (ev.step) { this.burst('ring', at, secondary, 1.2, 3.2, .44, .79); this.sparks(p, 4, primary, 4, .24, .33); return; }
-        const hero = this.riftFx?.emit('worldsplitter', toWorld(x, y, 1.20), 202);
+        const hero = this.riftFx?.emit('worldsplitter', toWorld(x, y, 1.20));
         this.burst('ring', at, primary, 0.6, 3.7, 0.60, 0.96);
         this.burst('ring', at, secondary, 1.5, 4.65, 0.85, 0.78);
         if (!hero) {
