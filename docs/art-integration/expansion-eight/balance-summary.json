@@ -1,0 +1,598 @@
+{
+  "riftjawLeviathan": {
+    "base": {
+      "games": 480,
+      "wins": 246,
+      "losses": 234,
+      "draws": 0,
+      "censored": 0,
+      "cues": 7331,
+      "plays": 1576,
+      "used": 472,
+      "resolved": 480,
+      "percent": 51.25,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ],
+        [
+          80,
+          40
+        ],
+        [
+          120,
+          40
+        ],
+        [
+          160,
+          40
+        ],
+        [
+          200,
+          40
+        ]
+      ],
+      "seed": 20261210,
+      "peer": "stormWyrm",
+      "variant": "v3"
+    },
+    "unstoppable": {
+      "games": 160,
+      "wins": 87,
+      "losses": 73,
+      "draws": 0,
+      "censored": 0,
+      "cues": 2552,
+      "plays": 527,
+      "used": 158,
+      "resolved": 160,
+      "percent": 54.38,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ]
+      ],
+      "seed": 20261210,
+      "peer": "stormWyrm",
+      "variant": "v3"
+    }
+  },
+  "pinballPunk": {
+    "base": {
+      "games": 482,
+      "wins": 225,
+      "losses": 255,
+      "draws": 0,
+      "censored": 2,
+      "cues": 3843,
+      "plays": 3338,
+      "used": 480,
+      "resolved": 480,
+      "percent": 46.88,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ],
+        [
+          80,
+          40
+        ],
+        [
+          120,
+          40
+        ],
+        [
+          160,
+          40
+        ],
+        [
+          200,
+          40
+        ],
+        [
+          240,
+          1
+        ]
+      ],
+      "seed": 20261208,
+      "peer": "streetBrawler",
+      "variant": "v2"
+    },
+    "unstoppable": {
+      "games": 160,
+      "wins": 80,
+      "losses": 80,
+      "draws": 0,
+      "censored": 0,
+      "cues": 1204,
+      "plays": 1107,
+      "used": 160,
+      "resolved": 160,
+      "percent": 50.0,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ]
+      ],
+      "seed": 20261208,
+      "peer": "streetBrawler",
+      "variant": "v2"
+    }
+  },
+  "grudgeGorilla": {
+    "base": {
+      "games": 480,
+      "wins": 224,
+      "losses": 256,
+      "draws": 0,
+      "censored": 0,
+      "cues": 3449,
+      "plays": 2476,
+      "used": 477,
+      "resolved": 480,
+      "percent": 46.67,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ],
+        [
+          80,
+          40
+        ],
+        [
+          120,
+          40
+        ],
+        [
+          160,
+          40
+        ],
+        [
+          200,
+          40
+        ]
+      ],
+      "seed": 20261206,
+      "peer": "gooMonster",
+      "variant": "."
+    },
+    "unstoppable": {
+      "games": 160,
+      "wins": 74,
+      "losses": 86,
+      "draws": 0,
+      "censored": 0,
+      "cues": 1134,
+      "plays": 798,
+      "used": 159,
+      "resolved": 160,
+      "percent": 46.25,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ]
+      ],
+      "seed": 20261206,
+      "peer": "gooMonster",
+      "variant": "."
+    }
+  },
+  "wreckingDuchess": {
+    "base": {
+      "games": 480,
+      "wins": 245,
+      "losses": 235,
+      "draws": 0,
+      "censored": 0,
+      "cues": 1754,
+      "plays": 2057,
+      "used": 475,
+      "resolved": 480,
+      "percent": 51.04,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ],
+        [
+          80,
+          40
+        ],
+        [
+          120,
+          40
+        ],
+        [
+          160,
+          40
+        ],
+        [
+          200,
+          40
+        ]
+      ],
+      "seed": 20261210,
+      "peer": "thunderRhino",
+      "variant": "v3"
+    },
+    "unstoppable": {
+      "games": 160,
+      "wins": 81,
+      "losses": 79,
+      "draws": 0,
+      "censored": 0,
+      "cues": 1114,
+      "plays": 659,
+      "used": 160,
+      "resolved": 160,
+      "percent": 50.62,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ]
+      ],
+      "seed": 20261210,
+      "peer": "thunderRhino",
+      "variant": "v3"
+    }
+  },
+  "mimicMuncher": {
+    "base": {
+      "games": 480,
+      "wins": 230,
+      "losses": 250,
+      "draws": 0,
+      "censored": 0,
+      "cues": 3058,
+      "plays": 3288,
+      "used": 480,
+      "resolved": 480,
+      "percent": 47.92,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ],
+        [
+          80,
+          40
+        ],
+        [
+          120,
+          40
+        ],
+        [
+          160,
+          40
+        ],
+        [
+          200,
+          40
+        ]
+      ],
+      "seed": 20261215,
+      "peer": "pogoBot",
+      "variant": "v8"
+    },
+    "unstoppable": {
+      "games": 160,
+      "wins": 84,
+      "losses": 76,
+      "draws": 0,
+      "censored": 0,
+      "cues": 994,
+      "plays": 1044,
+      "used": 160,
+      "resolved": 160,
+      "percent": 52.5,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ]
+      ],
+      "seed": 20261215,
+      "peer": "pogoBot",
+      "variant": "v8"
+    }
+  },
+  "boomerangBakery": {
+    "base": {
+      "games": 480,
+      "wins": 227,
+      "losses": 253,
+      "draws": 0,
+      "censored": 0,
+      "cues": 31842,
+      "plays": 2805,
+      "used": 460,
+      "resolved": 480,
+      "percent": 47.29,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ],
+        [
+          80,
+          40
+        ],
+        [
+          120,
+          40
+        ],
+        [
+          160,
+          40
+        ],
+        [
+          200,
+          40
+        ]
+      ],
+      "seed": 20261212,
+      "peer": "teslaCoil",
+      "variant": "v5"
+    },
+    "unstoppable": {
+      "games": 160,
+      "wins": 79,
+      "losses": 81,
+      "draws": 0,
+      "censored": 0,
+      "cues": 9529,
+      "plays": 942,
+      "used": 154,
+      "resolved": 160,
+      "percent": 49.38,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ]
+      ],
+      "seed": 20261212,
+      "peer": "teslaCoil",
+      "variant": "v5"
+    }
+  },
+  "floorIsLava": {
+    "base": {
+      "games": 490,
+      "wins": 232,
+      "losses": 249,
+      "draws": 0,
+      "censored": 9,
+      "cues": 20933,
+      "plays": 3217,
+      "used": 485,
+      "resolved": 481,
+      "percent": 48.23,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ],
+        [
+          80,
+          40
+        ],
+        [
+          120,
+          40
+        ],
+        [
+          160,
+          40
+        ],
+        [
+          200,
+          40
+        ],
+        [
+          240,
+          3
+        ],
+        [
+          243,
+          2
+        ]
+      ],
+      "seed": 20261206,
+      "peer": "timeWarp",
+      "variant": "."
+    },
+    "unstoppable": {
+      "games": 162,
+      "wins": 82,
+      "losses": 78,
+      "draws": 0,
+      "censored": 2,
+      "cues": 11289,
+      "plays": 1038,
+      "used": 160,
+      "resolved": 160,
+      "percent": 51.25,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ],
+        [
+          80,
+          1
+        ]
+      ],
+      "seed": 20261206,
+      "peer": "timeWarp",
+      "variant": "."
+    }
+  },
+  "uTurnSiren": {
+    "base": {
+      "games": 486,
+      "wins": 237,
+      "losses": 244,
+      "draws": 0,
+      "censored": 5,
+      "cues": 5165,
+      "plays": 2592,
+      "used": 479,
+      "resolved": 481,
+      "percent": 49.27,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ],
+        [
+          80,
+          40
+        ],
+        [
+          120,
+          40
+        ],
+        [
+          160,
+          40
+        ],
+        [
+          200,
+          40
+        ],
+        [
+          240,
+          3
+        ]
+      ],
+      "seed": 20261217,
+      "peer": "tarPit",
+      "variant": "v10"
+    },
+    "unstoppable": {
+      "games": 160,
+      "wins": 75,
+      "losses": 85,
+      "draws": 0,
+      "censored": 0,
+      "cues": 1636,
+      "plays": 847,
+      "used": 156,
+      "resolved": 160,
+      "percent": 46.88,
+      "complete": true,
+      "pass": true,
+      "pairs": [
+        [
+          0,
+          40
+        ],
+        [
+          40,
+          40
+        ]
+      ],
+      "seed": 20261217,
+      "peer": "tarPit",
+      "variant": "v10"
+    }
+  }
+}

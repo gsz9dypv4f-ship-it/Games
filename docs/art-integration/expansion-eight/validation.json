@@ -1,0 +1,212 @@
+{
+  "pinball-punk": {
+    "high": {
+      "bytes": 532064,
+      "sha": "70f98e876641b332fb9a9347754a56223a45379944d9c6f1936e1ff210428a35",
+      "triangles": 8746,
+      "bones": 9,
+      "verticesFixed": 5667,
+      "verticesTeam": 718,
+      "height": [
+        0,
+        1
+      ],
+      "clips": [
+        "attack",
+        "death",
+        "deploy",
+        "hit",
+        "idle",
+        "walk"
+      ]
+    },
+    "low": {
+      "bytes": 372292,
+      "sha": "c24066caa5e9949216ecf93f3ebc19398d89d552aa5c472443d571bc65c0520c",
+      "triangles": 3906,
+      "bones": 9,
+      "verticesFixed": 3473,
+      "verticesTeam": 398,
+      "height": [
+        0,
+        1
+      ],
+      "clips": [
+        "attack",
+        "death",
+        "deploy",
+        "hit",
+        "idle",
+        "walk"
+      ]
+    }
+  },
+  "grudge-gorilla": {
+    "high": {
+      "bytes": 513776,
+      "sha": "758035550a3ce5b3f56f69879771a769639974240fc8b20901ad5af5d3b00d74",
+      "triangles": 7588,
+      "bones": 12,
+      "verticesFixed": 5482,
+      "verticesTeam": 444,
+      "height": [
+        0.0,
+        1
+      ],
+      "clips": [
+        "attack",
+        "death",
+        "deploy",
+        "hit",
+        "idle",
+        "walk"
+      ]
+    },
+    "low": {
+      "bytes": 332304,
+      "sha": "d9dbe39e087ddbf3b835b027aa4adacf8acc03709a21f45fe079087e6f92eea5",
+      "triangles": 3040,
+      "bones": 12,
+      "verticesFixed": 2723,
+      "verticesTeam": 238,
+      "height": [
+        0.0,
+        1
+      ],
+      "clips": [
+        "attack",
+        "death",
+        "deploy",
+        "hit",
+        "idle",
+        "walk"
+      ]
+    }
+  },
+  "wrecking-duchess": {
+    "high": {
+      "bytes": 652624,
+      "sha": "b3b2c2d606c83385247a6a0fc8bace5e6afa8bfac3a2b5bf8464801d54068f0a",
+      "triangles": 10710,
+      "bones": 13,
+      "verticesFixed": 7137,
+      "verticesTeam": 1000,
+      "height": [
+        -0.0,
+        1
+      ],
+      "clips": [
+        "attack",
+        "death",
+        "deploy",
+        "hit",
+        "idle",
+        "walk"
+      ]
+    },
+    "low": {
+      "bytes": 383792,
+      "sha": "96ac6dcc0e63c8117ad74587992ba50fe87ea74c1e6c3ec6b1c6621d3dacd292",
+      "triangles": 3798,
+      "bones": 13,
+      "verticesFixed": 3190,
+      "verticesTeam": 575,
+      "height": [
+        -0.0029,
+        1
+      ],
+      "clips": [
+        "attack",
+        "death",
+        "deploy",
+        "hit",
+        "idle",
+        "walk"
+      ]
+    }
+  },
+  "mimic-muncher": {
+    "high": {
+      "bytes": 486952,
+      "sha": "a6ea12121901ecb06effafa8ab3b3ae5440912dd1ddd1c479f87e5c03c2c2c09",
+      "triangles": 6874,
+      "bones": 10,
+      "verticesFixed": 5047,
+      "verticesTeam": 604,
+      "height": [
+        0.0,
+        1
+      ],
+      "clips": [
+        "attack",
+        "death",
+        "deploy",
+        "hit",
+        "idle",
+        "walk"
+      ]
+    },
+    "low": {
+      "bytes": 289820,
+      "sha": "324c2f68193da95199649e1df9608aa01d5aa780ad2691436944f1a0ca03af77",
+      "triangles": 2170,
+      "bones": 10,
+      "verticesFixed": 2231,
+      "verticesTeam": 172,
+      "height": [
+        0.0,
+        1
+      ],
+      "clips": [
+        "attack",
+        "death",
+        "deploy",
+        "hit",
+        "idle",
+        "walk"
+      ]
+    }
+  },
+  "boomerang-bakery": {
+    "high": {
+      "bytes": 532044,
+      "sha": "f8565c098e16b80256ddacc2ebf6e261a4aa453d345d53984fdd1e95e3c0f0a4",
+      "triangles": 8438,
+      "bones": 8,
+      "verticesFixed": 5354,
+      "verticesTeam": 1187,
+      "height": [
+        -0.0,
+        1
+      ],
+      "clips": [
+        "attack",
+        "death",
+        "deploy",
+        "hit",
+        "idle",
+        "walk"
+      ]
+    },
+    "low": {
+      "bytes": 307980,
+      "sha": "935aa1db27ffb96816f5b8e39cf7c6c1bbaab37e622f6d8a029805a08296c672",
+      "triangles": 2678,
+      "bones": 8,
+      "verticesFixed": 2420,
+      "verticesTeam": 477,
+      "height": [
+        -0.0,
+        1
+      ],
+      "clips": [
+        "attack",
+        "death",
+        "deploy",
+        "hit",
+        "idle",
+        "walk"
+      ]
+    }
+  }
+}

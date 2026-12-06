@@ -6,6 +6,7 @@
 import { C, ease, type AnimFn, type Kit, type ModelDef, type PartSpec } from './kit';
 import { UNIT_MODELS_A } from './unitsA';
 import { UNIT_MODELS_C } from './unitsC';
+import { EXPANSION_MODELS } from './expansion';
 import { UNIT_MODELS_F } from './unitsF';
 import { UNIT_MODELS_U } from './ultra';
 
@@ -938,6 +939,7 @@ const UNIT_MODELS_OLD = {
   ...UNIT_MODELS_A,
   ...UNIT_MODELS_C,
   ...UNIT_MODELS_F,
+  ...EXPANSION_MODELS,
 };
 // Ultra graphics update: the rebuilt models replace the older ones of the same name
 export const UNIT_MODELS: typeof UNIT_MODELS_OLD = { ...UNIT_MODELS_OLD, ...UNIT_MODELS_U } as typeof UNIT_MODELS_OLD;

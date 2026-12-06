@@ -42,6 +42,12 @@ const MASK_SIZE = { high: 512, low: 256 };
  *    the model it replaces: the old scan or the code-built model; see the integration notes)
  */
 const UNITS = {
+  riftjawLeviathan: { dir: 'riftjaw-leviathan', heightK: 1.10, impact: 12, timeWalk: true },
+  pinballPunk: { dir: 'pinball-punk', heightK: 1.65, impact: 12, timeWalk: true },
+  grudgeGorilla: { dir: 'grudge-gorilla', heightK: 1.55, impact: 12, stride: 0.18 },
+  wreckingDuchess: { dir: 'wrecking-duchess', heightK: 1.55, impact: 12, timeWalk: true },
+  mimicMuncher: { dir: 'mimic-muncher', heightK: 1.48, impact: 12, stride: 0.18 },
+  boomerangBakery: { dir: 'boomerang-bakery', heightK: 1.22, impact: 12, timeWalk: true },
   scrapBot: { dir: 'scrap-bot', impact: 10, stride: 0.14, heightK: 1.5078 },
   laserDrone: { dir: 'laser-drone', timeWalk: true, heightK: 0.8332 },
   streetBrawler: { dir: 'street-brawler', impact: 9, stride: 0.2261, heightK: 1.9699 },
