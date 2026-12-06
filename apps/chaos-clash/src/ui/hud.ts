@@ -489,7 +489,7 @@ export class Hud {
     // regular time counts down; overtime has no end, so it counts up
     const secs = sim.overtime ? Math.floor(sim.overtimeTicks / TICK_RATE) : Math.ceil(sim.timeLeftTicks / TICK_RATE);
     this.setText(this.timer, `${sim.overtime ? '+' : ''}${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
-    this.setText(this.timerLabel, sim.event?.id==='tripleElixir' ? 'Elixir x3!' : sim.event?.id==='suddenDeath' ? 'First tower wins' : sim.overtime ? 'Overtime' : sim.doubleEnergy ? 'Elixir x2!' : 'Time left');
+    this.setText(this.timerLabel, sim.event?.id==='tripleElixir' ? 'Elixir x3!' : sim.event?.id==='suddenDeath' ? 'First tower' : sim.overtime ? 'Overtime' : sim.doubleEnergy ? 'Elixir x2!' : 'Time left');
     this.timerBox.classList.toggle('ot', sim.overtime);
     this.timerBox.classList.toggle('x2', sim.event?.id==='tripleElixir' || (sim.doubleEnergy && !sim.overtime));
     // crowns

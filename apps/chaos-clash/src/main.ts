@@ -402,6 +402,7 @@ async function main() {
         onEnd: () => onEnd(),
         online: { lock, emote: (id) => conn.send({ type: 'emote', id }), speed: testSpeed },
       });
+      if (start.options.event) match.hud.setOpponentTag(`Level ${tl[them]} · ${start.bots?.[them] ? 'Event Bot' : 'Event Duel'}`);
       if (two) match.hud.seatNames = start.names;
       setInBattle(true);
       audio.setTrack('battle');
