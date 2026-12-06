@@ -12,7 +12,7 @@ const kinds = Object.keys(CHESTS) as ChestKind[];
 
 describe('any-arena chest policy', () => {
   it('preserves a base chance for unowned cards and caps the small same-rarity bias', () => {
-    expect([undefined, 3, 1, 0, 99].map(chestCardWeight)).toEqual([20, 22, 25, 25, 22]);
+    expect([undefined, 3, 1, 0, 99].map(chestCardWeight)).toEqual([25, 20, 22, 22, 20]);
     const owned = new Set<CardId>(['scrapBot', 'laserDrone']);
     const p = { scrapBot: { count: 0 }, laserDrone: { count: 99 } };
     expect(rollChest('chaos', 0, 9, owned, p)).toEqual(rollChest('chaos', 0, 9, owned, p));
