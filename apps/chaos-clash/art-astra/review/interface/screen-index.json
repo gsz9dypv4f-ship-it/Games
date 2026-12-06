@@ -1,0 +1,398 @@
+[
+  {
+    "label": "Home",
+    "pr": 85,
+    "rel": "home/home-target.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/32177a2caed8bb09ea3bcbd174374b0fd87e2565/apps/chaos-clash/art-astra/ui/home/home-target.png"
+  },
+  {
+    "label": "Battle HUD",
+    "pr": 85,
+    "rel": "battle/battle-sunny-park-bright.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/32177a2caed8bb09ea3bcbd174374b0fd87e2565/apps/chaos-clash/art-astra/ui/battle/battle-sunny-park-bright.png"
+  },
+  {
+    "label": "Deck",
+    "pr": 87,
+    "rel": "deck/deck-target.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/41b6dafa68b2b505a71e9cf99c4ab99fefcaed20/apps/chaos-clash/art-astra/ui/deck/deck-target.png"
+  },
+  {
+    "label": "Collection",
+    "pr": 87,
+    "rel": "deck/collection-target.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/41b6dafa68b2b505a71e9cf99c4ab99fefcaed20/apps/chaos-clash/art-astra/ui/deck/collection-target.png"
+  },
+  {
+    "label": "Card info",
+    "pr": 87,
+    "rel": "deck/card-info-target.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/41b6dafa68b2b505a71e9cf99c4ab99fefcaed20/apps/chaos-clash/art-astra/ui/deck/card-info-target.png"
+  },
+  {
+    "label": "Shop",
+    "pr": 87,
+    "rel": "progression/shop-target.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/41b6dafa68b2b505a71e9cf99c4ab99fefcaed20/apps/chaos-clash/art-astra/ui/progression/shop-target.png"
+  },
+  {
+    "label": "Trophy road",
+    "pr": 87,
+    "rel": "progression/trophy-road-target.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/41b6dafa68b2b505a71e9cf99c4ab99fefcaed20/apps/chaos-clash/art-astra/ui/progression/trophy-road-target.png"
+  },
+  {
+    "label": "Chest opening",
+    "pr": 87,
+    "rel": "rewards/chest-opening-target.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/41b6dafa68b2b505a71e9cf99c4ab99fefcaed20/apps/chaos-clash/art-astra/ui/rewards/chest-opening-target.png"
+  },
+  {
+    "label": "Card reveal",
+    "pr": 87,
+    "rel": "rewards/card-reveal-target.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/41b6dafa68b2b505a71e9cf99c4ab99fefcaed20/apps/chaos-clash/art-astra/ui/rewards/card-reveal-target.png"
+  },
+  {
+    "label": "Settings",
+    "pr": 87,
+    "rel": "settings/settings-play.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/41b6dafa68b2b505a71e9cf99c4ab99fefcaed20/apps/chaos-clash/art-astra/ui/settings/settings-play.png"
+  },
+  {
+    "label": "Loading",
+    "pr": 87,
+    "rel": "match-states/loading-bright.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/41b6dafa68b2b505a71e9cf99c4ab99fefcaed20/apps/chaos-clash/art-astra/ui/match-states/loading-bright.png"
+  },
+  {
+    "label": "Victory",
+    "pr": 87,
+    "rel": "match-states/results-victory-bright.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/41b6dafa68b2b505a71e9cf99c4ab99fefcaed20/apps/chaos-clash/art-astra/ui/match-states/results-victory-bright.png"
+  },
+  {
+    "label": "Defeat",
+    "pr": 87,
+    "rel": "match-states/results-defeat-bright.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/41b6dafa68b2b505a71e9cf99c4ab99fefcaed20/apps/chaos-clash/art-astra/ui/match-states/results-defeat-bright.png"
+  },
+  {
+    "label": "Draw",
+    "pr": 87,
+    "rel": "match-states/results-draw-bright.png",
+    "link": "https://github.com/gsz9dypv4f-ship-it/Games/blob/41b6dafa68b2b505a71e9cf99c4ab99fefcaed20/apps/chaos-clash/art-astra/ui/match-states/results-draw-bright.png"
+  },
+  {
+    "label": "Friends 2V2 Picker",
+    "folder": "friends",
+    "rel": "friends/friends-2v2-picker.png",
+    "link": "../../ui/friends/friends-2v2-picker.png"
+  },
+  {
+    "label": "Friends 2V2 Room",
+    "folder": "friends",
+    "rel": "friends/friends-2v2-room.png",
+    "link": "../../ui/friends/friends-2v2-room.png"
+  },
+  {
+    "label": "Friends Add",
+    "folder": "friends",
+    "rel": "friends/friends-add.png",
+    "link": "../../ui/friends/friends-add.png"
+  },
+  {
+    "label": "Friends Empty",
+    "folder": "friends",
+    "rel": "friends/friends-empty.png",
+    "link": "../../ui/friends/friends-empty.png"
+  },
+  {
+    "label": "Friends Filled",
+    "folder": "friends",
+    "rel": "friends/friends-filled.png",
+    "link": "../../ui/friends/friends-filled.png"
+  },
+  {
+    "label": "Friends Profile",
+    "folder": "friends",
+    "rel": "friends/friends-profile.png",
+    "link": "../../ui/friends/friends-profile.png"
+  },
+  {
+    "label": "Epic offer",
+    "folder": "chaos-offer",
+    "rel": "chaos-offer/chaos-offer-epic.png",
+    "link": "../../ui/chaos-offer/chaos-offer-epic.png"
+  },
+  {
+    "label": "Legendary offer",
+    "folder": "chaos-offer",
+    "rel": "chaos-offer/chaos-offer-legendary.png",
+    "link": "../../ui/chaos-offer/chaos-offer-legendary.png"
+  },
+  {
+    "label": "Rare offer",
+    "folder": "chaos-offer",
+    "rel": "chaos-offer/chaos-offer-rare.png",
+    "link": "../../ui/chaos-offer/chaos-offer-rare.png"
+  },
+  {
+    "label": "Unstoppable offer",
+    "folder": "chaos-offer",
+    "rel": "chaos-offer/chaos-offer-unstoppable.png",
+    "link": "../../ui/chaos-offer/chaos-offer-unstoppable.png"
+  },
+  {
+    "label": "Buy Coins",
+    "folder": "dialogs",
+    "rel": "dialogs/buy-coins-target.png",
+    "link": "../../ui/dialogs/buy-coins-target.png"
+  },
+  {
+    "label": "Buy Confirm",
+    "folder": "dialogs",
+    "rel": "dialogs/buy-confirm-target.png",
+    "link": "../../ui/dialogs/buy-confirm-target.png"
+  },
+  {
+    "label": "Buy Error",
+    "folder": "dialogs",
+    "rel": "dialogs/buy-error-target.png",
+    "link": "../../ui/dialogs/buy-error-target.png"
+  },
+  {
+    "label": "Code Entry",
+    "folder": "dialogs",
+    "rel": "dialogs/code-entry-target.png",
+    "link": "../../ui/dialogs/code-entry-target.png"
+  },
+  {
+    "label": "Code Error",
+    "folder": "dialogs",
+    "rel": "dialogs/code-error-target.png",
+    "link": "../../ui/dialogs/code-error-target.png"
+  },
+  {
+    "label": "Code Redeemed",
+    "folder": "dialogs",
+    "rel": "dialogs/code-redeemed-target.png",
+    "link": "../../ui/dialogs/code-redeemed-target.png"
+  },
+  {
+    "label": "Friends Empty",
+    "folder": "dialogs",
+    "rel": "dialogs/friends-empty-target.png",
+    "link": "../../ui/dialogs/friends-empty-target.png"
+  },
+  {
+    "label": "Loading Start",
+    "folder": "dialogs",
+    "rel": "dialogs/loading-start-target.png",
+    "link": "../../ui/dialogs/loading-start-target.png"
+  },
+  {
+    "label": "Loading",
+    "folder": "dialogs",
+    "rel": "dialogs/loading-target.png",
+    "link": "../../ui/dialogs/loading-target.png"
+  },
+  {
+    "label": "Name Change",
+    "folder": "dialogs",
+    "rel": "dialogs/name-change-target.png",
+    "link": "../../ui/dialogs/name-change-target.png"
+  },
+  {
+    "label": "Name Cooldown",
+    "folder": "dialogs",
+    "rel": "dialogs/name-cooldown-target.png",
+    "link": "../../ui/dialogs/name-cooldown-target.png"
+  },
+  {
+    "label": "Name First",
+    "folder": "dialogs",
+    "rel": "dialogs/name-first-target.png",
+    "link": "../../ui/dialogs/name-first-target.png"
+  },
+  {
+    "label": "Name Validation",
+    "folder": "dialogs",
+    "rel": "dialogs/name-validation-target.png",
+    "link": "../../ui/dialogs/name-validation-target.png"
+  },
+  {
+    "label": "Profile Populated",
+    "folder": "dialogs",
+    "rel": "dialogs/profile-populated-target.png",
+    "link": "../../ui/dialogs/profile-populated-target.png"
+  },
+  {
+    "label": "Profile",
+    "folder": "dialogs",
+    "rel": "dialogs/profile-target.png",
+    "link": "../../ui/dialogs/profile-target.png"
+  },
+  {
+    "label": "Emote Tray 2V2",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/before/emote-tray-2v2.png",
+    "link": "../../ui/battle-dialogs/before/emote-tray-2v2.png"
+  },
+  {
+    "label": "Emote Tray",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/before/emote-tray.png",
+    "link": "../../ui/battle-dialogs/before/emote-tray.png"
+  },
+  {
+    "label": "Incoming Invite 1V1",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/before/incoming-invite-1v1.png",
+    "link": "../../ui/battle-dialogs/before/incoming-invite-1v1.png"
+  },
+  {
+    "label": "Incoming Invite 2V2",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/before/incoming-invite-2v2.png",
+    "link": "../../ui/battle-dialogs/before/incoming-invite-2v2.png"
+  },
+  {
+    "label": "Lobby 2V2 Invite Picker",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/before/lobby-2v2-invite-picker.png",
+    "link": "../../ui/battle-dialogs/before/lobby-2v2-invite-picker.png"
+  },
+  {
+    "label": "Lobby 2V2",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/before/lobby-2v2.png",
+    "link": "../../ui/battle-dialogs/before/lobby-2v2.png"
+  },
+  {
+    "label": "Match Gear",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/before/match-gear.png",
+    "link": "../../ui/battle-dialogs/before/match-gear.png"
+  },
+  {
+    "label": "Reconnect Opponent",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/before/reconnect-opponent.png",
+    "link": "../../ui/battle-dialogs/before/reconnect-opponent.png"
+  },
+  {
+    "label": "Reconnect Self",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/before/reconnect-self.png",
+    "link": "../../ui/battle-dialogs/before/reconnect-self.png"
+  },
+  {
+    "label": "Waiting 1V1",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/before/waiting-1v1.png",
+    "link": "../../ui/battle-dialogs/before/waiting-1v1.png"
+  },
+  {
+    "label": "Battle Closed",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/battle-closed.png",
+    "link": "../../ui/battle-dialogs/mockups/battle-closed.png"
+  },
+  {
+    "label": "Emotes Open",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/emotes-open.png",
+    "link": "../../ui/battle-dialogs/mockups/emotes-open.png"
+  },
+  {
+    "label": "Emotes Team Open",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/emotes-team-open.png",
+    "link": "../../ui/battle-dialogs/mockups/emotes-team-open.png"
+  },
+  {
+    "label": "Friend Room Waiting",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/friend-room-waiting.png",
+    "link": "../../ui/battle-dialogs/mockups/friend-room-waiting.png"
+  },
+  {
+    "label": "Home Closed",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/home-closed.png",
+    "link": "../../ui/battle-dialogs/mockups/home-closed.png"
+  },
+  {
+    "label": "Invite 2V2 Open",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/invite-2v2-open.png",
+    "link": "../../ui/battle-dialogs/mockups/invite-2v2-open.png"
+  },
+  {
+    "label": "Invite Open",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/invite-open.png",
+    "link": "../../ui/battle-dialogs/mockups/invite-open.png"
+  },
+  {
+    "label": "Leave Confirm",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/leave-confirm.png",
+    "link": "../../ui/battle-dialogs/mockups/leave-confirm.png"
+  },
+  {
+    "label": "Match Options Open",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/match-options-open.png",
+    "link": "../../ui/battle-dialogs/mockups/match-options-open.png"
+  },
+  {
+    "label": "Reconnect Peer",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/reconnect-peer.png",
+    "link": "../../ui/battle-dialogs/mockups/reconnect-peer.png"
+  },
+  {
+    "label": "Team Room Guest",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/team-room-guest.png",
+    "link": "../../ui/battle-dialogs/mockups/team-room-guest.png"
+  },
+  {
+    "label": "Team Room Host",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/team-room-host.png",
+    "link": "../../ui/battle-dialogs/mockups/team-room-host.png"
+  },
+  {
+    "label": "Team Room Invite Picker",
+    "folder": "battle-dialogs",
+    "rel": "battle-dialogs/mockups/team-room-invite-picker.png",
+    "link": "../../ui/battle-dialogs/mockups/team-room-invite-picker.png"
+  },
+  {
+    "label": "Card Info Final Art",
+    "folder": "final-art-integration",
+    "rel": "final-art-integration/card-info-final-art.png",
+    "link": "../../ui/final-art-integration/card-info-final-art.png"
+  },
+  {
+    "label": "Collection Final Art",
+    "folder": "final-art-integration",
+    "rel": "final-art-integration/collection-final-art.png",
+    "link": "../../ui/final-art-integration/collection-final-art.png"
+  },
+  {
+    "label": "Deck Final Art",
+    "folder": "final-art-integration",
+    "rel": "final-art-integration/deck-final-art.png",
+    "link": "../../ui/final-art-integration/deck-final-art.png"
+  },
+  {
+    "label": "Shop Final Art",
+    "folder": "final-art-integration",
+    "rel": "final-art-integration/shop-final-art.png",
+    "link": "../../ui/final-art-integration/shop-final-art.png"
+  }
+]
