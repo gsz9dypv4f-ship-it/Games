@@ -57,22 +57,24 @@ describe('anti-cheat (live hotfix)', () => {
     // ... and a second try changes nothing
     const again = await api('sync', { ...a, ops: [], migrate: progressOf(fake) });
     expect(again.body.progress.coins).toBe(fresh.coins);
-    // a new player's normal first steps (the daily reward) still apply
-    const login = await api('sync', { ...a, ops: [op({ t: 'login' })] });
-    expect(login.body.rejected).toEqual([]);
+    // a new player's normal first steps (the daily free gift) still apply
+    const gift = await api('sync', { ...a, ops: [op({ t: 'buy', item: `gift:${dayNumber(Date.now(), 0)}` }, 0)] });
+    expect(gift.body.rejected).toEqual([]);
   });
 
-  it('switching time zones does not repeat the daily reward or the free gift', async () => {
+  it('switching time zones does not repeat the free gift (the login reward is the Quest Journal, on server UTC days)', async () => {
     const a = newPlayer();
     const now = Date.now();
     // a zone whose calendar day differs from UTC's right now (there always is one: zones span 26 h)
     const other = [840, -720, 600, -600, 300, -300].find((tz) => dayNumber(now, tz) !== dayNumber(now, 0))!;
     expect(other).toBeDefined();
     await api('sync', { ...a, ops: [] });
-    const first = await api('sync', { ...a, ops: [op({ t: 'login' }, 0), op({ t: 'buy', item: `gift:${dayNumber(now, 0)}` }, 0)] });
+    const first = await api('sync', { ...a, ops: [op({ t: 'buy', item: `gift:${dayNumber(now, 0)}` }, 0)] });
     expect(first.body.rejected).toEqual([]);
     const coins = first.body.progress.coins, gems = first.body.progress.gems;
     const again = await api('sync', { ...a, ops: [op({ t: 'login' }, other), op({ t: 'buy', item: `gift:${dayNumber(now, other)}` }, other)] });
+    // the old phone-side login op is refused outright; the gift for the other zone's day too
+    expect(again.body.rejected.map((x) => x.reason)[0]).toBe('Use the verified Quest Journal');
     expect(again.body.rejected.length).toBe(2);
     expect(again.body.progress.coins).toBe(coins);
     expect(again.body.progress.gems).toBe(gems);
