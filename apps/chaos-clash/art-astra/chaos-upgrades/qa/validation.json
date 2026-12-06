@@ -1,0 +1,18 @@
+{
+  "sourceRef": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+  "originalMatchesHosted": true,
+  "baseSHA256": "fc2c7c6954142eb19c393dc68e6f991fe94b16040d4fb9dc0435a89ff23e1c08",
+  "candidateSHA256": "ca352e3eb45e9779df3de7f9c8269dbec16addd5e2ac7a7f39aab239bf62ab2b",
+  "allSymbolCount": 184,
+  "uniqueIds": 375,
+  "boundGradientReferences": 325,
+  "installedOriginalIdsRetained": [
+    "u-gravityWell--implode",
+    "u-hacker--takeover",
+    "u-healingRain--monsoon",
+    "u-raptorRider--stampede",
+    "u-ravenQueen--night2"
+  ],
+  "otherSymbolsByteUnchanged": true,
+  "changedManifestEntries": 5
+}
