@@ -31,6 +31,8 @@ export const CARD_MODEL: Partial<Record<CardId, UnitModelKind>> = {
   voidColossus: 'voidColossus', ravenQueen: 'ravenQueen', mechaShark: 'mechaShark', graffitiKid: 'graffitiKid',
   skateGoblins: 'skateGoblins', bubbleCannon: 'bubbleCannon', fireflyDrones: 'fireflyDrones', pogoBot: 'pogoBot',
   sabreTooth: 'sabreTooth', ninjaFrog: 'ninjaFrog', boomBox: 'boomBox', jetpackChimp: 'jetpackChimp', woollyMammoth: 'woollyMammoth', thunderRhino: 'thunderRhino', phoenix: 'phoenix',
+  riftjawLeviathan: 'riftjawLeviathan', pinballPunk: 'pinballPunk', grudgeGorilla: 'grudgeGorilla', wreckingDuchess: 'wreckingDuchess',
+  mimicMuncher: 'mimicMuncher', boomerangBakery: 'boomerangBakery',
   mushroomMob: 'mushroomMob', skyHarpoon: 'skyHarpoon', mirrorKnight: 'mirrorKnight', snowballRoller: 'snowballRoller', lanternGhost: 'lanternGhost', beehive: 'beehive',
 };
 

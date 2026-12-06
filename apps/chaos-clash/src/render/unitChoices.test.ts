@@ -1,4 +1,4 @@
-// The roster review (art-astra/review/roster, PR #89) chose, for each of the 37 unit cards, either
+// The roster review (art-astra/review/roster, PR #89) chose, for each originally released unit card, either
 // Astra's new rigged model ('art') or the existing one ('stock'). This pins every choice to the
 // runtime source the renderer actually uses, so no selected card silently falls back to an old
 // scan or the built-in model, and no stock card is swapped.
@@ -26,7 +26,7 @@ function sourceOf(card: string): Source {
   return !m ? 'built-in' : m.pipeline === 'astra' ? 'astra' : 'scan';
 }
 
-/** the 37 choices: Astra's rigged model for the 18 selected, the existing model for the 19 kept */
+/** explicit original source choices; expansion entries must use Astra packed art */
 const EXPECTED: Record<string, Source> = {
   // selected (art)
   scrapBot: 'astra', laserDrone: 'astra', streetBrawler: 'astra', turret: 'astra', teslaCoil: 'astra', cyberYeti: 'astra',
@@ -36,10 +36,10 @@ const EXPECTED: Record<string, Source> = {
   alienSwarm: 'scan', hacker: 'scan', mechTitan: 'scan', raptorRider: 'scan', gooMonster: 'scan', stormWyrm: 'scan',
 };
 
-describe('the 37 roster choices', () => {
-  it('cover every unit card the roster lists, 18 new and 19 kept', () => {
-    expect(roster.models).toHaveLength(37);
-    expect(roster.models.filter((m) => m.selection === 'art')).toHaveLength(18);
+describe('roster choices and its selected expansion models', () => {
+  it('cover every unit card the roster lists, 24 authored and 19 kept', () => {
+    expect(roster.models).toHaveLength(43);
+    expect(roster.models.filter((m) => m.selection === 'art')).toHaveLength(24);
     expect(roster.models.filter((m) => m.selection === 'stock')).toHaveLength(19);
     const ids = new Set(Object.keys(CARDS));
     for (const m of roster.models) {

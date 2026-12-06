@@ -279,7 +279,7 @@ export class Match {
           break;
         }
         case 'expansionFx':
-          if (ev.card !== 'riftjawLeviathan' || ev.cue === 'erupt') audio.unit(ev.card, 'ability');
+          if (ev.card !== 'riftjawLeviathan' || (ev.cue === 'impact' || ev.cue === 'erupt')) audio.unit(ev.card, 'ability');
           break;
         case 'spell': audio.spell(ev.card, ev.phase); break;
         case 'ability': audio.unit(ev.card, 'ability'); this.fx.ability(ev, this.sim); break;

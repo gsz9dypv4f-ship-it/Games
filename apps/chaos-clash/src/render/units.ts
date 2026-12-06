@@ -431,7 +431,7 @@ export class UnitRenderer {
       const held = e.frozen > 0 || e.stunned > 0;
       v.animT = (v.animT ?? time) + (held ? 0 : dt);
       st.age = time - v.born; st.phase = v.phase; st.move = held ? 0 : v.move; st.attack = time - v.attack; st.time = v.animT; st.seed = v.seed;
-      st.deploy = 1 - Math.min(1, e.deployTicks / 20); st.special = e.charging;
+      st.deploy = 1 - Math.min(1, e.deployTicks / 20); st.special = e.charging || !!e.riftMotion;
       // Skate Goblins kickflip over the water; Pogo Bot is mid-bounce
       const skating = !!e.fx.leap && !e.flying && inRiver(y) && !onBridge(x);
       const hopK = v.hop ? (time - v.hop.t) / 0.4 : 2;
@@ -470,6 +470,14 @@ export class UnitRenderer {
         lift = k < 0.45 ? 7 * Math.sin((k / 0.45) * (Math.PI / 2)) : 7 * (1 - glide * glide);
         rootYaw = Math.atan2(e.diveX - x, -(e.diveY - y));
       }
+      // Only pose the authoritative burrow. The simulation already advances x/y along this route.
+      if (e.riftMotion) {
+        const m = e.riftMotion;
+        rootYaw = Math.atan2(m.tx - m.x, -(m.ty - m.y));
+        tmpQ.setFromAxisAngle(UP, rootYaw);
+        const age = Math.max(0, sim.tick + alpha - m.start) / Math.max(1, m.end - m.start);
+        lift -= age < 0.43 ? age * 0.44 : Math.sin(Math.PI * Math.min(1, (age - 0.43) / 0.57)) * 2.1;
+      }
       const base = toWorldInto(baseV, bx - Math.sin(rootYaw) * kbDist, by + Math.cos(rootYaw) * kbDist, hover + dr.y + lift);
       const root = rootM.compose(base, tmpQ, tmpS.set(scale / land ** 0.5, scale * land, scale / land ** 0.5));
       (v.root ??= new THREE.Matrix4()).copy(root);
@@ -495,7 +503,7 @@ export class UnitRenderer {
           // a building "walks" (its tracking loop) while it has a target
           const move = e.kind === 'building' ? (target && !held ? 1 : 0) : st.move;
           const charged = time - v.attack < 1.5 ? !!v.chargedBlow : e.charging;
-          this.writeSkin(sc, root, v.scanH, v, time, ct, chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
+          this.writeSkin(sc, root, v.scanH, v, time, ct, e.riftMotion && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: (sim.tick - e.riftMotion.start) / TICK_RATE } : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
         } else this.writeScan(sc, kind, root, v.scanH, st.move, v, time, ct);
       }
       v.wasCharging = e.charging;

@@ -515,7 +515,7 @@ export class FxRenderer {
           if (this.beamList.length < 15) this.beamList.push({ a: at, b: target, age: 0, life: 0.52, color: new THREE.Color(primary), width: 0.07 });
         }
         this.sparks(toWorld(x, y, 0.7), hd ? 9 : 5, primary, 4, 0.29, 0.44, 6);
-      } else if (cue === 'erupt') {
+      } else if (cue === 'impact') {
         const p = toWorld(x, y, 0.75);
         const hero = this.riftFx?.emit('worldsplitter', p, 204);
         this.burst('ring', at, primary, 0.6, 3.7, 0.60, 0.96);

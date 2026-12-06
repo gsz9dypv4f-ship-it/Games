@@ -1710,5 +1710,405 @@
    "impact": 0.4333,
    "impactSource": "measured"
   }
+ },
+ "riftjawLeviathan": {
+  "name": "riftjaw-leviathan",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1664256,
+  "heightK": 1.1,
+  "high": {
+   "file": "riftjaw-leviathan.high.glb",
+   "tris": 7214,
+   "bytes": 231400,
+   "bones": 20,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 22510,
+    "mask": 512,
+    "maskBytes": 576
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "riftjaw-leviathan.low.glb",
+   "tris": 3708,
+   "bytes": 171144,
+   "bones": 20,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 6494,
+    "mask": 256,
+    "maskBytes": 202
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 67,
+     "loop": true
+    },
+    "walk": {
+     "frames": 34,
+     "loop": true
+    },
+    "attack": {
+     "frames": 42,
+     "loop": false
+    },
+    "hit": {
+     "frames": 20,
+     "loop": false
+    },
+    "death": {
+     "frames": 56,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 35,
+     "loop": false
+    },
+    "ability": {
+     "frames": 62,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.4,
+   "impactSource": "readme"
+  }
+ },
+ "pinballPunk": {
+  "name": "pinball-punk",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 532064,
+  "heightK": 1.65,
+  "high": {
+   "file": "pinball-punk.high.glb",
+   "tris": 8746,
+   "bytes": 178568,
+   "bones": 9,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 4528,
+    "mask": 512,
+    "maskBytes": 580
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "pinball-punk.low.glb",
+   "tris": 3906,
+   "bytes": 124256,
+   "bones": 9,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 3934,
+    "mask": 256,
+    "maskBytes": 222
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 43,
+     "loop": true
+    },
+    "walk": {
+     "frames": 30,
+     "loop": true
+    },
+    "attack": {
+     "frames": 32,
+     "loop": false
+    },
+    "hit": {
+     "frames": 15,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.4,
+   "impactSource": "readme"
+  }
+ },
+ "grudgeGorilla": {
+  "name": "grudge-gorilla",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 513776,
+  "heightK": 1.55,
+  "high": {
+   "file": "grudge-gorilla.high.glb",
+   "tris": 7588,
+   "bytes": 178220,
+   "bones": 12,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 4528,
+    "mask": 512,
+    "maskBytes": 580
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "grudge-gorilla.low.glb",
+   "tris": 3040,
+   "bytes": 116920,
+   "bones": 12,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 3934,
+    "mask": 256,
+    "maskBytes": 222
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 43,
+     "loop": true
+    },
+    "walk": {
+     "frames": 30,
+     "loop": true
+    },
+    "attack": {
+     "frames": 32,
+     "loop": false
+    },
+    "hit": {
+     "frames": 15,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    }
+   },
+   "stride": 0.18,
+   "impact": 0.4,
+   "impactSource": "readme"
+  }
+ },
+ "wreckingDuchess": {
+  "name": "wrecking-duchess",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 652624,
+  "heightK": 1.55,
+  "high": {
+   "file": "wrecking-duchess.high.glb",
+   "tris": 10710,
+   "bytes": 217196,
+   "bones": 13,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 4528,
+    "mask": 512,
+    "maskBytes": 580
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "wrecking-duchess.low.glb",
+   "tris": 3798,
+   "bytes": 131244,
+   "bones": 13,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 3934,
+    "mask": 256,
+    "maskBytes": 222
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 43,
+     "loop": true
+    },
+    "walk": {
+     "frames": 30,
+     "loop": true
+    },
+    "attack": {
+     "frames": 32,
+     "loop": false
+    },
+    "hit": {
+     "frames": 15,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.4,
+   "impactSource": "readme"
+  }
+ },
+ "mimicMuncher": {
+  "name": "mimic-muncher",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 486952,
+  "heightK": 1.48,
+  "high": {
+   "file": "mimic-muncher.high.glb",
+   "tris": 6874,
+   "bytes": 160604,
+   "bones": 10,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 4528,
+    "mask": 512,
+    "maskBytes": 580
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "mimic-muncher.low.glb",
+   "tris": 2170,
+   "bytes": 98684,
+   "bones": 10,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 3934,
+    "mask": 256,
+    "maskBytes": 222
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 43,
+     "loop": true
+    },
+    "walk": {
+     "frames": 30,
+     "loop": true
+    },
+    "attack": {
+     "frames": 32,
+     "loop": false
+    },
+    "hit": {
+     "frames": 15,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    }
+   },
+   "stride": 0.18,
+   "impact": 0.4,
+   "impactSource": "readme"
+  }
+ },
+ "boomerangBakery": {
+  "name": "boomerang-bakery",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 532044,
+  "heightK": 1.22,
+  "high": {
+   "file": "boomerang-bakery.high.glb",
+   "tris": 8438,
+   "bytes": 167264,
+   "bones": 8,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 4528,
+    "mask": 512,
+    "maskBytes": 580
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "boomerang-bakery.low.glb",
+   "tris": 2678,
+   "bytes": 96952,
+   "bones": 8,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 3934,
+    "mask": 256,
+    "maskBytes": 222
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 43,
+     "loop": true
+    },
+    "walk": {
+     "frames": 30,
+     "loop": true
+    },
+    "attack": {
+     "frames": 32,
+     "loop": false
+    },
+    "hit": {
+     "frames": 15,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.4,
+   "impactSource": "readme"
+  }
  }
 }

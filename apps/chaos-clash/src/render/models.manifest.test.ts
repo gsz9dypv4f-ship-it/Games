@@ -50,6 +50,7 @@ describe('scanned models', () => {
 /** docs/art-specs.md triangle budgets (high / low) */
 const CLASS = { troop: [10000, 4000], swarm: [3000, 1200], medium: [12000, 5000], giant: [16000, 6000] } as const;
 const ASTRA_CLASS: Record<string, keyof typeof CLASS> = {
+  riftjawLeviathan: 'giant', pinballPunk: 'troop', grudgeGorilla: 'troop', wreckingDuchess: 'medium', mimicMuncher: 'troop', boomerangBakery: 'medium',
   scrapBot: 'troop', laserDrone: 'troop', streetBrawler: 'troop', turret: 'medium', teslaCoil: 'medium', cyberYeti: 'giant',
   junkGolem: 'giant', voidColossus: 'giant', ravenQueen: 'medium', mechaShark: 'troop', ninjaFrog: 'troop', boomBox: 'medium',
   woollyMammoth: 'giant', thunderRhino: 'medium', mushroomMob: 'swarm', mirrorKnight: 'troop', snowballRoller: 'troop', lanternGhost: 'troop',

@@ -1,8 +1,8 @@
 {
-  "modeledCards": 37,
-  "selectedForNewArt": 18,
+  "modeledCards": 43,
+  "selectedForNewArt": 24,
   "keepStock": 19,
-  "pureSpells": 8,
+  "pureSpells": 10,
   "models": [
     {
       "id": "scrapBot",
@@ -856,6 +856,230 @@
       "selection": "stock",
       "review": "Keep current",
       "reason": "Stock reads as a layered gold hive with an entrance; the new roof and sidewall make it look more like a barrel."
+    },
+    {
+      "id": "riftjawLeviathan",
+      "name": "Riftjaw Leviathan",
+      "kind": "unit",
+      "rarity": "mythic",
+      "selection": "art",
+      "review": "Selected expansion concept, recovery presentation checked separately",
+      "path": "units/riftjaw-leviathan",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "riftjaw-leviathan-high.glb",
+          "triangles": 7214,
+          "animations": [
+            "ability",
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "riftjaw-leviathan-low.glb",
+          "triangles": 3708,
+          "animations": [
+            "ability",
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pinballPunk",
+      "name": "Pinball Punk",
+      "kind": "unit",
+      "rarity": "rare",
+      "selection": "art",
+      "review": "Selected expansion concept, recovery presentation checked separately",
+      "path": "units/pinball-punk",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "pinball-punk-high.glb",
+          "triangles": 8746,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "pinball-punk-low.glb",
+          "triangles": 3906,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grudgeGorilla",
+      "name": "Grudge Gorilla",
+      "kind": "unit",
+      "rarity": "epic",
+      "selection": "art",
+      "review": "Selected expansion concept, recovery presentation checked separately",
+      "path": "units/grudge-gorilla",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "grudge-gorilla-high.glb",
+          "triangles": 7588,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "grudge-gorilla-low.glb",
+          "triangles": 3040,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wreckingDuchess",
+      "name": "Wrecking Duchess",
+      "kind": "unit",
+      "rarity": "legendary",
+      "selection": "art",
+      "review": "Selected expansion concept, recovery presentation checked separately",
+      "path": "units/wrecking-duchess",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "wrecking-duchess-high.glb",
+          "triangles": 10710,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "wrecking-duchess-low.glb",
+          "triangles": 3798,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mimicMuncher",
+      "name": "Mimic Muncher",
+      "kind": "unit",
+      "rarity": "epic",
+      "selection": "art",
+      "review": "Selected expansion concept, recovery presentation checked separately",
+      "path": "units/mimic-muncher",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "mimic-muncher-high.glb",
+          "triangles": 6874,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "mimic-muncher-low.glb",
+          "triangles": 2170,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boomerangBakery",
+      "name": "Boomerang Bakery",
+      "kind": "building",
+      "rarity": "epic",
+      "selection": "art",
+      "review": "Selected expansion concept, recovery presentation checked separately",
+      "path": "units/boomerang-bakery",
+      "lods": [
+        {
+          "tier": "high",
+          "asset": "boomerang-bakery-high.glb",
+          "triangles": 8438,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        },
+        {
+          "tier": "low",
+          "asset": "boomerang-bakery-low.glb",
+          "triangles": 2678,
+          "animations": [
+            "attack",
+            "death",
+            "deploy",
+            "hit",
+            "idle",
+            "walk"
+          ]
+        }
+      ]
     }
   ],
   "spellsForLaterArt": [
