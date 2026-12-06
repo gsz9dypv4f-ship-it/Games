@@ -1,3 +1,4 @@
+import './collectionShop.css';
 import { buildQuestJournal, claimVerifiedJournal, formatJournalReward, updateJournalClock } from './questJournal';
 import { progressSync } from '../online/progressSync';
 import { openArenaUnlockArt } from './roadArt';
@@ -447,26 +448,31 @@ export class Menus {
     const box = el('div', 'box cc-chestsheet');
     const cards = def.cards + def.cardsPerArena * c.arena;
     box.innerHTML = `<div class="pic">${chestSvg(c.kind)}</div><h2>${def.name}</h2><div class="cc-subline">Arena ${c.arena + 1} · about ${cards} cards · ${Math.round(def.coins[0] * (1 + c.arena * 0.6))}-${Math.round(def.coins[1] * (1 + c.arena * 0.6))} coins</div>`;
-    const row = el('div', 'cc-row');
+    const row = el('div', 'cc-row cc-chest-actions');
     const gems = gemsToOpen(c, now);
     const unlocking = p.chests.some((o) => o && o !== c && o.unlockEnd !== null && now < o.unlockEnd);
     if (st === 'locked') {
-      const u = button(unlocking ? 'Another chest is unlocking' : `Start unlock · ${chestTimeText(c.kind)}`, 'blue', () => {
+      const u = button(unlocking ? 'Another chest is unlocking' : `Start unlock · ${chestTimeText(c.kind)}`, 'green', () => {
         if (startUnlock(p, i, nowServer())) return;
         this.save(); this.closeSheet(); this.refreshAll();
       });
       u.disabled = unlocking;
       row.appendChild(u);
     } else box.insertAdjacentHTML('beforeend', `<div class="cc-subline">Unlocking: <b>${fmtTime(c.unlockEnd! - now)}</b> left</div>`);
-    const g = button(`Open now · ${gems} ${ICON.gem}`, 'green', () => { this.closeSheet(); this.openChestNow(i, true); });
+    const g = button(`<span class="cc-chest-fast-label">Open now <span>${gems} ${ICON.gem}</span></span>`, st === 'unlocking' || unlocking ? 'green' : 'small cc-chest-secondary', () => { this.closeSheet(); this.openChestNow(i, true); });
     g.disabled = p.gems < gems;
     g.setAttribute('aria-label', `Open now for ${gems} gems`);
     row.appendChild(g);
     box.appendChild(row);
-    const close = el('div', 'cc-row');
-    close.appendChild(button('Close', 'small', () => this.closeSheet()));
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    const dismiss = () => { this.closeSheet(); previous?.focus({ preventScroll: true }); };
+    const close = el('div', 'cc-row cc-chest-dismiss');
+    const closed = button('Close', 'small', dismiss);
+    close.appendChild(closed);
     box.appendChild(close);
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); dismiss(); } });
     this.openSheet(box, `${def.name} details`);
+    closed.focus({ preventScroll: true });
   }
 
   private openChestNow(i: number, useGems: boolean) {
@@ -539,9 +545,9 @@ export class Menus {
     const pr = cardProgress(p, id);
     const ready = owned && (pr.canUpgrade || (!pr.max && pr.count >= pr.need));
     const wrap = el('div', `cc-dcard r-${def.rarity}${owned ? '' : ' unfound'}${pr.canUpgrade ? ' can-up' : ''}`);
-    const c = el('div', `cc-card tile r-${def.rarity}`);
+    const c = el('button', `cc-card tile r-${def.rarity}`) as HTMLButtonElement;
+    c.type = 'button';
     c.dataset.card = id;
-    c.setAttribute('role', 'button');
     c.setAttribute('aria-label', `${def.name}, costs ${def.cost} elixir`);
     const fill = !owned ? 0 : pr.max ? 100 : Math.min(100, (pr.count / Math.max(1, pr.need)) * 100);
     const where = ARENAS.find((a) => a.cards.includes(id));
@@ -562,30 +568,48 @@ export class Menus {
     page.replaceChildren(...(firstTip ? [firstTip] : []));
     const deckPanel = el('section', 'cc-cpanel', `<div class="cc-chead">${kitIcon('deck')}<h3>Battle Deck</h3><span>${p.deck.length} / 8 CARDS</span></div>`);
     const avg = (p.deck.reduce((a, c) => a + CARDS[c].cost, 0) / 8).toFixed(1);
-    if (this.swapCard) {
-      const tip = el('div', 'cc-tip', `<b>Tap a card in your deck to swap in ${CARDS[this.swapCard].name}.</b>`);
-      tip.appendChild(button('Cancel', 'small red', () => { this.swapCard = null; this.buildCards(); }));
-      page.append(tip);
+    const swap = this.swapCard;
+    if (swap) {
+      const tip = el('div', 'cc-tip cc-deck-edit-tip', `<div id="cc-deck-edit-hint" role="status"><small>EDIT BATTLE DECK</small><b>Choose a slot for ${CARDS[swap].name}</b></div>`);
+      tip.appendChild(button('Cancel', 'small', () => {
+        this.swapCard = null;
+        this.buildCards();
+        page.querySelector<HTMLElement>(`.cc-collection [data-card="${swap}"]`)?.focus();
+      }));
+      deckPanel.append(tip);
     }
     if (p.tutorial === 'upgrade') page.append(el('div', 'cc-tip tut', '<b>Cards with a green bar can be upgraded. Tap one and press Upgrade!</b>'));
     const deckGrid = el('div', 'cc-grid4 cc-deck');
     p.deck.forEach((id, slot) => {
       const w = this.deckCard(id, true);
-      w.querySelector('.cc-card')!.addEventListener('click', () => {
+      const target = w.querySelector<HTMLButtonElement>('.cc-card')!;
+      if (swap) {
+        target.setAttribute('aria-label', `Replace ${CARDS[id].name}, deck slot ${slot + 1}`);
+        target.setAttribute('aria-describedby', 'cc-deck-edit-hint');
+      }
+      target.addEventListener('click', () => {
         this.cb.click();
         if (this.swapCard) {
           const err = setDeckCard(p, slot, this.swapCard);
           this.swapCard = null;
           if (err) { this.snd('deny'); toast(this.overlayParent, err); } else this.save();
           this.buildCards();
+          page.querySelectorAll<HTMLButtonElement>('.cc-deck [data-card]')[slot]?.focus({ preventScroll: true });
         } else this.cardInfo(id, true);
       });
       deckGrid.appendChild(w);
     });
-    deckPanel.append(deckGrid, el('div', 'cc-avg', `${ICON.drop}<span>Average elixir</span><b>${avg}</b>`));
+    const deckFoot = el('div', 'cc-deck-foot');
+    deckFoot.append(el('div', 'cc-avg', `${ICON.drop}<span>Average elixir</span><b>${avg}</b>`));
+    if (!swap) deckFoot.append(button('Browse collection', 'small cc-collection-jump', () => {
+      const heading = page.querySelector<HTMLElement>('.cc-collection-panel h3');
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: 'start' });
+    }));
+    deckPanel.append(deckGrid, deckFoot);
     page.append(deckPanel);
     const nFound = CARD_IDS.filter((c) => p.cards[c]).length;
-    const collPanel = el('section', 'cc-cpanel', `<div class="cc-chead">${kitIcon('deck')}<h3>Collection</h3><span>${nFound} FOUND</span></div><p class="cc-csub">Find new cards in chests and higher arenas.</p>`);
+    const collPanel = el('section', 'cc-cpanel cc-collection-panel', `<div class="cc-chead">${kitIcon('deck')}<h3 tabindex="-1">Collection</h3><span>${nFound} / ${CARD_IDS.length} FOUND</span></div><p class="cc-csub">Open a card for its stats, upgrades or deck options.</p>`);
     const collGrid = el('div', 'cc-grid4 cc-collection');
     const found = CARD_IDS.filter((c) => p.cards[c] && !p.deck.includes(c));
     const missing = CARD_IDS.filter((c) => !p.cards[c]);
@@ -596,7 +620,7 @@ export class Menus {
       c.addEventListener('click', () => { this.cb.click(); this.cardInfo(id, false); });
       collGrid.appendChild(w);
     }
-    collPanel.append(collGrid, el('div', 'cc-foot', `${nFound} of ${CARD_IDS.length} cards found`));
+    collPanel.append(collGrid);
     page.append(collPanel);
     page.scrollTop = scroll;
   }
@@ -617,7 +641,12 @@ export class Menus {
       refreshAll: () => this.refreshAll(),
       toast: (msg, kind) => toast(this.overlayParent, msg, kind),
       spin: this.cb.spin,
-      use: (id) => { this.swapCard = id; this.closeSheet(); this.buildCards(); },
+      use: (id) => {
+        this.swapCard = id;
+        this.closeSheet();
+        this.buildCards();
+        this.pages.get('cards')?.querySelector<HTMLButtonElement>('.cc-deck [data-card]')?.focus({ preventScroll: false });
+      },
     };
   }
 
@@ -632,15 +661,16 @@ export class Menus {
     const items = shopItems(p, now, tz);
     const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
     page.insertAdjacentHTML('beforeend', shopHead('Daily Deals', `New deals in <b class="cc-shopreset">${fmtTime(midnight.getTime() - now)}</b>`));
-    const deals = el('div', 'cc-deals');
+    const deals = el('div', `cc-deals${items.filter((i) => i.kind === 'card').length === 2 ? ' cc-deals-pair' : ''}`);
     for (const it of items.filter((i) => i.kind === 'gift' || i.kind === 'card')) {
       const bought = isBought(p, it, now, tz);
       if (it.kind === 'gift') {
         const coins = 'coins' in it.reward;
         const reward = coins ? `<div class="pic"><img src="${kitUrl('icons/coin-pile.svg')}" alt=""></div><div class="what">+${(it.reward as { coins: number }).coins} coins</div>`
           : `<div class="pic">${chestSvg((it.reward as { chest: ChestKind }).chest)}</div><div class="what">${CHESTS[(it.reward as { chest: ChestKind }).chest].name}</div>`;
-        const d = el('button', `cc-deal free${bought ? ' sold' : ''}`, `<div class="t">Free Gift<small>DAILY</small></div>${reward}<div class="price free">${bought ? 'Claimed' : 'FREE!'}</div>`);
+        const d = el('button', `cc-deal cc-shop-gift free${bought ? ' sold' : ''}`, `<div class="t">Free Gift<small>DAILY</small></div>${reward}<div class="price free">${bought ? 'Claimed' : 'FREE!'}</div>`);
         d.setAttribute('aria-label', bought ? 'Free gift (claimed)' : 'Claim free gift');
+        if (bought) d.setAttribute('aria-disabled', 'true');
         d.addEventListener('click', () => { if (!bought) this.purchase(it.id, d); });
         deals.appendChild(d);
       } else if (it.kind === 'card') {
@@ -653,11 +683,14 @@ export class Menus {
           ${bought ? '<div class="price sold">Sold</div>' : priceHtml(it.price.coins, 'coin')}`);
         d.setAttribute('aria-label', bought ? `${def.name} (sold)` : `Buy ${it.count} ${def.name} for ${it.price.coins} coins`);
         d.addEventListener('click', () => { if (!bought) this.confirmBuy(it.id, `${it.count} × ${def.name}`, it.price.coins, 'coin', d); });
-        // the little "i": the card's info page (doesn't buy)
-        const info = el('span', 'ci-i', 'i');
+        if (bought) d.setAttribute('aria-disabled', 'true');
+        // Keep info and purchase as real sibling controls: one never activates the other.
+        const slot = el('div', 'cc-shop-deal-slot');
+        const info = el('button', 'cc-shop-card-info ci-i', 'Card info') as HTMLButtonElement;
+        info.type = 'button';
         infoOnTap(info, it.card);
-        d.appendChild(info);
-        deals.appendChild(d);
+        slot.append(d, info);
+        deals.appendChild(slot);
       }
     }
     page.appendChild(deals);

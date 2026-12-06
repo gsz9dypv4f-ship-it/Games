@@ -3,7 +3,7 @@
 // and the Upgrade / Use buttons. Opened by tapping a card anywhere (deck, collection, shop,
 // chest rewards).
 import { chaosIcon, TIER_COLOR } from './chaosIcons';
-import { ARENAS, CARDS, cardProgress, levelMult, RARITY, upgradeCost, type CardId, type Profile } from '@games/chaos-core';
+import { ARENAS, CARDS, CHESTS, SPECIAL_DROPS, cardProgress, levelMult, RARITY, upgradeCost, type ChestKind, type CardId, type Profile } from '@games/chaos-core';
 import { upgradeCard } from '../progressOps';
 import { button, el } from './dom';
 import { kitIcon } from './kit';
@@ -43,10 +43,16 @@ export function infoOnTap(elm: HTMLElement, id: CardId) {
 const speedName = (s: number) => (s <= 0 ? '' : s < 0.8 ? 'Slow' : s < 1.1 ? 'Medium' : s < 1.6 ? 'Fast' : 'Very fast');
 const rangeName = (r: number) => (r <= 1.6 ? 'Melee' : `${r} tiles`);
 
-/** where a card is first found */
+/** Acquisition text follows the current roster, not equipment or arena locks. */
 export function foundIn(id: CardId): string {
+  const special = SPECIAL_DROPS.find((drop) => drop.card === id);
+  if (special) {
+    const kinds = (Object.keys(special.chance) as ChestKind[]).filter((k) => (special.chance[k] ?? 0) > 0);
+    if (kinds.length) return `${kinds.map((k) => CHESTS[k].name).join(' or ')} · any arena`;
+  }
+  if (CARDS[id].rarity === 'god') return 'Rare Chaos Chest drops or eligible codes';
   const a = ARENAS.find((x) => x.cards.includes(id));
-  return a ? `${a.name} (${a.trophies.toLocaleString('en-GB')}+ trophies)` : CARDS[id].rarity === 'god' ? 'Secret codes only' : 'Special';
+  return a ? `Chests in any arena · Featured in ${a.name}` : 'Chests in any arena';
 }
 
 export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boolean } = {}) {
@@ -58,6 +64,9 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
   const m = levelMult(lv), mNext = levelMult(lv + 1);
   const u = def.unit, sp = def.spell;
   const box = el('div', `box cc-cardinfo r-${def.rarity}`);
+  const previous = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+  const dismiss = () => { alive = false; h.closeSheet(); previous?.focus({ preventScroll: true }); };
+  box.addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.stopPropagation(); dismiss(); } });
 
   // ---- header: name, rarity, cost, level ----
   const head = el('div', 'ci-head');
@@ -67,7 +76,7 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
   const x = el('button', 'cc-xbtn', kitIcon('close'));
   x.type = 'button';
   x.setAttribute('aria-label', 'Exit card info');
-  x.addEventListener('click', () => { alive = false; h.closeSheet(); });
+  x.addEventListener('click', dismiss);
   head.appendChild(x);
   box.appendChild(head);
 
@@ -112,7 +121,8 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
     stage.addEventListener('pointercancel', up);
   }
 
-  box.appendChild(el('p', 'ci-desc', def.description));
+  const description = el('p', 'ci-desc', def.description);
+  box.appendChild(description);
 
   // ---- stats: now, and at the next level ----
   type Row = [string, string, string?];
@@ -157,10 +167,11 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
   box.appendChild(el('div', 'ci-found', `<b>Found in</b> ${foundIn(id)}`));
 
   // ---- buttons ----
-  const row = el('div', 'cc-row ci-buttons');
+  const row = el('div', 'cc-row ci-buttons ci-action-bar');
+  const canUse = owned && !opts.inDeck && !!h.use;
   if (hasNext) {
     const cost = upgradeCost(id, lv)!;
-    const ub = button(`Upgrade<div class="sub">${pr.count}/${cost.copies} cards · ${cost.coins} ${ICON.coin}</div>`, pr.canUpgrade ? 'green cc-upbtn' : 'cc-upbtn', () => {
+    const ub = button(`Upgrade<div class="sub">${pr.count}/${cost.copies} cards · ${cost.coins} ${ICON.coin}</div>`, pr.canUpgrade ? 'green cc-upbtn ci-main-action' : 'small cc-upbtn ci-alt-action', () => {
       const r = upgradeCard(p, id);
       if (!r.ok) { h.snd('deny'); h.toast(r.reason === 'not enough cards' ? `Need ${cost.copies - pr.count} more ${def.name} cards` : r.reason === 'not enough coins' ? `Need ${cost.coins - p.coins} more coins` : r.reason); return; }
       h.save();
@@ -174,10 +185,14 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
     if (!pr.canUpgrade) ub.classList.add('dim');
     row.appendChild(ub);
   }
-  if (owned && !opts.inDeck && h.use) row.appendChild(button('Use', 'blue', () => { h.use!(id); }));
-  row.appendChild(button('Close', 'small', () => { alive = false; h.closeSheet(); }));
-  box.appendChild(row);
+  if (canUse) {
+    const use = button('Use in deck', pr.canUpgrade ? 'small ci-alt-action' : 'green ci-main-action', () => { h.use!(id); });
+    if (pr.canUpgrade) row.appendChild(use); else row.prepend(use);
+  }
+  if (row.childElementCount) description.after(row);
+  box.appendChild(el('div', 'cc-row ci-footer-close')).appendChild(button('Close', 'small', dismiss));
   h.openSheet(box, `${def.name} info`);
+  x.focus({ preventScroll: true });
 }
 
 /** a card-detail icon (Astra's deck-detail set) for each stat row */

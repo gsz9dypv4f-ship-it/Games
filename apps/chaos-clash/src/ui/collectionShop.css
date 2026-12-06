@@ -1,0 +1,33 @@
+/* Only Collection, Deck, Card Info, Shop and chest detail components. */
+.cc-page.cards .cc-deck .cc-card,
+.cc-page.cards .cc-collection .cc-card { margin: 0; width: 100%; user-select: none; }
+.cc-page.cards :is(.cc-deck, .cc-collection) .cc-card:focus-visible,
+.cc-shop-deal-slot :is(.cc-deal, .cc-shop-card-info):focus-visible,
+.cc-chestsheet button:focus-visible,
+.cc-cardinfo button:focus-visible { outline: 3px solid #155ba8; outline-offset: 2px; }
+.cc-page.cards .cc-deck-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 6px; }
+.cc-page.cards .cc-deck-foot .cc-avg { margin: 0; }
+.cc-page.cards .cc-collection-jump { min-height: 34px; padding-inline: 4px; border-color: transparent; box-shadow: none; background: transparent; color: #19365e; text-shadow: none; text-decoration: underline; white-space: normal; font-size: 13px; }
+.cc-page.cards .cc-deck-edit-tip { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; margin: 4px 0 9px; }
+.cc-page.cards .cc-deck-edit-tip small { display: block; color: #23468f; font-weight: 850; font-size: .69rem; letter-spacing: .07em; }
+.cc-page.cards .cc-deck-edit-tip b { overflow-wrap: anywhere; }
+.cc-page.cards .cc-collection-panel h3 { scroll-margin-top: 10px; }
+.cc-cardinfo .ci-action-bar { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin-block: 10px 12px; }
+.cc-cardinfo .ci-action-bar button { flex: 1 1 auto; min-width: 0; min-height: 42px; white-space: normal; }
+.cc-cardinfo .ci-action-bar .ci-main-action { flex: 1 1 45%; }
+.cc-cardinfo .ci-footer-close { margin-top: 10px; }
+.cc-page.shop .cc-shop-gift { grid-column: 1 / -1; min-height: 73px; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; text-align: left; column-gap: 9px; }
+.cc-page.shop .cc-shop-gift .pic { grid-column: 1; grid-row: 1 / span 2; width: 48px; height: 45px; }
+.cc-page.shop .cc-shop-gift .t { grid-column: 2; grid-row: 1; align-self: end; text-align: left; }
+.cc-page.shop .cc-shop-gift .t small { display: none; }
+.cc-page.shop .cc-shop-gift .what { grid-column: 2; grid-row: 2; align-self: start; }
+.cc-page.shop .cc-shop-gift .price { grid-column: 3; grid-row: 1 / span 2; width: auto; min-width: 0; margin: 0; padding-inline: 8px; font-size: 14px; white-space: nowrap; }
+.cc-page.shop .cc-deals-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cc-page.shop .cc-deals-pair .cc-shop-deal-slot > .cc-deal .pic { max-width: 109px; }
+.cc-page.shop .cc-shop-deal-slot { display: grid; grid-template-rows: 1fr auto; gap: 6px; min-width: 0; }
+.cc-page.shop .cc-shop-deal-slot > .cc-deal { width: 100%; min-width: 0; }
+.cc-page.shop .cc-shop-deal-slot > .cc-shop-card-info { position: static; appearance: none; width: 100%; height: auto; min-height: 30px; padding: 4px 2px; border: 1px solid #5573a4; border-radius: 7px; background: #f8fbff; color: #19365e; font: 700 12px/1.15 var(--title); cursor: pointer; }
+.cc-chestsheet .cc-chest-actions { display: grid; gap: 8px; }
+.cc-chestsheet .cc-chest-fast-label { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .3em; }
+.cc-chestsheet .cc-chest-fast-label > span { display: inline-flex; align-items: center; gap: .18em; white-space: nowrap; }
+.cc-chestsheet .cc-chest-secondary, .cc-chestsheet .cc-chest-dismiss button { min-height: 36px; }
