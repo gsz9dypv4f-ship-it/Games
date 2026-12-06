@@ -4,7 +4,7 @@ import { CARD_IDS, CARDS, registerCard, type CardDef, type CardId } from './bala
 import { SECRET_CODES } from './codes';
 import { CHESTS, chestPool, NEW_CARD_BOOST, rollChest, SPECIAL_DROPS, type ChestKind } from './economy';
 
-const REX = 'reactorRex';
+const REX = 'reactorRex' as CardId;
 const rexIn = (kind: ChestKind, seeds: number) => {
   let n = 0;
   for (let s = 0; s < seeds; s++) if (rollChest(kind, 2, s).cards.some((c) => c.card === REX)) n++;
