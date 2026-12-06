@@ -1,0 +1,21 @@
+
+> test
+> vitest run --project relay apps/chaos-relay/test/pace-2v2-diag.test.ts -t me \+ friend vs 2 bots --reporter verbose
+
+
+ RUN  v5.1.2 Chaos Clash isolated Workerd checkout
+
+ ↓ |relay| apps/chaos-relay/test/pace-2v2-diag.test.ts > 2v2 on the relay > four players: seats 0 + 2 vs 1 + 3, every phone in sync, all replays checked; 2v2 never changes trophies
+stdout | apps/chaos-relay/test/pace-2v2-diag.test.ts > 2v2 on the relay > me + friend vs 2 bots: the host starts, the room plays the bots, the server confirms it
+HYBRID_RESULT {"m":{"type":"result","match":1,"result":{"winner":1,"reason":"main tower","stars":[0,3],"tick":4981},"verified":true,"replays":["ok","missing","ok","missing"]},"seat":0,"seed":635004737,"lastFrame":4981,"local":4982,"hash":"e978d7a3","commands":45}
+
+stdout | apps/chaos-relay/test/pace-2v2-diag.test.ts > 2v2 on the relay > me + friend vs 2 bots: the host starts, the room plays the bots, the server confirms it
+HYBRID_RESULT {"m":{"type":"result","match":1,"result":{"winner":1,"reason":"main tower","stars":[0,3],"tick":4981},"verified":true,"replays":["ok","missing","ok","missing"]},"seat":2,"seed":635004737,"lastFrame":4981,"local":4982,"hash":"e978d7a3","commands":45}
+
+ ✓ |relay| apps/chaos-relay/test/pace-2v2-diag.test.ts > 2v2 on the relay > me + friend vs 2 bots: the host starts, the room plays the bots, the server confirms it 11420ms
+ ↓ |relay| apps/chaos-relay/test/pace-2v2-diag.test.ts > 2v2 on the relay > a player who drops is replaced by a bot and the match goes on for everyone else
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 2 skipped (3)
+   Start at  03:41:47
+   Duration  14.98s (tests 98%, transform 1%)

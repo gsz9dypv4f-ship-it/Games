@@ -1,4 +1,4 @@
-// Eight toy-enamel battle reactions. Stable IDs keep old loadouts and online emotes compatible.
+// Toy-enamel battle reactions. Stable IDs keep old loadouts and online emotes compatible.
 const O = 'stroke="#182d63" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"';
 const eye = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#182d63"/><circle cx="${x-.6}" cy="${y-.75}" r="1" fill="#fff"/>`;
 const glint = (d: string) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>`;
@@ -26,6 +26,17 @@ export const EMOTES: Emote[] = [
   { id:'cool', text:'Cool.', anim:'spin', svg:helmet('#66c8b7','#b2f66d',ink('M10 17h28l-3 9-6 2-4-6h-2l-4 6-6-2Z','#1d3572')+glint('M14 20l4 4m11-4 4 4')+ink('M21 32q5 3 10-2')) },
   { id:'think', text:'Hmm...', anim:'wobble', svg:bubble('#ffdd74','#f1a845',eye(16,21)+eye(29,20)+ink('M13 14l6 1m7-4 7-2M17 31h9')+ink('M41 28l3 3v7l-7 3-9-3v-5l4-3h4l1-5Z','#ffa34d')+glint('M31 35h5')) },
   { id:'chaos', text:'CHAOS!', anim:'pulse', svg:svg(ink('M24 3 32 9l9 1 1 10 4 7-6 6-3 9-9-1-8 4-6-7-9-3 2-8-4-9 8-5 5-7Z','#e887ff')+ink('M27 8 13 27h10l-3 13 16-21h-10Z','#ffe85c')+glint('M9 21l3-3m20-7 4 4')) },
+  { id:'yeticheer', text:'Yeti Cheer!', anim:'bounce', svg:svg(
+    ink('M6 29l3-8-2-9 8 2 3-8 6 5 6-5 3 8 8-2-2 9 3 8-5 7-6 1-7 6-7-6-6-1Z','#d5f5ff')
+    +ink('M12 22q12-10 24 0v8q0 7-12 7t-12-7Z','#79d5ff')
+    +ink('M15 23q3-4 6 0m6 0q3-4 6 0')
+    +ink('M16 29h16q-2 6-8 6t-8-6Z','#28578b')
+    +glint('M8 28l4 4M36 16l2 3')+ink('M42 8l2-4 2 5-4 3Z','#ffdb5f')) },
+  { id:'overload', text:'Overload!', anim:'pulse', svg:svg(
+    ink('M8 15l7-6 2-6 7 4 7-4 2 6 7 6 4 13-6 10-7 3-7 4-7-4-7-3-6-10Z','#ef6da9')
+    +ink('M12 18l5-5h14l5 5v10l-4 6H16l-4-6Z','#ffb44e')
+    +ink('M20 16l-5 9h7l-3 7 12-14-7 2 2-6Z','#fff386')
+    +ink('M33 25l5 2-2 4h-8l2-3Z','#8954e4')+glint('M12 17l5-4m15-3 4 3')) },
 ];
 export const DEFAULT_EMOTES = ['laugh', 'wow', 'angry', 'gg'];
 export const emoteById = (id: string) => EMOTES.find((e) => e.id === id) ?? EMOTES[0];

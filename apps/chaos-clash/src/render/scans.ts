@@ -1,3 +1,4 @@
+import { onTeamPaletteChange } from '../accessibility';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  SCANNED MODELS (Tripo GLBs, optimised by scripts/build-models.mjs)  ║
 // ╚══════════════════════════════════════════════════════════════════════╝
@@ -240,6 +241,9 @@ export const POSE_FLOATS = 16;
 
 /** team paint on the artist's models (linear RGB of #3D8BFF / #FF4D5E, her handoff colours) */
 export const ASTRA_TEAM: [[number, number, number], [number, number, number]] = [[0.0467, 0.2582, 1.0], [1.0, 0.0742, 0.1119]];
+// One shared uniform preserves load/variant caches and applies to wide mask panels.
+const alternateTeam = uniform(0);
+onTeamPaletteChange((mode) => { alternateTeam.value = mode === 'blue-amber' ? 1 : 0; });
 
 /** Pack an animation pose (code-model part names) into an instance's 16 floats. */
 export function packPose(out: Float32Array, i: number, poses: Record<string, PartPose>, team: number, rotor: number, wiggle: number, wiggleAmt: number) {
@@ -467,7 +471,9 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   const team = g(p3, 'x');
   const wyrm = rig === 'wyrm';
   // the Storm Wyrm's veins glow storm-cyan on your side, red on the enemy's
-  const teamCol = wyrm ? mix(vec3(0.3, 0.9, 1.0), vec3(1.0, 0.22, 0.25), team) : mix(vec3(0.2, 0.5, 1.0), vec3(1.0, 0.16, 0.16), team);
+  const amber = vec3(1.0, 0.55, 0.035);
+  const foe = mix(wyrm ? vec3(1.0, 0.22, 0.25) : vec3(1.0, 0.16, 0.16), amber, alternateTeam);
+  const teamCol = mix(wyrm ? vec3(0.3, 0.9, 1.0) : vec3(0.2, 0.5, 1.0), foe, team);
   // the Storm Wyrm's scales are blue all over: only its bright, saturated cyan veins glow
   const veins = smoothstep(0.82, 0.9, lum).mul(smoothstep(0.25, 0.4, b.sub(r)))
     // the light-teal wing membranes are nearly as bright: on the wing bones only a little glow
@@ -482,7 +488,7 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     const glow = flags.x.mul(2);
     const paint = max(texture(scan.teamMask, uv()).r, flags.y).mul(float(1).sub(step(0.02, glow)));
     const lumA = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    const astraTeam = mix(vec3(...ASTRA_TEAM[0]), vec3(...ASTRA_TEAM[1]), team);
+    const astraTeam = mix(vec3(...ASTRA_TEAM[0]), mix(vec3(...ASTRA_TEAM[1]), amber, alternateTeam), team);
     col = mix(c, astraTeam.mul(lumA.mul(1.1).add(0.08)), paint);
     col = col.mul(mix(float(1), tex.a.mul(1.14), float(0.9)));
     glowMask = glow.min(1);
@@ -500,7 +506,7 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   const edge = float(1).sub(facing);
   const rimAmt = opts.rim ?? RIM * 1.05;
   const rim = edge.pow(2.6).mul(rimAmt).add(smoothstep(0.62, 0.8, edge).mul(rimAmt * 0.4));
-  const rimCol = opts.teamRim === false ? vec3(1, 0.96, 0.88) : mix(vec3(...TEAM_RIM[0]), vec3(...TEAM_RIM[1]), team);
+  const rimCol = opts.teamRim === false ? vec3(1, 0.96, 0.88) : mix(vec3(...TEAM_RIM[0]), mix(vec3(...TEAM_RIM[1]), vec3(1.2, .91, .42), alternateTeam), team);
   // and the same crisp, painted-on highlight (warm sun from the upper left)
   const L = normalize(vec3(-0.35, 0.85, 0.45));
   const H = normalize(L.add(positionViewDirection));

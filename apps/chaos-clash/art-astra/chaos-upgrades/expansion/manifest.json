@@ -1,0 +1,162 @@
+[
+  {
+    "upgradeId": "riftjawLeviathan.riftWidth",
+    "symbol": "u-riftjawLeviathan--riftWidth",
+    "tier": "rare"
+  },
+  {
+    "upgradeId": "riftjawLeviathan.riftAfter",
+    "symbol": "u-riftjawLeviathan--riftAfter",
+    "tier": "epic"
+  },
+  {
+    "upgradeId": "riftjawLeviathan.riftShield",
+    "symbol": "u-riftjawLeviathan--riftShield",
+    "tier": "legendary"
+  },
+  {
+    "upgradeId": "riftjawLeviathan.riftFault",
+    "symbol": "u-riftjawLeviathan--riftFault",
+    "tier": "unstoppable"
+  },
+  {
+    "upgradeId": "pinballPunk.pinExtra",
+    "symbol": "u-pinballPunk--pinExtra",
+    "tier": "rare"
+  },
+  {
+    "upgradeId": "pinballPunk.pinReach",
+    "symbol": "u-pinballPunk--pinReach",
+    "tier": "epic"
+  },
+  {
+    "upgradeId": "pinballPunk.pinDash",
+    "symbol": "u-pinballPunk--pinDash",
+    "tier": "legendary"
+  },
+  {
+    "upgradeId": "pinballPunk.pinJackpot",
+    "symbol": "u-pinballPunk--pinJackpot",
+    "tier": "unstoppable"
+  },
+  {
+    "upgradeId": "grudgeGorilla.grudgeWard",
+    "symbol": "u-grudgeGorilla--grudgeWard",
+    "tier": "rare"
+  },
+  {
+    "upgradeId": "grudgeGorilla.grudgeSplash",
+    "symbol": "u-grudgeGorilla--grudgeSplash",
+    "tier": "epic"
+  },
+  {
+    "upgradeId": "grudgeGorilla.grudgeRefresh",
+    "symbol": "u-grudgeGorilla--grudgeRefresh",
+    "tier": "legendary"
+  },
+  {
+    "upgradeId": "grudgeGorilla.grudgePower",
+    "symbol": "u-grudgeGorilla--grudgePower",
+    "tier": "unstoppable"
+  },
+  {
+    "upgradeId": "wreckingDuchess.duchessRush",
+    "symbol": "u-wreckingDuchess--duchessRush",
+    "tier": "rare"
+  },
+  {
+    "upgradeId": "wreckingDuchess.duchessSweep",
+    "symbol": "u-wreckingDuchess--duchessSweep",
+    "tier": "epic"
+  },
+  {
+    "upgradeId": "wreckingDuchess.duchessStun",
+    "symbol": "u-wreckingDuchess--duchessStun",
+    "tier": "legendary"
+  },
+  {
+    "upgradeId": "wreckingDuchess.duchessEncore",
+    "symbol": "u-wreckingDuchess--duchessEncore",
+    "tier": "unstoppable"
+  },
+  {
+    "upgradeId": "mimicMuncher.mimicThreshold",
+    "symbol": "u-mimicMuncher--mimicThreshold",
+    "tier": "rare"
+  },
+  {
+    "upgradeId": "mimicMuncher.mimicHold",
+    "symbol": "u-mimicMuncher--mimicHold",
+    "tier": "epic"
+  },
+  {
+    "upgradeId": "mimicMuncher.mimicGuard",
+    "symbol": "u-mimicMuncher--mimicGuard",
+    "tier": "legendary"
+  },
+  {
+    "upgradeId": "mimicMuncher.mimicPower",
+    "symbol": "u-mimicMuncher--mimicPower",
+    "tier": "unstoppable"
+  },
+  {
+    "upgradeId": "boomerangBakery.bakeryArc",
+    "symbol": "u-boomerangBakery--bakeryArc",
+    "tier": "rare"
+  },
+  {
+    "upgradeId": "boomerangBakery.bakeryTwin",
+    "symbol": "u-boomerangBakery--bakeryTwin",
+    "tier": "epic"
+  },
+  {
+    "upgradeId": "boomerangBakery.bakeryStun",
+    "symbol": "u-boomerangBakery--bakeryStun",
+    "tier": "legendary"
+  },
+  {
+    "upgradeId": "boomerangBakery.bakeryGolden",
+    "symbol": "u-boomerangBakery--bakeryGolden",
+    "tier": "unstoppable"
+  },
+  {
+    "upgradeId": "floorIsLava.lavaWidth",
+    "symbol": "u-floorIsLava--lavaWidth",
+    "tier": "rare"
+  },
+  {
+    "upgradeId": "floorIsLava.lavaEmbers",
+    "symbol": "u-floorIsLava--lavaEmbers",
+    "tier": "epic"
+  },
+  {
+    "upgradeId": "floorIsLava.lavaDelay",
+    "symbol": "u-floorIsLava--lavaDelay",
+    "tier": "legendary"
+  },
+  {
+    "upgradeId": "floorIsLava.lavaMarks",
+    "symbol": "u-floorIsLava--lavaMarks",
+    "tier": "unstoppable"
+  },
+  {
+    "upgradeId": "uTurnSiren.sirenWidth",
+    "symbol": "u-uTurnSiren--sirenWidth",
+    "tier": "rare"
+  },
+  {
+    "upgradeId": "uTurnSiren.sirenStun",
+    "symbol": "u-uTurnSiren--sirenStun",
+    "tier": "epic"
+  },
+  {
+    "upgradeId": "uTurnSiren.sirenCount",
+    "symbol": "u-uTurnSiren--sirenCount",
+    "tier": "legendary"
+  },
+  {
+    "upgradeId": "uTurnSiren.sirenPileup",
+    "symbol": "u-uTurnSiren--sirenPileup",
+    "tier": "unstoppable"
+  }
+]
