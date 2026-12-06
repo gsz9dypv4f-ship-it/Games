@@ -1,6 +1,7 @@
 // The Settings sheet (sound, music, quality, models, name, save code, ...).
 import { canEquipEmote, cosmeticById, equippedEmotes, exportCode, importCode } from '@games/chaos-core';
 import { redeemCode, equipEmotes } from '../progressOps';
+import { rememberPreviewUnlock } from '../dev/previewUnlocks';
 import { progressSync } from '../online/progressSync';
 import { type Settings } from '../settings';
 import { toast } from './economyUi';
@@ -283,6 +284,7 @@ export function openSettings(m: Menus) {
       ci.classList.remove('shake'); void ci.offsetWidth; ci.classList.add('shake');
       return;
     }
+    rememberPreviewUnlock(r);
     msg.textContent = '';
     ci.value = '';
     m.closeSheet();

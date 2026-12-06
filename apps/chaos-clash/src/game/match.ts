@@ -326,6 +326,8 @@ export class Match {
         case 'freeze': audio.play('freeze'); break;
         case 'teleport': audio.play('portal'); break;
         case 'stomp': audio.play('stomp'); break;
+        // Atomic Breath: a charging roar, then the beam's crackle and boom
+        case 'breath': if (ev.phase === 'charge') audio.unit('reactorRex', 'deploy'); else { audio.play('zap'); audio.play('boom'); audio.unit('reactorRex', 'ability'); } break;
         case 'hack': audio.play('hack'); break;
         case 'towerDestroyed': {
           // the bot gloats or grumbles now and then

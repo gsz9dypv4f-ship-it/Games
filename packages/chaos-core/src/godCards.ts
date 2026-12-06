@@ -35,7 +35,7 @@ export const GOD_CARDS: CardDef[] = [
     // Blender pipeline like the other big units. Drops: SPECIAL_DROPS in economy.ts; code: SECRET_CODES in codes.ts.
     id: 'reactorRex' as CardId, name: 'Reactor Rex', cost: 9, kind: 'unit', rarity: 'god', unique: true, icon: '',
     description: 'A colossal atomic reptile. Very slow, with the most health in the game; every stomp shakes the ground around it. Ability: Atomic Breath.',
-    unit: { hp: 6200, damage: 330, hitSpeed: 2.1, speed: 0.5, range: 1.2, sight: 7, radius: 1.3, targets: 'ground' },
+    unit: { hp: 7000, damage: 380, hitSpeed: 2.1, speed: 0.5, range: 1.2, sight: 7, radius: 1.3, targets: 'ground' },
     traits: { stompRadius: 2.0, stompStun: 0.25, stompDamage: 0.6 },
     ability: {
       name: 'Atomic Breath', description: 'Its plates light up, then a plasma beam sweeps after nearby troops: huge damage to troops, half to towers', cost: 2, cooldown: 14,
