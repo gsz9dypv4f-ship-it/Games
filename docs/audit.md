@@ -35,7 +35,7 @@ Audited: preview `1c666cb`, 2026-12-06.
 | O4 | medium | A relay restart mid-match restores a snapshot up to 20 s old, so the match desyncs and is voided | For Astra |
 | O5 | medium | `BOT_MATCH_VERSION` wasn't bumped with the Dec 5 rules change | For Astra |
 | O6 | medium | A crafted bot-battle record (pickMod choice −1) crashed the server re-run | **Fixed** in #130 |
-| P1 | medium | Desktop High busy battle uses 166–170 draw calls; the test limit is 150 | Needs owner decision (A/B/C) |
+| P1 | medium | Desktop High busy battle uses 166–170 draw calls; the test limit is 150 | Decided: option A (#136) |
 | S7 | low | Room-join rate limit is keyed on a device id the client picks | For Astra |
 | S8 | low | Public profile stats come from the phone for accounts without server progress | For Astra |
 | O7 | low | 2v2: the bot's queued moves still run after the human rejoins | For Astra |
@@ -79,7 +79,7 @@ POST /api/sync {id, key, ops:[], migrate:{coins:1e9, gems:1e7, level:14, xp:1e7,
 
 **Status: fixed live** in gsz9dypv4f-ship-it/Games#133 (main) and gsz9dypv4f-ship-it/Games#134 (preview). Only accounts registered before `MIGRATE_CUTOVER` (2026-12-06 12:00 UTC; `MIGRATE_BEFORE` overrides it) keep the one-time import. Newer accounts start from `newProfile` with a server seed, and what they send is applied as ordinary checked ops. On the preview, the import still drops cosmetics, Trophy Road cosmetic claims and verified-trophy achievements, as before.
 
-**Known trade-off:** a player who last played before 2026-12-02 (when server accounts started) has no account yet. Coming back now creates a new one, so their phone progress (at most about two days of play, as the game launched on 2026-11-30) is not kept.
+**Known trade-off (accepted by the owner, 2026-12-06):** a player who last played before 2026-12-02 (when server accounts started) has no account yet. Coming back now creates a new one, so their phone progress (at most about two days of play, as the game launched on 2026-11-30) is not kept.
 
 ### S2 (high): unlimited daily rewards by switching time zone
 
@@ -244,6 +244,8 @@ WebKit, iPhone 13 profile, Medium quality, busy battle with 10 troops. This is s
 - **A:** raise the limit.
 - **B:** instance the towers.
 - **C:** drop the turret-head shadows.
+
+**Decided:** option A. The budget is now 185 on desktop and 130 on phones (gsz9dypv4f-ship-it/Games#136). Measured on the preview: desktop 118, iPhone 88, WebKit iPhone 94.
 
 ### Tests
 
