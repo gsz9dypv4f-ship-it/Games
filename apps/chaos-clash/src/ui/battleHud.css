@@ -173,3 +173,10 @@
   .cc-battle.cc-hud-quiet .cc-opp .cl { padding-right: 19px; }
   .cc-battle.cc-hud-quiet .cc-panel { left: 4px; right: 4px; }
 }
+
+/* The landscape camera brings the friendly King's health into the central HUD edge. */
+@media (orientation: landscape) {
+  .cc-battle.cc-hud-quiet .cc-quiet-abilities {
+    left: 12px; right: 12px; justify-content: space-between;
+  }
+}
