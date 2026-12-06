@@ -816,3 +816,6 @@
 .cc-battle .cc-opt .r { box-sizing: border-box; padding: 0 4px 0 13px; white-space: nowrap; overflow: hidden; }
 .cc-battle .cc-opt.legendary .r, .cc-battle .cc-opt.unstoppable .r { font-size: 8px; letter-spacing: 0.2px; }
 .cc-battle .cc-opt .d, .cc-battle .cc-opt.unstoppable .d { padding: 0 4px; overflow-wrap: anywhere; font-size: 9.5px; line-height: 1.12; }
+/* Card info: give the grid row the stage's height so the spinning model fits whole (feet were cut). */
+.cc-cardinfo .ci-stage { grid-template-rows: minmax(0, 1fr); }
+.cc-cardinfo .ci-stage img { width: auto; }
