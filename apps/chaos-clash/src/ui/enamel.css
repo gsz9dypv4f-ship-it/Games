@@ -809,3 +809,10 @@
 /* her painted chaos upgrade badges (#103, 36px, frame included): the icon box fits the badge, no well/ring/filter of ours behind or over it */
 .cc-battle .cc-opt .ic:has(.cc-painted-upgrade), .cc-cardinfo .md .ic:has(.cc-painted-upgrade) { width: 36px; height: 36px; flex: none; padding: 0; border: 0; border-radius: 0; background: none !important; box-shadow: none !important; filter: none; }
 .cc-battle .cc-opt .ic .cc-painted-upgrade, .cc-cardinfo .md .ic .cc-painted-upgrade { width: 36px !important; height: 36px !important; filter: none; }
+
+/* offer + tray fit fixes (review of the iPhone captures): long card names wrap onto two lines
+   instead of being cut; tier words start clear of the badge's emblem; descriptions keep a margin */
+.cc-battle .cc-slot > .cc-card .nm { white-space: normal; line-height: 0.95; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; overflow-wrap: anywhere; }
+.cc-battle .cc-opt .r { box-sizing: border-box; padding: 0 4px 0 13px; white-space: nowrap; overflow: hidden; }
+.cc-battle .cc-opt.legendary .r, .cc-battle .cc-opt.unstoppable .r { font-size: 8px; letter-spacing: 0.2px; }
+.cc-battle .cc-opt .d, .cc-battle .cc-opt.unstoppable .d { padding: 0 4px; overflow-wrap: anywhere; font-size: 9.5px; line-height: 1.12; }
