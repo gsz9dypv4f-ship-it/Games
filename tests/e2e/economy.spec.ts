@@ -98,7 +98,7 @@ test('chest timers run in real time; gems finish them; road + quests claim; save
   await page.locator('.cc-roadscreen .cc-modes-close').click();
   // quests page shows 3 daily quests
   await tap(page, page.getByRole('tab', { name: 'Quests tab' }));
-  await expect(page.locator('.cc-page.events .cc-quests').first().locator('.cc-quest')).toHaveCount(3);
+  await expect(page.locator('.cc-page.events .journal-period').first().locator('.journal-goal')).toHaveCount(3);
   // save code: export on this device, import on another
   await tap(page, page.getByRole('tab', { name: 'Battle tab' }));
   await tap(page, page.getByRole('button', { name: 'Settings' }));
@@ -123,20 +123,33 @@ test('chest timers run in real time; gems finish them; road + quests claim; save
   await ctx2.close();
 });
 
-test('daily login reward, secret code box, GOD card pipeline (?devgod stand-in)', async ({ page }) => {
+test('verified login reward can be claimed once from the Quest Journal', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 500, quality: 'medium' }));
+  });
+  const relay = process.env.CHAOS_RELAY ?? 'ws://127.0.0.1:8787';
+  await page.goto(URL + '?relay=' + encodeURIComponent(relay));
+  await page.waitForFunction(() => window.__chaos?.artReady() && Boolean(window.__chaos?.profile!()?.questJournal), null, { timeout: 120_000 });
+  await tap(page, page.getByRole('tab', { name: 'Quests tab' }));
+  const journal = page.getByRole('region', { name: 'Verified Quest Journal' });
+  await expect(journal).toContainText('Day 7: 1,200 coins + 30 gems');
+  const before = await page.evaluate(() => window.__chaos!.profile!().coins);
+  await journal.getByRole('button', { name: 'Claim today’s login reward' }).click();
+  await expect(journal).toContainText('Today’s reward collected');
+  await expect.poll(() => page.evaluate(() => window.__chaos!.profile!().coins)).toBe(before + 100);
+  await expect(journal.getByRole('button', { name: 'Claim today’s login reward' })).toHaveCount(0);
+});
+
+test('secret code box and GOD card pipeline (?devgod stand-in)', async ({ page }) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
   // a returning player (past the tutorial)
   await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 500, deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider'] })); });
-  await page.goto(URL + '?devgod&login');
+  await page.goto(URL + '?devgod');
   await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
-  // login calendar pops up once a day
-  await expect(page.getByRole('dialog', { name: 'Daily reward' })).toBeVisible();
-  const coins = await page.evaluate(() => window.__chaos!.profile!().coins);
-  await page.getByRole('button', { name: 'Claim!' }).click();
-  await expect.poll(() => page.evaluate(() => window.__chaos!.profile!().coins)).toBe(coins + 50);
   // secret codes: a wrong one is refused; a (made-up, test-only) right one shows what it gave, once
   await page.evaluate(() => window.__chaos!.addTestCode!('TEST-E2E-CODE', { type: 'bundle', rewards: [{ type: 'coins', amount: 50_000 }, { type: 'chests', kind: 'legendary', count: 1 }, { type: 'card', card: 'octoOverlord', count: 500 }, { type: 'card', card: 'dexter' }] }));
   await page.getByRole('button', { name: 'Settings' }).click();

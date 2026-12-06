@@ -1,4 +1,4 @@
-import { isEarnableEmote, isFreeEmote } from '@games/chaos-core';
+import { countQuestEvents, isEarnableEmote, isFreeEmote, type QuestBattleCounters } from '@games/chaos-core';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  CHAOS CLASH ONLINE - ONE ROOM (runs inside a Cloudflare Durable      ║
 // ║  Object, but is plain TypeScript: time, randomness and sockets are    ║
@@ -67,6 +67,7 @@ export interface OnlineResult {
   players: [string, string];
   winner: Team | null;
   match: number;
+  quest?: [QuestBattleCounters, QuestBattleCounters];
 }
 
 export type RoomStatus = 'new' | 'waiting' | 'drafting' | 'playing' | 'ended' | 'void' | 'expired' | 'closed';
@@ -106,6 +107,7 @@ interface Player {
 }
 
 interface MatchState {
+  quest: QuestBattleCounters[];
   n: number;
   options: SimOptions;
   names: string[];
@@ -449,7 +451,7 @@ export class RoomCore {
     this.matchCount++;
     this.match = {
       n: this.matchCount, options, names: ps.map((p) => p.name), bots: ps.map((p) => !p.human), H: -1, sim: new Simulation(options), log: [], hashes: {},
-      result: null, verdicts: ps.map(() => 'missing' as ReplayVerdict), runners: ps.map(() => null), verifyDeadline: 0, resultSent: false,
+      quest: ps.map(() => ({ deploys: 0, unstoppable: 0 })), result: null, verdicts: ps.map(() => 'missing' as ReplayVerdict), runners: ps.map(() => null), verifyDeadline: 0, resultSent: false,
     };
     for (const [i, p] of ps.entries()) {
       p.horizon = -1; p.nextSeq = 0; p.buffer.clear(); p.pending = []; p.rematch = false; p.drops = 0;
@@ -623,6 +625,7 @@ export class RoomCore {
         }
       }
       sim.step();
+      for (let s = 0 as Seat; s < this.size; s++) countQuestEvents(sim.events, s, m.quest[s]);
       m.H = T;
       if (sim.tick % HASH_EVERY === 0) m.hashes[sim.tick] = sim.hash();
       if (sim.tick % 400 === 0) this.dirty = true; // a safety save every 20 s of play
@@ -687,7 +690,8 @@ export class RoomCore {
     if (this.event) return;
     const [a, b] = this.players;
     if (this.size === 2 && this.verified() && m.result && a?.accountId && b?.accountId && a.accountId !== b.accountId) {
-      this.io.report?.({ key: `${this.code}:${this.createdAt}:${m.n}`, players: [a.accountId, b.accountId], winner: m.result.winner as Team | null, match: m.n });
+      this.io.report?.({ key: `${this.code}:${this.createdAt}:${m.n}`, players: [a.accountId, b.accountId], winner: m.result.winner as Team | null, match: m.n,
+        ...(m.result.reason === 'opponent left' ? {} : { quest: [m.quest[0], m.quest[1]] }) });
     }
   }
 
@@ -825,8 +829,12 @@ export class RoomCore {
     if (s.match) {
       const sim = new Simulation(s.match.options);
       for (const c of s.match.log) sim.queue({ ...c });
-      while (sim.tick <= s.match.H && !sim.result) sim.step();
-      r.match = { ...s.match, bots: s.match.bots ?? s.match.names.map(() => false), sim, runners: s.match.names.map(() => null) };
+      const quest = s.match.names.map(() => ({ deploys: 0, unstoppable: 0 }));
+      while (sim.tick <= s.match.H && !sim.result) {
+        sim.step();
+        for (let seat = 0 as Seat; seat < quest.length; seat++) countQuestEvents(sim.events, seat, quest[seat]);
+      }
+      r.match = { ...s.match, quest, bots: s.match.bots ?? s.match.names.map(() => false), sim, runners: s.match.names.map(() => null) };
       // horizons can't be behind what was already confirmed
       for (const p of r.players) if (p) p.horizon = Math.max(p.horizon, s.match.H);
     }

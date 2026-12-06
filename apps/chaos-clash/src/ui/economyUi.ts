@@ -278,26 +278,28 @@ export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, n
 
 // ------------------------------------------------------------------ quests
 
-export function buildQuests(page: HTMLElement, p: Profile, now: number, claimQ: (id: string) => void, claimA: (id: string) => void) {
+export function buildQuests(page: HTMLElement, p: Profile, now: number, claimQ: (id: string) => void, claimA: (id: string) => void, hideDaily = false) {
   page.innerHTML = '';
-  const tz = new Date(now).getTimezoneOffset();
-  page.insertAdjacentHTML('beforeend', `<div class="cc-ribbon"><span>Daily Quests</span></div><div class="cc-subline">New quests in <b class="cc-reset">${fmtTime(msToReset(now, tz))}</b></div>`);
-  const qs = el('div', 'cc-quests');
-  for (const q of p.quests.list) {
-    const d = questDef(q.id);
-    if (!d) continue;
-    const prog = questProgress(p, q);
-    const done = prog >= d.goal;
-    const row = el('div', `cc-quest${done ? ' done' : ''}${q.claimed ? ' claimed' : ''}`);
-    row.innerHTML = `<div class="tx"><b>${d.text}</b><div class="bar"><i style="width:${(prog / d.goal) * 100}%"></i><span>${prog}/${d.goal}</span></div></div>
-      <div class="rw">${d.coins ? `<span>${ICON.coin}${d.coins}</span>` : ''}${d.gems ? `<span>${ICON.gem}${d.gems}</span>` : ''}</div>`;
-    const act = el('div', 'act');
-    if (q.claimed) act.innerHTML = '<span class="done">✓</span>';
-    else if (done) { const b = el('button', 'cc-btn small green', 'Claim'); b.type = 'button'; b.setAttribute('aria-label', `Claim ${d.text}`); b.addEventListener('click', () => claimQ(q.id)); act.appendChild(b); }
-    row.appendChild(act);
-    qs.appendChild(row);
+  if (!hideDaily) {
+    const tz = new Date(now).getTimezoneOffset();
+    page.insertAdjacentHTML('beforeend', `<div class="cc-ribbon"><span>Daily Quests</span></div><div class="cc-subline">New quests in <b class="cc-reset">${fmtTime(msToReset(now, tz))}</b></div>`);
+    const qs = el('div', 'cc-quests');
+    for (const q of p.quests.list) {
+      const d = questDef(q.id);
+      if (!d) continue;
+      const prog = questProgress(p, q);
+      const done = prog >= d.goal;
+      const row = el('div', `cc-quest${done ? ' done' : ''}${q.claimed ? ' claimed' : ''}`);
+      row.innerHTML = `<div class="tx"><b>${d.text}</b><div class="bar"><i style="width:${(prog / d.goal) * 100}%"></i><span>${prog}/${d.goal}</span></div></div>
+        <div class="rw">${d.coins ? `<span>${ICON.coin}${d.coins}</span>` : ''}${d.gems ? `<span>${ICON.gem}${d.gems}</span>` : ''}</div>`;
+      const act = el('div', 'act');
+      if (q.claimed) act.innerHTML = '<span class="done">✓</span>';
+      else if (done) { const b = el('button', 'cc-btn small green', 'Claim'); b.type = 'button'; b.setAttribute('aria-label', `Claim ${d.text}`); b.addEventListener('click', () => claimQ(q.id)); act.appendChild(b); }
+      row.appendChild(act);
+      qs.appendChild(row);
+    }
+    page.appendChild(qs);
   }
-  page.appendChild(qs);
   page.insertAdjacentHTML('beforeend', '<div class="cc-ribbon blue"><span>Achievements</span></div>');
   const as = el('div', 'cc-quests ach');
   // claimable first, then in progress, then claimed

@@ -1,3 +1,4 @@
+import { buildQuestJournal, claimVerifiedJournal, formatJournalReward, updateJournalClock } from './questJournal';
 import { progressSync } from '../online/progressSync';
 import { openArenaUnlockArt } from './roadArt';
 // Main menu, laid out for clarity (structure inspired by the references,
@@ -18,10 +19,10 @@ import type { Friend, Social } from '../online/social';
 import {
   ARENAS, TROPHY_ROAD, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, COSMETICS,
   isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
-  gemsToOpen, chestTimeText, loginStatus, LOGIN_CALENDAR, PLAYER_XP, RARITY, setDeckCard,
+  gemsToOpen, chestTimeText, journalReady, questDay, PLAYER_XP, RARITY, setDeckCard,
   type BattleRewards, type CardId, type ChestKind, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
-import { buy, claimAchievement, claimLogin, claimQuest, claimRoad, nowServer, openChest, refreshQuests, startUnlock } from '../progressOps';
+import { buy, claimAchievement, claimRoad, nowServer, openChest, startUnlock } from '../progressOps';
 import { Diorama } from '../render/diorama';
 import { type Settings } from '../settings';
 import { astraHero } from './astraArt';
@@ -187,56 +188,23 @@ export class Menus {
 
   /** redraw everything that shows profile data */
   refreshAll() {
-    refreshQuests(this.p, nowServer(), new Date().getTimezoneOffset());
     this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.buildShop(); this.buildFriends(); this.badges();
     this.social?.start();
-    this.maybeLogin();
   }
 
-  /** daily login reward: a 7-day calendar popup, once a day (not during the tutorial) */
-  private loginShown = -1;
-  private maybeLogin() {
-    const now = nowServer(), tz = new Date().getTimezoneOffset();
-    const st = loginStatus(this.p, now, tz);
-    if (!st.claimable || this.p.tutorial !== 'done' || this.loginShown === st.day || this.current !== 'main') return;
-    // automated tests opt in with ?login (the popup would sit over every other test)
-    if (navigator.webdriver && !location.search.includes('login')) return;
-    this.loginShown = st.day;
-    const box = el('div', 'box cc-login');
-    box.innerHTML = `<h2>Daily reward</h2><div class="cc-subline">Come back every day: day 7 is a Gold Chest!</div>`;
-    const cal = el('div', 'cal');
-    LOGIN_CALENDAR.forEach((r, i) => {
-      const ic = r.type === 'coins' ? ICON.coin : r.type === 'gems' ? ICON.gem : chestSvg(r.chest);
-      const txt = r.type === 'chest' ? CHESTS[r.chest].name.replace(' Chest', '') : String(r.amount);
-      cal.appendChild(el('div', `d${i < st.index ? ' got' : i === st.index ? ' today' : ''}`, `<small>Day ${i + 1}</small>${ic}<b>${txt}</b>`));
-    });
-    box.appendChild(cal);
-    const row = el('div', 'cc-row');
-    row.appendChild(button('Claim!', 'green', () => {
-      const r = claimLogin(this.p, nowServer(), new Date().getTimezoneOffset());
-      this.closeSheet();
-      if (!r) return;
-      this.save();
-      this.snd('pick');
-      if (r.chest && r.reward.type === 'chest') openChestSequence(this.overlayParent, r.reward.chest, r.chest, (n) => this.snd(n), () => this.refreshAll());
-      else { toast(this.overlayParent, r.reward.type === 'coins' ? `+${r.reward.amount} coins` : r.reward.type === 'gems' ? `+${r.reward.amount} gems` : '', 'good'); this.refreshAll(); }
-    }));
-    box.appendChild(row);
-    this.openSheet(box, 'Daily reward');
-  }
+  private questClockDay = -1;
 
   /** once a second while the menu is up: chest timers, quest reset, badges */
   tick(now = nowServer()) {
     if (this.current !== 'main') return;
-    if (refreshQuests(this.p, now, new Date(now).getTimezoneOffset())) { this.cb.saveProfile(); this.buildEvents(); }
+    const day = questDay(now);
+    if (this.questClockDay !== day) { this.questClockDay = day; this.buildEvents(); this.badges(); }
+    updateJournalClock(this.pages.get('events')!, now);
     if (this.chestRow) this.drawChests(now);
     if(this.tab==='chaos')this.chaosEventsPanel?.tick();
     const sr = this.pages.get('shop')!.querySelector('.cc-shopreset') as HTMLElement | null;
     if (sr) this.buildEventsTimer(sr, now);
-    const reset = this.pages.get('events')!.querySelector('.cc-reset');
-    if (reset) this.buildEventsTimer(reset as HTMLElement, now);
     this.badges(now);
-    if (this.sheet.hidden && !this.overlayParent.querySelector('.cc-chestopen')) this.maybeLogin();
   }
 
   private buildEventsTimer(elm: HTMLElement, now: number) {
@@ -259,7 +227,7 @@ export class Menus {
     setBadge(this.tabButtons.get('friends')!, this.social?.incomingCount() ?? 0);
     setBadge(this.tabButtons.get('cards')!, c.upgrades);
     setBadge(this.tabButtons.get('battle')!, c.chests + c.road);
-    setBadge(this.tabButtons.get('events')!, c.quests + c.achievements);
+    setBadge(this.tabButtons.get('events')!, journalReady(this.p, now) + c.achievements);
     const gift = shopItems(this.p, now, new Date(now).getTimezoneOffset()).find((i) => i.kind === 'gift');
     setBadge(this.tabButtons.get('shop')!, gift && !isBought(this.p, gift, now, new Date(now).getTimezoneOffset()) ? 1 : 0);
   }
@@ -807,8 +775,7 @@ export class Menus {
   private buildEvents() {
     const page = this.pages.get('events')!;
     const scroll = page.scrollTop;
-    buildQuests(page, this.p, nowServer(),
-      (id) => { const r = claimQuest(this.p, id); if (r) { this.save(); this.snd('pick'); toast(this.overlayParent, `+${r.coins} coins${r.gems ? `, +${r.gems} gems` : ''}`, 'good'); this.buildTopbar(); this.buildEvents(); this.badges(); } },
+    buildQuests(page, this.p, nowServer(), () => undefined,
       (id) => {
         const g = claimAchievement(this.p, id);
         if (g !== null) {
@@ -817,7 +784,17 @@ export class Menus {
           toast(this.overlayParent, reward ? `New ${reward.kind}: ${reward.name}. Equip it in Settings.` : `+${g} gems`, 'good');
           this.buildTopbar(); this.buildEvents(); this.badges();
         }
-      });
+      }, true);
+    const p = this.p;
+    page.prepend(buildQuestJournal(p, nowServer(), async (action, status) => {
+      const r = await claimVerifiedJournal(p, action);
+      if (p !== this.p) return;
+      if ('error' in r) { status.textContent = r.message; return; }
+      this.save();
+      this.snd('win');
+      toast(this.overlayParent, `+${formatJournalReward(r.reward)}`, 'good');
+      this.buildEvents(); this.badges();
+    }));
     page.insertAdjacentHTML('beforeend', `${ribbon('Events')}<div class="cc-subline">Special challenges with wild rules · ${soon()}</div>`);
     for (const [t, d, c] of [['Double Chaos', 'Chaos upgrades every 20 seconds', 'purple'], ['Swarm Party', 'Every deck gets the Alien Swarm', 'green']]) {
       page.insertAdjacentHTML('beforeend', `<div class="cc-ticket ${c} locked"><div class="main"><div class="t">${t}</div><div class="d">${d}</div></div><div class="stub">${ICON.lock}</div></div>`);

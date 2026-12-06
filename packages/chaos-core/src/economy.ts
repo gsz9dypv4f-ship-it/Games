@@ -1,3 +1,4 @@
+import type { QuestJournal } from './questJournal';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  CHAOS CLASH - ECONOMY & PROGRESSION DATA + RULES                    ║
 // ║  Rarities, upgrade costs, player XP, arenas, chests, trophies, the   ║
@@ -427,6 +428,7 @@ export interface Profile {
   road: { claimed: number[] };
   cosmetics: PlayerCosmetics;
   quests: { day: number; list: QuestState[] };
+  questJournal?: QuestJournal;
   achievements: Record<string, { claimed: boolean }>;
   stats: Record<string, number>;
   tutorial: TutorialStep;
