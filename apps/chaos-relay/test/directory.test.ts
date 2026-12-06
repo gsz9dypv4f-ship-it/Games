@@ -1,5 +1,6 @@
 // The player directory on the local Cloudflare runtime: register, pick a name#tag,
 // the name rules, the weekly rename limit, profiles, and that a key can't be guessed.
+import { PROTOCOL_VERSION } from '@games/chaos-online';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Bot, BOT_MATCH_VERSION, BOT_PRESETS, botBrainSeed, botMatchOptions, MAX_MATCH_TICKS, newProfile, profileFromProgress, progressOf, Simulation, towerLevel, type BotMatchRecord, type CardId, type Profile, type ServerProgress } from '@games/chaos-core';
 import { startLocalRelay, type LocalRelay } from './local';
@@ -11,7 +12,7 @@ afterAll(() => relay?.stop());
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const newPlayer = () => ({ id: hex(16), key: hex(32) });
 async function api(path: string, body: unknown) {
-  const r = await fetch(`${relay.url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(body) });
+  const r = await fetch(`${relay.url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ cv: PROTOCOL_VERSION, ...(body as object) }) });
   return { status: r.status, body: (await r.json()) as Record<string, unknown>, cors: r.headers.get('access-control-allow-origin') };
 }
 
@@ -77,7 +78,7 @@ async function named(name: string) {
 }
 type Live = { ws: WebSocket; inbox: Array<Record<string, unknown>>; wait(type: string, ms?: number): Promise<Record<string, unknown>> };
 async function social(p: { id: string; key: string }, status = 'online'): Promise<Live> {
-  const ws = new WebSocket(`${relay.url.replace('http', 'ws')}/social?id=${p.id}`);
+  const ws = new WebSocket(`${relay.url.replace('http', 'ws')}/social?id=${p.id}&cv=${PROTOCOL_VERSION}`);
   const inbox: Array<Record<string, unknown>> = [];
   ws.onmessage = (e) => inbox.push(JSON.parse(String(e.data)));
   await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error('socket')); });
@@ -166,7 +167,7 @@ describe('friends', () => {
 
   it('a live connection needs the right key', async () => {
     const a = await named('Joy');
-    const ws = new WebSocket(`${relay.url.replace('http', 'ws')}/social?id=${a.id}`);
+    const ws = new WebSocket(`${relay.url.replace('http', 'ws')}/social?id=${a.id}&cv=${PROTOCOL_VERSION}`);
     const msgs: string[] = [];
     ws.onmessage = (e) => msgs.push(String(e.data));
     await new Promise<void>((res) => { ws.onopen = () => res(); });

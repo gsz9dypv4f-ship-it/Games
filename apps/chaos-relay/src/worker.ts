@@ -15,7 +15,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { eventRotation, makeRoomCode, normalizeRoomCode, type Seat } from '@games/chaos-core';
 import { Directory } from './directory';
-import { DEFAULT_TIMINGS, LIMITS, RoomCore, WindowLimiter, type ErrorCode, type OnlineResult, type RoomSnapshot, type RoomTimings, type ServerMsg } from '@games/chaos-online';
+import { DEFAULT_TIMINGS, LIMITS, PROTOCOL_VERSION, RoomCore, WindowLimiter, type ErrorCode, type OnlineResult, type RoomSnapshot, type RoomTimings, type ServerMsg } from '@games/chaos-online';
 
 export interface Env {
   ROOM: DurableObjectNamespace<Room>;
@@ -69,6 +69,13 @@ async function allowed(env: Env, key: string, max: number): Promise<boolean> {
   return r.ok;
 }
 
+/** what a phone on another version of the game gets from the API and the friends socket */
+export const UPDATE_REQUIRED = { error: 'update_required', message: 'Chaos Clash was updated. Reload the game to keep playing online.' } as const;
+/** the API body carries the app's protocol version (cv) since the release that added it */
+function sameVersion(body: string): boolean {
+  try { return (JSON.parse(body) as { cv?: unknown } | null)?.cv === PROTOCOL_VERSION; } catch { return false; }
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -79,6 +86,10 @@ export default {
       if (req.method !== 'POST') return json({ error: 'bad_request', message: 'Use POST.' }, 405);
       const text = await req.text();
       if (text.length > 20_000) return json({ error: 'bad_request', message: 'Too big.' }, 413);
+      // a phone on an older (or newer) version of the game: its rules and battle replays don't
+      // match this server's, so nothing it sends is applied. Old apps keep their changes queued
+      // and send them again once the player reloads into the new version (docs/release.md).
+      if (!sameVersion(text)) return json(UPDATE_REQUIRED, 426);
       const ip = req.headers.get('cf-connecting-ip') ?? 'local';
       // (only the calls that write are rate-limited: every check is one more Durable Object request)
       if (WRITES.has(url.pathname) && !(await allowed(env, `api:ip:${ip}`, num(env.API_PER_IP, 60)))) return json({ error: 'rate_limited', message: 'Too many requests. Wait a few minutes.' }, 429);
@@ -87,6 +98,7 @@ export default {
     }
     if (url.pathname === '/social') {
       if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return json({ error: 'expected a WebSocket' }, 426);
+      if (url.searchParams.get('cv') !== String(PROTOCOL_VERSION)) return json(UPDATE_REQUIRED, 426);
       return env.DIR.get(env.DIR.idFromName('global')).fetch(`https://dir/social${url.search}`, req);
     }
     if (!url.pathname.startsWith('/ws/')) return json({ error: 'not found' }, 404);
@@ -200,6 +212,13 @@ export class Room extends DurableObject<Env> {
       // before the seat is known only a hello counts (a ping sent while the hello is still being
       // looked at below must not be taken for a broken hello)
       if (!msg || typeof msg !== 'object' || (msg as { type?: unknown }).type !== 'hello') return;
+      // the version first: an old app's deck may hold cards this server sees differently, and
+      // "reload to update" is the message that helps
+      if ((msg as { v?: unknown }).v !== PROTOCOL_VERSION) {
+        ws.send(JSON.stringify({ type: 'error', code: 'version', message: UPDATE_REQUIRED.message } satisfies ServerMsg));
+        ws.close(4000, 'version');
+        return;
+      }
       // card levels come from the server-stored progress, never from the phone
       const { hello, verifiedEmotes, unowned } = await this.realLevels(msg as Record<string, unknown>);
       // (the socket may have closed while waiting)

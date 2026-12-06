@@ -17,7 +17,7 @@ type Account={id:string;key:string};
 const sync=async(account:Account,migrate=false)=>{
   const p=newProfile(82);p.tutorial='done';p.coins=100;p.gems=3;
   for (const card of DECK) p.cards[card] ??= { level: 1, count: 0 };
-  const r=await fetch(relay.url+'/api/sync',{method:'POST',body:JSON.stringify({...account,ops:[],...(migrate?{migrate:progressOf(p)}:{})})});
+  const r=await fetch(relay.url+'/api/sync',{method:'POST',body:JSON.stringify({cv:PROTOCOL_VERSION,...account,ops:[],...(migrate?{migrate:progressOf(p)}:{})})});
   expect(r.ok).toBe(true);
   const canonical=await r.json() as {progress:ReturnType<typeof progressOf>};
   if(migrate) for(const card of DECK) expect(canonical.progress.cards[card]?.level).toBe(1);
