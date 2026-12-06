@@ -11,8 +11,14 @@ import { el } from './dom';
 import { CHEV, ICON } from './icons';
 import { astraHero } from './astraArt';
 import { chestUrl, COIN, GEM } from './kit';
+import type { Sfx } from '../audio';
 
 // ------------------------------------------------------------------ chest art
+
+const chestOpenSounds: Record<ChestKind, Sfx> = {
+  wooden: 'chestOpenWooden', silver: 'chestOpenSilver', gold: 'chestOpenGold',
+  legendary: 'chestOpenLegendary', chaos: 'chestOpenChaos',
+};
 
 /** 3D chest pictures (render/icons3d.ts), once rendered: closed + the lid opening frame by frame.
  *  Only the chest-opening stage uses them; everywhere else shows Astra's chest art. */
@@ -68,7 +74,7 @@ const rewardHtml = (r: RoadReward): { icon: string; text: string } => {
  * pops, flash), then coins, gems and each card stack fly out one by one with a
  * rarity reveal; ends on a summary of everything.
  */
-export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, reward: ChestReward, sound: (n: 'offer' | 'pick' | 'click' | 'win') => void, done: () => void, title?: string) {
+export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, reward: ChestReward, sound: (n: Sfx) => void, done: () => void, title?: string) {
   const root = el('div', `cc-chestopen ${kind ?? 'cards'}`);
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', kind ? `${CHESTS[kind].name} opening` : `${title ?? 'Rewards'}`);
@@ -155,9 +161,11 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
     counter.textContent = more > 0 ? `${more} more reward${more > 1 ? 's' : ''}` : '';
     act.innerHTML = `Next reward ${CHEV.right}`;
     hint.textContent = 'Tap to continue';
-    if (it.rarity === 'legendary' || it.rarity === 'mythic' || it.rarity === 'god') sound('win');
-    else if (it.rarity === 'epic') sound('pick');
-    else sound('click');
+    if (it.cls === 'coins') sound('revealCoin');
+    else if (it.cls === 'gems') sound('revealGem');
+    else if (it.rarity === 'legendary' || it.rarity === 'mythic' || it.rarity === 'god') sound('revealJackpot');
+    else if (it.rarity === 'epic') sound('revealEpic');
+    else sound('revealCard');
   };
   root.addEventListener('click', () => {
     if (!opened) {
@@ -173,13 +181,13 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
       if (kind) eyebrow.textContent = CHESTS[kind].name.toUpperCase();
       stage.appendChild(el('div', 'flash'));
       burst(30, ['#fff6c8', '#ffe066', '#ffffff', '#9fe8ff'], 1.4);
-      sound('offer');
+      sound(kind ? chestOpenSounds[kind] : 'chestOpen');
       setTimeout(next, 380);
       return;
     }
     if (i < items.length) next();
   });
-  setTimeout(() => sound('click'), 260);
+  if (kind) setTimeout(() => sound('chestArrival'), 260);
   // no chest (shop card deals): go straight to the reveals
   if (!kind) { opened = true; root.classList.add('opened'); chest.remove(); setTimeout(next, 250); }
 }

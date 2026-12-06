@@ -1,3 +1,4 @@
+import type { Sfx } from '../audio';
 // The "Code redeemed!" popup: lists exactly what a secret code gave, one line at a time
 // (coins, gems, chests, cards with their copies, unlocks saved for later), then on
 // "Collect!" the coins and gems fly to the top bar and any chest that had no free slot
@@ -11,7 +12,7 @@ import { ICON } from './icons';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
-export function showCodeRewards(parent: HTMLElement, g: Granted, sound: (n: 'offer' | 'pick' | 'click' | 'win') => void, done: () => void) {
+export function showCodeRewards(parent: HTMLElement, g: Granted, sound: (n: Sfx) => void, done: () => void) {
   // a code that's just one chest to open now (the instant Chaos Chest): straight to the chest opening
   if (g.chestsOpened.length === 1 && !g.coins && !g.gems && !g.cards.length && !g.chestsToSlots.length && !g.pending.length) {
     sound('win');
