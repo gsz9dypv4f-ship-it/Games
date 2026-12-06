@@ -1,0 +1,46 @@
+/* Menu backdrop ("Option A - Arena World", interim): see menuBackdrop.ts for the API and how to extend it.
+   .cc-backdrop is a fixed full-bleed layer behind the phone column; it only shows while the root
+   has .cc-menu-world (main menu up). Art: --menu-arena-art (set from JS, one picture per arena),
+   --menu-arena-fallback (palette gradient per arena, shown until / unless the picture loads),
+   --menu-scrim (readability shade over the art, under the UI). */
+
+.cc-backdrop {
+  --menu-arena-fallback: linear-gradient(180deg, #62cafb, #3694e8 55%, #2369c7);
+  --menu-scrim-ink: 12, 22, 58;
+  --menu-scrim: linear-gradient(180deg, rgba(var(--menu-scrim-ink), 0.55) 0, rgba(var(--menu-scrim-ink), 0.12) 22%, rgba(var(--menu-scrim-ink), 0.08) 60%, rgba(var(--menu-scrim-ink), 0.5) 100%);
+  --menu-column-shade: 0.26;
+  position: absolute; inset: 0; z-index: 0; display: none; overflow: hidden; pointer-events: none;
+  background: var(--menu-arena-fallback);
+}
+.cc-root.cc-menu-world > .cc-backdrop { display: block; }
+
+/* per-arena palettes (fallback while the picture loads; also tints the scrim) */
+.cc-backdrop[data-arena='sunny'] { --menu-arena-fallback: radial-gradient(120% 70% at 50% 45%, #7fd36a, #3f9a3c 60%, #22622d); --menu-scrim-ink: 14, 40, 52; }
+.cc-backdrop[data-arena='neon'] { --menu-arena-fallback: radial-gradient(120% 70% at 50% 45%, #a04fd8, #4f2390 60%, #220d4d); --menu-scrim-ink: 26, 10, 58; }
+.cc-backdrop[data-arena='junkyard'] { --menu-arena-fallback: radial-gradient(120% 70% at 50% 45%, #d08a45, #8a5230 60%, #3c2a2a); --menu-scrim-ink: 38, 22, 24; }
+.cc-backdrop[data-arena='alien'] { --menu-arena-fallback: radial-gradient(120% 70% at 50% 45%, #8e4fc8, #4c2a7a 60%, #1d1340); --menu-scrim-ink: 24, 12, 50; }
+.cc-backdrop[data-arena='lab'] { --menu-arena-fallback: radial-gradient(120% 70% at 50% 45%, #3fa3ae, #1f5d6e 60%, #0f2b3c); --menu-scrim-ink: 8, 30, 44; }
+
+/* one layer per picture (a new arena fades in over the old one) */
+.cc-backdrop-art { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s ease;
+  background: var(--menu-arena-art, none) center / cover no-repeat; }
+.cc-backdrop-art.in { opacity: 1; }
+/* readability: a soft shade top (header) and bottom (tab bar), plus a soft column behind the UI */
+.cc-backdrop::before, .cc-backdrop::after { content: ''; position: absolute; z-index: 1; pointer-events: none; }
+.cc-backdrop::before { inset: 0; background: var(--menu-scrim); }
+.cc-backdrop::after { top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: calc(min(100vw, 100dvh * 0.6) + 200px);
+  background: linear-gradient(90deg, transparent, rgba(var(--menu-scrim-ink), var(--menu-column-shade)) 100px, rgba(var(--menu-scrim-ink), var(--menu-column-shade)) calc(100% - 100px), transparent); }
+@media (max-aspect-ratio: 3/4) { .cc-backdrop { --menu-column-shade: 0.16; } .cc-backdrop::after { width: calc(100vw + 200px); } }
+
+/* while the menu is up: the phone column and menu are see-through, no frame ring (no seam
+   where the column ends), and the 3D canvas only shows where it draws the diorama card */
+.cc-root.cc-menu-world > .cc-phone { background: transparent; box-shadow: none; }
+.cc-root.cc-menu-world .cc-menu { background: transparent !important; }
+.cc-root.cc-menu-world .cc-menu::before { display: none; }
+.cc-root.cc-menu-world .cc-canvas:not(.slot) { visibility: hidden; }
+/* small dark captions that sat straight on the old sky (shop timers): cream with a keyline on the art */
+.cc-root.cc-menu-world .cc-shead span { color: var(--e-cream); text-shadow: var(--ol1); }
+.cc-root.cc-menu-world .cc-shead { border-bottom-color: rgba(255, 244, 215, 0.5); }
+
+@media (prefers-reduced-motion: reduce) { .cc-backdrop-art { transition: none; } }
