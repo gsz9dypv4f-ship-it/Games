@@ -193,7 +193,6 @@ export class Menus {
     const sr = this.pages.get('shop')!.querySelector('.cc-shopreset') as HTMLElement | null;
     if (sr) this.buildEventsTimer(sr, now);
     this.badges(now);
-    if (this.sheet.hidden && !this.overlayParent.querySelector('.cc-chestopen')) this.maybeLogin();
   }
 
   private buildEventsTimer(elm: HTMLElement, now: number) {
