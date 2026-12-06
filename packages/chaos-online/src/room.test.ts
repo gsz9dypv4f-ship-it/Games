@@ -1,9 +1,9 @@
 // The relay room's rules, without Cloudflare: codes, expiry, joining, move
 // checking, rate limits, desync detection, replay checking, reconnects, rematch.
 import { describe, expect, it } from 'vitest';
-import { ARENA, CARDS, makeRoomCode, ROOM_ALPHABET, type Team } from '@games/chaos-core';
+import { ARENA, CARDS, encodeReplay, makeRoomCode, REPLAY_VERSION, ROOM_ALPHABET, type Team } from '@games/chaos-core';
 import { TokenBucket, WindowLimiter, LIMITS } from './limits';
-import { EQUAL_LEVEL, type ServerMsg } from './protocol';
+import { EQUAL_LEVEL, PROTOCOL_VERSION, type ServerMsg } from './protocol';
 import { cleanCommand, DEFAULT_TIMINGS, RoomCore } from './room';
 import { DECK_A, DECK_B, hello, PERFECT, World } from './testkit';
 
@@ -83,6 +83,18 @@ describe('joining', () => {
 });
 
 describe('moves', () => {
+  it('negotiates new rules, accepts the selected IDs, and never resumes old in-progress matches',()=>{
+    expect(PROTOCOL_VERSION).toBe(4);
+    expect(cleanCommand({tick:8,type:'ability',card:'riftjawLeviathan',x:18.522,y:31.17})).toEqual({tick:8,type:'ability',card:'riftjawLeviathan',x:18.52,y:31.17});
+    expect(cleanCommand({tick:9,type:'play',card:'floorIsLava',x:17,y:30})).not.toBeNull();
+    expect(cleanCommand({tick:9,type:'play',card:'checkoutChaos',x:17,y:30})).toBeNull();
+    const w=new World();w.start();
+    const snapshot=w.room.snapshot();
+    const io={send:()=>{},close:()=>{},rand32:()=>3,token:()=>''};
+    expect(RoomCore.restore({...snapshot,protocol:3},io).status).toBe('expired');
+    expect(RoomCore.restore(snapshot,io).match?.sim.hash()).toBe(w.room.match?.sim.hash());
+  });
+
   it('cleans move shapes', () => {
     expect(cleanCommand({ tick: 5, type: 'play', card: 'scrapBot', x: 3.14159, y: 7 })).toEqual({ tick: 5, type: 'play', card: 'scrapBot', x: 3.14, y: 7 });
     expect(cleanCommand({ tick: 5, type: 'play', card: 'notACard', x: 1, y: 1 })).toBeNull();
@@ -185,6 +197,33 @@ describe('a full match', () => {
     const kinds = new Set(w.room.match!.log.map((c) => c.type));
     expect(kinds.has('play') && kinds.has('pickMod')).toBe(true);
   }, 60_000);
+
+  it.each([false, true])('verifies canonical same-tick order and rejects reordering (%s)', (tampered) => {
+    const w=new World(PERFECT,DEFAULT_TIMINGS,false);
+    w.start();
+    const m=w.room.match!;
+    let now=w.now, collision=-1;
+    for(let h=0;!m.sim.result&&h<36_000;h++){
+      const p=m.sim.players[0], offer=p.offer, x=ARENA.mid-3, y=9;
+      const card=p.hand.find(c=>CARDS[c].unit&&m.sim.canPlay(0,c,x,y).ok);
+      const play=card?{type:'play' as const,card,x,y,tick:h}:null;
+      const cmds=collision<0&&offer&&play?[play,{type:'pickMod' as const,offerId:offer.id,choice:0 as const,tick:h}]:collision>=0&&play&&h%30===0?[play]:undefined;
+      if(cmds?.length===2)collision=h;
+      now+=50;
+      w.room.message(0,{type:'in',m:1,seq:h,h,cmds},now);
+      w.room.message(1,{type:'in',m:1,seq:h,h},now);
+    }
+    expect(collision).toBeGreaterThan(0);
+    expect(m.sim.result).not.toBeNull();
+    expect(m.log.filter(c=>c.tick===collision).map(c=>c.type)).toEqual(['play','pickMod']);
+    expect(m.sim.log.filter(c=>c.tick===collision).map(c=>c.type)).toEqual(['pickMod','play']);
+    const replay={v:REPLAY_VERSION,options:m.options,commands:m.sim.log,checkpoints:[{tick:m.sim.tick,hash:m.sim.hash()}],result:m.sim.result,ticks:m.sim.tick};
+    const correct=encodeReplay(replay), changed=tampered?encodeReplay({...replay,commands:m.log}):correct;
+    w.room.message(0,{type:'replay',match:1,data:correct},now);
+    w.room.message(1,{type:'replay',match:1,data:changed},now);
+    while(w.room.work(now)){ /* drain the slices of replay work */ }
+    expect(m.verdicts).toEqual(['ok',tampered?'mismatch':'ok']);
+  });
 
   it('a changed replay is caught (verified = false)', () => {
     const w = new World();

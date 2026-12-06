@@ -1548,7 +1548,7 @@ export class Simulation {
       }
     }
     if (e.card === 'raptorRider' && e.charging) { dmg *= 2; e.charging = false; e.chargeDist = 0; }
-    else if (e.card === 'wreckingDuchess' && e.charging) { this.sweepDuchess(e,t,dmg); dmg=Math.round(dmg*1.10); }
+    else if (e.card === 'wreckingDuchess' && e.charging) { this.sweepDuchess(e,t,dmg); dmg=Math.round(dmg*1.17); }
     else if (e.fx.rhinoCharge && e.charging) { dmg *= 2; this.slam(e, t); }
     else if (e.card === 'raptorRider') e.chargeDist = 0;
     if (e.firstHit) { dmg = Math.round(dmg * (e.fx.firstHitMult ?? 1)); e.firstHit = false; }
@@ -1768,7 +1768,7 @@ export class Simulation {
     e.y += dy * stepLen;
     e.dirX = dx; e.dirY = dy;
     if (e.fx.leap && !wasRiver && inRiver(e.y) && !onBridge(e.x)) this.events.push({ type: 'leap', id: e.id });
-    if (!e.fx.leap) this.keepOutOfRiver(e);
+    if (!e.fx.leap && !(e.riftMotion && this.tick >= e.riftMotion.burrow)) this.keepOutOfRiver(e);
     if (e.card === 'raptorRider' && !e.charging) {
       e.chargeDist += stepLen;
       if (e.chargeDist >= RULES.raptorChargeDistance) e.charging = true;
@@ -1939,7 +1939,7 @@ export class Simulation {
       if (!e.alive || e.kind !== 'unit') continue;
       e.x = clamp(e.x, 0.3, ARENA.width - 0.3);
       e.y = clamp(e.y, 0.3, ARENA.height - 0.3);
-      if (!e.fx.leap) this.keepOutOfRiver(e);
+      if (!e.fx.leap && !(e.riftMotion && this.tick >= e.riftMotion.burrow)) this.keepOutOfRiver(e);
     }
   }
 
