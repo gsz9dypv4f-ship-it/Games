@@ -1,3 +1,4 @@
+import { arenaRoadArt, rewardRoadArt, roadPicture } from './roadArt';
 // Economy screens: chest pictures, the chest-opening sequence, the trophy road,
 // daily quests + achievements, toasts and tab badges. Rules come from
 // @games/chaos-core (economy.ts); this file only draws them.
@@ -208,7 +209,7 @@ export function flyCurrency(parent: HTMLElement, from: HTMLElement, kind: 'coin'
 /** Full-screen trophy road: a path from 0 up to the top milestone, newest at the bottom, scrolled to you. */
 export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, node: HTMLElement) => void, verifiedTrophies?: number) {
   box.innerHTML = '';
-  const list = el('div', 'cc-roadlist');
+  const list = el('div', 'cc-roadlist has-road-art');
   const top = Math.max(...TROPHY_ROAD.map((m) => m.trophies));
   // highest first (the road climbs up the screen)
   const nodes = TROPHY_ROAD.map((m, i) => ({ m, i })).sort((a, b) => b.m.trophies - a.m.trophies);
@@ -219,6 +220,8 @@ export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, n
     const reached = (m.verified ? (verifiedTrophies ?? 0) : p.bestTrophies) >= m.trophies && (!needsVerified || verifiedTrophies >= m.trophies);
     const claimed = p.road.claimed.includes(i);
     const r = rewardHtml(m.reward);
+    const tile = rewardRoadArt(m.reward);
+    const banner = m.reward.type === 'arena' ? arenaRoadArt(m.reward.arena, 'road-banner') : null;
     const arena = m.reward.type === 'arena' ? ARENAS[m.reward.arena] : null;
     // the "you are here" marker sits between the last milestone above and the first one below the player
     if (!hereDone && m.trophies <= p.trophies) { list.appendChild(el('div', 'here', `<b>${p.trophies}</b>`)); hereDone = true; }
@@ -227,6 +230,13 @@ export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, n
     const state = claimed ? 'Claimed' : reached ? 'Milestone reached' : i === nextIdx ? 'Next reward' : 'Future milestone';
     node.innerHTML = `<div class="tro"><b>${m.trophies}</b></div>
       <div class="rw">${arena ? `<div class="ar"><small>ARENA ${String(m.reward.type === 'arena' ? m.reward.arena + 1 : 0).padStart(2, '0')}</small><span>${arena.name}</span></div><div class="cards">${arena.cards.map((c) => `<span title="${CARDS[c].name}">${cardEl(c).outerHTML}</span>`).join('')}</div>` : `<span class="ic">${r.icon}</span><span class="tx"><b>${r.text}</b><small>${state}</small></span>`}</div>`;
+    if (banner) node.append(roadPicture(banner, 'banner'));
+    else if (tile) {
+      const img = roadPicture(tile, 'reward');
+      const slot = node.querySelector('.ic')!;
+      img.addEventListener('load', () => { slot.replaceChildren(img); }, { once: true });
+      img.src = tile;
+    }
     const act = el('div', 'act');
     if (claimed) act.innerHTML = '<span class="done" aria-label="Claimed">✓</span>';
     else if (reached) {
@@ -238,6 +248,13 @@ export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, n
     } else act.innerHTML = `<span class="lock"${needsVerified ? ` title="Needs ${m.trophies} verified trophies"` : ''}>${ICON.lock}<small>${needsVerified ? 'Verified trophies' : 'Locked'}</small></span>`;
     node.appendChild(act);
     list.appendChild(node);
+  }
+  const starterBanner = arenaRoadArt(0, 'road-banner');
+  if (starterBanner) {
+    const starter = el('section', 'cc-road-starter');
+    starter.setAttribute('aria-label', 'Starter arena: Sunny Park');
+    starter.append(el('div', 'ar outline', ARENAS[0].name), roadPicture(starterBanner, 'banner'));
+    list.append(starter);
   }
   // the path: a vertical track filled up to the player's trophies
   const frac = Math.min(1, p.trophies / top);
