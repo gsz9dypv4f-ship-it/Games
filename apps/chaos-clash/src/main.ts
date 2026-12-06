@@ -2,6 +2,7 @@
 import './preview'; // first: the preview copy keeps its own save (no-op in the live game)
 import './ui/style.css';
 import './ui/enamel.css';
+import './ui/battleWarmup.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
 import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, equippedEmotes, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
@@ -302,6 +303,14 @@ async function main() {
   };
 
   let match: Match | null = null;
+  const battleWarmup = document.createElement('div');
+  battleWarmup.className = 'cc-battle-warmup';
+  battleWarmup.hidden = true;
+  battleWarmup.setAttribute('role', 'status');
+  const warmLabel = document.createElement('strong');
+  warmLabel.textContent = 'Getting the arena ready…';
+  battleWarmup.append(warmLabel);
+  ui.append(battleWarmup);
   let frames = 0;
   const resize = () => {
     view.bottomInset = match ? match.hud.trayFraction() : 0.05;
@@ -309,6 +318,19 @@ async function main() {
     // like the reference, the field runs up under the opponent name / timer (they float over the far fence)
     view.topInset = match ? 0.006 : 0.05;
     view.resize(phone.clientWidth, phone.clientHeight);
+  };
+  const warmBattle = (m: Match) => {
+    // Leaving the menu's small diorama first keeps the draw-buffer size used
+    // by compilation identical to the one used when play becomes visible.
+    view.leaveSlot();
+    resize();
+    battleWarmup.hidden = false;
+    const at = performance.now();
+    void m.warm.finally(() => {
+      if (match !== m) return;
+      performance.measure('cc-preparing-battle', { start: at });
+      battleWarmup.hidden = true;
+    });
   };
   new ResizeObserver(resize).observe(phone);
   window.addEventListener('orientationchange', () => setTimeout(resize, 250));
@@ -403,13 +425,14 @@ async function main() {
       if (two) match.hud.seatNames = start.names;
       setInBattle(true);
       audio.setTrack('battle');
-      requestAnimationFrame(resize);
+      warmBattle(match);
       return match;
     },
     endBattle: () => {
       setInBattle(false);
       match?.dispose();
       match = null;
+      battleWarmup.hidden = true;
       viewer.team = 0;
       view.setFlipped(false);
       audio.setTrack('menu');
@@ -488,13 +511,14 @@ async function main() {
     });
     setInBattle(true);
     audio.setTrack('battle');
-    requestAnimationFrame(resize);
+    warmBattle(match);
   }
   function endToMenu() {
     setInBattle(false);
     audio.setTrack('menu');
     match?.dispose();
     match = null;
+    battleWarmup.hidden = true;
     menus.show('main');
     resize();
     ensureWorld(); // prefetch a newly unlocked arena while the menu is up
@@ -668,7 +692,9 @@ async function main() {
     units: () => match ? match.sim.entities.filter((e) => e.alive && e.kind !== 'tower').length : 0,
   }); });
   const loop = new Loop((dt, time) => {
-    if (benchRunning) return;
+    // warmUp draws its own deliberately primed frames; don't submit a
+    // competing live render or run the simulation while it does so.
+    if (benchRunning || match?.preparing) return;
     const t0 = performance.now();
     if (world && (match || !menus.coversScreen)) world.update(dt, time);
     if (match) match.frame(dt, time);
@@ -711,7 +737,7 @@ async function main() {
     window.__chaos = {
       // TEST HOOK: a made-up secret code (the real ones are never written down in tests)
       addTestCode: (code: string, reward: CodeReward) => { SECRET_CODES.push({ salt: 'e2e', hash: hashCode(code, 'e2e'), reward }); },
-      screen: () => (match && menus.current === null ? 'match' : menus.current),
+      screen: () => (match && menus.current === null ? (match.preparing ? 'loading' : 'match') : menus.current),
       mods: () => Object.values(MOD_BY_ID).map((m) => [m.id, m.rarity]),
       match: () => match,
       fastForward: (s) => match?.fastForward(s),
