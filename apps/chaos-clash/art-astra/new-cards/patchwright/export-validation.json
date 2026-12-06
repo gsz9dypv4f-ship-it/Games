@@ -14,7 +14,40 @@
       "hit",
       "death",
       "deploy"
-    ]
+    ],
+    "blenderRoundTripVerified": true,
+    "motionAt30Fps": {
+      "attack": {
+        "firstFrame": 1,
+        "lastFrame": 38,
+        "maxVertexMovementAtMidpoint": 0.3866
+      },
+      "death": {
+        "firstFrame": 1,
+        "lastFrame": 49,
+        "maxVertexMovementAtMidpoint": 0.9057
+      },
+      "deploy": {
+        "firstFrame": 1,
+        "lastFrame": 32,
+        "maxVertexMovementAtMidpoint": 0.3644
+      },
+      "hit": {
+        "firstFrame": 1,
+        "lastFrame": 16,
+        "maxVertexMovementAtMidpoint": 0.1076
+      },
+      "idle": {
+        "firstFrame": 1,
+        "lastFrame": 61,
+        "maxVertexMovementAtMidpoint": 0.0471
+      },
+      "walk": {
+        "firstFrame": 1,
+        "lastFrame": 25,
+        "maxVertexMovementAtMidpoint": 0.1893
+      }
+    }
   },
   "low": {
     "triangles": 3970,
@@ -31,6 +64,39 @@
       "hit",
       "death",
       "deploy"
-    ]
+    ],
+    "blenderRoundTripVerified": true,
+    "motionAt30Fps": {
+      "attack": {
+        "firstFrame": 1,
+        "lastFrame": 38,
+        "maxVertexMovementAtMidpoint": 0.3863
+      },
+      "death": {
+        "firstFrame": 1,
+        "lastFrame": 49,
+        "maxVertexMovementAtMidpoint": 0.9047
+      },
+      "deploy": {
+        "firstFrame": 1,
+        "lastFrame": 32,
+        "maxVertexMovementAtMidpoint": 0.3632
+      },
+      "hit": {
+        "firstFrame": 1,
+        "lastFrame": 16,
+        "maxVertexMovementAtMidpoint": 0.1076
+      },
+      "idle": {
+        "firstFrame": 1,
+        "lastFrame": 61,
+        "maxVertexMovementAtMidpoint": 0.0472
+      },
+      "walk": {
+        "firstFrame": 1,
+        "lastFrame": 25,
+        "maxVertexMovementAtMidpoint": 0.1893
+      }
+    }
   }
 }

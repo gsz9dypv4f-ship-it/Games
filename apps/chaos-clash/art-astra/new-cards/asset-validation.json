@@ -23,7 +23,8 @@
         "team_tint | large painted shell",
         "glow | fixed opal lamps"
       ],
-      "bytes": 777220
+      "bytes": 777220,
+      "sha256": "c61734fe3d77756dd8d8c9c5243376e3bdb61a4c155ec0b617cd65d79dff3efc"
     },
     "low": {
       "triangles": 1814,
@@ -42,7 +43,8 @@
         "team_tint | large painted shell",
         "glow | fixed opal lamps"
       ],
-      "bytes": 287516
+      "bytes": 287516,
+      "sha256": "09535f07119f4f46fd70e447c8b9e8fdaab2bb1e2fb57ed9c2eee6d10f3fefa6"
     },
     "nativeProof": {
       "file": "sunny-park-iphone.jpg",
@@ -128,7 +130,8 @@
         "team_tint | large painted shell",
         "glow | fixed opal lamps"
       ],
-      "bytes": 967980
+      "bytes": 967980,
+      "sha256": "c1d38fdae95ca36773306f1fcc4c870723dd85353455a89a15a573cb61b5074d"
     },
     "low": {
       "triangles": 3126,
@@ -147,7 +150,8 @@
         "team_tint | large painted shell",
         "glow | fixed opal lamps"
       ],
-      "bytes": 398020
+      "bytes": 398020,
+      "sha256": "2542e96dfe416778f3c33662bb0a585bbac681e50000cdcf1f808aaeb66464f2"
     },
     "nativeProof": {
       "file": "sunny-park-iphone.jpg",
@@ -233,7 +237,8 @@
         "emission | insulated mint filaments",
         "team_tint | half-shell panels"
       ],
-      "bytes": 1017952
+      "bytes": 1017952,
+      "sha256": "652b0f5a673ae6ee7ac8536254b12dd68e553f78effdba7f4b89a0d08c392bc6"
     },
     "low": {
       "triangles": 3970,
@@ -252,7 +257,8 @@
         "emission | insulated mint filaments",
         "team_tint | half-shell panels"
       ],
-      "bytes": 536324
+      "bytes": 536324,
+      "sha256": "fb14cc0a2a6c38f69f7ad9b6a8e495a2b21a72def00622b04cde3da0ba26e0dc"
     },
     "nativeProof": {
       "file": "sunny-park-iphone.jpg",
@@ -345,7 +351,8 @@
         "team_tint  \u2022  cape and megapauldrons",
         "Aurora emission"
       ],
-      "bytes": 1681120
+      "bytes": 1681120,
+      "sha256": "01b6a97befaa90922a68c9e973e2002adb71ebc5c93b07756cd9629213c92310"
     },
     "low": {
       "triangles": 5618,
@@ -365,7 +372,8 @@
         "team_tint  \u2022  cape and megapauldrons",
         "Aurora emission"
       ],
-      "bytes": 725228
+      "bytes": 725228,
+      "sha256": "fcc1167e8f84596f37bdb432a15c02553b0442a696b7f32ab7dee5e648e78b5b"
     },
     "nativeProof": {
       "file": "sunny-park-iphone.jpg",
@@ -458,7 +466,8 @@
         "team_tint | neutral removable paint",
         "glow | fixed indicator light"
       ],
-      "bytes": 341100
+      "bytes": 341100,
+      "sha256": "fcd76684fbf1675951898a77e227759f97e5c59b06c8145acda81292a6456095"
     },
     "low": {
       "triangles": 2106,
@@ -477,7 +486,8 @@
         "team_tint | neutral removable paint.001",
         "glow | fixed indicator light.001"
       ],
-      "bytes": 185620
+      "bytes": 185620,
+      "sha256": "64752e0160e72b377ee1e2ec5176d8325f7de16f2ad52aab47b6740a450b15a3"
     },
     "nativeProof": {
       "file": "sunny-park-iphone.jpg",
@@ -563,7 +573,8 @@
         "team_tint | neutral removable paint",
         "glow | fixed indicator light"
       ],
-      "bytes": 421676
+      "bytes": 421676,
+      "sha256": "e2f448b11cd3dd731836a197df51a1818849ecc2f1f87ac075edbc9fd511195c"
     },
     "low": {
       "triangles": 2656,
@@ -582,7 +593,8 @@
         "team_tint | neutral removable paint.001",
         "glow | fixed indicator light.001"
       ],
-      "bytes": 230260
+      "bytes": 230260,
+      "sha256": "55577e74f9623266918f8c20227f392de115c002437041af92d9d2f3528d8d99"
     },
     "nativeProof": {
       "file": "sunny-park-iphone.jpg",
