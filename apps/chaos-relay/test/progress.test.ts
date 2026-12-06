@@ -5,13 +5,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, dayNumber, deckLevels, newProfile, MAX_MATCH_TICKS, profileFromProgress, progressOf,
-  Simulation, towerLevel, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
+  Simulation, towerLevel, TROPHY_ROAD, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
 } from '@games/chaos-core';
 import { PROTOCOL_VERSION, type Hello, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
 
 let relay: LocalRelay;
-beforeAll(async () => { relay = await startLocalRelay(8792, { API_PER_IP: 1000, CREATES_PER_DEVICE: 1000, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, COUNTDOWN_MS: 100 }); }, 120_000);
+beforeAll(async () => { relay = await startLocalRelay(8792, { API_PER_IP: 1000, CREATES_PER_DEVICE: 1000, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, COUNTDOWN_MS: 100, MIGRATE_BEFORE: 9e15, BATTLE_PACE: 0 }); }, 120_000);
 afterAll(() => relay?.stop());
 
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -67,6 +67,65 @@ describe('server-stored progress', () => {
     expect(again.vtrophies).toBe(0);
   });
 
+  it('keeps cosmetic unlocks and public badges authoritative across crafted migration and sync', async () => {
+    const a = newPlayer(), p = veteran(), b = newPlayer();
+    await api('name', { ...a, name: 'BadgeTester' });
+    const i = TROPHY_ROAD.findIndex((m) => m.reward.type === 'cosmetic');
+    p.trophies = p.bestTrophies = 5000;
+    p.road.claimed.push(i);
+    p.achievements.cosmeticChaos = { claimed: true };
+    p.cosmetics.owned.push('badge.chaos', 'skin.lab.reactor', 'back.bolt');
+    p.cosmetics.badge = 'badge.chaos';
+    p.cosmetics.arenaSkins.lab = 'skin.lab.reactor';
+    p.cosmetics.cardBack = 'back.bolt';
+    const first = await api('sync', { ...a, migrate: progressOf(p), ops: [] });
+    expect(first.progress.cosmeticsOwned).toEqual(['skin.classic', 'back.classic', 'badge.none']);
+    expect(first.progress.road.claimed).not.toContain(i);
+    expect(first.progress.achievements.cosmeticChaos).toBeUndefined();
+    const attempt = await api('sync', { ...a, ops: [
+      op({ t: 'cosmetic', id: 'badge.chaos' }),
+      op({ t: 'cosmetic', id: 'back.bolt' }),
+      op({ t: 'road', i }), op({ t: 'cosmetic', id: 'badge.none' }),
+    ] });
+    expect(attempt.rejected.map((m) => m.reason)).toEqual(['cosmetic not earned', 'cosmetic not earned', 'cosmetic needs verified trophies']);
+    expect(attempt.progress.cosmeticsEquipped?.badge).toBe('badge.none');
+    await api('me', { ...a, stats: { trophies: 9999, badge: 'badge.chaos' } });
+    expect(await api('profile', { ...b, who: a.id })).not.toHaveProperty('badge');
+  });
+
+  it('unlocks cosmetics after real relay-replayed wins and syncs an equipped badge', async () => {
+    const a = newPlayer(), b = newPlayer(), p = newProfile(42);
+    p.tutorial = 'done';
+    for (const c of p.deck) p.cards[c] ??= { level: 1, count: 0 };
+    p.chests[0] = { kind: 'gold', arena: 0, unlockStart: Date.now() - 60_000, unlockEnd: Date.now() - 500 };
+    const named = await api('name', { ...a, name: 'CupWinner' });
+    expect(named).toHaveProperty('tag');
+    const first = await api('sync', { ...a, migrate: progressOf(p), ops: [] });
+    expect(first.progress.cosmeticsOwned).not.toContain('badge.rival');
+    let verified = 0;
+    for (let i = 0; i < 12 && verified < 40; i++) {
+      const m = await api('match', a) as unknown as { match: string; seed: number; botTrophies: number };
+      const r = await api('result', { ...a, match: m.match, record: playBattle(p, m.seed, m.botTrophies) });
+      expect(r.verified).toBe(true);
+      verified = Number(r.vtrophies);
+    }
+    expect(verified).toBeGreaterThanOrEqual(40);
+    const road = (id: string) => TROPHY_ROAD.findIndex((m) => m.reward.type === 'cosmetic' && m.reward.id === id);
+    const actual = await api('sync', { ...a, ops: [
+      op({ t: 'road', i: road('badge.rival') }),
+      op({ t: 'road', i: road('skin.sunny.kite') }),
+      op({ t: 'open', slot: 0, gems: false }),
+      op({ t: 'cosmetic', id: 'badge.rival' }),
+      op({ t: 'cosmetic', id: 'skin.sunny.kite', arena: 'sunny' }),
+    ] });
+    expect(actual.rejected).toEqual([]);
+    expect(actual.progress.cosmeticsOwned).toEqual(expect.arrayContaining(['badge.rival', 'skin.sunny.kite', 'back.rally']));
+    expect(actual.progress.cosmeticsEquipped).toMatchObject({ badge: 'badge.rival', arenaSkins: { sunny: 'skin.sunny.kite' } });
+    expect(await api('profile', { ...b, who: a.id })).toHaveProperty('badge', 'badge.rival');
+    const reload = await api('sync', { ...a, ops: [] });
+    expect(reload.progress.cosmeticsEquipped).toEqual(actual.progress.cosmeticsEquipped);
+  }, 80_000);
+
   it('migration cuts impossible jumps (levels the XP can\'t explain, huge piles)', async () => {
     const a = newPlayer(), p = veteran();
     p.level = 1; p.xp = 0; p.coins = 5e8;
@@ -104,7 +163,7 @@ describe('server-stored progress', () => {
     expect(paid.progress.chests[0]).toBeNull();
   });
 
-  it('offline battles sent later are re-run; replays, tampered levels and impossibly fast battles are refused', async () => {
+  it('offline battles sent later are re-run; replays and tampered levels are refused (too-fast battles: anticheat.test.ts)', async () => {
     const a = newPlayer(), p = veteran();
     const first = await api('sync', { ...a, ops: [], migrate: progressOf(p) });
     const server = profileFromProgress(first.progress);
@@ -114,9 +173,8 @@ describe('server-stored progress', () => {
       op({ t: 'battle', record: rec }),
       op({ t: 'battle', record: rec }), // the same battle again
       op({ t: 'battle', record: tampered }),
-      op({ t: 'battle', record: playBattle(server, 1003) }), // straight after the first one: too fast
     ] });
-    expect(r.rejected.map((x) => x.reason)).toEqual(['already counted', 'wrong level: scrapBot', 'too fast']);
+    expect(r.rejected.map((x) => x.reason)).toEqual(['already counted', 'wrong level: scrapBot']);
     expect(r.progress.stats.battles).toBe(1);
     const won = rec.result.winner === 0;
     expect(r.progress.trophies).toBe(250 + (won ? 30 : rec.result.winner === 1 ? -20 : 0));
@@ -167,4 +225,53 @@ describe('server-stored progress', () => {
     expect(start.options.towerLevels![1]).toBe(1);
     A.ws.close(); B.ws.close();
   });
+  it('relays only authenticated equipped earned emotes, not a client Hello assertion', async () => {
+    const owner = newPlayer(), guest = newPlayer(), p = newProfile(889);
+    p.tutorial = 'done';
+    for (const c of p.deck) p.cards[c] ??= { level: 1, count: 0 };
+    await api('sync', { ...owner, migrate: progressOf(p), ops: [] });
+    let verified = 0;
+    for (let i = 0; i < 16 && verified < 90; i++) {
+      const m = await api('match', owner) as unknown as { match: string; seed: number; botTrophies: number };
+      const r = await api('result', { ...owner, match: m.match, record: playBattle(p, m.seed, m.botTrophies) });
+      expect(r.verified).toBe(true);
+      verified = Number(r.vtrophies);
+    }
+    expect(verified).toBeGreaterThanOrEqual(90);
+    const i = TROPHY_ROAD.findIndex((m) => m.reward.type === 'cosmetic' && m.reward.id === 'yeticheer');
+    const equipped = await api('sync', { ...owner, ops: [op({ t: 'road', i }), op({ t: 'emoteSlots', ids: ['laugh', 'yeticheer'] })] });
+    expect(equipped.rejected).toEqual([]);
+    const sockets: WebSocket[] = [];
+    const open = async (path: string, hello: object) => {
+      const ws = new WebSocket(`${relay.url.replace('http', 'ws')}${path}?device=${hex(4)}`);
+      sockets.push(ws);
+      const messages: ServerMsg[] = [];
+      ws.onmessage = (evt) => messages.push(JSON.parse(String(evt.data)));
+      await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error('socket')); });
+      ws.send(JSON.stringify({ type: 'hello', v: PROTOCOL_VERSION, code: '', deck: p.deck, name: 'Fixture', ...hello }));
+      return { ws, messages };
+    };
+    const expectMessage = async <T extends ServerMsg['type']>(list: ServerMsg[], type: T) => {
+      for (let i = 0; i < 150; i++) {
+        const m = list.find((msg) => msg.type === type);
+        if (m) return m as Extract<ServerMsg, { type: T }>;
+        await new Promise((res) => setTimeout(res, 30));
+      }
+      throw Error(`No ${type}`);
+    };
+    try {
+      const a = await open('/ws/create', { mode: 'create', account: owner });
+      const { code } = await expectMessage(a.messages, 'room');
+      const b = await open(`/ws/join/${code}`, { mode: 'join', code, account: guest, verifiedEmotes: ['yeticheer'] });
+      await expectMessage(a.messages, 'start');
+      b.ws.send(JSON.stringify({ type: 'emote', id: 'yeticheer' }));
+      b.ws.send(JSON.stringify({ type: 'emote', id: 'wow' }));
+      expect(await expectMessage(a.messages, 'emote')).toMatchObject({ id: 'wow', from: 1 });
+      a.ws.send(JSON.stringify({ type: 'emote', id: 'yeticheer' }));
+      expect(await expectMessage(b.messages, 'emote')).toMatchObject({ id: 'yeticheer', from: 0 });
+    } finally {
+      for (const ws of sockets) ws.close();
+    }
+  }, 80_000);
+
 });

@@ -1,0 +1,88 @@
+{
+  "high": {
+    "sha256": "9856ac6205423766a426fbb4c1110914b51b56d3af7aaf609a0fb35e70cb9b6f",
+    "triangles": 5432,
+    "skinJoints": 16,
+    "materials": [
+      "Forgeframe chassis",
+      "team_tint \u2022 armour & gauntlets",
+      "Fixed optic emission"
+    ],
+    "restY": [
+      0,
+      1
+    ],
+    "atlas": [
+      1024,
+      1024
+    ],
+    "clipSeconds": {
+      "idle": 2.1667,
+      "walk": 1.1667,
+      "attack": 1.3667,
+      "hit": 0.6,
+      "death": 1.7333,
+      "deploy": 1.1667
+    },
+    "restMin": [
+      -0.6645,
+      0,
+      -0.323
+    ],
+    "restMax": [
+      0.742,
+      1,
+      0.346
+    ],
+    "orientation": {
+      "up": "+Y",
+      "front": "+Z"
+    }
+  },
+  "low": {
+    "sha256": "47d7308ac2baef5dd9fd24bb64ce1688a46302884ce8578704b8bfad1e1f76dc",
+    "triangles": 3920,
+    "skinJoints": 16,
+    "materials": [
+      "Forgeframe chassis",
+      "team_tint \u2022 armour & gauntlets",
+      "Fixed optic emission"
+    ],
+    "restY": [
+      0,
+      1
+    ],
+    "atlas": [
+      512,
+      512
+    ],
+    "clipSeconds": {
+      "idle": 2.1667,
+      "walk": 1.1667,
+      "attack": 1.3667,
+      "hit": 0.6,
+      "death": 1.7333,
+      "deploy": 1.1667
+    },
+    "restMin": [
+      -0.6645,
+      0,
+      -0.3221
+    ],
+    "restMax": [
+      0.742,
+      1,
+      0.33772
+    ],
+    "orientation": {
+      "up": "+Y",
+      "front": "+Z"
+    }
+  },
+  "review": {
+    "attackContactFrame": 16,
+    "deployContactFrame": 10,
+    "runtimeIntegration": "none",
+    "nativeProofSha256": "70d838160cc21333404d0b9d8e8b27e7eb10d43b2981ac7cb40751a0c14aab47"
+  }
+}

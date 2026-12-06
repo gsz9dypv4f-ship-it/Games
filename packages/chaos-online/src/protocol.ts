@@ -16,7 +16,7 @@
 import type { CardId, Command, Seat, SimOptions, Team } from '@games/chaos-core';
 
 // bump with every rules / stats change too: players on different versions must not share a room (v3: balance pass)
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 /** a move as the phone sends it (the server adds the team) */
 export type NetCommand =

@@ -1,3 +1,4 @@
+import { cardBackArt } from '../ui/cosmetics';
 // One battle: owns the simulation, the bot, and the per-match renderers/HUD.
 // The simulation advances at a fixed 20 ticks/s; rendering interpolates
 // between ticks, so it looks smooth at any frame rate.
@@ -33,6 +34,7 @@ export interface MatchOptions {
   /** cosmetics: tower skin + card back colours (null = classic) */
   towerSkin?: [string, string] | null;
   cardBack?: [string, string] | null;
+  cardBackId?: string;
   /** the player's 4 emotes */
   emotes?: string[];
   /** online 1v1: the battle is driven by the lockstep client instead of a bot */
@@ -90,6 +92,7 @@ export class Match {
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality, {
       quality: view.quality === 'high' ? 'high' : 'low',
+      worldsplitter: this.sim.players.some((p) => p.deck.includes('riftjawLeviathan')),
       warm: (mesh) => view.warmObject(mesh),
     });
     this.units.onStomp = (x, y) => this.fx.stomp(x, y);
@@ -113,6 +116,8 @@ export class Match {
       sound: (n) => audio.play(n),
     }, opts.names, opts.levels, opts.muted, opts.trophies);
     if (opts.cardBack) { this.hud.root.style.setProperty('--cb1', opts.cardBack[0]); this.hud.root.style.setProperty('--cb2', opts.cardBack[1]); }
+    const backArt = cardBackArt(opts.cardBackId ?? '');
+    if (backArt) { this.hud.root.style.setProperty('--cb-art', backArt); this.hud.root.dataset.customBack = '1'; }
     this.hud.modelHeight = (c) => this.modelUnits.heightOf(c);
     if (opts.emotes?.length) this.hud.setEmotes(opts.emotes);
     if (online) {
@@ -228,7 +233,7 @@ export class Match {
   }
 
   private voice(e: { card: CardId | null; variant: string }): VoiceId | null {
-    if (e.variant === 'miniBot' || e.variant === 'smallGoo') return e.variant;
+    if (e.variant === 'miniBot' || e.variant === 'smallGoo' || e.variant === 'smallWyrm' || e.variant === 'raven' || e.variant === 'voidShard' || e.variant === 'phoenixEgg' || e.variant === 'bee') return e.variant;
     return e.card;
   }
 
@@ -246,7 +251,14 @@ export class Match {
             const { x, y } = ev;
             setTimeout(() => { this.fx.godSlam(x, y); audio.play('boomFall'); }, 450);
           }
-          if (ev.seat === this.me) { audio.play('place'); this.deployed[ev.card] = (this.deployed[ev.card] ?? 0) + 1; } if (CARDS[ev.card].kind !== 'spell') audio.unit(ev.card, 'deploy'); break;
+          if (ev.seat === this.me) { audio.play('place'); this.deployed[ev.card] = (this.deployed[ev.card] ?? 0) + 1; }
+          break;
+        case 'spawn': {
+          const e = this.sim.entity(ev.id);
+          const v = e ? this.voice(e) : ev.card;
+          if (v) audio.unit(v, 'deploy');
+          break;
+        }
         case 'attack': {
           const e = this.sim.entity(ev.id);
           if (!e) break;
@@ -263,10 +275,32 @@ export class Match {
         case 'hit': {
           const t = this.sim.entity(ev.id);
           if (t?.kind === 'tower') audio.play('towerHit');
+          else if (t) { const v = this.voice(t); if (v) audio.unit(v, 'hit'); }
           break;
         }
-        case 'spell': if (ev.card === 'plasmaBomb' || ev.card === 'meteorStrike' || ev.card === 'gravityWell') audio.unit(ev.card, ev.phase === 'impact' ? 'attack' : 'deploy'); break;
-        case 'ability': audio.play(CARDS[ev.card].ability?.effect.kind === 'shockwave' || CARDS[ev.card].ability?.effect.kind === 'dive' ? 'boom' : 'pick'); this.fx.ability(ev, this.sim); break;
+        case 'expansionFx':
+          if (ev.card !== 'riftjawLeviathan' || (ev.cue === 'impact' || ev.cue === 'erupt')) audio.unit(ev.card, 'ability');
+          break;
+        case 'spell': audio.spell(ev.card, ev.phase); break;
+        case 'ability': audio.unit(ev.card, 'ability'); this.fx.ability(ev, this.sim); break;
+        // Passive signatures only sound when the simulation reports the move. Do not invent gameplay events.
+        case 'hop':
+        case 'emerge':
+        case 'paint':
+        case 'pounce':
+        case 'tongue':
+        case 'reveal':
+        case 'wave':
+        case 'trample':
+        case 'charge':
+        case 'hatch': {
+          if (ev.type === 'charge' && ev.phase !== 'slam') break;
+          const actor = this.sim.entity(ev.id);
+          const v = ev.type === 'hatch' ? 'phoenix' : actor ? this.voice(actor) : null;
+          if (v) audio.unit(v, 'ability');
+          break;
+        }
+        case 'banana': audio.unit('jetpackChimp', 'ability'); break;
         case 'freeze': audio.play('freeze'); break;
         case 'teleport': audio.play('portal'); break;
         case 'stomp': audio.play('stomp'); break;

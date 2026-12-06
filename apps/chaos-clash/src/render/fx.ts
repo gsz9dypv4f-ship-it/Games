@@ -8,6 +8,7 @@ import { BattleFlipbooks } from './battleFlipbooks';
 import { MythicSignatures } from './mythicSignatures';
 import { MYTHIC_SIGNATURES } from './mythicSignatureData';
 import { UnstoppableAura } from './unstoppableAura';
+import { WorldsplitterOverlay } from './worldsplitter';
 import { spellFlipbookSize } from './battleFlipbookData';
 import { DRAW_SCALE } from './unitSize';
 import { troopDraw } from './materials';
@@ -261,6 +262,8 @@ export class FxRenderer {
   private effectTime = 0;
   private signatureDeckChecked = false;
   private announcedHoles = new Set<number>();
+  private riftFx: WorldsplitterOverlay | null = null;
+  private lastRiftTrace = -1;
   private announcedStorms = new Set<number>();
   private bursts: Burst[] = [];
   private hackPairs = Array.from({ length: 16 }, () => [new THREE.Vector3(), new THREE.Vector3()] as [THREE.Vector3, THREE.Vector3]);
@@ -293,13 +296,14 @@ export class FxRenderer {
   private v = new THREE.Vector3();
 
   constructor(private scene: THREE.Scene, uiRoot: HTMLElement, private quality: 'low' | 'high',
-    flipbooks?: { quality: 'low' | 'high'; warm: (mesh: THREE.Object3D) => Promise<void> },
+    flipbooks?: { quality: 'low' | 'high'; warm: (mesh: THREE.Object3D) => Promise<void>; worldsplitter?: boolean },
   ) {
     this.add = new ParticleSystem(scene, quality === 'high' ? 900 : 380, true, true);
     this.smoke = new ParticleSystem(scene, quality === 'high' ? 260 : 110, false, false);
     this.bigFx = new BattleFlipbooks(scene, flipbooks?.quality ?? quality, flipbooks?.warm);
     this.signatures = new MythicSignatures(scene, (flipbooks?.quality ?? quality) === 'low' ? 8 : 12, flipbooks?.warm);
     this.upgradeAura = new UnstoppableAura(scene);
+    if (flipbooks?.worldsplitter) this.riftFx = new WorldsplitterOverlay(uiRoot, flipbooks.quality);
     const debrisMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.7 }), 220);
     debrisMesh.count = 0; debrisMesh.frustumCulled = false; debrisMesh.castShadow = quality === 'high'; debrisMesh.setColorAt(0, new THREE.Color());
     scene.add(debrisMesh);
@@ -422,6 +426,7 @@ export class FxRenderer {
   /** Mythic ability: a gold flash on the unit, plus the effect's own look */
   ability(ev: { card: string; ids: number[] }, sim: Simulation) {
     const ab = CARDS[ev.card as keyof typeof CARDS]?.ability;
+    if (ab?.effect.kind === 'worldsplitter') return; // authoritative wind-up and impact cues below
     for (const id of ev.ids) {
       const e = sim.entity(id);
       if (!e) continue;
@@ -511,9 +516,77 @@ export class FxRenderer {
     }
   }
 
+  private expansion(ev: Extract<SimEvent, { type: 'expansionFx' }>) {
+    const { card, cue, x, y, tx, ty } = ev;
+    const at = toWorld(x, y, 0.09);
+    const target = tx !== undefined && ty !== undefined ? toWorld(tx, ty, 0.095) : null;
+    const hd = this.quality === 'high';
+    const colors = {
+      riftjawLeviathan: ['#71fbff', '#a567ff'], pinballPunk: ['#46ffe6', '#ff69b6'],
+      grudgeGorilla: ['#fff195', '#ff9e5d'], wreckingDuchess: ['#ff9deb', '#aa60ff'],
+      mimicMuncher: ['#cbff79', '#794fff'], boomerangBakery: ['#ffe184', '#ff7d4a'],
+      floorIsLava: ['#ffe36a', '#ff5d3e'], uTurnSiren: ['#80fff2', '#6397ff'],
+    }[card];
+    const [primary, secondary] = colors;
+    // Battle-scale indicators live at the authoritative event coordinates. Cosmetic detail is capped.
+    if (card === 'riftjawLeviathan') {
+      if (cue === 'windup') {
+        this.burst('ring', at, primary, 0.36, 2.6, 0.48, 0.87);
+        if (target) {
+          this.burst('ring', target, primary, 2.05, 2.05, 1.03, 0.76);
+          this.burst('ring', target, secondary, 1.7, 2.10, 1.02, 0.66);
+          if (this.beamList.length < 15) this.beamList.push({ a: at, b: target, age: 0, life: 0.52, color: new THREE.Color(primary), width: 0.07 });
+        }
+        this.sparks(toWorld(x, y, 0.7), hd ? 9 : 5, primary, 4, 0.29, 0.44, 6);
+      } else if (cue === 'impact') {
+        const p = toWorld(x, y, 0.75);
+        if (ev.step) { this.burst('ring', at, secondary, 1.2, 3.2, .44, .79); this.sparks(p, 4, primary, 4, .24, .33); return; }
+        const hero = this.riftFx?.emit('worldsplitter', toWorld(x, y, 1.20));
+        this.burst('ring', at, primary, 0.6, 3.7, 0.60, 0.96);
+        this.burst('ring', at, secondary, 1.5, 4.65, 0.85, 0.78);
+        if (!hero) {
+          this.add.emit(p, this.v.set(0, 0, 0), 0.32, 2.9, 4.15, primary, 0, 0, FRAME.impact, 1);
+          this.burst('flash', p, secondary, 0.75, 2.7, 0.37, 0.64);
+        }
+        this.chunks(toWorld(x, y, 0.34), ['#54eeff', '#9274ec', '#504072'], hd ? 14 : 7, 6.5, 0.31);
+        this.sparks(p, hd ? 14 : 7, primary, 7, 0.31, 0.57);
+        this.shake = Math.max(this.shake, 0.43);
+      }
+      return;
+    }
+    if (card === 'floorIsLava') {
+      this.burst('ring', at, primary, 1.44, 1.7, cue === 'windup' ? 0.69 : 0.55, 0.9);
+      if (cue === 'windup') return;
+      const hot = toWorld(x, y, 0.64);
+      if (!this.bigFx.emit('fire', hot, 104)) this.add.emit(hot, this.v.set(0, 0, 0), 0.55, 1.05, 2.35, primary, 0, 0, FRAME.fire, 4);
+      this.sparks(hot, hd ? 9 : 5, secondary, 4.2, 0.27, 0.48, 6);
+      return;
+    }
+    if (card === 'uTurnSiren') {
+      this.burst('ring', at, primary, cue === 'windup' ? 1.5 : 0.5, 2.8, 0.50, 0.84);
+      if (cue !== 'windup') {
+        const mid = toWorld(x, y, 0.57);
+        this.add.emit(mid, this.v.set(0, 0.3, 0), 0.42, 1.25, 2.15, primary, 0, 0, FRAME.swirl, 1, -11);
+        if (target && this.beamList.length < 15) this.beamList.push({ a: mid, b: target, age: 0, life: 0.25, color: new THREE.Color(secondary), width: 0.12 });
+      }
+      return;
+    }
+    const p = toWorld(x, y, 0.86);
+    if (target && this.beamList.length < 15) this.beamList.push({ a: p, b: target, age: 0, life: cue === 'return' ? 0.23 : 0.15, color: new THREE.Color(primary), width: 0.10 });
+    if (cue === 'windup') {
+      this.burst('ring', at, secondary, 0.50, 1.40, 0.36, 0.71);
+      return;
+    }
+    const frame = cue === 'bounce' ? FRAME.spark : cue === 'borrow' || cue === 'catch' ? FRAME.swirl : cue === 'return' ? FRAME.slash : FRAME.impact;
+    this.add.emit(p, this.v.set(0, 0.4, 0), 0.27, 0.93, 1.72, primary, 0, 0, frame, 1, cue === 'return' ? 8 : -2);
+    this.burst('ring', at, secondary, 0.3, cue === 'impact' ? 2.25 : 1.48, 0.36, 0.80);
+    this.sparks(p, hd ? 6 : 3, primary, 3.8, 0.26, 0.36, 5);
+  }
+
   onEvents(events: SimEvent[], sim: Simulation, _myTeam: number) {
     for (const ev of events) {
       switch (ev.type) {
+        case 'expansionFx': this.expansion(ev); break;
         case 'hit': {
           const e = sim.entity(ev.id) ?? sim.entities.find((x) => x.id === ev.id);
           const h = e?.kind === 'tower' ? (e.towerType === 'main' ? 3.2 : 2.6) : e?.flying ? 2.0 : 1.1;
@@ -909,6 +982,18 @@ export class FxRenderer {
     }
     this.signatures.update(dt, sim, alpha, camera, width, height);
     this.upgradeAura.update(sim, alpha, this.effectTime);
+    this.riftFx?.update(dt, camera, width, height);
+    if (this.riftFx && this.lastRiftTrace !== sim.tick) {
+      this.lastRiftTrace = sim.tick;
+      let traces = 0;
+      for (const e of sim.entities) {
+        const m = e.riftMotion;
+        if (!e.alive || !m || sim.tick <= m.burrow || sim.tick >= m.end || ++traces > 4) continue;
+        const p = toWorld(e.x, e.y, .25);
+        this.add.emit(p, this.v.set(0, .7, 0), .35, .68, 1.70, '#7efcff', 0, 0, FRAME.swirl, 1, .7);
+        if (sim.tick % 2 === 0) this.sparks(p, 2, '#ad7aff', 2.6, .19, .29, 7);
+      }
+    }
     // melee slashes land with the swing
     for (let i = this.slashes.length - 1; i >= 0; i--) {
       const sl = this.slashes[i];
@@ -1150,6 +1235,7 @@ export class FxRenderer {
     this.signatures.dispose();
     this.upgradeAura.dispose();
     this.announcedHoles.clear();
+    this.riftFx?.dispose();
     for (const im of [this.shots, this.rockets, this.beams, this.zones, this.spikes, this.ice, this.scorch, this.debris.mesh, this.add.mesh, this.smoke.mesh]) this.scene.remove(im);
     for (const b of this.bursts) this.scene.remove(b.mesh);
     for (const pool of Object.values(this.free)) for (const m of pool) this.scene.remove(m);

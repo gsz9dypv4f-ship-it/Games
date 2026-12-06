@@ -1,0 +1,2387 @@
+{
+  "scrapBot": {
+    "name": "Scrap Bot",
+    "rarity": "common",
+    "source": "selected art roster GLB",
+    "sourceAsset": "scrap-bot-high.glb",
+    "pose": "authored attack clip",
+    "hero": "scrapBot.png",
+    "portrait": "scrapBot.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "b350d9feeff73a45e8d3acc81c14173337afddc0e8c60b4ea07d73d8db7e6646",
+    "oldPath": "card-root/stock/scrapBot.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/scrapBot.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/scrapBot.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/scrapBot.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/scrapBot.webp",
+    "branchPath": "apps/chaos-clash/public/cards/scrapBot.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/scrapBot.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.95,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.13,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "f397e2a247b871ea78baf9aa955a6a1dc26eb75c4eab9eb9527346fee8d5d345",
+    "deployedHeroSha256": "0b0fb155a458165af1419fb896e3ce03e2ec69328ef3564715aafe51828ff7c7",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      53,
+      108,
+      428,
+      483
+    ],
+    "heroLuminanceMedian": 115.99
+  },
+  "laserDrone": {
+    "name": "Laser Drone",
+    "rarity": "common",
+    "source": "selected art roster GLB",
+    "sourceAsset": "laser-drone-high.glb",
+    "pose": "authored attack clip",
+    "hero": "laserDrone.png",
+    "portrait": "laserDrone.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "6c2e97e788316eac0a407b58cb3c966cb05fd04421bb9167e5703bbb59ecf0f7",
+    "oldPath": "card-root/stock/laserDrone.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/laserDrone.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/laserDrone.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/laserDrone.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/laserDrone.webp",
+    "branchPath": "apps/chaos-clash/public/cards/laserDrone.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/laserDrone.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.83,
+        "p95RgbDifference": 2.12
+      },
+      "72": {
+        "meanRgbDifference": 0.98,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "5993b1322a331ec26b62bad48cebd01139923119af9de87dd2838af1443dda59",
+    "deployedHeroSha256": "a528d596934647344b95b8dd26573c29c45ba8f3df7ab00efbe523f16a228e0f",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      56,
+      158,
+      423,
+      435
+    ],
+    "heroLuminanceMedian": 135.17
+  },
+  "streetBrawler": {
+    "name": "Street Brawler",
+    "rarity": "common",
+    "source": "selected art roster GLB",
+    "sourceAsset": "street-brawler-high.glb",
+    "pose": "authored attack clip",
+    "hero": "streetBrawler.png",
+    "portrait": "streetBrawler.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "77d357972341861fb05bef0e529d5b8149e25d26483de684bafe89baf399bcea",
+    "oldPath": "card-root/stock/streetBrawler.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/streetBrawler.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/streetBrawler.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/streetBrawler.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/streetBrawler.webp",
+    "branchPath": "apps/chaos-clash/public/cards/streetBrawler.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/streetBrawler.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.89,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.04,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "968105577661f73e07bf08916557f76849457173762cf780fcadea93407d787c",
+    "deployedHeroSha256": "4f5ac7302979a3a87964c10b86d58c617de6aa04216baa6dbc1aebbb94fa908a",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      62,
+      63,
+      418,
+      524
+    ],
+    "heroLuminanceMedian": 117.22
+  },
+  "alienSwarm": {
+    "name": "Alien Swarm",
+    "rarity": "common",
+    "source": "stock game mesh",
+    "sourceAsset": "alien-swarm-game-blue.glb",
+    "pose": "stock creature / composed action view",
+    "hero": "alienSwarm.png",
+    "portrait": "alienSwarm.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "fa7e58db972fb9ac42ee1f1193794bf1da095dfbb10315a0206251127d98fae6",
+    "oldPath": "card-root/stock/alienSwarm.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/alienSwarm.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/alienSwarm.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/alienSwarm.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/alienSwarm.webp",
+    "branchPath": "apps/chaos-clash/public/cards/alienSwarm.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/alienSwarm.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.85,
+        "p95RgbDifference": 2.96
+      },
+      "72": {
+        "meanRgbDifference": 1.0,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "fc1133122691b781c734656e4303b2b210d8d75979cf508fb4427d8f2ab18da0",
+    "deployedHeroSha256": "18dc52df11bc2fe68605c6b4d9cd5a085c1ac8c7760ad203dd7b3ef45d4e98a2",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      53,
+      152,
+      424,
+      440
+    ],
+    "heroLuminanceMedian": 160.45
+  },
+  "hacker": {
+    "name": "Hacker",
+    "rarity": "epic",
+    "source": "stock game mesh",
+    "sourceAsset": "hacker-game-blue.glb",
+    "pose": "native attack",
+    "hero": "hacker.png",
+    "portrait": "hacker.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "aa2ba5c04ee0c490259f9278fcabde152673496b17d2c36e61a7d524658d27fe",
+    "oldPath": "card-root/stock/hacker.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/hacker.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/hacker.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hacker.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/hacker.webp",
+    "branchPath": "apps/chaos-clash/public/cards/hacker.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/hacker.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.92,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.06,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "fadea3db17142741b470efd6bfd60c59ddae02b4b728c598e37e40df47f3a437",
+    "deployedHeroSha256": "ac799628fa7eb4e55c74ce0ca87e401dbeb61d437d201f6290c4ece80928fe0e",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      89,
+      56,
+      393,
+      533
+    ],
+    "heroLuminanceMedian": 138.52
+  },
+  "mechTitan": {
+    "name": "Mech Titan",
+    "rarity": "legendary",
+    "source": "stock game mesh",
+    "sourceAsset": "mech-titan-game-blue.glb",
+    "pose": "native attack",
+    "hero": "mechTitan.png",
+    "portrait": "mechTitan.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "4ca9ad5fca867d5026f51221a6c4bd7a37182afb3b7878dd37427af930d0e96e",
+    "oldPath": "card-root/stock/mechTitan.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/mechTitan.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/mechTitan.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/mechTitan.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/mechTitan.webp",
+    "branchPath": "apps/chaos-clash/public/cards/mechTitan.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/mechTitan.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.06,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.26,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "a98cec39fd727d3e12215dc06b780dada5646626922df30afab106e36d7be6bd",
+    "deployedHeroSha256": "9ecbe504fd8675c3fc75ff4d211f38e0de1fda7aa3c4c39973c669fb0141a135",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      55,
+      94,
+      425,
+      494
+    ],
+    "heroLuminanceMedian": 139.98
+  },
+  "raptorRider": {
+    "name": "Raptor Rider",
+    "rarity": "rare",
+    "source": "stock game mesh",
+    "sourceAsset": "raptor-rider-game-blue.glb",
+    "pose": "native attack",
+    "hero": "raptorRider.png",
+    "portrait": "raptorRider.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "7b9c179d0aba17328cb02567164731b3276b6e9cea1c6c427e0248cc86c2c0dd",
+    "oldPath": "card-root/stock/raptorRider.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/raptorRider.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/raptorRider.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/raptorRider.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/raptorRider.webp",
+    "branchPath": "apps/chaos-clash/public/cards/raptorRider.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/raptorRider.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.97,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.17,
+        "p95RgbDifference": 3.98
+      }
+    },
+    "deployedSha256": "aab448452406af0008c08dafe38e49bfc7bb8cccbfec73c231421db5dad15ba8",
+    "deployedHeroSha256": "f653224b65e5c2271a8fb645d249cb0c8379d5c4744a4c1dd27cb2258e6ccadb",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      108,
+      56,
+      369,
+      537
+    ],
+    "heroLuminanceMedian": 135.79
+  },
+  "gooMonster": {
+    "name": "Goo Monster",
+    "rarity": "epic",
+    "source": "stock game mesh",
+    "sourceAsset": "goo-monster-game-blue.glb",
+    "pose": "stock creature / composed action view",
+    "hero": "gooMonster.png",
+    "portrait": "gooMonster.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "f70795bf195def5017c0893a2e35c3dfab2fa0fbb747b5013f13bb646b6a162e",
+    "oldPath": "card-root/stock/gooMonster.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/gooMonster.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/gooMonster.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/gooMonster.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/gooMonster.webp",
+    "branchPath": "apps/chaos-clash/public/cards/gooMonster.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/gooMonster.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.95,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.11,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "02f6f17cccd057da32be8cfa196db725da2df5451ba5ca6345efd714d5325885",
+    "deployedHeroSha256": "dc32215b5484f9d685d899e95548ce6abbf44296f1523797a9bce2f6f252a92c",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      57,
+      162,
+      423,
+      428
+    ],
+    "heroLuminanceMedian": 193.14
+  },
+  "turret": {
+    "name": "Turret",
+    "rarity": "rare",
+    "source": "selected art roster GLB",
+    "sourceAsset": "turret-high.glb",
+    "pose": "authored attack clip",
+    "hero": "turret.png",
+    "portrait": "turret.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "52a933f2152d98da823f2316b8f3981a7feeb07f108737fcdb5edc401cd1dca2",
+    "oldPath": "card-root/stock/turret.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/turret.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/turret.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/turret.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/turret.webp",
+    "branchPath": "apps/chaos-clash/public/cards/turret.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/turret.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.99,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.19,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "37eaf747978bde1569133135dc5c6bd82cd6fc9e941448956e87033afccdda37",
+    "deployedHeroSha256": "a20010af9bc06b62ef393244744ae6795748a141458beb1a3e49368f45847094",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      56,
+      98,
+      419,
+      485
+    ],
+    "heroLuminanceMedian": 169.51
+  },
+  "plasmaBomb": {
+    "name": "Plasma Bomb",
+    "rarity": "rare",
+    "source": "painted original scene",
+    "sourceAsset": null,
+    "pose": null,
+    "hero": "plasmaBomb.png",
+    "portrait": "plasmaBomb.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "10abc08c29b279d8d4a9aa808ff2d3a27939f0c65283e99dfa29349c02b9d155",
+    "oldPath": "card-root/stock/plasmaBomb.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/plasmaBomb.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/plasmaBomb.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/plasmaBomb.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/plasmaBomb.webp",
+    "branchPath": "apps/chaos-clash/public/cards/plasmaBomb.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/plasmaBomb.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.94,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.1,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "6f10b0f9f87bca46288f8b49079ebba668a4c6a4a12545ccb2e9db0a7761b9f4",
+    "deployedHeroSha256": "537a92f3751232fd1f5f0cc81f7e30b7fa86f31a8215aa3e06c71ac1c55ccd1e",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      0,
+      0,
+      480,
+      600
+    ],
+    "heroLuminanceMedian": 56.86
+  },
+  "freezePulse": {
+    "name": "Freeze Pulse",
+    "rarity": "rare",
+    "source": "painted original scene",
+    "sourceAsset": null,
+    "pose": null,
+    "hero": "freezePulse.png",
+    "portrait": "freezePulse.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "b8c4602d7d6a7004fa2a42fe32480b67cf4edd8d0088fa2da623acebe67336be",
+    "oldPath": "card-root/stock/freezePulse.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/freezePulse.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/freezePulse.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/freezePulse.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/freezePulse.webp",
+    "branchPath": "apps/chaos-clash/public/cards/freezePulse.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/freezePulse.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.96,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.12,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "628f950ed619da3f1168c3e95282d7621e5631125e57d602d4c892ea16bffa55",
+    "deployedHeroSha256": "9b08f9edb42d0539aed7351e7b2c6263121fa25ba670197d25b0d919863f5b33",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      0,
+      0,
+      480,
+      600
+    ],
+    "heroLuminanceMedian": 142.68
+  },
+  "portal": {
+    "name": "Portal",
+    "rarity": "epic",
+    "source": "painted original scene",
+    "sourceAsset": null,
+    "pose": null,
+    "hero": "portal.png",
+    "portrait": "portal.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "cee26e7dc2e6a5dd93dfeb82d2f619009fdf16c80cc430f9a51c5d7fc4bd00aa",
+    "oldPath": "card-root/stock/portal.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/portal.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/portal.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/portal.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/portal.webp",
+    "branchPath": "apps/chaos-clash/public/cards/portal.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/portal.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.04,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.22,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "094613df7d05f466a9becfb03024e4d8f2bbf2824800d743f738dc8fa05bd7d0",
+    "deployedHeroSha256": "82d345800934617cbc82a01ebaad64f295ff5c5fe5033bef3ff671753c43e410",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      0,
+      0,
+      480,
+      600
+    ],
+    "heroLuminanceMedian": 128.71
+  },
+  "ratPack": {
+    "name": "Sewer Rats",
+    "rarity": "common",
+    "source": "stock game mesh",
+    "sourceAsset": "rat-pack-game-blue.glb",
+    "pose": "native attack",
+    "hero": "ratPack.png",
+    "portrait": "ratPack.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "f37a195b0a7e0c4820a995cc3f7108ce1d98d50a39b1fbf2d0f1943ddd531617",
+    "oldPath": "card-root/stock/ratPack.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/ratPack.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/ratPack.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/ratPack.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/ratPack.webp",
+    "branchPath": "apps/chaos-clash/public/cards/ratPack.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/ratPack.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.92,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.1,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "fb8ccba40a32bbbe150cae8721694cce2f3f059fe9d2aa386e56ee0e2ce234e2",
+    "deployedHeroSha256": "0846e092c673297492136319c56ce15d49b875773e63b6309d186c4e57144d47",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      56,
+      96,
+      428,
+      494
+    ],
+    "heroLuminanceMedian": 151.79
+  },
+  "rocketKid": {
+    "name": "Rocket Kid",
+    "rarity": "common",
+    "source": "stock game mesh",
+    "sourceAsset": "rocket-kid-game-blue.glb",
+    "pose": "native attack",
+    "hero": "rocketKid.png",
+    "portrait": "rocketKid.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "b22e9e47da7489975eb4d5666dba7d6bb61194ebd8cc7bd37ad9eb0568791cdf",
+    "oldPath": "card-root/stock/rocketKid.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/rocketKid.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/rocketKid.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/rocketKid.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/rocketKid.webp",
+    "branchPath": "apps/chaos-clash/public/cards/rocketKid.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/rocketKid.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.89,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.03,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "4ad613ad0fa387ef2bc77c11ce0d2c7b83c20bcfa61cf2507b699297a9fe7f64",
+    "deployedHeroSha256": "a84d78f2106c4e210f39599b435ee279e676b23223674f5be2f43b2721a7aa6c",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      86,
+      58,
+      396,
+      541
+    ],
+    "heroLuminanceMedian": 144.57
+  },
+  "teslaCoil": {
+    "name": "Tesla Coil",
+    "rarity": "rare",
+    "source": "selected art roster GLB",
+    "sourceAsset": "tesla-coil-high.glb",
+    "pose": "authored attack clip",
+    "hero": "teslaCoil.png",
+    "portrait": "teslaCoil.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "65a4a1c0a0b9156fdc8af84602b0e283a7de3e9c73ae0124bba4ef69ebb8caf2",
+    "oldPath": "card-root/stock/teslaCoil.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/teslaCoil.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/teslaCoil.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/teslaCoil.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/teslaCoil.webp",
+    "branchPath": "apps/chaos-clash/public/cards/teslaCoil.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/teslaCoil.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.88,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.04,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "a9114434264b1ca07c6b7b6d2efe192dbcd16dbc54441e02312f19095a6b921d",
+    "deployedHeroSha256": "27dc2d062e3c436480c95bd1594fe31bd9b995656bac484e5106f2d3761bef97",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      71,
+      62,
+      401,
+      536
+    ],
+    "heroLuminanceMedian": 187.1
+  },
+  "meteorStrike": {
+    "name": "Meteor Strike",
+    "rarity": "rare",
+    "source": "painted original scene",
+    "sourceAsset": null,
+    "pose": null,
+    "hero": "meteorStrike.png",
+    "portrait": "meteorStrike.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "aeec97e01fb06fbcf3b1005bf4b78ef025b5ff252dc7142a6e007743430cebdc",
+    "oldPath": "card-root/stock/meteorStrike.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/meteorStrike.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/meteorStrike.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/meteorStrike.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/meteorStrike.webp",
+    "branchPath": "apps/chaos-clash/public/cards/meteorStrike.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/meteorStrike.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.88,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.02,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "71c319415d4cbd2c3302ad77f3538863bcde3ad1ddfb88efa9b18edf9d1160e6",
+    "deployedHeroSha256": "6f19f989429ae584e8a33e95a57ad77dfc8db231970fff189a74c12e8ee4affb",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      0,
+      0,
+      480,
+      600
+    ],
+    "heroLuminanceMedian": 80.94
+  },
+  "gravityWell": {
+    "name": "Gravity Well",
+    "rarity": "epic",
+    "source": "painted original scene",
+    "sourceAsset": null,
+    "pose": null,
+    "hero": "gravityWell.png",
+    "portrait": "gravityWell.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "7a27caa7e803c63bdb599c7e27b41b66b70688f9d0479fec87130f0553e4bd84",
+    "oldPath": "card-root/stock/gravityWell.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/gravityWell.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/gravityWell.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/gravityWell.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/gravityWell.webp",
+    "branchPath": "apps/chaos-clash/public/cards/gravityWell.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/gravityWell.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.01,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.19,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "d418d9f93be8e3b610196c87c420b729b37ff5cd3e16f89f9cafe23e22285c3b",
+    "deployedHeroSha256": "c13b96ce45169c174e61e12f2ecace1c57715e2879120a377590bf9430d6de4b",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      0,
+      0,
+      480,
+      600
+    ],
+    "heroLuminanceMedian": 110.52
+  },
+  "cyberYeti": {
+    "name": "Cyber Yeti",
+    "rarity": "legendary",
+    "source": "selected art roster GLB",
+    "sourceAsset": "cyber-yeti-high.glb",
+    "pose": "authored attack clip",
+    "hero": "cyberYeti.png",
+    "portrait": "cyberYeti.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "b5e5deeace8792916d706341cab921fe1893af392385ed45c6959e6a3b06adc2",
+    "oldPath": "card-root/stock/cyberYeti.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/cyberYeti.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/cyberYeti.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/cyberYeti.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/cyberYeti.webp",
+    "branchPath": "apps/chaos-clash/public/cards/cyberYeti.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/cyberYeti.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.99,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.15,
+        "p95RgbDifference": 3.98
+      }
+    },
+    "deployedSha256": "19c167714331d76f5986418d1c544630870aad478be5dd905f381f5d707d4ba3",
+    "deployedHeroSha256": "696fa34b49ab42da54dca21ac464e5a0895f5a1294b3e3032ffecfc542a55c57",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      61,
+      48,
+      430,
+      530
+    ],
+    "heroLuminanceMedian": 194.87
+  },
+  "octoOverlord": {
+    "name": "Octo Overlord",
+    "rarity": "mythic",
+    "source": "stock game mesh",
+    "sourceAsset": "octo-overlord-game-blue.glb",
+    "pose": "native attack",
+    "hero": "octoOverlord.png",
+    "portrait": "octoOverlord.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "ccde8dcefda65b23b33004f18ecf953df19875aa135784ff38fc8ed80419adb0",
+    "oldPath": "card-root/stock/octoOverlord.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/octoOverlord.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/octoOverlord.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/octoOverlord.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/octoOverlord.webp",
+    "branchPath": "apps/chaos-clash/public/cards/octoOverlord.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/octoOverlord.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.02,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.19,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "317312a9ddb8fc2f353c4b0115c893d553731709dd3406956df50022fe042d0e",
+    "deployedHeroSha256": "aa7e5a2485993049e179dea56df599d3449ef41af7615adc0db077cdf1e77375",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      52,
+      78,
+      419,
+      512
+    ],
+    "heroLuminanceMedian": 149.46
+  },
+  "junkGolem": {
+    "name": "Junk Golem",
+    "rarity": "mythic",
+    "source": "selected art roster GLB",
+    "sourceAsset": "junk-golem-high.glb",
+    "pose": "authored attack clip",
+    "hero": "junkGolem.png",
+    "portrait": "junkGolem.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "96a241dd66a35315ba77d536facf146c39c8ec27c57381eb0eb6df05eee3999b",
+    "oldPath": "card-root/stock/junkGolem.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/junkGolem.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/junkGolem.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/junkGolem.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/junkGolem.webp",
+    "branchPath": "apps/chaos-clash/public/cards/junkGolem.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/junkGolem.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.06,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.26,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "386c2eadf3885c341f4609c3895da7e18c84d13dd07c3553b840afb277fb06ca",
+    "deployedHeroSha256": "baef90dc1e11349b54ef77f1007942a9b869168f878dbb4964a317ecc8a6009d",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      73,
+      50,
+      412,
+      533
+    ],
+    "heroLuminanceMedian": 174.63
+  },
+  "stormWyrm": {
+    "name": "Storm Wyrm",
+    "rarity": "mythic",
+    "source": "stock game mesh",
+    "sourceAsset": "storm-wyrm-game-blue.glb",
+    "pose": "native attack",
+    "hero": "stormWyrm.png",
+    "portrait": "stormWyrm.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "983ae638e89d99325a9883c98dc995ad2941822838feece83d4b17a2074190d7",
+    "oldPath": "card-root/stock/stormWyrm.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/stormWyrm.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/stormWyrm.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/stormWyrm.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/stormWyrm.webp",
+    "branchPath": "apps/chaos-clash/public/cards/stormWyrm.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/stormWyrm.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.11,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.33,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "3fec1edd27eb5caade5b53b4c6c10d8838498e6ca1dd0c8f96eeb1ec2540a43b",
+    "deployedHeroSha256": "d62c5cb1dc77eb0f108779f9b26370f23d42d387a964a58daed4c35c186767b7",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      56,
+      120,
+      425,
+      469
+    ],
+    "heroLuminanceMedian": 127.82
+  },
+  "voidColossus": {
+    "name": "Void Colossus",
+    "rarity": "mythic",
+    "source": "selected art roster GLB",
+    "sourceAsset": "void-colossus-high.glb",
+    "pose": "authored attack clip",
+    "hero": "voidColossus.png",
+    "portrait": "voidColossus.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "2a890fcc69030f47e0efe3e5c9d9b0e52ebca1402e8be7da2ccb253fb6c31aea",
+    "oldPath": "card-root/stock/voidColossus.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/voidColossus.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/voidColossus.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/voidColossus.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/voidColossus.webp",
+    "branchPath": "apps/chaos-clash/public/cards/voidColossus.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/voidColossus.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.97,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.13,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "b70f70186063abe87954102c4f6786ffab7b687295158ce11e091039ece96766",
+    "deployedHeroSha256": "4aeb9f9683750e40a3d60fb31d8a3c6af4f23de128c5ca0d3daa934b76a05ecb",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      60,
+      103,
+      425,
+      482
+    ],
+    "heroLuminanceMedian": 134.5
+  },
+  "ravenQueen": {
+    "name": "Raven Queen",
+    "rarity": "legendary",
+    "source": "selected art roster GLB",
+    "sourceAsset": "raven-queen-high.glb",
+    "pose": "authored attack clip",
+    "hero": "ravenQueen.png",
+    "portrait": "ravenQueen.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "0ffd7414e27a0c34411d4ae753b293495a9e31608ccd71f2fff157ba66594f82",
+    "oldPath": "card-root/stock/ravenQueen.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/ravenQueen.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/ravenQueen.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/ravenQueen.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/ravenQueen.webp",
+    "branchPath": "apps/chaos-clash/public/cards/ravenQueen.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/ravenQueen.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.94,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.09,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "c395710761240685dc3b234cfa8f2369693c2a90101b8993beba26d1609dfe78",
+    "deployedHeroSha256": "9aed24b55da8d1bb76f6f9685e4e5e6f6acc557884f6ed2a88bc502c0d8e11c2",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      51,
+      134,
+      426,
+      450
+    ],
+    "heroLuminanceMedian": 141.25
+  },
+  "mechaShark": {
+    "name": "Mecha Shark",
+    "rarity": "epic",
+    "source": "selected art roster GLB",
+    "sourceAsset": "mecha-shark-high.glb",
+    "pose": "authored attack clip",
+    "hero": "mechaShark.png",
+    "portrait": "mechaShark.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "097d0bfa8be48a12bd2fad877afb3a6ae87a7869cbfd67d74ad57042255bf213",
+    "oldPath": "card-root/stock/mechaShark.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/mechaShark.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/mechaShark.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/mechaShark.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/mechaShark.webp",
+    "branchPath": "apps/chaos-clash/public/cards/mechaShark.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/mechaShark.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.9,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.05,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "ef2efab2efe97712a6b8f8ee79f3a504d952a0947a1f52bc3d2d40d6d6e39176",
+    "deployedHeroSha256": "c36801228047f61b32fd5256e06cbd95628d8eaecd4e4e787554115b1aa8ff9d",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      59,
+      91,
+      423,
+      491
+    ],
+    "heroLuminanceMedian": 174.55
+  },
+  "graffitiKid": {
+    "name": "Graffiti Kid",
+    "rarity": "epic",
+    "source": "stock game mesh",
+    "sourceAsset": "graffiti-kid-game-blue.glb",
+    "pose": "native attack",
+    "hero": "graffitiKid.png",
+    "portrait": "graffitiKid.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "f4bebb46c61109ed5a2194f1dda00a204b97239e14dfec612bf2dc1c677fb8e1",
+    "oldPath": "card-root/stock/graffitiKid.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/graffitiKid.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/graffitiKid.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/graffitiKid.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/graffitiKid.webp",
+    "branchPath": "apps/chaos-clash/public/cards/graffitiKid.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/graffitiKid.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.91,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.04,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "2fb5e9e3ccb670efdf7e635b76b245fab90107ff5a10ba13d556ff68fdd7661c",
+    "deployedHeroSha256": "a157a4547dabb3cc1e49fe2b525855dd536ead9d503f7fe1ab7f502f4f5bdb0a",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      104,
+      53,
+      378,
+      533
+    ],
+    "heroLuminanceMedian": 145.2
+  },
+  "skateGoblins": {
+    "name": "Skate Goblins",
+    "rarity": "rare",
+    "source": "stock game mesh",
+    "sourceAsset": "skate-goblins-game-blue.glb",
+    "pose": "native attack",
+    "hero": "skateGoblins.png",
+    "portrait": "skateGoblins.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "97237da7678acfc0d9cd771da593d33487286dc9825d9e7685cc90214fe354ce",
+    "oldPath": "card-root/stock/skateGoblins.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/skateGoblins.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/skateGoblins.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/skateGoblins.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/skateGoblins.webp",
+    "branchPath": "apps/chaos-clash/public/cards/skateGoblins.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/skateGoblins.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.92,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.07,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "2180496acfc98aa1cc102a2bdfccaf626371e806bf86cd9888a6fa1dab0b0d2e",
+    "deployedHeroSha256": "ba00b4638b33956548d5a3c3766ee64f2c386d987bb2855ecfd4add6e6441121",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      56,
+      105,
+      427,
+      484
+    ],
+    "heroLuminanceMedian": 147.51
+  },
+  "bubbleCannon": {
+    "name": "Bubble Cannon",
+    "rarity": "rare",
+    "source": "stock game mesh",
+    "sourceAsset": "bubble-cannon-game-blue.glb",
+    "pose": "native attack",
+    "hero": "bubbleCannon.png",
+    "portrait": "bubbleCannon.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "40369a6485ef2a2abd32f4723a31cdd25e021cdd875eaeabec79e3e0f5685524",
+    "oldPath": "card-root/stock/bubbleCannon.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/bubbleCannon.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/bubbleCannon.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/bubbleCannon.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/bubbleCannon.webp",
+    "branchPath": "apps/chaos-clash/public/cards/bubbleCannon.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/bubbleCannon.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.89,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.04,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "03490900b3dc0f4997ebea8de26b43adb84562d71a9fbb5b4e01e89fe57136d7",
+    "deployedHeroSha256": "bbe4f94d22b4b324ea3411c49c9ea346a0ee1aab058218abaf5c841b123a4399",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      56,
+      81,
+      424,
+      515
+    ],
+    "heroLuminanceMedian": 153.29
+  },
+  "fireflyDrones": {
+    "name": "Firefly Drones",
+    "rarity": "common",
+    "source": "stock game mesh",
+    "sourceAsset": "firefly-drones-game-blue.glb",
+    "pose": "native attack",
+    "hero": "fireflyDrones.png",
+    "portrait": "fireflyDrones.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "ee8d00caadb71a46b2f7b7112c93504eb0504bca169ec1fa2eb2e3d22e82c922",
+    "oldPath": "card-root/stock/fireflyDrones.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/fireflyDrones.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/fireflyDrones.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/fireflyDrones.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/fireflyDrones.webp",
+    "branchPath": "apps/chaos-clash/public/cards/fireflyDrones.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/fireflyDrones.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.86,
+        "p95RgbDifference": 2.96
+      },
+      "72": {
+        "meanRgbDifference": 1.01,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "400a60891eb71aaa0fd84821bfc985043b684bc9bec616d77bffab2037ae79f5",
+    "deployedHeroSha256": "3af82d5292de945d16d9447022933199f64c5b872981d3673376b687666f893f",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      53,
+      147,
+      425,
+      440
+    ],
+    "heroLuminanceMedian": 146.19
+  },
+  "pogoBot": {
+    "name": "Pogo Bot",
+    "rarity": "common",
+    "source": "stock game mesh",
+    "sourceAsset": "pogo-bot-game-blue.glb",
+    "pose": "native attack",
+    "hero": "pogoBot.png",
+    "portrait": "pogoBot.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "09d8c3aeb78ce2314ef2e6d0bef7f6fb42727d4ce4756694cc55b8b4a2c9066c",
+    "oldPath": "card-root/stock/pogoBot.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/pogoBot.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/pogoBot.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/pogoBot.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/pogoBot.webp",
+    "branchPath": "apps/chaos-clash/public/cards/pogoBot.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/pogoBot.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.86,
+        "p95RgbDifference": 2.96
+      },
+      "72": {
+        "meanRgbDifference": 1.02,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "c9bb631e995d337c85ef174b4eb0e0ddf91cd56dcbe24af4686995d887822d57",
+    "deployedHeroSha256": "92492908ca0d44e4b0b5a718375f8166b90bdc50c70172a6d54ee007136b0eb8",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      111,
+      53,
+      373,
+      535
+    ],
+    "heroLuminanceMedian": 156.62
+  },
+  "sabreTooth": {
+    "name": "Sabre-tooth",
+    "rarity": "rare",
+    "source": "stock game mesh",
+    "sourceAsset": "sabre-tooth-game-blue.glb",
+    "pose": "native attack",
+    "hero": "sabreTooth.png",
+    "portrait": "sabreTooth.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "4d7fce81b93a8c3e8d454b31ecc5d47a0f0b122d017fc932486dbdf03d775aca",
+    "oldPath": "card-root/stock/sabreTooth.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/sabreTooth.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/sabreTooth.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/sabreTooth.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/sabreTooth.webp",
+    "branchPath": "apps/chaos-clash/public/cards/sabreTooth.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/sabreTooth.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.08,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.31,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "09f5f4846c58d04e88b124859208128abec6b60ec9888b7d123752378c451584",
+    "deployedHeroSha256": "0d947d8cec8d441e4dd6019089c0918a0eec7bb12400ca511e54a2a22970b1eb",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      77,
+      50,
+      409,
+      532
+    ],
+    "heroLuminanceMedian": 172.66
+  },
+  "ninjaFrog": {
+    "name": "Ninja Frog",
+    "rarity": "rare",
+    "source": "selected art roster GLB",
+    "sourceAsset": "ninja-frog-high.glb",
+    "pose": "authored attack clip",
+    "hero": "ninjaFrog.png",
+    "portrait": "ninjaFrog.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "f80aecb22d5737b514a30c43ab6ca27b863d95e29c1cafd4b4496eabd2eb3c5e",
+    "oldPath": "card-root/stock/ninjaFrog.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/ninjaFrog.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/ninjaFrog.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/ninjaFrog.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/ninjaFrog.webp",
+    "branchPath": "apps/chaos-clash/public/cards/ninjaFrog.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/ninjaFrog.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.95,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.12,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "08e96ad211bfa1bcb1c238c66ffe7f0beacc29ac1afaa7e453daaa1f32c86d5a",
+    "deployedHeroSha256": "6698e8e7b538440e440d14b290aa5b0d9bf4a0f2e9948972f901ceb39a8180d2",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      53,
+      113,
+      423,
+      470
+    ],
+    "heroLuminanceMedian": 179.9
+  },
+  "boomBox": {
+    "name": "Boom Box",
+    "rarity": "rare",
+    "source": "selected art roster GLB",
+    "sourceAsset": "boom-box-high.glb",
+    "pose": "authored attack clip",
+    "hero": "boomBox.png",
+    "portrait": "boomBox.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "1bdcfb75aacd0f597a49263dfc5070c78f30aab30a806c9fb6137877f50ddc52",
+    "oldPath": "card-root/stock/boomBox.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/boomBox.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/boomBox.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/boomBox.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/boomBox.webp",
+    "branchPath": "apps/chaos-clash/public/cards/boomBox.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/boomBox.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.91,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.08,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "2fdf2dea7f2b6ee67fe75fd0b390945a81dc64ce12b7d22d5e6eae525e40a5d5",
+    "deployedHeroSha256": "8df6a59a4ec2b2fd5e7b9f1414607b22fa41d2ae6e03a16df530f27ee63ceb16",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      66,
+      52,
+      414,
+      528
+    ],
+    "heroLuminanceMedian": 170.53
+  },
+  "jetpackChimp": {
+    "name": "Jetpack Chimp",
+    "rarity": "rare",
+    "source": "stock game mesh",
+    "sourceAsset": "jetpack-chimp-game-blue.glb",
+    "pose": "native attack",
+    "hero": "jetpackChimp.png",
+    "portrait": "jetpackChimp.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "b5c1dec7d43529df07c3c4f0f706fcf1a6d17a5a6a6cf59be9765164110fe53a",
+    "oldPath": "card-root/stock/jetpackChimp.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/jetpackChimp.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/jetpackChimp.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/jetpackChimp.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/jetpackChimp.webp",
+    "branchPath": "apps/chaos-clash/public/cards/jetpackChimp.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/jetpackChimp.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.01,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.22,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "bb016f0ea58b88fb8caca3d5b6a10bbf3ca9d2a5e2aa86651e7c9e255d37132d",
+    "deployedHeroSha256": "4b6d53e3852a88f03a571589afcea595072b802eadd629c8f86baf8d255057f8",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      62,
+      49,
+      423,
+      533
+    ],
+    "heroLuminanceMedian": 142.64
+  },
+  "woollyMammoth": {
+    "name": "Woolly Mammoth",
+    "rarity": "epic",
+    "source": "selected art roster GLB",
+    "sourceAsset": "woolly-mammoth-high.glb",
+    "pose": "authored attack clip",
+    "hero": "woollyMammoth.png",
+    "portrait": "woollyMammoth.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "b1df6eb994e0956c844a787e7915d05d08885ab3b01ede4afdd5ec62ac6b3d5e",
+    "oldPath": "card-root/stock/woollyMammoth.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/woollyMammoth.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/woollyMammoth.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/woollyMammoth.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/woollyMammoth.webp",
+    "branchPath": "apps/chaos-clash/public/cards/woollyMammoth.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/woollyMammoth.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.95,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.13,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "80fe3ba491ddebcb5f964e9047cf6f69acf233a078e2248f92a5de8184501a02",
+    "deployedHeroSha256": "104abdebaf2ad4fa3df019a486833df8b065937360defe01d605bed86b7f862b",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      57,
+      98,
+      420,
+      485
+    ],
+    "heroLuminanceMedian": 170.9
+  },
+  "timeWarp": {
+    "name": "Time Warp",
+    "rarity": "epic",
+    "source": "painted original scene",
+    "sourceAsset": null,
+    "pose": null,
+    "hero": "timeWarp.png",
+    "portrait": "timeWarp.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "374ad6d6cac341b50b6383517a175abb855ceaf25bcdb93c8ef841d16d0564ea",
+    "oldPath": "card-root/stock/timeWarp.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/timeWarp.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/timeWarp.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/timeWarp.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/timeWarp.webp",
+    "branchPath": "apps/chaos-clash/public/cards/timeWarp.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/timeWarp.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.0,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.14,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "92805acd36d1412ef8c496dab99e39240934a4534b7eb9a3b5849092753bfe10",
+    "deployedHeroSha256": "0d22c5a341031a267e32e770718b9d027af17e220ede33a56c247e4955ed5e40",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      0,
+      0,
+      480,
+      600
+    ],
+    "heroLuminanceMedian": 117.21
+  },
+  "thunderRhino": {
+    "name": "Thunder Rhino",
+    "rarity": "legendary",
+    "source": "selected art roster GLB",
+    "sourceAsset": "thunder-rhino-high.glb",
+    "pose": "authored attack clip",
+    "hero": "thunderRhino.png",
+    "portrait": "thunderRhino.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "2c17757231754d5fa0fd9239ba628ebc52592737f277808824ada7407cc68af3",
+    "oldPath": "card-root/stock/thunderRhino.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/thunderRhino.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/thunderRhino.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/thunderRhino.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/thunderRhino.webp",
+    "branchPath": "apps/chaos-clash/public/cards/thunderRhino.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/thunderRhino.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.04,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.24,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "4854e797b27a3dbf3a5cd8280b9153da40786a64b7e1e7727a67eedff89b1159",
+    "deployedHeroSha256": "9c9f20630b9f9d517c94d42d9d44da25516a25a3062f389e547f40091ef6c3e6",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      63,
+      57,
+      427,
+      529
+    ],
+    "heroLuminanceMedian": 192.01
+  },
+  "phoenix": {
+    "name": "Phoenix",
+    "rarity": "mythic",
+    "source": "stock game mesh",
+    "sourceAsset": "phoenix-game-blue.glb",
+    "pose": "native attack",
+    "hero": "phoenix.png",
+    "portrait": "phoenix.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "bac8a415d2546119b4bf531fc98b68bceba05a713e55d3016bc2ef35c887495d",
+    "oldPath": "card-root/stock/phoenix.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/phoenix.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/phoenix.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/phoenix.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/phoenix.webp",
+    "branchPath": "apps/chaos-clash/public/cards/phoenix.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/phoenix.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.93,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.07,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "44cbbf5dd4791c5509b3ca551da00066c9db35d285ab5e2fa90c49bebba98339",
+    "deployedHeroSha256": "c5a9865ed585dce76e8bf2b999086998b2c6339303a1dd9c0d3b5a348d21f451",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      57,
+      155,
+      426,
+      437
+    ],
+    "heroLuminanceMedian": 163.82
+  },
+  "mushroomMob": {
+    "name": "Mushroom Mob",
+    "rarity": "common",
+    "source": "selected art roster GLB",
+    "sourceAsset": "mushroom-mob-high.glb",
+    "pose": "authored attack clip",
+    "hero": "mushroomMob.png",
+    "portrait": "mushroomMob.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "ce84225fbcb0d19aeae37be68ca87486a9bda06d41ce8492354fc86455956fa3",
+    "oldPath": "card-root/stock/mushroomMob.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/mushroomMob.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/mushroomMob.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/mushroomMob.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/mushroomMob.webp",
+    "branchPath": "apps/chaos-clash/public/cards/mushroomMob.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/mushroomMob.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.91,
+        "p95RgbDifference": 2.96
+      },
+      "72": {
+        "meanRgbDifference": 1.05,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "26671d5161803de4359f4f75cf4e2f0de1764f50029a335cf803b205e71e7871",
+    "deployedHeroSha256": "bfe9848a8c598bb0cb3f956477602a87543fcacea1b41f80e9eb3ae2aa1bd037",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      59,
+      84,
+      425,
+      504
+    ],
+    "heroLuminanceMedian": 197.63
+  },
+  "skyHarpoon": {
+    "name": "Sky Harpoon",
+    "rarity": "rare",
+    "source": "stock game mesh",
+    "sourceAsset": "sky-harpoon-game-blue.glb",
+    "pose": "native attack",
+    "hero": "skyHarpoon.png",
+    "portrait": "skyHarpoon.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "fcc715731b7f0b78627dfaf53b706a9c081965ccf093ba4a6ae96c571accb3e2",
+    "oldPath": "card-root/stock/skyHarpoon.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/skyHarpoon.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/skyHarpoon.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/skyHarpoon.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/skyHarpoon.webp",
+    "branchPath": "apps/chaos-clash/public/cards/skyHarpoon.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/skyHarpoon.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.0,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.2,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "c579b9c043bf9f5ceb99e99d48647fa497f485b03ccc8e7d2aca2a7905ec1a1b",
+    "deployedHeroSha256": "c32584fd0817ea2f064ac99398f856538e9436d384a81a4f4a0ff71b41ae94f9",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      50,
+      65,
+      421,
+      511
+    ],
+    "heroLuminanceMedian": 133.71
+  },
+  "mirrorKnight": {
+    "name": "Mirror Knight",
+    "rarity": "legendary",
+    "source": "selected art roster GLB",
+    "sourceAsset": "mirror-knight-high.glb",
+    "pose": "authored attack clip",
+    "hero": "mirrorKnight.png",
+    "portrait": "mirrorKnight.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "1335d8f50459d9104a8ebe8a1e4e9dfa5339574f61a60e9418dd80fb825ef164",
+    "oldPath": "card-root/stock/mirrorKnight.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/mirrorKnight.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/mirrorKnight.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/mirrorKnight.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/mirrorKnight.webp",
+    "branchPath": "apps/chaos-clash/public/cards/mirrorKnight.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/mirrorKnight.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.01,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.17,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "70b228e6738a96913c2544ef68c6b681b79bc1b280e73e57610563166cfbd7dc",
+    "deployedHeroSha256": "ae46ce7a09af2086bf1635164fb69bb3b40a1b67728573ddd83e60106368404e",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      60,
+      43,
+      425,
+      519
+    ],
+    "heroLuminanceMedian": 186.6
+  },
+  "snowballRoller": {
+    "name": "Snowball Roller",
+    "rarity": "epic",
+    "source": "selected art roster GLB",
+    "sourceAsset": "snowball-roller-high.glb",
+    "pose": "authored attack clip",
+    "hero": "snowballRoller.png",
+    "portrait": "snowballRoller.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "765d89a0569dbcf996b65b163dd2f318f8c391f2a9ee0bd8e2cd307b404c729b",
+    "oldPath": "card-root/stock/snowballRoller.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/snowballRoller.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/snowballRoller.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/snowballRoller.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/snowballRoller.webp",
+    "branchPath": "apps/chaos-clash/public/cards/snowballRoller.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/snowballRoller.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.9,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.05,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "94e6e12032eb3e0934ad8270702bd00fa54ce022d44fae2b8cf79271cd444299",
+    "deployedHeroSha256": "fe2f32341369cece5429f89118ebab8de25600da480d10e33b95b63cf397754d",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      62,
+      49,
+      413,
+      535
+    ],
+    "heroLuminanceMedian": 214.8
+  },
+  "lanternGhost": {
+    "name": "Lantern Ghost",
+    "rarity": "rare",
+    "source": "selected art roster GLB",
+    "sourceAsset": "lantern-ghost.high.glb",
+    "pose": "authored attack clip",
+    "hero": "lanternGhost.png",
+    "portrait": "lanternGhost.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "3769f663fd5e8cd1370c6c8b4c24767f97a3f8b070008cc20c11fa29ac2896d3",
+    "oldPath": "card-root/stock/lanternGhost.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/lanternGhost.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/lanternGhost.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/lanternGhost.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/lanternGhost.webp",
+    "branchPath": "apps/chaos-clash/public/cards/lanternGhost.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/lanternGhost.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.91,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.06,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "42698a6b43122be594d39e141cfb3f2eb1de1b11e777877a4b28f40fc7f45c85",
+    "deployedHeroSha256": "81bc6a9f44850eae222dc7813e032982f4ff2e5740ee839bfb3bf6c076beb618",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      59,
+      85,
+      431,
+      513
+    ],
+    "heroLuminanceMedian": 191.8
+  },
+  "beehive": {
+    "name": "Beehive",
+    "rarity": "epic",
+    "source": "stock game mesh",
+    "sourceAsset": "beehive-game-blue.glb",
+    "pose": "native attack",
+    "hero": "beehive.png",
+    "portrait": "beehive.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "1885378682bc2472baa2696e2b3dc22614cfc3bdd2b601a79c50414257b0fcf4",
+    "oldPath": "card-root/stock/beehive.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/beehive.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/beehive.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/beehive.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/beehive.webp",
+    "branchPath": "apps/chaos-clash/public/cards/beehive.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/beehive.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.95,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.12,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "4a74c470ae5d64c748e18ec00071e8f8681329b38deff59c817bbed7263f1396",
+    "deployedHeroSha256": "3a71d4a9a33a4cde1216e8799c2625dcca297dc9776464d64378fbd70d7ba2c6",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      56,
+      75,
+      423,
+      517
+    ],
+    "heroLuminanceMedian": 160.48
+  },
+  "tarPit": {
+    "name": "Tar Pit",
+    "rarity": "common",
+    "source": "painted original scene",
+    "sourceAsset": null,
+    "pose": null,
+    "hero": "tarPit.png",
+    "portrait": "tarPit.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "e8e8c414e8b298056ed0fc46210ee90489c4695ecf7e90d23bbd4ecb5a17ea6f",
+    "oldPath": "card-root/stock/tarPit.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/tarPit.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/tarPit.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/tarPit.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/tarPit.webp",
+    "branchPath": "apps/chaos-clash/public/cards/tarPit.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/tarPit.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 0.9,
+        "p95RgbDifference": 2.96
+      },
+      "72": {
+        "meanRgbDifference": 1.04,
+        "p95RgbDifference": 3.0
+      }
+    },
+    "deployedSha256": "06dd40eb20b8ab427bf03d9e3657c701956038daa84a970e4b3cd268be084684",
+    "deployedHeroSha256": "fc2abd875dd212288aa4c7008051da821547b205d70ac324b42357bf99f25232",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      0,
+      0,
+      480,
+      600
+    ],
+    "heroLuminanceMedian": 71.17
+  },
+  "healingRain": {
+    "name": "Healing Rain",
+    "rarity": "epic",
+    "source": "painted original scene",
+    "sourceAsset": null,
+    "pose": null,
+    "hero": "healingRain.png",
+    "portrait": "healingRain.png",
+    "dimensions": [
+      480,
+      600
+    ],
+    "portraitSha256": "b8548358cacd7dc2b0de5df02ab711832a7bce15d6a360f5c56eebf93574e2ee",
+    "oldPath": "card-root/stock/healingRain.png",
+    "oldRevision": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+    "approvedPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/portraits/healingRain.png",
+    "approvedHeroPath": "ChaosArtCards/apps/chaos-clash/art-astra/cards/hero/healingRain.png",
+    "approvedHashValid": true,
+    "deployedPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/healingRain.webp",
+    "deployedHeroPath": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hero/healingRain.webp",
+    "branchPath": "apps/chaos-clash/public/cards/healingRain.webp",
+    "branchHeroPath": "apps/chaos-clash/public/cards/hero/healingRain.webp",
+    "branchRevision": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+    "nativeResourceDimensions": [
+      384,
+      480
+    ],
+    "nativeHeroDimensions": [
+      288,
+      360
+    ],
+    "comparisonRgbAtPx": {
+      "58": {
+        "meanRgbDifference": 1.04,
+        "p95RgbDifference": 3.0
+      },
+      "72": {
+        "meanRgbDifference": 1.19,
+        "p95RgbDifference": 4.0
+      }
+    },
+    "deployedSha256": "ae8bc123585e1dca0295dc5c61009bc661c7285608175ff56352cc96a4e609bd",
+    "deployedHeroSha256": "10b9c6ff749321619e363618cdeeee693b599b259b5a6a839b78200ea0b369f4",
+    "portraitMatchesBranch": true,
+    "heroMatchesBranch": true,
+    "heroBounds": [
+      0,
+      0,
+      480,
+      600
+    ],
+    "heroLuminanceMedian": 197.84
+  }
+}

@@ -1,36 +1,51 @@
 // The results screen after a battle against the bot (crowns, rewards, play again).
+// Astra's match-states targets (results-victory / defeat / draw-bright): a medal over the
+// title, a framed panel with both team plates and their crowns, a rewards tray, quest chips,
+// a stats strip and Play again / OK. Every value stays live text.
 import { ARENAS, CHESTS, type BattleRewards, type MatchResult, type Simulation, type Team } from '@games/chaos-core';
 import { chestSvg } from './economyUi';
 import { button, el } from './dom';
-import { ICON } from './icons';
+import { kitUrl } from './kit';
 import type { Menus } from './menus';
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function showResults(m: Menus, result: MatchResult, sim: Simulation, me: Team, names: [string, string], rw: BattleRewards, onAgain: () => void, onMenu: () => void) {
   const d = m.results;
   d.innerHTML = '';
   const win = result.winner === me, draw = result.winner === null;
-  d.append(el('h2', `outline ${win ? 'win' : draw ? 'draw' : 'lose'}`, win ? 'Victory!' : draw ? 'Draw' : 'Defeat'));
+  const kind = win ? 'win' : draw ? 'draw' : 'lose';
+  d.className = `cc-results ${kind}`;
+  d.append(el('div', `cc-resmedal ${kind}`));
+  d.append(el('h2', `outline ${kind}`, win ? 'Victory!' : draw ? 'Draw' : 'Defeat'));
+  const box = el('div', 'cc-resbox');
   const why = { 'main tower': 'Main tower destroyed!', 'more towers': 'More crowns when time ran out', 'overtime tower': 'First tower down in overtime', draw: 'Same crowns at the end' }[result.reason];
-  d.append(el('div', 'stat', why));
-  const crowns = (n: number, color: string) => `<div class="big">${[0, 1, 2].map((i) => ICON.crown(i < n ? color : '#9aa3bd').replace('<svg', `<svg class="${i < n ? 'on' : ''}" style="animation-delay:${0.3 + i * 0.25}s"`)).join('')}</div>`;
-  const vs = el('div', 'vs');
+  box.append(el('div', 'stat', why));
   const them: Team = me === 0 ? 1 : 0;
-  vs.innerHTML = `<div class="side"><div class="name">${names[0]}</div>${crowns(result.stars[me], '#ffcf33')}</div><div class="t outline" style="font-size:22px">VS</div><div class="side"><div class="name">${names[1]}</div>${crowns(result.stars[them], '#ff8a95')}</div>`;
-  d.append(vs);
+  const crowns = (n: number, rival: boolean) => `<div class="big">${[0, 1, 2].map((i) => `<i class="cr${i < n ? ' on' : ''}${rival ? ' rival' : ''}" style="animation-delay:${0.3 + i * 0.25}s"></i>`).join('')}</div><b class="n">${n}</b>`;
+  const vs = el('div', 'vs');
+  vs.innerHTML = `<div class="side ally"><i class="crest"></i><div class="name">${esc(names[0])}</div>${crowns(result.stars[me], false)}</div><div class="vsb">VS</div><div class="side rival"><i class="crest"></i><div class="name">${esc(names[1])}</div>${crowns(result.stars[them], true)}</div>`;
+  box.append(vs);
   // rewards: trophies, XP, chest, quests
   const rew = el('div', 'cc-rewards');
-  rew.innerHTML = `<div class="r tro">${ICON.trophy}<b class="outline">${rw.trophies >= 0 ? '+' : ''}${rw.trophies}</b></div>
-    <div class="r xp"><span class="lvnum">XP</span><b class="outline">+${rw.xp}</b>${rw.levelsGained ? '<i>Level up!</i>' : ''}</div>
-    ${rw.chest ? `<div class="r chest">${chestSvg(rw.chest)}<span>${CHESTS[rw.chest].name}</span></div>` : rw.slotsFull ? `<div class="r chest full">${chestSvg('wooden')}<span>Chest slots full!</span></div>` : ''}`;
-  d.append(rew);
-  if (rw.newArena !== null) d.append(el('div', 'cc-newarena outline', `New arena: ${ARENAS[rw.newArena].name}!`));
+  const slot = (cls: string, icon: string, big: string, label: string, extra = '') => `<div class="r ${cls}">${icon}<b>${big}</b><small>${label}</small>${extra}</div>`;
+  rew.innerHTML = `<h4>Rewards</h4><div class="slots">${slot('tro', `<img src="${kitUrl('img/trophy.webp')}" alt="">`, `${rw.trophies >= 0 ? '+' : ''}${rw.trophies}`, 'Trophies')}`
+    + slot('xp', '<span class="lvnum">XP</span>', `+${rw.xp}`, 'XP', rw.levelsGained ? '<i>Level up!</i>' : '')
+    + (rw.chest ? slot('chest', chestSvg(rw.chest), CHESTS[rw.chest].name, 'Chest') : rw.slotsFull ? slot('chest full', chestSvg('wooden'), 'Slots full!', 'Chest') : slot('chest none', '', '-', 'No chest'))
+    + '</div>';
+  box.append(rew);
+  if (rw.newArena !== null) box.append(el('div', 'cc-newarena outline', `New arena: ${ARENAS[rw.newArena].name}!`));
   const qs = rw.quests.filter((q) => q.progress > 0);
-  if (qs.length) d.append(el('div', 'cc-resquests', qs.map((q) => `<div class="${q.done ? 'done' : ''}"><span>${q.text}</span><b>${q.progress}/${q.goal}${q.done ? ' ✓' : ''}</b></div>`).join('')));
+  if (qs.length) box.append(el('div', 'cc-resquests', qs.map((q) => `<div class="${q.done ? 'done' : ''}"><span>${q.text}</span><b>${q.progress}/${q.goal}${q.done ? ' ✓' : ''}</b></div>`).join('')));
   const p = sim.players[me];
   const mods = Object.values(p.mods).flat().length;
-  d.append(el('div', 'stat', `Cards played: ${p.cardsPlayed} · Elixir spent: ${p.energySpent} · Chaos upgrades: ${mods} · Time: ${Math.floor(result.tick / 20 / 60)}:${String(Math.floor(result.tick / 20) % 60).padStart(2, '0')}`));
+  const time = `${Math.floor(result.tick / 20 / 60)}:${String(Math.floor(result.tick / 20) % 60).padStart(2, '0')}`;
+  const stats = el('div', 'cc-resstats', [[p.cardsPlayed, 'Cards'], [p.energySpent, 'Elixir'], [mods, 'Upgrades'], [time, 'Time']].map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join(''));
+  stats.setAttribute('aria-label', `Cards played: ${p.cardsPlayed} · Elixir spent: ${p.energySpent} · Chaos upgrades: ${mods} · Time: ${time}`);
+  box.append(stats);
   const row = el('div', 'cc-row');
-  row.append(button('Play again', 'sun', onAgain), button('OK', 'green', onMenu));
-  d.append(row);
+  row.append(button('Play again', 'sun', onAgain), button('OK', 'blue', onMenu));
+  box.append(row);
+  d.append(box);
   m.show('results');
 }

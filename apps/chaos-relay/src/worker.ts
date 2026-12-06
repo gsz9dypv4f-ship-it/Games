@@ -35,7 +35,7 @@ export interface Env {
 
 const VERSION = 1;
 /** API calls that change something (rate-limited per IP) */
-const WRITES = new Set(['/api/name', '/api/friend', '/api/invite', '/api/match']);
+const WRITES = new Set(['/api/name', '/api/friend', '/api/invite', '/api/match', '/api/result']);
 const MAX_MESSAGE = 300_000;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -194,11 +194,16 @@ export class Room extends DurableObject<Env> {
       // looked at below must not be taken for a broken hello)
       if (!msg || typeof msg !== 'object' || (msg as { type?: unknown }).type !== 'hello') return;
       // card levels come from the server-stored progress, never from the phone
-      msg = await this.realLevels(msg as Record<string, unknown>);
+      const { hello, verifiedEmotes, unowned } = await this.realLevels(msg as Record<string, unknown>);
       // (the socket may have closed while waiting)
       if (ws.readyState !== WebSocket.OPEN) return;
+      if (unowned) {
+        ws.send(JSON.stringify({ type: 'error', code: 'bad_deck', message: 'Your deck has a card not found in your account. Sync progress or pick an owned card and try again.' } satisfies ServerMsg));
+        ws.close(4000, 'bad_deck');
+        return;
+      }
       this.helloBuffer = [];
-      const r = this.room.hello(msg, now);
+      const r = this.room.hello(hello, now, verifiedEmotes);
       if (!r.ok) {
         this.helloBuffer = null;
         ws.send(JSON.stringify({ type: 'error', code: r.code, message: r.message } satisfies ServerMsg));
@@ -216,15 +221,18 @@ export class Room extends DurableObject<Env> {
     await this.after();
   }
 
-  private async realLevels(h: Record<string, unknown>): Promise<Record<string, unknown>> {
+  private async realLevels(h: Record<string, unknown>): Promise<{ hello: Record<string, unknown>; verifiedEmotes: string[]; unowned?: string }> {
+    // A room token resumes the already-validated saved loadout. The phone's
+    // current deck can legitimately differ after reload; do not revalidate it.
+    if (h.mode === 'rejoin') return { hello: { ...h, account: undefined }, verifiedEmotes: [] };
     const a = (h.account ?? {}) as { id?: unknown; key?: unknown };
     try {
       const r = await this.env.DIR.get(this.env.DIR.idFromName('global')).fetch('https://dir/internal/levels', { method: 'POST', body: JSON.stringify({ id: a.id, key: a.key, deck: h.deck }) });
-      const v = (await r.json()) as { levels: Record<string, number>; towerLevel: number; known: boolean };
+      const v = (await r.json()) as { levels: Record<string, number>; towerLevel: number; known: boolean; verifiedEmotes?: string[]; unowned?: string };
       // the id only goes in when the key checked out (online 1v1 trophies are tied to it)
-      return { ...h, account: undefined, accountId: v.known ? a.id : undefined, levels: v.levels, towerLevel: v.towerLevel };
+      return { hello: { ...h, account: undefined, accountId: v.known ? a.id : undefined, levels: v.levels, towerLevel: v.towerLevel }, verifiedEmotes: v.known ? v.verifiedEmotes ?? [] : [], unowned: v.known ? v.unowned : undefined };
     } catch {
-      return { ...h, account: undefined, accountId: undefined, levels: {}, towerLevel: 1 };
+      return { hello: { ...h, account: undefined, accountId: undefined, levels: {}, towerLevel: 1 }, verifiedEmotes: [] };
     }
   }
 

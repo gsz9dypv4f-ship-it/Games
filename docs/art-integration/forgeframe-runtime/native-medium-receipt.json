@@ -1,0 +1,87 @@
+{
+  "scope": "Matched production View/UnitRenderer/HUD/Simulation, Sunny Park Medium bake and Medium→High scan pack; deterministic fixture, not full app or device performance.",
+  "base": "63e8af8167e99e917305258ca8929ebeb4e876b5",
+  "art": "7887649b8ba5c7fccc1a825668f83c117dead370",
+  "heightDelta": 1.510631619794367e-10,
+  "stock": {
+    "info": {
+      "quality": "medium",
+      "viewport": [
+        390,
+        845
+      ],
+      "backend": "webgpu-webgl2-fallback",
+      "heights": [
+        {
+          "team": 0,
+          "x": 9.7,
+          "y": 18.9,
+          "height": 7.3212985582875305,
+          "radius": 0.9
+        },
+        {
+          "team": 1,
+          "x": 19.9,
+          "y": 29,
+          "height": 7.3212985582875305,
+          "radius": 0.9
+        }
+      ],
+      "highTriangles": 16798,
+      "teamMask": false,
+      "clips": [],
+      "rig": "humanoid",
+      "stockSizing": true,
+      "outline": true
+    },
+    "assets": [
+      "/models/mech-titan.high.glb",
+      "/models/mech-titan.low.glb"
+    ],
+    "errors": []
+  },
+  "forgeframe": {
+    "info": {
+      "quality": "medium",
+      "viewport": [
+        390,
+        845
+      ],
+      "backend": "webgpu-webgl2-fallback",
+      "heights": [
+        {
+          "team": 0,
+          "x": 9.7,
+          "y": 18.9,
+          "height": 7.321298558438594,
+          "radius": 0.9
+        },
+        {
+          "team": 1,
+          "x": 19.9,
+          "y": 29,
+          "height": 7.321298558438594,
+          "radius": 0.9
+        }
+      ],
+      "highTriangles": 5432,
+      "teamMask": true,
+      "clips": [
+        "idle",
+        "walk",
+        "attack",
+        "hit",
+        "death",
+        "deploy"
+      ],
+      "rig": "skinned",
+      "stockSizing": false,
+      "outline": true
+    },
+    "assets": [
+      "/models/mech-titan.high.glb",
+      "/models/mech-titan.low.glb"
+    ],
+    "errors": []
+  }
+}

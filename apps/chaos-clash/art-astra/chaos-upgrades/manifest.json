@@ -9,7 +9,7 @@
     "legendary",
     "unstoppable"
   ],
-  "runtimeSpriteGzipBytes": 28265,
+  "runtimeSpriteGzipBytes": 29521,
   "byUpgradeId": {
     "scrapBot.split": {
       "id": "scrapBot.split",
@@ -253,7 +253,7 @@
       "file": "icons/hacker--takeover.svg",
       "frame": "frames/unstoppable.svg",
       "symbol": "u-hacker--takeover",
-      "sha256": "299ec638d5890f6faab953cb3b0e53d84fb57995f0da5ba7809c77229e61b68d",
+      "sha256": "c0625ef5093832b4536caacea5f6bff59aaf73439c31028a80f64d06cfa797a6",
       "animatedOverlay": "frames/unstoppable-sparkle.svg"
     },
     "mechTitan.fists": {
@@ -327,7 +327,7 @@
       "file": "icons/raptorRider--stampede.svg",
       "frame": "frames/epic.svg",
       "symbol": "u-raptorRider--stampede",
-      "sha256": "75719ae9e5e2066a4d5591dba7ac8c15626a63e175a859291757ce6a9ef09f03"
+      "sha256": "6f1cd1330d31dc90084c68423cb81fb89d39627be9bed1060db49373f1a947a6"
     },
     "raptorRider.twins": {
       "id": "raptorRider.twins",
@@ -817,7 +817,7 @@
       "file": "icons/gravityWell--implode.svg",
       "frame": "frames/epic.svg",
       "symbol": "u-gravityWell--implode",
-      "sha256": "3e6d77869904fa209fa257fb634d7f5bbccdf0ca8bc3931f46f142ec72633ce8"
+      "sha256": "a923033b8f1eec5a40ae81c5ebb84b3097da0eb29cfe069fdafcc75cf6f8787f"
     },
     "gravityWell.haste": {
       "id": "gravityWell.haste",
@@ -1135,7 +1135,7 @@
       "file": "icons/ravenQueen--night2.svg",
       "frame": "frames/unstoppable.svg",
       "symbol": "u-ravenQueen--night2",
-      "sha256": "0baba12625216c007ef0824748aaedfe7e52530287d8ad4e52b3404262184870",
+      "sha256": "ea151b185e3cdd0c74258566bb0e6c1282fa892506e265d162fcf1951696120b",
       "animatedOverlay": "frames/unstoppable-sparkle.svg"
     },
     "mechaShark.sonar": {
@@ -2213,7 +2213,7 @@
       "file": "icons/healingRain--monsoon.svg",
       "frame": "frames/unstoppable.svg",
       "symbol": "u-healingRain--monsoon",
-      "sha256": "bc840798a9be13e8903b3ea7a924c09a99c8c33f78a7782d54d7c14e7d2af027",
+      "sha256": "5ba7d56bf50696ca7f9e59ab968e4a098ab65c914e9dd9f9c2a68a49daeac17b",
       "animatedOverlay": "frames/unstoppable-sparkle.svg"
     }
   }

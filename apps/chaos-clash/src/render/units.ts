@@ -71,6 +71,7 @@ interface Visual {
   untilAttack?: number;
   /** charging last frame / when the last blow landed (the Thunder Rhino's charge clip) */
   wasCharging?: boolean; chargedBlow?: boolean;
+  riftImpact?: number;
 }
 
 /** Update D: a unit that just died keeps being drawn for a moment: it flinches, topples and
@@ -181,12 +182,31 @@ export class UnitRenderer {
   /** scanned models in use (one InstancedMesh per unit type; code-built parts are skipped for these) */
   private scanned = new Map<UnitModelKind, { si: ScanInstances; scan: Scan; n: number }>();
 
-  /** skin: the player's tower skin colours (trophy road cosmetic); null = classic
+  private skinResources: Array<THREE.Material | THREE.BufferGeometry> = [];
+
+  /** skin: the player's cosmetic motif colours; null = classic
    *  scans: the scanned models (from render/scans.ts); kinds missing there use the code-built model */
   private readonly towerArt: ThemedTowerPack | null;
   constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null, towerTier?: TowerArtTier) {
     this.towerArt = ThemedTowerPack.forScene(scene, towerTier);
     const mats = makeMaterials();
+    const skinTrim = skin ? (() => {
+      const motif = parseInt(skin[0].slice(1), 16) % 3; // pennant, kite and shield silhouettes
+      const shape = new THREE.Shape();
+      shape.moveTo(0, .35);
+      for (const [x, y] of (motif === 0 ? [[.78, .18], [.57, -.05], [.76, -.28], [0, -.35]]
+        : motif === 1 ? [[.48, .20], [.75, 0], [.48, -.21], [0, -.35]]
+        : [[.70, .30], [.74, -.08], [.48, -.35], [0, -.25]])) shape.lineTo(x, y);
+      shape.closePath();
+      const cloth = new THREE.ShapeGeometry(shape);
+      const pin = new THREE.OctahedronGeometry(.23, 0);
+      const pole = new THREE.CylinderGeometry(.045, .065, 1.3, 6);
+      const paint = new THREE.MeshToonMaterial({ color: skin[0], side: THREE.DoubleSide });
+      const trim = new THREE.MeshToonMaterial({ color: skin[1] });
+      const lowlight = new THREE.MeshToonMaterial({ color: '#293d71' });
+      this.skinResources.push(cloth, pin, pole, paint, trim, lowlight);
+      return { cloth, pin, pole, paint, trim, lowlight };
+    })() : null;
     for (const kind of Object.keys(UNIT_MODELS) as UnitModelKind[]) {
       const max = kind === 'alienSwarm' || kind === 'miniBot' ? 90 : kind === 'smallGoo' ? 30 : 40;
       const list: PartMeshes[] = [];
@@ -291,17 +311,17 @@ export class UnitRenderer {
       rubble.add(shard);
       rubble.visible = false;
       stock.add(rubble);
-      // tower skin: a pennant in the skin's colours on top of the player's towers
-      if (skin && colorOf(t.team) === 0) {
+      // Personal trim only; never recolor or replace the broad gameplay team panels.
+      if (skinTrim && colorOf(t.team) === 0) {
         const flag = new THREE.Group();
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.6, 6), new THREE.MeshToonMaterial({ color: skin[1] }));
-        pole.position.y = 0.8;
-        const clothGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.95, -0.22, 0), new THREE.Vector3(0, -0.55, 0)]);
-        clothGeo.computeVertexNormals();
-        const cloth = new THREE.Mesh(clothGeo, new THREE.MeshToonMaterial({ color: skin[0], side: THREE.DoubleSide }));
-        cloth.position.y = 1.55;
-        flag.add(pole, cloth);
-        flag.position.set(type === 'main' ? 0.9 : 0.75, (type === 'main' ? TOWER_TOP.main : TOWER_TOP.side) - 0.2, 0);
+        const stem = new THREE.Mesh(skinTrim.pole, skinTrim.lowlight);
+        stem.position.y = .65;
+        const cloth = new THREE.Mesh(skinTrim.cloth, skinTrim.paint);
+        cloth.position.y = 1.25;
+        const clasp = new THREE.Mesh(skinTrim.pin, skinTrim.trim);
+        clasp.position.set(.14, .78, .04);
+        flag.add(stem, cloth, clasp);
+        flag.position.set(type === 'main' ? .95 : .73, (type === 'main' ? TOWER_TOP.main : TOWER_TOP.side) - .14, 0);
         group.add(flag);
         parts.set('skinFlag', flag);
       }
@@ -349,6 +369,10 @@ export class UnitRenderer {
           const skin = this.scanned.get(v.kind)?.scan.skin;
           this.dying.push({ v, t: time, pose, dir: v.seed < 0.5 ? 1 : -1, dur: skin?.anim.clips.death ? clipSeconds(skin.anim, 'death') + SKIN_SINK : DEATH_SECONDS });
         }
+      }
+      if (ev.type === 'expansionFx' && ev.card === 'riftjawLeviathan' && ev.cue === 'impact' && !ev.step && ev.id !== undefined) {
+        const v = this.visuals.get(ev.id);
+        if (v) v.riftImpact = time;
       }
       if (ev.type === 'attack') {
         const v = this.visuals.get(ev.id);
@@ -411,7 +435,7 @@ export class UnitRenderer {
       const held = e.frozen > 0 || e.stunned > 0;
       v.animT = (v.animT ?? time) + (held ? 0 : dt);
       st.age = time - v.born; st.phase = v.phase; st.move = held ? 0 : v.move; st.attack = time - v.attack; st.time = v.animT; st.seed = v.seed;
-      st.deploy = 1 - Math.min(1, e.deployTicks / 20); st.special = e.charging;
+      st.deploy = 1 - Math.min(1, e.deployTicks / 20); st.special = e.charging || !!e.riftMotion;
       // Skate Goblins kickflip over the water; Pogo Bot is mid-bounce
       const skating = !!e.fx.leap && !e.flying && inRiver(y) && !onBridge(x);
       const hopK = v.hop ? (time - v.hop.t) / 0.4 : 2;
@@ -450,6 +474,14 @@ export class UnitRenderer {
         lift = k < 0.45 ? 7 * Math.sin((k / 0.45) * (Math.PI / 2)) : 7 * (1 - glide * glide);
         rootYaw = Math.atan2(e.diveX - x, -(e.diveY - y));
       }
+      // Only pose the authoritative burrow. The simulation already advances x/y along this route.
+      if (e.riftMotion) {
+        const m = e.riftMotion;
+        rootYaw = Math.atan2(m.tx - m.x, -(m.ty - m.y));
+        tmpQ.setFromAxisAngle(UP, rootYaw);
+        const age = Math.max(0, sim.tick + alpha - m.start) / Math.max(1, m.end - m.start);
+        lift -= age < 0.43 ? age * 0.44 : Math.sin(Math.PI * Math.min(1, (age - 0.43) / 0.57)) * 2.1;
+      }
       const base = toWorldInto(baseV, bx - Math.sin(rootYaw) * kbDist, by + Math.cos(rootYaw) * kbDist, hover + dr.y + lift);
       const root = rootM.compose(base, tmpQ, tmpS.set(scale / land ** 0.5, scale * land, scale / land ** 0.5));
       (v.root ??= new THREE.Matrix4()).copy(root);
@@ -475,7 +507,10 @@ export class UnitRenderer {
           // a building "walks" (its tracking loop) while it has a target
           const move = e.kind === 'building' ? (target && !held ? 1 : 0) : st.move;
           const charged = time - v.attack < 1.5 ? !!v.chargedBlow : e.charging;
-          this.writeSkin(sc, root, v.scanH, v, time, ct, chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
+          const riftAnim = e.riftMotion
+            ? Math.max(0, sim.tick + alpha - e.riftMotion.start) / TICK_RATE
+            : v.riftImpact !== undefined && time - v.riftImpact < .35 ? 1.08 + (time - v.riftImpact) * 1.7 : null;
+          this.writeSkin(sc, root, v.scanH, v, time, ct, riftAnim !== null && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: riftAnim } : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
         } else this.writeScan(sc, kind, root, v.scanH, st.move, v, time, ct);
       }
       v.wasCharging = e.charging;
@@ -753,6 +788,7 @@ export class UnitRenderer {
     for (const im of [this.shadows, this.rings, this.auras, this.barBg, this.barFill]) this.scene.remove(im);
     for (const t of this.towers.values()) { t.themed?.dispose(); this.scene.remove(t.group); }
     this.towerArt?.dispose();
+    for (const item of this.skinResources) item.dispose();
     for (const sc of this.scanned.values()) this.scene.remove(sc.si.mesh);
   }
 }

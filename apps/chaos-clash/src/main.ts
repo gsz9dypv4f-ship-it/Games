@@ -1,8 +1,9 @@
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './preview'; // first: the preview copy keeps its own save (no-op in the live game)
 import './ui/style.css';
+import './ui/enamel.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { seatTeam, ARENAS, exportCode, importCode, COSMETICS, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
+import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, equippedEmotes, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
@@ -50,6 +51,8 @@ declare global {
   interface Window {
     __chaos?: {
       screen: () => string | null;
+      /** TEST HOOK: every chaos upgrade [id, tier] (UI screenshots stage offers of each tier) */
+      mods?: () => Array<[string, string]>;
       match: () => Match | null;
       fastForward: (seconds: number) => void;
       audioReady?: () => boolean;
@@ -388,9 +391,10 @@ async function main() {
         names: [teamName(mine), teamName(them)], levels: [tl[mine], tl[them]], cardLevels: [lv[you] ?? {}, lv[them] ?? {}],
         trophies: [profile.trophies, 0],
         muted: !settings.sound,
-        towerSkin: profile.cosmetics.towerSkin === 'skin.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.towerSkin)?.colors ?? null,
+        towerSkin: towerSkinFor(profile, ARENAS.findIndex((a) => a.id === currentArena()))?.colors ?? null,
         cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,
-        emotes: profile.emotes,
+        cardBackId: profile.cosmetics.cardBack,
+        emotes: equippedEmotes(profile),
         toggleMute: () => { settings.sound = !settings.sound; saveSettings(settings); audio.setSound(settings.sound); return !settings.sound; },
         onQuit: () => online.leave(), // leaving an online match hands the win to your friend
         onEnd: () => onEnd(),
@@ -424,6 +428,23 @@ async function main() {
     match?.dispose();
     match = null;
     ensureWorld();
+    // Prefer the lightweight baked scene even when the player taps as soon as
+    // Home opens. The ongoing prefetch is shared; an asset fault can't gate play.
+    const arena = currentArena();
+    const tier = view.quality;
+    const ready = arena === 'sunny' ? sunnyTexTier(tier) : arenaBakeTier(arena, tier);
+    if (!ready) {
+      menus.menu.setAttribute('aria-busy', 'true');
+      const artwork = arena === 'sunny' ? loadSunnyBake(tier, view.renderer) : loadArenaBake(arena, tier, view.renderer);
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([artwork.catch(() => undefined), new Promise<void>((resolve) => { timeout = setTimeout(resolve, 1_500); })]);
+      } finally {
+        clearTimeout(timeout);
+        menus.menu.removeAttribute('aria-busy');
+      }
+      ensureWorld();
+    }
     menus.show(null);
     // first battle (tutorial): a soft bot with level 1 cards; after that the bot's skill,
     // deck, card levels and towers all come from your trophies (see botTiers.ts)
@@ -436,7 +457,8 @@ async function main() {
     const botTrophies = ranked?.botTrophies ?? profile.trophies;
     const bot = makeBotOpponent(botTrophies, seed, { tutorial });
     const names: [string, string] = [profile.name, bot.name];
-    const deck = tutorial ? STARTER_DECK.slice() : profile.deck.slice();
+    // The tutorial changes the opponent and rewards, not the player’s saved loadout.
+    const deck = profile.deck.slice();
     const myLevels = Object.fromEntries(deck.map((c) => [c, cardLevel(profile, c)]));
     const lvl = towerLevel(profile);
     match = new Match(view, ui, {
@@ -450,9 +472,10 @@ async function main() {
       cardLevels: [myLevels, bot.levels],
       trophies: [profile.trophies, bot.trophies],
       muted: !settings.sound,
-      towerSkin: profile.cosmetics.towerSkin === 'skin.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.towerSkin)?.colors ?? null,
+      towerSkin: towerSkinFor(profile, ARENAS.findIndex((a) => a.id === currentArena()))?.colors ?? null,
       cardBack: profile.cosmetics.cardBack === 'back.classic' ? null : COSMETICS.find((c) => c.id === profile.cosmetics.cardBack)?.colors ?? null,
-      emotes: profile.emotes,
+      cardBackId: profile.cosmetics.cardBack,
+      emotes: equippedEmotes(profile),
       toggleMute: () => {
         settings.sound = !settings.sound;
         saveSettings(settings);
@@ -706,6 +729,7 @@ async function main() {
       // TEST HOOK: a made-up secret code (the real ones are never written down in tests)
       addTestCode: (code: string, reward: CodeReward) => { SECRET_CODES.push({ salt: 'e2e', hash: hashCode(code, 'e2e'), reward }); },
       screen: () => (match && menus.current === null ? 'match' : menus.current),
+      mods: () => Object.values(MOD_BY_ID).map((m) => [m.id, m.rarity]),
       match: () => match,
       fastForward: (s) => match?.fastForward(s),
       audioReady: () => audio.ready,

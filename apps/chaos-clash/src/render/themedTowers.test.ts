@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three/webgpu';
-import { mergeSameMaterial, ThemedTowerPack, ThemedTowerSlot, towerArtStage } from './themedTowers';
+import { mergeSameMaterial, mergeStaticKingParts, ThemedTowerPack, ThemedTowerSlot, towerArtStage } from './themedTowers';
 
 describe('themed tower art routing', () => {
   it('retains the existing 67% chipped and 34% major thresholds', () => {
@@ -79,4 +79,54 @@ describe('fewer draw calls per tower', () => {
     expect((body.children[0] as THREE.Mesh).geometry.getAttribute('position').count).toBe(48);
     expect(root.children).toContain(head);
   });
+});
+
+describe('static King tower draw batching', () => {
+  it('keeps the exact translated shape and every triangle from normalized short attributes', () => {
+    const mat = new THREE.MeshStandardMaterial();
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Int16Array([0,0,0, 32767,0,0, 0,32767,0]), 3, true));
+    const lower = new THREE.Mesh(g, mat);
+    const crown = new THREE.Mesh(g, mat);
+    crown.position.y = 4;
+    const root = new THREE.Group();
+    root.add(lower, crown);
+    const before = new THREE.Box3().setFromObject(root, true);
+    mergeStaticKingParts(root);
+    expect(root.children).toHaveLength(1);
+    const merged = root.children[0] as THREE.Mesh;
+    expect(merged.material).toBe(mat);
+    expect(merged.geometry.getAttribute('position').count).toBe(6);
+    expect(new THREE.Box3().setFromObject(root, true).equals(before)).toBe(true);
+  });
+});
+
+it('batches both Neon King LODs without altering their full packed triangle counts or bounds', async () => {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  for (const tier of ['low', 'high']) {
+    const bytes = await readFile(new URL(`../../public/themed-towers/neon/${tier}/king-intact.glb`, import.meta.url));
+    const { scene } = await loader.parseAsync(Uint8Array.from(bytes).buffer, '');
+    mergeSameMaterial(scene);
+    const beforeBounds = new THREE.Box3().setFromObject(scene, true);
+    const collect = () => {
+      let draws = 0, tris = 0;
+      scene.traverse(o => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        draws++;
+        tris += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3;
+      });
+      return { draws, tris };
+    };
+    const before = collect();
+    mergeStaticKingParts(scene);
+    const after = collect();
+    const afterBounds = new THREE.Box3().setFromObject(scene, true);
+    expect(before.draws - after.draws).toBeGreaterThanOrEqual(2);
+    expect(after.tris).toBe(before.tris);
+    expect(afterBounds.min.distanceTo(beforeBounds.min)).toBeLessThan(1e-5);
+    expect(afterBounds.max.distanceTo(beforeBounds.max)).toBeLessThan(1e-5);
+  }
 });

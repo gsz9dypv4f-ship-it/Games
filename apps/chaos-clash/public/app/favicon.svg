@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><title>Simplified Cyber Yeti favicon</title><desc>Polar enamel helmet with twin horns, luminous cyan goggles and ivory fur.</desc><defs>
+  <linearGradient id="sky" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#2466A3"/><stop offset=".57" stop-color="#27A1C5"/><stop offset="1" stop-color="#66D7CF"/></linearGradient>
+  <radialGradient id="light" cx=".51" cy=".45" r=".65"><stop stop-color="#A6F9DF" stop-opacity=".73"/><stop offset="1" stop-color="#62E8E7" stop-opacity="0"/></radialGradient>
+  <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".49" stop-color="#EDF9FF"/><stop offset="1" stop-color="#84AFDC"/></linearGradient>
+  <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#456D9D"/><stop offset="1" stop-color="#173F6E"/></linearGradient>
+ </defs><clipPath id="tile"><rect width="100" height="100" rx="0"/></clipPath><g clip-path="url(#tile)"><rect width="100" height="100" fill="url(#sky)"/><rect width="100" height="100" fill="url(#light)"/><path d="M-5 66Q31 34 106 24L105 41Q45 49-5 85ZM-5 95Q59 67 106 60L105 71Q68 78-5 103Z" fill="#C4FFF4" opacity=".16"/><g transform="translate(0 1) scale(1)"><g stroke-linejoin="round" stroke-linecap="round">
+ <path d="M32 42L20 28L19 18L25 16L29 25L41 31ZM68 42L80 28L81 18L75 16L71 25L59 31Z" fill="#9FC4D8" stroke="#182C51" stroke-width="5.3"/>
+ <path d="M50 27Q46 24 40 29Q30 29 25 43L27 48L18 57L25 59L22 66L30 65L31 72L38 70L42 77L50 80L58 77L62 70L69 72L70 65L78 66L75 59L82 57L73 48L75 43Q70 29 60 29Q54 24 50 27Z" fill="#EAFBFF" stroke="#182C51" stroke-width="5.7"/>
+ <path d="M32 47Q50 44 68 47L66 58Q58 63 50 56Q42 63 34 58Z" fill="#1C4278" stroke="#182C51" stroke-width="4"/>
+ <path d="M36 50L44 51M64 50L56 51" fill="none" stroke="#93F8F4" stroke-width="5"/>
+ <path d="M45 66L50 68L55 66" fill="none" stroke="#385683" stroke-width="4"/>
+ <path d="M38 62L41 69M62 62L59 69" fill="none" stroke="#9DBAD9" stroke-width="3"/>
+ </g></g></g></svg>

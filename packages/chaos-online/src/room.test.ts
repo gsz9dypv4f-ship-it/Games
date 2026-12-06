@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA, CARDS, makeRoomCode, ROOM_ALPHABET, type Team } from '@games/chaos-core';
 import { TokenBucket, WindowLimiter, LIMITS } from './limits';
-import { EQUAL_LEVEL, type ServerMsg } from './protocol';
+import { EQUAL_LEVEL, PROTOCOL_VERSION, type ServerMsg } from './protocol';
 import { cleanCommand, DEFAULT_TIMINGS, RoomCore } from './room';
 import { DECK_A, DECK_B, hello, PERFECT, World } from './testkit';
 
@@ -82,7 +82,39 @@ describe('joining', () => {
   });
 });
 
+describe('earned emote presentation', () => {
+  it('rejects client assertions and preserves trusted equipment through a room restart', () => {
+    const sent: Array<{ to: number; msg: ServerMsg }> = [];
+    let n = 0;
+    const io = { send: (to: number, msg: ServerMsg) => sent.push({ to, msg }), close: () => {}, rand32: () => 4, token: () => `token-${++n}` };
+    const room = new RoomCore(io);
+    room.claim('ABCDEF', 0);
+    expect(room.hello({ ...hello('create', DECK_A), verifiedEmotes: ['yeticheer'] }, 0)).toMatchObject({ ok: true, team: 0 });
+    expect(room.hello(hello('join', DECK_B), 0, ['overload'])).toMatchObject({ ok: true, team: 1 });
+    const restored = RoomCore.restore(room.snapshot(), io);
+    restored.message(0, { type: 'emote', id: 'yeticheer' }, 1);
+    restored.message(0, { type: 'emote', id: 'laugh' }, 2);
+    restored.message(1, { type: 'emote', id: 'overload' }, 3);
+    expect(sent.filter(({ msg }) => msg.type === 'emote')).toEqual([
+      { to: 1, msg: { type: 'emote', id: 'laugh', from: 0 } },
+      { to: 0, msg: { type: 'emote', id: 'overload', from: 1 } },
+    ]);
+  });
+});
+
 describe('moves', () => {
+  it('negotiates new rules, accepts the selected IDs, and never resumes old in-progress matches',()=>{
+    expect(PROTOCOL_VERSION).toBe(4);
+    expect(cleanCommand({tick:8,type:'ability',card:'riftjawLeviathan',x:18.522,y:31.17})).toEqual({tick:8,type:'ability',card:'riftjawLeviathan',x:18.52,y:31.17});
+    expect(cleanCommand({tick:9,type:'play',card:'floorIsLava',x:17,y:30})).not.toBeNull();
+    expect(cleanCommand({tick:9,type:'play',card:'checkoutChaos',x:17,y:30})).toBeNull();
+    const w=new World();w.start();
+    const snapshot=w.room.snapshot();
+    const io={send:()=>{},close:()=>{},rand32:()=>3,token:()=>''};
+    expect(RoomCore.restore({...snapshot,protocol:3},io).status).toBe('expired');
+    expect(RoomCore.restore(snapshot,io).match?.sim.hash()).toBe(w.room.match?.sim.hash());
+  });
+
   it('cleans move shapes', () => {
     expect(cleanCommand({ tick: 5, type: 'play', card: 'scrapBot', x: 3.14159, y: 7 })).toEqual({ tick: 5, type: 'play', card: 'scrapBot', x: 3.14, y: 7 });
     expect(cleanCommand({ tick: 5, type: 'play', card: 'notACard', x: 1, y: 1 })).toBeNull();

@@ -13,7 +13,12 @@ async function player(browser: Browser, opts: Parameters<Browser['newContext']>[
   const ctx = await browser.newContext(opts);
   const page = await ctx.newPage();
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+  page.on('pageerror', (e) => {
+    // WebKit reports an asset download the game cancelled (screen change, window close) as an
+    // "access control" page error even though the loader catches it; only those are ignored.
+    if (/\.(glb|ktx2|webp|png) due to access control checks\.$/.test(e.message)) return;
+    errors.push(`${name}: ${e.message}`);
+  });
   page.on('dialog', (d) => d.accept());
   await page.addInitScript(() => {
     if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 1800, quality: 'low', deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'mechTitan', 'turret', 'plasmaBomb', 'freezePulse'] }));
@@ -87,9 +92,12 @@ test('friends: request, accept, presence, invite to a 1v1', { tag: ['@online', '
     for (const p of [A.page, B.page]) await p.waitForFunction(() => window.__chaos!.friends!().friends[0]?.presence === 'battle', null, { timeout: 20_000 });
 
     // Ben closes the game: offline for Ana
+    // (Ben's errors are read before his window closes: WebKit reports the downloads the close
+    // itself cancels as "access control" errors, which are not faults in the game)
+    const benErrors = [...B.errors];
     await B.close();
     await A.page.waitForFunction(() => window.__chaos!.friends!().friends[0]?.presence === 'offline', null, { timeout: 30_000 });
-    expect([...A.errors, ...B.errors]).toEqual([]);
+    expect([...A.errors, ...benErrors]).toEqual([]);
   } catch (e) { console.log('ERRORS', JSON.stringify([...A.errors, ...B.errors])); await A.page.screenshot({ path: 'test-results/friends-fail.png' }); throw e;
   } finally {
     await A.close().catch(() => undefined);

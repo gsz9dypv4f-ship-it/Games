@@ -1,0 +1,23 @@
+.cc-roadlist.has-road-art .node { grid-template-columns: 58px minmax(0, 1fr) auto; }
+.cc-roadlist.has-road-art .node.arena {
+  grid-template-areas: "trophies name action" "banner banner banner";
+}
+.cc-roadlist.has-road-art .node.arena .tro { grid-area: trophies; }
+.cc-roadlist.has-road-art .node.arena .rw { grid-area: name; gap: 4px; }
+.cc-roadlist.has-road-art .node.arena .act { grid-area: action; }
+.cc-roadlist.has-road-art .node.arena .ar { color: #fff3cf; font-size: clamp(14px, 4vw, 19px); overflow-wrap: anywhere; }
+.cc-roadlist.has-road-art .node.arena .cards { width: 100%; min-width: 0; gap: 4px; }
+.cc-road-banner { grid-area: banner; width: 100%; height: auto; aspect-ratio: 600 / 224; object-fit: cover; border-radius: 8px; background: #101c4c; }
+.cc-road-reward { display: block; width: 40px; height: 40px; object-fit: contain; }
+.cc-road-unlock {
+  color: #fff3cf; background: #243970; border: 3px solid #142343; border-radius: 20px;
+  width: min(90vw, 420px); max-height: 88dvh; overflow: auto; padding: 14px;
+  text-align: center; box-shadow: 0 9px 0 #121e43; box-sizing: border-box;
+}
+.cc-road-unlock::backdrop { background: #08152bc4; }
+.cc-road-unlock img { display: block; width: 100%; height: auto; max-height: 56dvh; object-fit: contain; border-radius: 12px; }
+.cc-road-unlock h2, .cc-road-unlock p { margin: 4px 0 8px; font-family: var(--title); }
+.cc-road-unlock button { margin: 5px auto; min-height: 44px; }
+
+.cc-road-starter { padding: 8px; border: 2px solid #0a1440; border-radius: 12px; background: #466a86; }
+.cc-road-starter .ar { margin: 0 0 5px; color: #fff3cf; font-family: var(--title); }

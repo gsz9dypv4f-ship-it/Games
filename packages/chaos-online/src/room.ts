@@ -1,3 +1,4 @@
+import { isEarnableEmote, isFreeEmote } from '@games/chaos-core';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  CHAOS CLASH ONLINE - ONE ROOM (runs inside a Cloudflare Durable      ║
 // ║  Object, but is plain TypeScript: time, randomness and sockets are    ║
@@ -96,6 +97,8 @@ interface Player {
   msgs: TokenBucket;
   cmds: TokenBucket;
   emotes: TokenBucket;
+  /** Authenticated directory result, never read from Hello. */
+  verifiedEmotes: string[];
   drops: number;
   rematch: boolean;
   /** the player's id when the relay checked their key (null = playing without an account) */
@@ -119,11 +122,13 @@ interface MatchState {
   resultSent: boolean;
 }
 
-type SavedPlayer = Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLevel' | 'connected' | 'droppedAt' | 'left' | 'horizon' | 'rematch'> & { accountId?: string | null } & { human?: boolean; ai?: boolean; botSkill?: BotSkill | null; trophies?: number };
+type SavedPlayer = Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLevel' | 'connected' | 'droppedAt' | 'left' | 'horizon' | 'rematch'> & { accountId?: string | null; verifiedEmotes?: string[] } & { human?: boolean; ai?: boolean; botSkill?: BotSkill | null; trophies?: number };
 
 /** what gets saved in Durable Object storage (enough to rebuild the room after a restart) */
 export interface RoomSnapshot {
   v: 1;
+  /** Stored matches cannot safely continue across rules versions. */
+  protocol?: number;
   status: RoomStatus;
   code: string;
   createdAt: number;
@@ -186,7 +191,7 @@ export function cleanCommand(c: unknown): NetCommand | null {
   }
 }
 
-function newPlayer(h: Hello, deck: CardId[], token: string): Player {
+function newPlayer(h: Hello, deck: CardId[], token: string, verifiedEmotes: readonly string[] = []): Player {
   return {
     human: true, bot: null, botSkill: null, trophies: isInt(h.trophies) ? Math.max(0, Math.min(100_000, h.trophies)) : 0,
     name: cleanName(h.name), token, deck, levels: cleanLevels(deck, h.levels),
@@ -195,6 +200,7 @@ function newPlayer(h: Hello, deck: CardId[], token: string): Player {
     msgs: new TokenBucket(LIMITS.messages.capacity, LIMITS.messages.perSecond),
     cmds: new TokenBucket(LIMITS.commands.capacity, LIMITS.commands.perSecond),
     emotes: new TokenBucket(LIMITS.emotes.capacity, LIMITS.emotes.perSecond),
+    verifiedEmotes: verifiedEmotes.filter(isEarnableEmote),
     drops: 0, rematch: false,
     accountId: typeof h.accountId === 'string' && /^[0-9a-f]{32}$/.test(h.accountId) ? h.accountId : null,
   };
@@ -234,7 +240,7 @@ export class RoomCore {
   // ------------------------------------------------------------------ joining
 
   /** first message on a new socket: create / join / rejoin. Returns the player's team. */
-  hello(raw: unknown, now: number): { ok: true; team: Seat } | { ok: false; code: ErrorCode; message: string } {
+  hello(raw: unknown, now: number, verifiedEmotes: readonly string[] = []): { ok: true; team: Seat } | { ok: false; code: ErrorCode; message: string } {
     this.now = now;
     const fail = (code: ErrorCode, message: string) => ({ ok: false as const, code, message });
     const h = raw as Hello;
@@ -272,7 +278,7 @@ export class RoomCore {
       if (this.players[0]) return fail('taken', 'That room is already taken.');
       this.size = h.size === 4 ? 4 : 2;
       this.players = Array(this.size).fill(null);
-      this.players[0] = newPlayer(h, deck, this.io.token());
+      this.players[0] = newPlayer(h, deck, this.io.token(), verifiedEmotes);
       this.equal = h.equal !== false;
       this.sendRoom(0);
       if (this.size === 4) this.lobby();
@@ -286,7 +292,7 @@ export class RoomCore {
       const order: Seat[] = h.team === 1 ? [1, 3, 2] : h.team === 0 ? [2, 1, 3] : [2, 1, 3];
       const seat = order.find((s) => !this.players[s]);
       if (seat === undefined) return fail('full', 'That room already has four players.');
-      this.players[seat] = newPlayer(h, deck, this.io.token());
+      this.players[seat] = newPlayer(h, deck, this.io.token(), verifiedEmotes);
       this.sendRoom(seat);
       this.lobby();
       this.dirty = true;
@@ -296,7 +302,7 @@ export class RoomCore {
     if (h.mode === 'join') {
       if (this.status === 'new' || !this.players[0]) return fail('not_found', 'No room with that code.');
       if (this.players[1] || this.status !== 'waiting') return fail('full', 'That room already has two players.');
-      this.players[1] = newPlayer(h, deck, this.io.token());
+      this.players[1] = newPlayer(h, deck, this.io.token(), verifiedEmotes);
       this.sendRoom(1);
       this.startMatch(now);
       return { ok: true, team: 1 };
@@ -424,7 +430,7 @@ export class RoomCore {
       case 'in': return this.onIn(team, msg);
       case 'hash': return this.onHash(team, msg);
       case 'emote': {
-        if (typeof msg.id !== 'string' || !/^[a-z]{1,16}$/.test(msg.id) || !p.emotes.take(now)) return;
+        if (typeof msg.id !== 'string' || (!isFreeEmote(msg.id) && !p.verifiedEmotes.includes(msg.id)) || !p.emotes.take(now)) return;
         for (const s of this.humans()) if (s !== team && this.players[s]!.connected) this.io.send(s, { type: 'emote', id: msg.id, from: team });
         return;
       }
@@ -715,8 +721,8 @@ export class RoomCore {
   snapshot(): RoomSnapshot {
     const m = this.match;
     return {
-      v: 1, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
-      players: this.players.map((p) => p && { accountId: p.accountId, name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies }),
+      v: 1, protocol: PROTOCOL_VERSION, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
+      players: this.players.map((p) => p && { accountId: p.accountId, verifiedEmotes: p.verifiedEmotes.slice(), name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies }),
       match: m && { n: m.n, options: m.options, names: m.names, bots: m.bots, H: m.H, log: m.log, hashes: m.hashes, result: m.result, verdicts: m.verdicts, verifyDeadline: m.verifyDeadline, resultSent: m.resultSent },
     };
   }
@@ -726,13 +732,19 @@ export class RoomCore {
     const r = new RoomCore(io, timings);
     Object.assign(r, { status: s.status, code: s.code, createdAt: s.createdAt, equal: s.equal, matchCount: s.matchCount, endedAt: s.endedAt, size: s.size ?? 2 });
     r.players = s.players.map((p, i) => p && {
-      ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: s.code, name: p.name, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, trophies: p.trophies }, p.deck, p.token),
+      ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: s.code, name: p.name, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, trophies: p.trophies }, p.deck, p.token, p.verifiedEmotes),
       levels: p.levels, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, nextSeq: -1,
       accountId: p.accountId ?? null,
       human: p.human ?? true, botSkill: p.botSkill ?? null,
       // (a bot's memory isn't saved: after a restart it starts thinking afresh from the current state)
       bot: p.ai ? new Bot(i as Seat, p.botSkill ?? 'average', (s.match?.options.seed ?? 1) ^ (i * 7919)) : null,
     });
+    if (s.match && s.protocol !== PROTOCOL_VERSION) {
+      r.status = 'expired';
+      r.endedAt = s.endedAt ?? s.createdAt;
+      r.players = r.players.map(p => p && { ...p, connected: false });
+      return r;
+    }
     if (s.match) {
       const sim = new Simulation(s.match.options);
       for (const c of s.match.log) sim.queue({ ...c });

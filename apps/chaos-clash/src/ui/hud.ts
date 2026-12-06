@@ -22,6 +22,7 @@ import { cardGlyph, ICON } from './icons';
 import { chaosIcon, TIER_COLOR, TIER_GLYPH, TIER_RANK } from './chaosIcons';
 import { DEFAULT_EMOTES, emoteById } from './emotes';
 import { el } from './dom';
+import { kitUrl, medal } from './kit';
 
 const escHtml = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -155,18 +156,18 @@ export class Hud {
     // ---- top: opponent (left), timer (right) ----
     this.top = el('div', 'cc-btop');
     const opp = el('div', 'cc-opp');
-    opp.innerHTML = `<div class="nm">${names[1]}</div><div class="cl">Level ${levels[1]} · Bot</div><div class="tr">${ICON.trophy}<span>${trophies[1]}</span></div>`;
+    opp.innerHTML = `<div class="nm">${names[1]}</div><div class="cl">Level ${levels[1]} · Bot</div><div class="tr"><img src="${kitUrl('img/trophy.webp')}" alt=""><span>${trophies[1]}</span></div>`;
     this.enemyMods = el('div', 'cc-enemymods');
     this.enemyMods.setAttribute('aria-label', 'Enemy upgrades');
     opp.appendChild(this.enemyMods);
     this.timerBox = el('div', 'cc-time');
-    this.timerLabel = el('div', 'lb', 'Time left:');
+    this.timerLabel = el('div', 'lb', 'Time left');
     this.timer = el('div', 'tt', '3:00');
     this.timerBox.append(this.timerLabel, this.timer);
     this.top.append(opp, this.timerBox);
     // crowns on the right edge, either side of the river
     const crownBox = el('div', 'cc-crownbar');
-    const mk = (cls: string) => { const c = el('div', `cc-crownpill ${cls}`, `${ICON.crown(cls === 'red' ? '#ff6b78' : '#5bb6ff')}<span>0</span>`); return c; };
+    const mk = (cls: string) => { const c = el('div', `cc-crownpill ${cls}`, `<img src="${kitUrl('img/crown.webp')}" alt=""><span>0</span>`); return c; };
     const theirs = mk('red'), mine = mk('blue');
     crownBox.append(theirs, mine);
     this.crowns = [mine, theirs];
@@ -174,18 +175,18 @@ export class Hud {
     this.panel = el('div', 'cc-panel');
     const left = el('div', 'cc-pleft');
     // the chat bubble opens the emote tray; match options moved to a small gear under the timer
-    const emoteBtn = el('button', 'cc-optbtn cc-emotebtn', '<span></span><span></span><span></span>');
+    const emoteBtn = el('button', 'cc-optbtn cc-emotebtn', `<img src="${kitUrl('battle/icon-emote.svg')}" alt="">`);
     emoteBtn.type = 'button';
     emoteBtn.setAttribute('aria-label', 'Emotes');
     this.emoteTray = el('div', 'cc-emotetray');
     this.emoteTray.hidden = true;
     this.setEmotes(DEFAULT_EMOTES);
     emoteBtn.addEventListener('click', () => { this.cb.sound('click'); this.emoteTray.hidden = !this.emoteTray.hidden; this.menu.hidden = true; });
-    const opts = el('button', 'cc-gearbtn', ICON.gear);
+    const opts = el('button', 'cc-gearbtn', `<img src="${kitUrl('battle/icon-settings.svg')}" alt="">`);
     opts.type = 'button';
     opts.setAttribute('aria-label', 'Match options');
     this.nextSlot = el('div', 'cc-next');
-    left.append(emoteBtn, el('div', 'lb', 'Next:'), this.nextSlot);
+    left.append(el('div', 'lb', 'Next'), this.nextSlot, emoteBtn);
     const right = el('div', 'cc-pright');
     this.hand = el('div', 'cc-hand');
     for (let i = 0; i < 4; i++) { const s = el('div', 'cc-slot'); s.dataset.slot = String(i); this.slots.push(s); this.hand.appendChild(s); }
@@ -196,7 +197,7 @@ export class Hud {
     const bar = el('div', 'bar');
     this.elixirFill = el('div', 'fill');
     bar.append(this.elixirFill, el('div', 'ticks'));
-    this.elixirBox.append(drop, bar, el('div', 'max', 'Max: 10'));
+    this.elixirBox.append(drop, bar, el('div', 'max', '10'));
     this.elixirBox.setAttribute('aria-label', 'Elixir');
     // Mythic ability button (above the hand, only while a Mythic unit is on the field)
     this.abilityBtn = el('button', 'cc-ability');
@@ -208,11 +209,11 @@ export class Hud {
       // an aimed ability (Tempest Dive): first press arms it ("tap where to dive"); a second
       // press dives on the unit's current target instead
       const aimKind = CARDS[card].ability?.effect.kind;
-      if ((aimKind === 'dive' || aimKind === 'blackhole') && this.aiming !== card) {
+      if ((aimKind === 'dive' || aimKind === 'blackhole' || aimKind === 'worldsplitter') && this.aiming !== card) {
         this.aiming = card;
         this.select(null);
         this.abilityBtn.classList.add('aiming');
-        this.note(aimKind === 'blackhole' ? 'Tap where to open the Black Hole' : 'Tap where to dive', 3000);
+        this.note(aimKind === 'blackhole' ? 'Tap where to open the Black Hole' : aimKind === 'worldsplitter' ? 'Tap the ground where Riftjaw should erupt' : 'Tap where to dive', 3000);
         return;
       }
       this.aiming = null;
@@ -236,8 +237,8 @@ export class Hud {
     const quit = el('button', 'cc-btn small red', `${ICON.flag} Leave match`);
     quit.type = 'button';
     quit.setAttribute('aria-label', 'Leave match');
-    quit.addEventListener('click', () => { if (confirm('Leave this match? It counts as a loss.')) this.cb.quit(); });
-    this.menu.append(this.muteBtn, quit);
+    quit.addEventListener('click', () => { this.cb.sound('click'); this.menu.hidden = true; this.confirmLeave(); });
+    this.menu.append(el('div', 'hd', `<img src="${kitUrl('battle/icon-settings.svg')}" alt="">Match options`), this.muteBtn, quit);
     opts.addEventListener('click', () => { this.cb.sound('click'); this.menu.hidden = !this.menu.hidden; this.emoteTray.hidden = true; });
     this.timerBox.appendChild(opts);
     this.root.appendChild(this.emoteTray);
@@ -257,6 +258,27 @@ export class Hud {
   }
 
   /** Height of the bottom panel as a fraction of the screen (for camera framing). */
+  /** Astra's leave-confirm dialog (battle-dialogs/leave-confirm): Stay / Leave, it counts as a loss */
+  private confirmLeave() {
+    const scrim = el('div', 'cc-leave');
+    scrim.setAttribute('role', 'alertdialog');
+    scrim.setAttribute('aria-label', 'Leave this match?');
+    const box = el('div', 'box', `<div class="hd"><img src="${kitUrl('dialog/icon-warn.svg')}" alt="">Leave this match?</div><div class="bd">${medal('warn')}<p>It counts as a loss.</p></div>`);
+    const row = el('div', 'row');
+    const stay = el('button', 'cc-btn green', 'Stay');
+    stay.type = 'button';
+    stay.addEventListener('click', () => { this.cb.sound('click'); scrim.remove(); });
+    const leave = el('button', 'cc-btn red', 'Leave');
+    leave.type = 'button';
+    leave.addEventListener('click', () => { scrim.remove(); this.cb.quit(); });
+    row.append(stay, leave);
+    box.appendChild(row);
+    scrim.appendChild(box);
+    scrim.addEventListener('click', (e) => { if (e.target === scrim) scrim.remove(); });
+    this.root.appendChild(scrim);
+    stay.focus();
+  }
+
   trayFraction(): number {
     const h = this.panel.getBoundingClientRect().height;
     const total = this.root.getBoundingClientRect().height || window.innerHeight;
@@ -467,7 +489,7 @@ export class Hud {
     // regular time counts down; overtime has no end, so it counts up
     const secs = sim.overtime ? Math.floor(sim.overtimeTicks / TICK_RATE) : Math.ceil(sim.timeLeftTicks / TICK_RATE);
     this.setText(this.timer, `${sim.overtime ? '+' : ''}${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
-    this.setText(this.timerLabel, sim.overtime ? 'Overtime:' : sim.doubleEnergy ? 'Elixir x2!' : 'Time left:');
+    this.setText(this.timerLabel, sim.overtime ? 'Overtime' : sim.doubleEnergy ? 'Elixir x2!' : 'Time left');
     this.timerBox.classList.toggle('ot', sim.overtime);
     this.timerBox.classList.toggle('x2', sim.doubleEnergy && !sim.overtime);
     // crowns
@@ -671,7 +693,7 @@ export class Hud {
         const wild = tiers.includes('unstoppable');
         this.cb.sound(wild ? 'unstoppable' : 'offer');
         this.offerBox.classList.toggle('wild', wild);
-        this.offerBox.innerHTML = `<h3>${wild ? '<span class="ust">UNSTOPPABLE</span> upgrade!' : 'Chaos upgrade! Pick one'}</h3>`;
+        this.offerBox.innerHTML = `<h3>${wild ? '<span class="ust">UNSTOPPABLE</span> <small>upgrade!</small>' : 'Chaos upgrade! <small>Pick one</small>'}</h3>`;
         // an UNSTOPPABLE in the offer: a big reveal first, then the cards fly in
         if (wild) {
           const flash = el('div', 'cc-ustflash');
