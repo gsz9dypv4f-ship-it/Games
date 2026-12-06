@@ -1049,7 +1049,9 @@ export class Simulation {
     if (!u || u.damage <= 0) return;
     e.mimic = { until: this.tick + ticks(4 + (e.fx.mimicHold ?? 0)), damage: e.damage, hitTicks: e.hitTicks, range: e.range, hitsAir: e.hitsAir, hitsGround: e.hitsGround, projectile: u.projectile };
     const lv = levelMult(this.players[e.owner].levels.mimicMuncher ?? 1);
-    e.damage = Math.round(clamp(u.damage, 58, 245) * lv * (1 + (e.fx.mimicPower ?? 0)));
+    // Copy the attack style and cadence, but a borrowed bite never becomes a downgrade.
+    const floor = CARDS.mimicMuncher.unit!.damage * Math.min(1.35, u.hitSpeed / CARDS.mimicMuncher.unit!.hitSpeed);
+    e.damage = Math.round(clamp(Math.max(u.damage, floor), 58, 247) * lv * (1 + (e.fx.mimicPower ?? 0)));
     e.hitTicks = ticks(clamp(u.hitSpeed, .72, 1.8)); e.range = clamp(u.range, .6, 4.25);
     e.hitsGround = true; e.hitsAir = u.targets !== 'ground' && e.range > 1;
     e.shield += e.fx.mimicGuard ?? 0;
@@ -1109,7 +1111,7 @@ export class Simulation {
       this.damage(t,damage,team,card,{});
       if(!t.alive) continue;
       const dy=t.dirY || forward(t.team), dx=t.dirX||0, l=Math.sqrt(dx * dx + dy * dy)||1;
-      t.sirenTurn={until:this.tick+40+ticks(fx.sirenStun??0),dx:-dx/l,dy:-dy/l,team,pileup:fx.sirenPileup??0};
+      t.sirenTurn={until:this.tick+46+ticks(fx.sirenStun??0),dx:-dx/l,dy:-dy/l,team,pileup:fx.sirenPileup??0};
       t.stunned=Math.max(t.stunned,ticks(fx.sirenStun??0)); t.targetId=-1; this.endCharge(t);
       this.expansionFx(card,'turn',team,x,y,undefined,t.x,t.y,t.id);
     }
@@ -1132,7 +1134,7 @@ export class Simulation {
 
   private updateSiren(e: Entity) {
     const r=e.sirenTurn!;
-    let speed=e.speed*1.35;
+    let speed=e.speed*1.58;
     if(e.slowed>0) speed*=.6;
     if(e.warped) speed*=.5;
     e.x=clamp(e.x+r.dx*speed,.4,ARENA.width-.4); e.y=clamp(e.y+r.dy*speed,.4,ARENA.height-.4);

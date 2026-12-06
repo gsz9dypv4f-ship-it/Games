@@ -748,7 +748,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   mimicMuncher: {
     id: 'mimicMuncher', name: 'Mimic Muncher', cost: 3, kind: 'unit', rarity: 'epic', icon: '', beta: true,
     description: 'Bites a weakened troop and briefly borrows its basic attack. Never copies upgrades or special abilities.',
-    unit: { hp: 625, damage: 139, hitSpeed: 1.13, speed: 1.44, range: .74, sight: 5.6, radius: .54, targets: 'ground' },
+    unit: { hp: 664, damage: 154, hitSpeed: 1.12, speed: 1.44, range: .74, sight: 5.6, radius: .54, targets: 'ground' },
   },
   boomerangBakery: {
     id: 'boomerangBakery', name: 'Boomerang Bakery', cost: 4, kind: 'building', rarity: 'epic', icon: '', beta: true,
@@ -762,7 +762,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   },
   uTurnSiren: {
     id: 'uTurnSiren', name: 'U-Turn Siren', cost: 2, kind: 'spell', rarity: 'common', icon: '', beta: true,
-    description: 'A shock fan makes up to three enemy ground troops run away for two seconds.',
+    description: 'A shock fan makes up to three enemy ground troops run away for just over two seconds.',
     spell: { radius: 3.22, damage: 185, towerFactor: 0, delay: 0 },
   },
 
