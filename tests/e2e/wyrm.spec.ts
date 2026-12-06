@@ -1,5 +1,6 @@
 // Storm Wyrm: the Mythic's Tempest Dive is aimed with a tap on the arena.
 import { expect, test } from '@playwright/test';
+import { expectPainted, waitForCardArt } from './readiness';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 
@@ -9,10 +10,10 @@ test('Storm Wyrm: tap to aim the Tempest Dive', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 3600, deck: ['stormWyrm', 'rocketKid', 'teslaCoil', 'meteorStrike', 'gravityWell', 'cyberYeti', 'ratPack', 'streetBrawler'] })); });
   await page.goto(URL);
-  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
+  await waitForCardArt(page);
   await page.getByRole('tab', { name: 'Cards tab' }).click();
   await expect(page.locator('.cc-deck [data-card="stormWyrm"]')).toHaveClass(/r-mythic/);
-  await expect(page.locator('.cc-deck [data-card="stormWyrm"] img').first()).toBeVisible();
+  await expectPainted(page.locator('.cc-deck [data-card="stormWyrm"] img').first());
   await page.getByRole('tab', { name: 'Battle tab' }).click();
   await page.getByRole('button', { name: 'Battle vs Bot' }).click();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');

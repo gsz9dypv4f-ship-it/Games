@@ -1,0 +1,44 @@
+/* Text sizes grow without scaling hit targets, changing the arena or disrupting fixed aspect art. */
+:root[data-cc-text=large] .cc-settings .cc-setting { font-size: 18px; line-height: 1.34; }
+:root[data-cc-text=large] .cc-settings .cc-snote,
+:root[data-cc-text=large] .cc-settings .cc-scard .ss { font-size: 16px; line-height: 1.35; }
+:root[data-cc-text=large] .cc-settings .cc-stab,
+:root[data-cc-text=large] .cc-settings .cc-seg button { font-size: 15px; white-space: normal; }
+:root[data-cc-text=large] .cc-page .cc-btn { font-size: max(17px, 1em); }
+:root[data-cc-text=large] .cc-battle .cc-tbar .num,
+:root[data-cc-text=large] .cc-battle .cc-opp .nm,
+:root[data-cc-text=large] .cc-battle .cc-elixir .num { font-size: 16px; }
+:root[data-cc-text=large] .cc-battle .cc-card .nm,
+:root[data-cc-text=large] .cc-battle .cc-ability .nm { font-size: 13px; line-height: 1.1; }
+:root[data-cc-text=large] .cc-battle .cc-time .tt { font-size: 22px; }
+:root[data-cc-text=large] .cc-sheet .cc-settings .cc-scard .sh b { font-size: 20px; }
+
+:root[data-cc-team=blue-amber] .cc-root { --e-team: #3888ff; --e-rival: #ffb72c; }
+:root[data-cc-team=blue-amber] .cc-tbar.red .fill {
+  background: repeating-linear-gradient(125deg,#ffd870 0 6px,#f6a822 6px 11px);
+}
+:root[data-cc-team=blue-amber] .cc-tbar.red .cc-lv,
+:root[data-cc-team=blue-amber] .cc-crownpill.red { background-color: #86530c; }
+:root[data-cc-team=blue-amber] .cc-crownpill.red {
+  border-color:#ffd36c;
+  background-image: repeating-linear-gradient(125deg,transparent 0 5px,#66460e 5px 8px);
+}
+:root[data-cc-team=blue-amber] .cc-tbar.blue .fill { background:linear-gradient(#8ed1ff,#367bff); }
+
+:root[data-cc-motion=reduced] .cc-hitflash,
+:root[data-cc-motion=reduced] .cc-chestopen .flash,
+:root[data-cc-motion=reduced] .cc-chestopen .rays,
+:root[data-cc-motion=reduced] .cc-ustflash::before,
+:root[data-cc-motion=reduced] .cc-ustpick::before { display:none; }
+:root[data-cc-motion=reduced] :is(.cc-ustflash,.cc-ustpick) :is(b,small,span),
+:root[data-cc-motion=reduced] .cc-ability,
+:root[data-cc-motion=reduced] .cc-opt,
+:root[data-cc-motion=reduced] .cc-opt.unstoppable::after,
+:root[data-cc-motion=reduced] .cc-btn.bounce,
+:root[data-cc-motion=reduced] .cc-page.enter > * { animation:none; }
+.cc-accessibility .cc-seg { max-width: 68%; }
+.cc-settings .cc-accessibility .cc-setting > span { flex: 0 1 auto; }
+.cc-accessibility .cc-seg button { min-height: 34px; }
+.cc-accessibility .cc-team-sample { display:inline-flex;gap:5px;align-items:center;line-height:1.35; }
+.cc-accessibility .cc-team-sample i { width:13px;height:13px;border-radius:4px;background:#398bff;border:1px solid #233348; }
+.cc-accessibility .cc-team-sample i+ i { background:repeating-linear-gradient(125deg,#ffd870 0 3px,#f6a822 3px 5px); }

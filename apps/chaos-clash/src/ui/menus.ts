@@ -1,3 +1,4 @@
+import { buildQuestJournal, claimVerifiedJournal, formatJournalReward, updateJournalClock } from './questJournal';
 import { progressSync } from '../online/progressSync';
 import { openArenaUnlockArt } from './roadArt';
 // Main menu, laid out for clarity (structure inspired by the references,
@@ -18,10 +19,10 @@ import type { Friend, Social } from '../online/social';
 import {
   ARENAS, TROPHY_ROAD, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, COSMETICS,
   isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
-  gemsToOpen, chestTimeText, loginStatus, LOGIN_CALENDAR, PLAYER_XP, RARITY, setDeckCard,
+  gemsToOpen, chestTimeText, journalReady, questDay, PLAYER_XP, RARITY, setDeckCard,
   type BattleRewards, type CardId, type ChestKind, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
-import { buy, claimAchievement, claimLogin, claimQuest, claimRoad, nowServer, openChest, refreshQuests, startUnlock } from '../progressOps';
+import { buy, claimAchievement, claimRoad, nowServer, openChest, startUnlock } from '../progressOps';
 import { Diorama } from '../render/diorama';
 import { type Settings } from '../settings';
 import { astraHero } from './astraArt';
@@ -34,10 +35,15 @@ import { ONLINE_OFF_TEXT } from '../online/flow';
 import { EQUAL_LEVEL } from '@games/chaos-online';
 import type { Sfx } from '../audio';
 import { openSettings as openSettingsSheet } from './settingsSheet';
+import { ChaosEventsPanel, type EventsActions } from './chaosEvents';
 import { showResults as showResultsScreen } from './resultsScreen';
+import { firstOpenTip, guidedBattleButton } from './onboarding';
+import { seeOnboardingTip } from '../progressOps';
+import type { OnboardingTip } from '@games/chaos-core';
 
 export interface MenuCallbacks {
   start(): void;
+  startPractice(): void;
   settingsChanged(s: Settings): void;
   saveProfile(): void;
   /** a save code was imported: replace the whole profile */
@@ -49,6 +55,7 @@ export interface MenuCallbacks {
   /** frames of a card's 3D model turning (card info pages) */
   spin?(id: CardId): Promise<string[]>;
   /** online 1v1 with a friend */
+  chaosEvents?: EventsActions;
   online?: { available(): boolean; create(equal: boolean): void; join(code: string): void; create2v2?(): void };
 }
 
@@ -58,6 +65,7 @@ const TABS = [
   { id: 'battle', label: 'Battle', icon: kitIcon('battle') },
   { id: 'friends', label: 'Friends', icon: kitIcon('friends') },
   { id: 'events', label: 'Quests', icon: kitIcon('quests') },
+  { id: 'chaos', label: 'Events', icon: kitIcon('chaos-mark') },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
@@ -74,6 +82,7 @@ const TAB_TITLES: Record<TabId, [string, string]> = {
   cards: ['CARDS', 'FIELD TERMINAL'],
   friends: ['FRIENDS', 'FIELD TERMINAL'],
   events: ['QUESTS', 'FIELD TERMINAL'],
+  chaos: ['CHAOS EVENTS', 'FIELD TERMINAL'],
 };
 
 /** a shop section header: big outlined title, optional clock + timer */
@@ -111,6 +120,7 @@ export class Menus {
   readonly overlayParent: HTMLElement;
   private chestRow: HTMLElement | null = null;
   private chestHead: HTMLElement | null = null;
+  private chaosEventsPanel?: ChaosEventsPanel;
   current: string | null = null;
 
   constructor(parent: HTMLElement, readonly s: Settings, public p: Profile, readonly cb: MenuCallbacks) {
@@ -127,6 +137,7 @@ export class Menus {
     pagesBox.appendChild(this.track);
     const bar = el('nav', 'cc-tabbar');
     bar.setAttribute('role', 'tablist');
+    bar.dataset.eventTabs='6';this.track.dataset.eventTabs='6';
     for (const t of TABS) {
       const page = el('div', `cc-page ${t.id}`);
       page.setAttribute('role', 'tabpanel');
@@ -149,6 +160,7 @@ export class Menus {
     this.buildShop();
     this.buildFriends();
     this.buildEvents();
+    if(this.cb.chaosEvents) this.chaosEventsPanel=new ChaosEventsPanel(this.pages.get('chaos')!,this.cb.chaosEvents);
     this.buildModes();
     this.go('battle', false);
     // an invite link (?room=CODE) opens the 1v1 Friends screen with the code filled in
@@ -159,7 +171,7 @@ export class Menus {
   show(which: 'main' | 'results' | null) {
     this.menu.hidden = which !== 'main';
     this.results.hidden = which !== 'results';
-    if (which !== 'main') { this.closeSheet(); this.closeModes(); this.road.hidden = true; this.duel.hidden = true; }
+    if (which !== 'main') { this.pages.get('cards')?.querySelector('.cc-first-tip')?.remove(); this.closeSheet(); this.closeModes(); this.road.hidden = true; this.duel.hidden = true; }
     this.current = which;
     if (which === 'main') this.refreshAll();
   }
@@ -176,55 +188,23 @@ export class Menus {
 
   /** redraw everything that shows profile data */
   refreshAll() {
-    refreshQuests(this.p, nowServer(), new Date().getTimezoneOffset());
     this.buildTopbar(); this.buildBattle(); this.buildCards(); this.buildEvents(); this.buildShop(); this.buildFriends(); this.badges();
     this.social?.start();
-    this.maybeLogin();
   }
 
-  /** daily login reward: a 7-day calendar popup, once a day (not during the tutorial) */
-  private loginShown = -1;
-  private maybeLogin() {
-    const now = nowServer(), tz = new Date().getTimezoneOffset();
-    const st = loginStatus(this.p, now, tz);
-    if (!st.claimable || this.p.tutorial !== 'done' || this.loginShown === st.day || this.current !== 'main') return;
-    // automated tests opt in with ?login (the popup would sit over every other test)
-    if (navigator.webdriver && !location.search.includes('login')) return;
-    this.loginShown = st.day;
-    const box = el('div', 'box cc-login');
-    box.innerHTML = `<h2>Daily reward</h2><div class="cc-subline">Come back every day: day 7 is a Gold Chest!</div>`;
-    const cal = el('div', 'cal');
-    LOGIN_CALENDAR.forEach((r, i) => {
-      const ic = r.type === 'coins' ? ICON.coin : r.type === 'gems' ? ICON.gem : chestSvg(r.chest);
-      const txt = r.type === 'chest' ? CHESTS[r.chest].name.replace(' Chest', '') : String(r.amount);
-      cal.appendChild(el('div', `d${i < st.index ? ' got' : i === st.index ? ' today' : ''}`, `<small>Day ${i + 1}</small>${ic}<b>${txt}</b>`));
-    });
-    box.appendChild(cal);
-    const row = el('div', 'cc-row');
-    row.appendChild(button('Claim!', 'green', () => {
-      const r = claimLogin(this.p, nowServer(), new Date().getTimezoneOffset());
-      this.closeSheet();
-      if (!r) return;
-      this.save();
-      this.snd('pick');
-      if (r.chest && r.reward.type === 'chest') openChestSequence(this.overlayParent, r.reward.chest, r.chest, (n) => this.snd(n), () => this.refreshAll());
-      else { toast(this.overlayParent, r.reward.type === 'coins' ? `+${r.reward.amount} coins` : r.reward.type === 'gems' ? `+${r.reward.amount} gems` : '', 'good'); this.refreshAll(); }
-    }));
-    box.appendChild(row);
-    this.openSheet(box, 'Daily reward');
-  }
+  private questClockDay = -1;
 
   /** once a second while the menu is up: chest timers, quest reset, badges */
   tick(now = nowServer()) {
     if (this.current !== 'main') return;
-    if (refreshQuests(this.p, now, new Date(now).getTimezoneOffset())) { this.cb.saveProfile(); this.buildEvents(); }
+    const day = questDay(now);
+    if (this.questClockDay !== day) { this.questClockDay = day; this.buildEvents(); this.badges(); }
+    updateJournalClock(this.pages.get('events')!, now);
     if (this.chestRow) this.drawChests(now);
+    if(this.tab==='chaos')this.chaosEventsPanel?.tick();
     const sr = this.pages.get('shop')!.querySelector('.cc-shopreset') as HTMLElement | null;
     if (sr) this.buildEventsTimer(sr, now);
-    const reset = this.pages.get('events')!.querySelector('.cc-reset');
-    if (reset) this.buildEventsTimer(reset as HTMLElement, now);
     this.badges(now);
-    if (this.sheet.hidden && !this.overlayParent.querySelector('.cc-chestopen')) this.maybeLogin();
   }
 
   private buildEventsTimer(elm: HTMLElement, now: number) {
@@ -247,7 +227,7 @@ export class Menus {
     setBadge(this.tabButtons.get('friends')!, this.social?.incomingCount() ?? 0);
     setBadge(this.tabButtons.get('cards')!, c.upgrades);
     setBadge(this.tabButtons.get('battle')!, c.chests + c.road);
-    setBadge(this.tabButtons.get('events')!, c.quests + c.achievements);
+    setBadge(this.tabButtons.get('events')!, journalReady(this.p, now) + c.achievements);
     const gift = shopItems(this.p, now, new Date(now).getTimezoneOffset()).find((i) => i.kind === 'gift');
     setBadge(this.tabButtons.get('shop')!, gift && !isBought(this.p, gift, now, new Date(now).getTimezoneOffset()) ? 1 : 0);
   }
@@ -270,15 +250,26 @@ export class Menus {
     this.tab = tab;
     if (was !== tab || !this.topbar.firstChild) this.buildTopbar();
     this.onTab?.(tab);
+    if(tab==='chaos')this.chaosEventsPanel?.refresh();
     const i = TABS.findIndex((t) => t.id === tab);
     this.track.style.transition = animate ? '' : 'none';
-    this.track.style.transform = `translateX(${-i * 20}%)`;
+    this.track.style.transform = `translateX(${-i * (100/TABS.length)}%)`;
     for (const [id, b] of this.tabButtons) b.setAttribute('aria-selected', String(id === tab));
     for (const [id, p] of this.pages) {
       p.setAttribute('aria-hidden', String(id !== tab));
       if (animate && id === tab) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); }
     }
+    if (was === 'cards' && tab !== 'cards') this.pages.get('cards')?.querySelector('.cc-first-tip')?.remove();
+    if (tab === 'cards' && this.current === 'main') this.maybeFirstOpen('cards', this.pages.get('cards')!);
     if (!animate) requestAnimationFrame(() => { this.track.style.transition = ''; });
+  }
+
+  private maybeFirstOpen(tip: OnboardingTip, parent: HTMLElement, anchor?: Element) {
+    if (this.p.onboardingTips.includes(tip)) return;
+    const node = firstOpenTip(tip);
+    if (anchor) anchor.before(node);
+    else parent.prepend(node);
+    if (seeOnboardingTip(tip)) this.save();
   }
 
   private swipe(box: HTMLElement) {
@@ -294,8 +285,9 @@ export class Menus {
       if (!dragging && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4) dragging = true;
       if (dragging) {
         this.track.style.transition = 'none';
-        const pct = (-idx() * 20) + (dx / w()) * 20;
-        this.track.style.transform = `translateX(${Math.max(-80, Math.min(0, pct))}%)`;
+        const page=100/TABS.length;
+        const pct = (-idx() * page) + (dx / w()) * page;
+        this.track.style.transform = `translateX(${Math.max(-(TABS.length-1)*page, Math.min(0, pct))}%)`;
       }
     });
     const end = (e: PointerEvent) => {
@@ -398,7 +390,6 @@ export class Menus {
     const battle = button(`<span class="sw">${kitIcon('battle')}</span><span class="bt"><span class="big">BATTLE</span><span class="sub">vs Bot</span></span>`, 'sun cc-battlebtn', () => { this.cb.click(); this.cb.start(); });
     battle.appendChild(el('span', 'cc-shine'));
     battle.setAttribute('aria-label', 'Battle vs Bot');
-    if (p.tutorial === 'battle') { battle.classList.add('cc-tut'); battle.appendChild(el('div', 'cc-tutbubble', 'Tap <b>Battle</b> for your first match!')); }
     const modesBtn = el('button', 'cc-modesbtn', `${kitIcon('modes')}<span>Modes</span>`);
     modesBtn.type = 'button';
     modesBtn.setAttribute('aria-label', 'Game modes');
@@ -409,7 +400,9 @@ export class Menus {
     this.chestHead = el('div', 'cc-sechead', '<h3>Chest Bay</h3><span></span>');
     this.chestRow = el('div', 'cc-chests');
     this.drawChests(nowServer());
-    page.append(stage, row, this.chestHead, this.chestRow);
+    page.append(stage, row);
+    if (p.tutorial === 'battle') page.append(guidedBattleButton(() => { this.cb.click(); this.cb.startPractice(); }));
+    page.append(this.chestHead, this.chestRow);
   }
 
   private drawChests(now: number) {
@@ -538,6 +531,7 @@ export class Menus {
     }, progressSync.enabled ? (this.p.account?.vtrophies ?? 0) : undefined);
     draw();
     r.hidden = false;
+    this.maybeFirstOpen('road', r, body);
     // scroll so the player's position is in view
     requestAnimationFrame(() => {
       const nodes = [...body.querySelectorAll<HTMLElement>('.node.reached')];
@@ -577,7 +571,8 @@ export class Menus {
     const p = this.p;
     const page = this.pages.get('cards')!;
     const scroll = page.scrollTop;
-    page.innerHTML = '';
+    const firstTip = page.querySelector('.cc-first-tip');
+    page.replaceChildren(...(firstTip ? [firstTip] : []));
     const deckPanel = el('section', 'cc-cpanel', `<div class="cc-chead">${kitIcon('deck')}<h3>Battle Deck</h3><span>${p.deck.length} / 8 CARDS</span></div>`);
     const avg = (p.deck.reduce((a, c) => a + CARDS[c].cost, 0) / 8).toFixed(1);
     if (this.swapCard) {
@@ -780,17 +775,26 @@ export class Menus {
   private buildEvents() {
     const page = this.pages.get('events')!;
     const scroll = page.scrollTop;
-    buildQuests(page, this.p, nowServer(),
-      (id) => { const r = claimQuest(this.p, id); if (r) { this.save(); this.snd('pick'); toast(this.overlayParent, `+${r.coins} coins${r.gems ? `, +${r.gems} gems` : ''}`, 'good'); this.buildTopbar(); this.buildEvents(); this.badges(); } },
+    buildQuests(page, this.p, nowServer(), () => undefined,
       (id) => {
         const g = claimAchievement(this.p, id);
         if (g !== null) {
           this.save(); this.snd('win');
-          const badge = COSMETICS.find((c) => c.achievement === id);
-          toast(this.overlayParent, badge ? `New badge: ${badge.name}. Equip it in Settings.` : `+${g} gems`, 'good');
+          const reward = COSMETICS.find((c) => c.achievement === id);
+          toast(this.overlayParent, reward ? `New ${reward.kind}: ${reward.name}. Equip it in Settings.` : `+${g} gems`, 'good');
           this.buildTopbar(); this.buildEvents(); this.badges();
         }
-      });
+      }, true);
+    const p = this.p;
+    page.prepend(buildQuestJournal(p, nowServer(), async (action, status) => {
+      const r = await claimVerifiedJournal(p, action);
+      if (p !== this.p) return;
+      if ('error' in r) { status.textContent = r.message; return; }
+      this.save();
+      this.snd('win');
+      toast(this.overlayParent, `+${formatJournalReward(r.reward)}`, 'good');
+      this.buildEvents(); this.badges();
+    }));
     page.insertAdjacentHTML('beforeend', `${ribbon('Events')}<div class="cc-subline">Special challenges with wild rules · ${soon()}</div>`);
     for (const [t, d, c] of [['Double Chaos', 'Chaos upgrades every 20 seconds', 'purple'], ['Swarm Party', 'Every deck gets the Alien Swarm', 'green']]) {
       page.insertAdjacentHTML('beforeend', `<div class="cc-ticket ${c} locked"><div class="main"><div class="t">${t}</div><div class="d">${d}</div></div><div class="stub">${ICON.lock}</div></div>`);
@@ -904,7 +908,10 @@ export class Menus {
     this.current = 'main';
   }
 
-  openModes() { this.buildModes(); this.modes.hidden = false; this.current = 'main'; }
+  openModes() {
+    this.buildModes(); this.modes.hidden = false; this.current = 'main';
+    this.maybeFirstOpen('modes', this.modes, this.modes.querySelector('.cc-modes-list') ?? undefined);
+  }
   closeModes() { this.modes.hidden = true; }
 
   // ------------------------------------------------------------ sheets

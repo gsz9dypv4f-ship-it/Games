@@ -3,7 +3,7 @@
 // Dev/test only: ?netsim=delay,jitter,reorder,loss fakes a bad network (loss: like TCP,
 // a lost message is resent 300-500 ms later and everything behind it waits).
 import { PROTOCOL_VERSION, type ClientMsg, type ErrorCode, type Hello, type ServerMsg } from '@games/chaos-online';
-import type { CardId } from '@games/chaos-core';
+import type { CardId, ChaosEventRules } from '@games/chaos-core';
 
 const SESSION_KEY = 'chaos-clash.online';
 const DEVICE_KEY = 'chaos-clash.device';
@@ -74,6 +74,10 @@ export class Connection {
   private setState(s: ConnState) { if (s !== this.state) { this.state = s; for (const f of this.stateListeners) f(s); } }
 
   create(equal: boolean, size: 2 | 4 = 2) { this.open('/ws/create', { mode: 'create', code: '', equal, size }); }
+  createEvent(rules:ChaosEventRules,bot:boolean) {
+    const query=new URLSearchParams({event:rules.id,rotation:String(rules.rotation),opponent:bot?'bot':'friend'});
+    this.open(`/ws/create?${query}`,{mode:'create',code:'',equal:true,size:2});
+  }
   /** `team` (2v2): the team to join (0 = the host's) */
   join(code: string, team?: 0 | 1) { this.code = code; this.open(`/ws/join/${code}`, { mode: 'join', code, ...(team !== undefined ? { team } : {}) }); }
   rejoin(code: string, token: string) { this.code = code; this.token = token; this.open(`/ws/rejoin/${code}`, { mode: 'rejoin', code, token }); }
@@ -81,7 +85,7 @@ export class Connection {
   private open(path: string, h: Pick<Hello, 'mode' | 'code' | 'token' | 'equal' | 'size' | 'team'>) {
     clearTimeout(this.retryTimer);
     let ws: WebSocket;
-    try { ws = new WebSocket(`${this.url}${path}?device=${encodeURIComponent(deviceId())}`); }
+    try { ws = new WebSocket(`${this.url}${path}${path.includes('?')?'&':'?'}device=${encodeURIComponent(deviceId())}`); }
     catch { this.fail('not_switched_on', 'Could not reach the online server.'); return; }
     this.ws = ws;
     let opened = false;

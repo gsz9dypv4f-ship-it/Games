@@ -1,0 +1,554 @@
+[
+  {
+    "run": 0,
+    "stages": {
+      "boot": {
+        "samples": 19,
+        "longest": 2822,
+        "p95": 2526
+      },
+      "menu": {
+        "samples": 5,
+        "longest": 230,
+        "p95": 193
+      },
+      "enter": {
+        "samples": 3,
+        "longest": 3792,
+        "p95": 139
+      },
+      "busy": {
+        "samples": 27,
+        "longest": 7132,
+        "p95": 805
+      }
+    },
+    "minBusyUnits": 30,
+    "errors": [],
+    "viewport": [
+      390,
+      845
+    ],
+    "backend": "webgpu-webgl2-fallback",
+    "viewQuality": "medium",
+    "scanCount": 26,
+    "frames": [
+      {
+        "stage": "boot",
+        "dt": 2822,
+        "end": 2902
+      },
+      {
+        "stage": "boot",
+        "dt": 2526,
+        "end": 5428
+      },
+      {
+        "stage": "boot",
+        "dt": 1287,
+        "end": 6715
+      },
+      {
+        "stage": "boot",
+        "dt": 359,
+        "end": 7074
+      },
+      {
+        "stage": "boot",
+        "dt": 426,
+        "end": 7500
+      },
+      {
+        "stage": "boot",
+        "dt": 128,
+        "end": 7628
+      },
+      {
+        "stage": "boot",
+        "dt": 149,
+        "end": 7777
+      },
+      {
+        "stage": "boot",
+        "dt": 59,
+        "end": 7836
+      },
+      {
+        "stage": "boot",
+        "dt": 85,
+        "end": 7921
+      },
+      {
+        "stage": "boot",
+        "dt": 39,
+        "end": 7960
+      },
+      {
+        "stage": "boot",
+        "dt": 43,
+        "end": 8003
+      },
+      {
+        "stage": "boot",
+        "dt": 40,
+        "end": 8043
+      },
+      {
+        "stage": "boot",
+        "dt": 38,
+        "end": 8081
+      },
+      {
+        "stage": "boot",
+        "dt": 36,
+        "end": 8117
+      },
+      {
+        "stage": "boot",
+        "dt": 65,
+        "end": 8182
+      },
+      {
+        "stage": "boot",
+        "dt": 1175,
+        "end": 9357
+      },
+      {
+        "stage": "boot",
+        "dt": 2194,
+        "end": 11551
+      },
+      {
+        "stage": "boot",
+        "dt": 232,
+        "end": 11783
+      },
+      {
+        "stage": "boot",
+        "dt": 195,
+        "end": 11978
+      },
+      {
+        "stage": "menu",
+        "dt": 230,
+        "end": 12208
+      },
+      {
+        "stage": "menu",
+        "dt": 160,
+        "end": 12368
+      },
+      {
+        "stage": "menu",
+        "dt": 193,
+        "end": 12561
+      },
+      {
+        "stage": "menu",
+        "dt": 147,
+        "end": 12708
+      },
+      {
+        "stage": "menu",
+        "dt": 121,
+        "end": 12829
+      },
+      {
+        "stage": "enter",
+        "dt": 139,
+        "end": 12968
+      },
+      {
+        "stage": "enter",
+        "dt": 122,
+        "end": 13090
+      },
+      {
+        "stage": "enter",
+        "dt": 3792,
+        "end": 16882
+      },
+      {
+        "stage": "busy",
+        "dt": 7132,
+        "end": 24014
+      },
+      {
+        "stage": "busy",
+        "dt": 1283,
+        "end": 25297
+      },
+      {
+        "stage": "busy",
+        "dt": 506,
+        "end": 25803
+      },
+      {
+        "stage": "busy",
+        "dt": 805,
+        "end": 26608
+      },
+      {
+        "stage": "busy",
+        "dt": 251,
+        "end": 26859
+      },
+      {
+        "stage": "busy",
+        "dt": 438,
+        "end": 27297
+      },
+      {
+        "stage": "busy",
+        "dt": 140,
+        "end": 27437
+      },
+      {
+        "stage": "busy",
+        "dt": 275,
+        "end": 27712
+      },
+      {
+        "stage": "busy",
+        "dt": 174,
+        "end": 27886
+      },
+      {
+        "stage": "busy",
+        "dt": 179,
+        "end": 28065
+      },
+      {
+        "stage": "busy",
+        "dt": 175,
+        "end": 28240
+      },
+      {
+        "stage": "busy",
+        "dt": 176,
+        "end": 28416
+      },
+      {
+        "stage": "busy",
+        "dt": 326,
+        "end": 28742
+      },
+      {
+        "stage": "busy",
+        "dt": 462,
+        "end": 29204
+      },
+      {
+        "stage": "busy",
+        "dt": 339,
+        "end": 29543
+      },
+      {
+        "stage": "busy",
+        "dt": 372,
+        "end": 29915
+      },
+      {
+        "stage": "busy",
+        "dt": 474,
+        "end": 30389
+      },
+      {
+        "stage": "busy",
+        "dt": 133,
+        "end": 30522
+      },
+      {
+        "stage": "busy",
+        "dt": 267,
+        "end": 30789
+      },
+      {
+        "stage": "busy",
+        "dt": 191,
+        "end": 30980
+      },
+      {
+        "stage": "busy",
+        "dt": 149,
+        "end": 31129
+      },
+      {
+        "stage": "busy",
+        "dt": 423,
+        "end": 31552
+      },
+      {
+        "stage": "busy",
+        "dt": 173,
+        "end": 31725
+      },
+      {
+        "stage": "busy",
+        "dt": 160,
+        "end": 31885
+      },
+      {
+        "stage": "busy",
+        "dt": 230,
+        "end": 32115
+      },
+      {
+        "stage": "busy",
+        "dt": 207,
+        "end": 32322
+      },
+      {
+        "stage": "busy",
+        "dt": 143,
+        "end": 32465
+      }
+    ],
+    "async": [
+      {
+        "kind": "render submit",
+        "start": 16910,
+        "ms": 6751,
+        "stage": "enter"
+      },
+      {
+        "kind": "audio decode",
+        "start": 13647,
+        "ms": 10134,
+        "stage": "busy"
+      },
+      {
+        "kind": "audio decode",
+        "start": 13648,
+        "ms": 10133,
+        "stage": "busy"
+      },
+      {
+        "kind": "audio decode",
+        "start": 16842,
+        "ms": 6939,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 24026,
+        "ms": 427,
+        "stage": "busy"
+      },
+      {
+        "kind": "audio decode",
+        "start": 23781,
+        "ms": 731,
+        "stage": "busy"
+      },
+      {
+        "kind": "audio decode",
+        "start": 23782,
+        "ms": 730,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 25303,
+        "ms": 364,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 25811,
+        "ms": 265,
+        "stage": "busy"
+      },
+      {
+        "kind": "on-demand shader warm-up",
+        "start": 23989,
+        "ms": 2087,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 26616,
+        "ms": 219,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 26881,
+        "ms": 148,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 27302,
+        "ms": 113,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 27440,
+        "ms": 131,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 27718,
+        "ms": 142,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 27891,
+        "ms": 153,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 28072,
+        "ms": 153,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 28246,
+        "ms": 155,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 28421,
+        "ms": 111,
+        "stage": "busy"
+      },
+      {
+        "kind": "battle shader warm-up",
+        "start": 16795,
+        "ms": 11750,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 28759,
+        "ms": 426,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 29209,
+        "ms": 176,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 29547,
+        "ms": 210,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 29974,
+        "ms": 209,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 30397,
+        "ms": 106,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 30527,
+        "ms": 125,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 30794,
+        "ms": 109,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 30984,
+        "ms": 120,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 31137,
+        "ms": 372,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 31569,
+        "ms": 127,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 31731,
+        "ms": 140,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 31888,
+        "ms": 124,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 32120,
+        "ms": 142,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 32326,
+        "ms": 111,
+        "stage": "busy"
+      },
+      {
+        "kind": "render submit",
+        "start": 32471,
+        "ms": 124,
+        "stage": "busy"
+      }
+    ],
+    "loads": [
+      {
+        "name": "cc-preload",
+        "duration": 6481
+      },
+      {
+        "name": "cc-load: Drawing the cards...",
+        "duration": 22
+      },
+      {
+        "name": "cc-load: Downloading the troops...",
+        "duration": 3014
+      },
+      {
+        "name": "cc-load: Downloading the arena...",
+        "duration": 0
+      },
+      {
+        "name": "cc-load: Downloading the sounds...",
+        "duration": 0
+      },
+      {
+        "name": "cc-load: Painting the card pictures...",
+        "duration": 1
+      },
+      {
+        "name": "cc-load: Polishing the icons...",
+        "duration": 142
+      },
+      {
+        "name": "cc-load: Building the arena...",
+        "duration": 3296
+      }
+    ]
+  }
+]

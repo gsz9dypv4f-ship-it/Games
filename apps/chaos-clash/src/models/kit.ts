@@ -1,3 +1,4 @@
+import { isAlternatePalette } from '../accessibility';
 // Stylised modelling kit. Models are built from rounded primitives (bevelled
 // boxes, capsules, spheres, tubes, gears...) with baked vertex colours.
 // "Team" panels/lights are swapped for blue or red when the model is built.
@@ -33,7 +34,10 @@ export const TEAM_SLOTS: Record<string, [string, string]> = {
   teamL: ['#9fd4ff', '#ffb0a6'],
   glow: ['#2fb6ff', '#ff3b45'],
 };
-const teamHex = (c: string, team: Team) => TEAM_SLOTS[c]?.[team] ?? c;
+const AMBER_SLOTS: Record<string, string> = {
+  panel: '#ffbd55', team: '#f0a72b', teamD: '#9b5b0b', teamL: '#ffe09b', glow: '#ffcc43',
+};
+const teamHex = (c: string, team: Team) => (team === 1 && isAlternatePalette() ? AMBER_SLOTS[c] : undefined) ?? TEAM_SLOTS[c]?.[team] ?? c;
 
 export interface Piece {
   geo: THREE.BufferGeometry;

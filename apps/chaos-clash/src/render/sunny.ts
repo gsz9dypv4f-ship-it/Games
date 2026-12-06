@@ -1,13 +1,13 @@
 import { markTowerArena } from './themedTowers';
 // "Sunny Park" arena: bright, clean and readable. Neon only as accents
-// (bridge rails, lanterns, corner caps). Sun shadows on both tiers, sharper on high.
+// (bridge rails, lanterns, corner caps). Baked arenas keep their own lighting.
 import { THEMES, type ArenaId, type SmallProp, type TallProp } from './arenaThemes';
 import * as THREE from 'three/webgpu';
 import { ARENA, towerSpots } from '@games/chaos-core';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bloomOn, gfx } from './materials';
-import { abs, color, float, mix, mx_noise_float, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
+import { abs, attribute, color, float, mix, mod, mx_noise_float, positionLocal, sin, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
 
 /** shared clock for the water shader (updated by the world's update) */
 const waterTime = uniform(0);
@@ -171,13 +171,17 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   const T = THEMES[arena];
   resetSunnyLook();
   const group = new THREE.Group();
+  group.name = `procedural-arena-${arena}`;
   scene.add(group);
   // Update D: a painted sky gradient (deeper colour overhead, the haze colour at the horizon)
   // instead of one flat colour; a 2x256 texture, so free on every tier
   scene.background = skyGradient(T.sky, T.fog);
   scene.fog = new THREE.Fog(T.fog, 110, 220);
-  // real sun shadows on both tiers (sharper map on high)
-  const shadows = true;
+  // This code path is only the missing/slow-bake fallback. Painted ground and
+  // cheap contact shadows are already present; avoid a second pass over the
+  // replacement scenery. Baked arenas, including High, keep their lighting.
+  const shadows = false;
+  const edgeDetails = gfx.tier === 'high';
   if (renderer) {
     renderer.shadowMap.enabled = shadows;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -190,16 +194,6 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   const sun = new THREE.DirectionalLight(T.sun[0], T.sun[1]);
   sun.position.set(-9, 26, 14);
   sun.target.position.set(0, 0, 0);
-  sun.castShadow = shadows;
-  if (shadows) {
-    const size = quality === 'high' && gfx.tier === 'high' ? 2048 : 1024; // research budget: 2048 on High, 1024 on Medium
-    sun.shadow.mapSize.set(size, size);
-    const sc = sun.shadow.camera as THREE.OrthographicCamera;
-    sc.left = -(ARENA.width / 2 + 1.5); sc.right = ARENA.width / 2 + 1.5; sc.top = ARENA.height / 2 + 0.5; sc.bottom = -(ARENA.height / 2 + 0.5); sc.near = 5; sc.far = 70;
-    sun.shadow.bias = -0.0008;
-    sun.shadow.normalBias = 0.03;
-    sun.shadow.radius = 2;
-  }
   group.add(sun, sun.target);
 
   // ---- ground: outer meadow + mowed arena field ----
@@ -423,7 +417,8 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     flowers.setColorAt(i, new THREE.Color(flowerColors[i % flowerColors.length]));
   }
   bushes.castShadow = shadows;
-  group.add(bushes, flowers);
+  group.add(bushes);
+  if (edgeDetails) group.add(flowers);
 
   // ---- edge decorations (outside the play area): white picket fence along
   //      the long sides, rock clusters, mushrooms and lamp posts ----
@@ -464,7 +459,7 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
     m.compose(pv.set(x, 0, z), q.identity(), sv.set(sc, sc, sc));
     mushStem.setMatrixAt(i, m); mushCap.setMatrixAt(i, m);
   }
-  group.add(mushStem, mushCap);
+  if (edgeDetails) group.add(mushStem, mushCap);
   const lampMat = new THREE.MeshToonMaterial({ color: T.lamp });
   if (!(tripo?.get('lamp-post') && T.dress.lamps)) for (const sx of [-1, 1]) for (const z of [-H / 2 + 7, H / 2 - 7]) {
     const lamp = new THREE.Group();
@@ -557,19 +552,21 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   // Tripo trees, rocks, lamp posts and team banners (instanced: one draw per prop per arena)
   const swayUpdate = tripo ? dressArena(group, tripo, T.dress, quality, shadows, rnd) : null;
 
-  const flags: THREE.Mesh[] = [];
+  const flagMat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, flatShading: true });
+  flagMat.positionNode = positionLocal.add(vec3(0, 0, sin(waterTime.mul(5).add(positionLocal.x.mul(5))).mul(positionLocal.x).mul(0.1)));
+  const flags = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.6, 6, 1).translate(0.5, 0, 0), flagMat, 4);
+  flags.name = 'procedural corner flags';
+  flags.frustumCulled = false;
   const poleGeos: THREE.BufferGeometry[] = [];
+  let flagIndex = 0;
   for (const [x, z, team] of [[-1, 1, 0], [1, 1, 0], [-1, -1, 1], [1, -1, 1]] as const) {
     const px = x * (W / 2 + 0.18), pz = z * (H / 2 + 0.18);
     poleGeos.push(new THREE.CylinderGeometry(0.04, 0.05, 2.6, 6).translate(px, 1.9, pz));
-    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.6, 6, 1).translate(0.5, 0, 0), new THREE.MeshStandardMaterial({ color: colorOf(team as 0 | 1) ? '#ff4a5a' : '#2f9bff', side: THREE.DoubleSide, flatShading: true }));
-    flag.position.set(px, 2.9, pz);
-    flag.rotation.y = x > 0 ? Math.PI : 0;
-    flag.userData.base = (flag.geometry.attributes.position.array as Float32Array).slice();
-    group.add(flag);
-    flags.push(flag);
+    m.makeRotationY(x > 0 ? Math.PI : 0).setPosition(px, 2.9, pz);
+    flags.setMatrixAt(flagIndex, m);
+    flags.setColorAt(flagIndex++, new THREE.Color(colorOf(team) ? '#ff4a5a' : '#2f9bff'));
   }
-  group.add(new THREE.Mesh(mergeGeometries(poleGeos)!, new THREE.MeshStandardMaterial({ color: '#f2efe8' }))); // 4 flag poles, 1 draw
+  group.add(flags, new THREE.Mesh(mergeGeometries(poleGeos)!, new THREE.MeshStandardMaterial({ color: '#f2efe8' }))); // 4 flag poles, 1 draw
   const birdGeo = new THREE.BufferGeometry();
   birdGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.3, 0.06, 0, 0, 0, 0.08, 0, 0, -0.04, 0.3, 0.06, 0, 0, 0, -0.04, 0, 0, 0.08], 3));
   birdGeo.computeVertexNormals();
@@ -577,45 +574,58 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
   const birds = new THREE.InstancedMesh(birdGeo, new THREE.MeshBasicMaterial({ color: '#3a3f4a', side: THREE.DoubleSide }), birdCount);
   birds.frustumCulled = false;
   group.add(birds);
-  const cloudMat = new THREE.MeshStandardMaterial({ color: T.cloud ?? '#ffffff', flatShading: true, roughness: 1, emissive: T.cloud ?? '#ffffff', emissiveIntensity: 0.35 });
-  const clouds: THREE.Group[] = [];
-  for (let i = 0; i < (T.cloud ? 6 : 0); i++) {
-    const c = new THREE.Group();
-    // one mesh per cloud (4 puffs merged): 1 draw call instead of 4
-    const puffs: THREE.BufferGeometry[] = [];
-    for (let j = 0; j < 4; j++) {
-      const g = new THREE.IcosahedronGeometry(1.2 + rnd() * 0.9, 1);
-      g.scale(1, 0.65, 1);
-      g.translate(j * 1.4 - 2, rnd() * 0.5, rnd() * 0.8);
-      puffs.push(g);
+  // Keep every original cloud puff, but scroll all their vertices in one
+  // batch. The original per-cloud wrap is driven by its baked starting X.
+  const cloudTime = uniform(0);
+  if (T.cloud) {
+    const cloudMat = new THREE.MeshStandardNodeMaterial({ color: T.cloud, flatShading: true, roughness: 1, emissive: T.cloud, emissiveIntensity: 0.35 });
+    const clouds: THREE.BufferGeometry[] = [];
+    const startX = attribute('startX', 'float');
+    const cloudX = mod(startX.add(55).add(cloudTime.mul(0.8)), 110).sub(55);
+    cloudMat.positionNode = positionLocal.add(vec3(cloudX.sub(startX), 0, 0));
+    for (let i = 0; i < 6; i++) {
+      const puffs: THREE.BufferGeometry[] = [];
+      for (let j = 0; j < 4; j++) {
+        const g = new THREE.IcosahedronGeometry(1.2 + rnd() * 0.9, 1);
+        g.scale(1, 0.65, 1);
+        g.translate(j * 1.4 - 2, rnd() * 0.5, rnd() * 0.8);
+        puffs.push(g);
+      }
+      const x = -40 + i * 16, y = 16 + rnd() * 5, z = -30 - rnd() * 20;
+      const cloud = mergeGeometries(puffs)!.translate(x, y, z);
+      cloud.setAttribute('startX', new THREE.BufferAttribute(new Float32Array(cloud.attributes.position.count).fill(x), 1));
+      clouds.push(cloud);
+      for (const puff of puffs) puff.dispose();
     }
-    c.add(new THREE.Mesh(mergeGeometries(puffs)!, cloudMat));
-    c.position.set(-40 + i * 16, 16 + rnd() * 5, -30 - rnd() * 20);
-    clouds.push(c);
-    group.add(c);
+    const cloudBatch = new THREE.Mesh(mergeGeometries(clouds)!, cloudMat);
+    cloudBatch.frustumCulled = false; // positions travel beyond the initial box
+    cloudBatch.name = 'procedural cloud bank';
+    group.add(cloudBatch);
+    for (const cloud of clouds) cloud.dispose();
   }
-  const cloudShadows: THREE.Mesh[] = [];
-  if (quality === 'high') {
+  const cloudShadowPositions: THREE.Vector3[] = [];
+  let cloudShadows: THREE.InstancedMesh | null = null;
+  if (edgeDetails) {
     const shadowTex = tex(128, 128, (g) => {
       const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
       grad.addColorStop(0, 'rgba(0,0,0,0.5)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
     });
+    cloudShadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(9, 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.18, depthWrite: false }), 3);
+    cloudShadows.frustumCulled = false;
+    cloudShadows.renderOrder = 3;
     for (let i = 0; i < 3; i++) {
-      const sh = new THREE.Mesh(new THREE.PlaneGeometry(9, 6), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.18, depthWrite: false }));
-      sh.rotation.x = -Math.PI / 2;
-      sh.position.set(-30 + i * 22, 0.05, -14 + i * 12);
-      sh.renderOrder = 3;
-      cloudShadows.push(sh);
-      group.add(sh);
+      const p = new THREE.Vector3(-30 + i * 22, 0.05, -14 + i * 12);
+      cloudShadowPositions.push(p);
+      cloudShadows.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z));
     }
+    group.add(cloudShadows);
   }
 
   const fm = new THREE.Matrix4();
   return {
     group,
     setRain() { /* no rain in the park */ },
-    setShadows(on: boolean) { sun.castShadow = on; },
     update(dt: number, time: number) {
       waterTime.value = time;
       banksUpdate(time);
@@ -633,15 +643,6 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
         foam.setMatrixAt(i, fm.compose(pv.set(f[0], -0.28, f[1]), q.identity(), sv.set(s * 2, 1, s)));
       }
       foam.instanceMatrix.needsUpdate = true;
-      for (const flag of flags) {
-        const pos = flag.geometry.attributes.position as THREE.BufferAttribute;
-        const base = flag.userData.base as Float32Array;
-        for (let i = 0; i < pos.count; i++) {
-          const x = base[i * 3];
-          pos.setZ(i, base[i * 3 + 2] + Math.sin(time * 5 + x * 5) * 0.1 * x);
-        }
-        pos.needsUpdate = true;
-      }
       for (let i = 0; i < birdCount; i++) {
         const a = time * 0.25 + i * (Math.PI * 2 / birdCount);
         const r = 26 + (i % 3) * 3;
@@ -651,8 +652,16 @@ export function buildSunnyWorld(scene: THREE.Scene, quality: 'low' | 'high', ren
         birds.setMatrixAt(i, fm.compose(pv.set(x, y, z), q, sv.set(1.2, flap, 1.2)));
       }
       birds.instanceMatrix.needsUpdate = true;
-      for (const c of clouds) { c.position.x += dt * 0.8; if (c.position.x > 55) c.position.x -= 110; }
-      for (const sh of cloudShadows) { sh.position.x += dt * 0.6; sh.position.z += dt * 0.15; if (sh.position.x > 30) { sh.position.x -= 60; sh.position.z = -14 + Math.random() * 28; } }
+      cloudTime.value += dt;
+      if (cloudShadows) {
+        for (let i = 0; i < cloudShadowPositions.length; i++) {
+          const p = cloudShadowPositions[i];
+          p.x += dt * 0.6; p.z += dt * 0.15;
+          if (p.x > 30) { p.x -= 60; p.z = -14 + Math.random() * 28; }
+          cloudShadows.setMatrixAt(i, fm.makeTranslation(p.x, p.y, p.z));
+        }
+        cloudShadows.instanceMatrix.needsUpdate = true;
+      }
     },
   };
 }

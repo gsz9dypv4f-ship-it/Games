@@ -214,7 +214,7 @@
 .cc-card.tile .cost { top: -6%; left: -7%; width: 30%; height: auto; aspect-ratio: 30 / 31; clip-path: none; filter: none; background: url('./kit/deck/cost-gem.svg') center / 100% 100% no-repeat;
   font-family: var(--title); font-weight: 700; font-size: 15px; line-height: 1; padding-bottom: 3px; color: var(--e-cream); text-shadow: 0 1.2px 0 #392766, 1.2px 0 0 #392766, -1.2px 0 0 #392766, 0 -1.2px 0 #392766; }
 .cc-card.tile .nm { left: 8%; right: 8%; bottom: auto; top: 65.5%; height: 18.2%; padding: 0 1px; display: grid; place-items: center; background: none; border-radius: 0;
-  font-family: var(--title); font-weight: 600; font-size: min(13px, 15cqi); line-height: 1; white-space: nowrap; overflow: hidden; color: var(--e-cream); text-shadow: none; }
+  font-family: var(--title); font-weight: 600; font-size: min(12px, 13.2cqi); line-height: .88; text-align: center; text-wrap: balance; overflow-wrap: anywhere; white-space: normal; overflow: hidden; color: var(--e-cream); text-shadow: none; }
 .cc-card.tile .lv { position: absolute; left: 9%; right: 9%; top: 84.6%; height: 10.6%; display: flex; align-items: center; justify-content: space-between; padding: 0 4px; border-radius: 4px; overflow: hidden;
   font-family: var(--title); font-size: min(10.5px, 12.5cqi); line-height: 1; color: var(--e-cream); }
 .cc-card.tile .lv i { position: absolute; inset: 0 auto 0 0; background: rgba(133, 242, 173, 0.35); }
@@ -236,14 +236,14 @@
 .cc-shead span b { font-weight: 600; }
 .cc-shead .kit-ic { width: 16px; height: 16px; }
 .cc-page.shop > .cc-subline { display: none; }
-.cc-deals { gap: 8px; }
+.cc-deals { gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cc-deal { position: relative; appearance: none; cursor: pointer; padding: 8px 6px 9px; gap: 5px; border-radius: 15px; border: 2.2px solid var(--e-key); color: var(--e-ink); font-family: var(--title);
   background: linear-gradient(180deg, #fff6dc, #ffe3a6 60%, #f8c873); box-shadow: 0 2px 0 #c58a3c, 0 3.5px 0 var(--e-key), 0 6px 0 rgba(37, 66, 123, 0.45), inset 0 3px 0 -1px rgba(255, 255, 255, 0.85); }
 .cc-deal.r-rare, .cc-deal.r-legendary { background: linear-gradient(180deg, #f2fcff, #c9f0ff 60%, #96dcf5); box-shadow: 0 2px 0 #4d9fcc, 0 3.5px 0 var(--e-key), 0 6px 0 rgba(37, 66, 123, 0.45), inset 0 3px 0 -1px #fff; }
 .cc-deal.r-epic, .cc-deal.r-mythic, .cc-deal.r-god { background: linear-gradient(180deg, #fbf1ff, #ead2ff 60%, #cfa8f5); box-shadow: 0 2px 0 #9a6bd0, 0 3.5px 0 var(--e-key), 0 6px 0 rgba(37, 66, 123, 0.45), inset 0 3px 0 -1px #fff; }
 .cc-deal.free { background: linear-gradient(180deg, #e2fff0, #aef5c8 60%, #74e39f); box-shadow: 0 2px 0 #319a83, 0 3.5px 0 var(--e-key), 0 6px 0 rgba(37, 66, 123, 0.45), inset 0 3px 0 -1px #fff; }
 .cc-deal::after { display: none; }
-.cc-deal .t { color: var(--e-ink); text-shadow: none; font-size: 15px; font-weight: 600; line-height: 1.05; white-space: nowrap; }
+.cc-deal .t { width: 100%; color: var(--e-ink); text-shadow: none; font-size: 15px; font-weight: 600; line-height: 1.05; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
 .cc-deal .t small, .cc-deal .t small.common, .cc-deal .t small.rare { display: block; margin-top: 3px; font-size: 10px; font-weight: 600; letter-spacing: 0.4px; color: #1f7f8c; }
 .cc-deal .pic { width: 86%; aspect-ratio: 1 / 0.86; border-radius: 12px; border: 2px solid var(--e-key); background: linear-gradient(180deg, #bfe8ff, #6db8f3); box-shadow: inset 0 3px 0 -1px rgba(255, 255, 255, 0.7); }
 .cc-deal .pic img { object-fit: contain; width: 100%; height: 100%; }
@@ -306,7 +306,7 @@
   padding: calc(var(--sat) + 10px) 14px 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
 .cc-shdr { position: sticky; top: 0; z-index: 3; flex: none; display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 8px 0 10px; border-radius: 18px; border: 2.6px solid var(--e-key);
   background: linear-gradient(180deg, #8fd9ff, #4fa6f2 50%, #287cd9); box-shadow: 0 2px 0 #2d5dae, 0 4px 0 var(--e-key), inset 0 3px 0 -1px rgba(200, 250, 254, 0.8); }
-.cc-shdr h2 { flex: 1; margin: 0; font-size: 28px; color: var(--e-cream); text-shadow: var(--ol); }
+.cc-sheet .cc-shdr h2 { flex: 1; margin: 0; font-size: 28px; color: var(--e-cream); text-shadow: var(--ol); }
 .cc-shdr .badge, .cc-scard .badge { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 1.8px solid var(--e-key); background: var(--e-brass-face); box-shadow: 0 2px 0 #b66a2a, 0 3px 0 var(--e-key); color: var(--e-brown); }
 .cc-shdr .badge .kit-ic, .cc-scard .badge .kit-ic, .cc-scard .badge svg { width: 22px; height: 22px; }
 .cc-xbtn { flex: none; width: 48px; height: 44px; border-radius: 12px; border: 2px solid var(--e-key); background: var(--e-case); box-shadow: var(--e-depth), var(--e-gloss); color: var(--e-cream); display: grid; place-items: center; cursor: pointer; padding: 0; }
@@ -451,6 +451,15 @@
 .cc-battle .cc-opp .tr { order: 2; position: absolute; right: 10px; bottom: 6px; margin: 0; gap: 3px; font-size: 11px; font-weight: 700; color: var(--e-cream); }
 .cc-battle .cc-opp .tr img { width: 14px; height: 14px; }
 .cc-battle .cc-opp .cc-enemymods { position: absolute; top: 100%; left: 4px; margin-top: 4px; }
+/* In a framed landscape layout the arena is 60dvh wide. Leave room for
+   the centred King health bar and level badge instead of covering them. */
+@media (min-aspect-ratio: 3/4) and (max-height: 780px) {
+  .cc-battle .cc-opp {
+    width: clamp(122px, calc(30dvh - 62px), 172px);
+    padding-left: clamp(36px, calc(14dvh - 57px), 46px);
+  }
+  .cc-battle .cc-opp .nm { max-width: 100%; }
+}
 .cc-battle .cc-time { position: relative; width: 84px; min-width: 0; height: 47px; padding: 5px 0 0; border: 0; border-radius: 0; text-align: center; background: url('./kit/battle/timer-plate.svg') center / 100% 100% no-repeat; }
 .cc-battle .cc-time::after { display: none; }
 .cc-battle .cc-time .lb { font-size: 8px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--e-key); line-height: 10px; }
@@ -745,7 +754,7 @@
 .cc-roadlist .here::after { content: ''; position: absolute; left: 0; right: 0; top: 12px; border-top: 2px dashed rgba(24, 45, 99, 0.45); }
 
 /* shop (review UI-04): the info mark sits on the tile's top-right corner, clear of the title (44px hit area), and every price is her brass pill */
-.cc-deal .ci-i { left: auto; top: -7px; right: -7px; z-index: 4; font-style: normal; box-shadow: 0 2px 0 var(--e-key); }
+.cc-deal .ci-i { left: auto; top: -17px; right: -7px; z-index: 4; font-style: normal; box-shadow: 0 2px 0 var(--e-key); }
 .cc-deal .ci-i::after { content: ''; position: absolute; inset: -11px; }
 .cc-deal .price, .cc-shopitem .price { color: var(--e-brown); text-shadow: none; background: var(--e-brass-face); border: 2px solid var(--e-key); box-shadow: 0 2px 0 #b66a2a, 0 3.5px 0 var(--e-key), inset 0 2px 0 -0.5px #fffbd0; border-radius: 15px; font-size: 16px; }
 .cc-deal .price.free { background: var(--e-mint-face); box-shadow: 0 2px 0 #319a83, 0 3.5px 0 var(--e-key), inset 0 2px 0 -0.5px #eafff2; color: #14604f; font-size: 17px; }
@@ -825,3 +834,8 @@ body .cc-roadlist.has-road-art .node { grid-template-columns: minmax(0, 1fr) aut
 body .cc-roadlist.has-road-art .node.arena { grid-template-areas: "name action" "banner banner"; }
 body .cc-roadlist.has-road-art .node.arena .tro { grid-area: auto; }
 .cc-roadlist .act .lock small { max-width: 70px; text-align: center; line-height: 1.1; white-space: normal; }
+
+/* Atlas perimeter only; centre stays transparent to keep team colors and health visible. */
+.cc-worldsplitter-layer { position:absolute; inset:0; z-index:3; pointer-events:none; overflow:hidden; }
+.cc-worldsplitter-frame { position:absolute; top:0; left:0; width:var(--cc-rift-size,202px); height:var(--cc-rift-size,202px);
+  pointer-events:none; background-size:400% 300%; background-repeat:no-repeat; }

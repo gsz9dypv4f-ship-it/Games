@@ -1,0 +1,214 @@
+{
+  "fixture": "Actual simulation command + Medium battle View/UnitRenderer/FxRenderer/Hud",
+  "cases": {
+    "ink": {
+      "proof": {
+        "signature": 1,
+        "signatureFrame": 8,
+        "signatureOpacity": 0.8899999856948853,
+        "signatureDepth": false,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 53,
+          "triangles": 223453
+        },
+        "accepted": [
+          "ability"
+        ],
+        "living": 20,
+        "eventZones": [],
+        "subject": "octoOverlord",
+        "subjectMods": [],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [
+        "http://127.0.0.1:4385/vfx/mythic-signatures.webp"
+      ],
+      "mode": "qa-after"
+    },
+    "armor": {
+      "proof": {
+        "signature": 1,
+        "signatureFrame": 25,
+        "signatureOpacity": 0.9700000286102295,
+        "signatureDepth": false,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 34,
+          "triangles": 217073
+        },
+        "accepted": [
+          "ability"
+        ],
+        "living": 20,
+        "eventZones": [],
+        "subject": "junkGolem",
+        "subjectMods": [],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [
+        "http://127.0.0.1:4385/vfx/mythic-signatures.webp"
+      ],
+      "mode": "qa-after"
+    },
+    "tempest": {
+      "proof": {
+        "signature": 1,
+        "signatureFrame": 37,
+        "signatureOpacity": 0.9700000286102295,
+        "signatureDepth": false,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 40,
+          "triangles": 220503
+        },
+        "accepted": [
+          "ability"
+        ],
+        "living": 20,
+        "eventZones": [
+          [
+            "storm",
+            "stormWyrm",
+            2.8
+          ]
+        ],
+        "subject": "stormWyrm",
+        "subjectMods": [],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [
+        "http://127.0.0.1:4385/vfx/mythic-signatures.webp"
+      ],
+      "mode": "qa-after"
+    },
+    "hole": {
+      "proof": {
+        "signature": 1,
+        "signatureFrame": 54,
+        "signatureOpacity": 0.7599999904632568,
+        "signatureDepth": false,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 36,
+          "triangles": 217145
+        },
+        "accepted": [
+          "ability"
+        ],
+        "living": 20,
+        "eventZones": [
+          [
+            "blackhole",
+            "voidColossus",
+            3
+          ]
+        ],
+        "subject": "voidColossus",
+        "subjectMods": [],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [
+        "http://127.0.0.1:4385/vfx/mythic-signatures.webp"
+      ],
+      "mode": "qa-after"
+    },
+    "rebirth": {
+      "proof": {
+        "signature": 1,
+        "signatureFrame": 72,
+        "signatureOpacity": 0.9100000262260437,
+        "signatureDepth": false,
+        "aura": 0,
+        "stats": {
+          "drawCalls": 47,
+          "triangles": 222845
+        },
+        "accepted": [
+          "nova",
+          "ability"
+        ],
+        "living": 20,
+        "eventZones": [],
+        "subject": "phoenix",
+        "subjectMods": [],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [
+        "http://127.0.0.1:4385/vfx/mythic-signatures.webp"
+      ],
+      "mode": "qa-after"
+    },
+    "aura": {
+      "proof": {
+        "signature": 0,
+        "signatureFrame": null,
+        "signatureOpacity": null,
+        "signatureDepth": null,
+        "aura": 1,
+        "stats": {
+          "drawCalls": 30,
+          "triangles": 213397
+        },
+        "accepted": [],
+        "living": 20,
+        "eventZones": [],
+        "subject": "scrapBot",
+        "subjectMods": [
+          "scrapBot.kaiju"
+        ],
+        "opponentMods": [],
+        "baked": true,
+        "hud": true,
+        "viewport": [
+          390,
+          845
+        ],
+        "tier": "medium",
+        "cameraFov": 22
+      },
+      "atlasLoaded": [],
+      "mode": "qa-after"
+    }
+  }
+}

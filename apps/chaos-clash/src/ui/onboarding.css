@@ -1,0 +1,57 @@
+/* Field guide: the arena remains interactive. Only affordances take pointers. */
+.cc-guided-entry {
+  width: 100%; min-height: 52px; margin: 5px 0 6px; padding: 5px 11px; display: flex; gap: 10px; align-items: center; text-align: left;
+  color: #fff8da; font: inherit; background: linear-gradient(#355ec0,#202e76); border: 2px solid #0c163d; border-radius: 12px;
+  box-shadow: 0 3px 0 #101b48, inset 0 1px 0 #a8c4ff88; cursor: pointer;
+}
+.cc-guided-entry b { display: block; font-family: var(--title); font-weight: 400; font-size: 17px; text-shadow: 0 2px #14204b; }
+.cc-guided-entry small { display: block; font-size: 11px; color: #e4ecff; font-weight: 700; }
+.cc-guided-entry > span:first-child { color: #ffdc65; font-size: 26px; text-shadow: 0 2px #122353; }
+.cc-guided-entry > span:last-child { margin-left: auto; color: #ffe893; font-size: 24px; }
+.cc-first-tip {
+  display: flex; align-items: center; padding: 7px 8px 8px; margin: 6px 0 7px; gap: 8px; color: #fbf4dd;
+  background: linear-gradient(150deg,#344990,#273269); border: 2px solid #111a3e; border-radius: 11px; box-shadow: 0 2px #101737, inset 0 1px #6e84bd;
+}
+.cc-first-tip .mark { color: #ffe481; font-size: 21px; flex: 0 0 19px; }
+.cc-first-tip .copy { flex: 1; }
+.cc-first-tip p { margin: 2px 0 0; color: #e6ecff; font-size: 12px; line-height: 1.28; }
+.cc-first-tip button, .cc-coach-exit {
+  min-height: 44px; padding: 4px 9px; color: #fff2bb; background: #202b61;
+  border: 1px solid #8091c9; border-radius: 8px; font-family: inherit; line-height: 1.1;
+  font-weight: 700; font-size: 12px; cursor: pointer;
+}
+.cc-battle-coach { position: absolute; inset: 0; pointer-events: none; z-index: 9; }
+.cc-coach-box {
+  box-sizing: border-box; position: absolute; top: clamp(calc(var(--sat, 0px) + 94px), 25.7%, calc(var(--sat, 0px) + 226px)); left: 50%; transform: translateX(-50%);
+  width: min(calc(100% - 22px), 328px); padding: 8px 10px 9px;
+  color: #fff9dc; background: linear-gradient(160deg,#243d8a 0%,#17265d 72%); border: 2px solid #f8ca67; border-radius: 13px;
+  box-shadow: 0 3px #121734, inset 0 1px #9cb3fb99, 0 8px 20px #111e4066;
+}
+.cc-coach-box .eyebrow { display: block; font-size: 10px; font-weight: 900; letter-spacing: .12em; color: #ffdf7b; }
+.cc-coach-box .title { display: block; font-family: var(--title); font-weight: 400; font-size: 20px; line-height: 1.12; text-shadow: 0 2px #101b45; }
+.cc-coach-box p { margin: 4px 0 0; color: #f0f4ff; font-size: 13px; line-height: 1.22; }
+.cc-coach-box .cc-btn { pointer-events: auto; min-height: 44px; margin: 8px 0 0; }
+.cc-coach-box [hidden] { display: none; }
+.cc-coach-exit { position: absolute; top: 2px; right: 7px; background: transparent; border: 0; pointer-events: auto; text-decoration: underline; text-underline-offset: 2px; }
+.cc-coach-marker {
+  position: absolute; min-width: 61px; padding: 3px 5px; transform: translate(-50%, -50%);
+  border-radius: 12px; border: 2px solid #ffe784; background: #1b2c68; color: #fff2b3;
+  font: 900 9px/1.1 system-ui, sans-serif; white-space: nowrap; text-align: center; box-shadow: 0 0 0 4px #ffeb8270,0 3px 10px #152449bf;
+}
+.cc-coach-marker[hidden] { display: none; }
+.cc-battle[data-practice="deploy"] .cc-hand { border-radius: 7px; outline: 2px solid #ffdf72; outline-offset: 3px; }
+.cc-battle[data-practice="deploy"] .cc-elixir { border-radius: 8px; outline: 2px solid #ec83ff; outline-offset: 3px; }
+.cc-chestopen[data-new-card="true"] .reveal.new .rframe { outline: 2px solid #fff3a1; outline-offset: 3px; box-shadow: 0 0 0 5px #ffbf4f66,0 0 31px #fee48ea0; }
+.cc-chestopen[data-new-card="true"] .new-unlock-mark {
+  position: relative; z-index: 3; white-space: nowrap; padding: 5px 9px;
+  border: 2px solid #4d2851; border-radius: 9px; background: linear-gradient(#ffef94,#ffaa57); color: #392345;
+  font-size: 11px; font-weight: 900; letter-spacing: .08em; box-shadow: 0 2px #31254b;
+  animation: cc-new-card-medal .38s cubic-bezier(.2,.86,.34,1) both;
+}
+@keyframes cc-new-card-medal { from { transform: translateY(7px) scale(.88); opacity: .25; } to { transform: translateY(0) scale(1); opacity: 1; } }
+@media (max-height: 550px) {
+  .cc-coach-box { top: max(calc(var(--sat,0px) + 59px), 23%); }
+  .cc-coach-box .title { font-size: 17px; }
+  .cc-coach-box p { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .cc-chestopen[data-new-card="true"] .new-unlock-mark { animation: none; } }

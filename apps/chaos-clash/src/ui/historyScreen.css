@@ -1,0 +1,10 @@
+.cc-history { color:#192e5b }
+.cc-history .history-caption { font-size:.86rem;color:#365278 }
+.cc-history .history-row { display:grid;grid-template-columns:3.1rem minmax(0,1fr) auto;gap:.4rem;align-items:center;padding:.65rem .35rem;border-bottom:1px solid #a9c6e8 }
+.cc-history .history-row small { display:block;color:#365278;line-height:1.22 }
+.cc-history .history-result { color:#275274 }.cc-history .history-result.win { color:#166247 }.cc-history .history-result.loss { color:#a62548 }
+.cc-history .history-controls { display:flex;align-items:center;gap:.5rem;margin-top:.5rem }
+.cc-history select { border:2px solid #5f8cc4;border-radius:8px;padding:.45rem;color:#192e5b;background:#fff }
+.cc-history .history-map { display:block;width:min(100%,300px);max-height:53vh;aspect-ratio:9/11;object-fit:contain;margin:auto;border:3px solid #263e72;border-radius:10px;background:#263e72 }
+.cc-history .history-row > div { min-width:0;overflow-wrap:anywhere }
+.cc-profilebox .history-collection { color:#e1edff; padding:.5rem .65rem; border:1px solid #7091ce; border-radius:10px; background:#294577; margin:.65rem 0; font-size:.85rem }
