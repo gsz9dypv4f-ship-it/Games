@@ -1,5 +1,6 @@
 // Every card must have a 3D model (or a spell emblem for its card art) and
 // working animations. Runs in node: models only use core three.js.
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CARD_IDS, CARDS } from '@games/chaos-core';
 import { builtTower, builtUnit, CARD_MODEL, modelKind, unitDef, UNIT_MODELS, type UnitModelKind } from './index';
@@ -23,6 +24,14 @@ describe('card models', () => {
         return;
       }
       const kind = CARD_MODEL[id];
+      // A directly loaded skinned model does not need a duplicate code-built mesh.
+      if (!kind && def.model) {
+        for (const file of [def.model.file, def.model.lowFile]) {
+          expect(file, id + ' needs both authored LODs').toMatch(/^models\/.+\.glb$/);
+          expect(existsSync(new URL('../../public/' + file, import.meta.url)), String(file)).toBe(true);
+        }
+        return;
+      }
       expect(kind, `${id} needs a model`).toBeDefined();
       expect(modelKind({ card: id, variant: 'normal' })).toBe(kind);
     });

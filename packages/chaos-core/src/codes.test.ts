@@ -25,7 +25,9 @@ describe('secret codes', () => {
     expect(SECRET_CODES.length).toBeGreaterThanOrEqual(8);
     for (const c of SECRET_CODES) {
       expect(c.hash).toMatch(/^[0-9a-f]{64}$/);
-      expect(c.salt).toMatch(/^[0-9a-f]{16}$/);
+      // Reactor Rex uses a 128-bit salt; the deployed older hashes keep their original salts.
+      const rex = c.reward.type === 'card' && c.reward.card === 'reactorRex';
+      expect(c.salt).toMatch(rex ? /^[0-9a-f]{32}$/ : /^[0-9a-f]{16}$/);
     }
     expect(new Set(SECRET_CODES.map((c) => c.salt)).size).toBe(SECRET_CODES.length);
     // the same code with another salt gives another hash
