@@ -99,10 +99,21 @@ describe('selected expansion cards',()=>{
  it('replays deterministic new-card moves in the compact representation',()=>{
    const opts={seed:3,decks:[deck('floorIsLava'),deck('uTurnSiren')]};
    const rec=new ReplayRecorder(opts);
-   const card=rec.sim.players[0].hand.find(c=>CARDS[c].kind==='unit')!;
-   rec.sim.queue({type:'play',team:0,card,tick:0,x:8,y:10});
-   for(let i=0;i<300;i++)rec.step();
+   let cast=false;
+   for(let i=0;i<750;i++){
+     const sim=rec.sim;
+     if(!cast && sim.players[0].hand.includes('floorIsLava') && sim.canPlay(0,'floorIsLava',8,10).ok){
+       sim.queue({type:'play',team:0,card:'floorIsLava',tick:i,x:8,y:10});
+       cast=true;
+     }else if(!cast){
+       const card=sim.players[0].hand.find(c=>sim.canPlay(0,c,8,10).ok);
+       if(card) sim.queue({type:'play',team:0,card,tick:i,x:8,y:10});
+     }
+     rec.step();
+   }
+   expect(cast).toBe(true);
    const replay=decodeReplay(encodeReplay(rec.finish()));
+   expect(replay.commands.some(c=>c.type==='play'&&c.card==='floorIsLava')).toBe(true);
    expect(playReplay(replay).ok).toBe(true);
  });
 });

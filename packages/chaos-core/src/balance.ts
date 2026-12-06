@@ -726,8 +726,8 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   riftjawLeviathan: {
     id: 'riftjawLeviathan', name: 'Riftjaw Leviathan', cost: 7, kind: 'unit', rarity: 'mythic', icon: '', beta: true,
     description: 'Burrows through a marked route, knocks smaller ground troops aside, then erupts in one crushing chomp.',
-    unit: { hp: 2520, damage: 255, hitSpeed: 1.55, speed: 1.08, range: .88, sight: 6.5, radius: .92, targets: 'both' },
-    ability: { name: 'Worldsplitter', description: 'Mark a route up to 5.8 tiles away. Riftjaw burrows along it, then erupts.', cost: 2, cooldown: 13, effect: { kind: 'worldsplitter', range: 5.8, radius: 2.12, damage: 310, push: 1.12 } },
+    unit: { hp: 2720, damage: 287, hitSpeed: 1.52, speed: 1.16, range: .88, sight: 6.5, radius: .92, targets: 'both' },
+    ability: { name: 'Worldsplitter', description: 'Mark a route up to 5.8 tiles away. Riftjaw burrows along it, then erupts.', cost: 2, cooldown: 13, effect: { kind: 'worldsplitter', range: 5.8, radius: 2.12, damage: 350, push: 1.12 } },
   },
   pinballPunk: {
     id: 'pinballPunk', name: 'Pinball Punk', cost: 3, kind: 'unit', rarity: 'rare', icon: '', beta: true,
@@ -742,7 +742,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
   wreckingDuchess: {
     id: 'wreckingDuchess', name: 'Wrecking Duchess', cost: 5, kind: 'unit', rarity: 'legendary', icon: '', beta: true,
     description: 'Charges a building after a run-up, then sweeps its front line and knocks light ground troops sideways.',
-    unit: { hp: 1610, damage: 197, hitSpeed: 1.43, speed: 1.14, range: .78, sight: 7, radius: .72, targets: 'ground', buildingsOnly: true },
+    unit: { hp: 1725, damage: 220, hitSpeed: 1.42, speed: 1.2, range: .78, sight: 7, radius: .72, targets: 'ground', buildingsOnly: true },
     traits: { rhinoCharge: 2.48 },
   },
   mimicMuncher: {

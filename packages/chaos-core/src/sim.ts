@@ -947,7 +947,7 @@ export class Simulation {
   private beginRift(u: Entity, tx: number | undefined, ty: number | undefined, range: number) {
     const target = this.entity(u.targetId);
     const dx = (tx ?? target?.x ?? u.x) - u.x, dy = (ty ?? target?.y ?? u.y + 4 * forward(u.team)) - u.y;
-    const scale = Math.min(1, range / (Math.hypot(dx, dy) || 1));
+    const scale = Math.min(1, range / (Math.sqrt(dx * dx + dy * dy) || 1));
     const x = clamp(u.x + dx * scale, .6, ARENA.width - .6);
     let y = clamp(u.y + dy * scale, .6, ARENA.height - .6);
     if (inRiver(y) && !onBridge(x)) y = y < ARENA.riverCenter ? ARENA.riverMin - .32 : ARENA.riverMax + .32;
@@ -962,7 +962,7 @@ export class Simulation {
     const ab = CARDS.riftjawLeviathan.ability!.effect;
     if (ab.kind !== 'worldsplitter') return;
     const p = Math.min(1, (this.tick - m.burrow + 1) / (m.end - m.burrow));
-    const dx = m.tx - m.x, dy = m.ty - m.y, len = Math.hypot(dx, dy) || 1;
+    const dx = m.tx - m.x, dy = m.ty - m.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
     u.x = m.x + dx * p; u.y = m.y + dy * p;
     u.dirX = dx / len; u.dirY = dy / len;
     const fx = this.cardEffects(u.owner, 'riftjawLeviathan');
@@ -998,7 +998,7 @@ export class Simulation {
       !this.crossesGap(e, o) && dist2(o.x, o.y, b.x, b.y) <= (reach + o.radius) ** 2)
       .sort((a, z) => dist2(a.x, a.y, b.x, b.y) - dist2(z.x, z.y, b.x, b.y) || a.id - z.id)[0];
     if (!t) { e.pinball = undefined; return; }
-    const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy) || 1, separation = e.radius + t.radius;
+    const dx = t.x - e.x, dy = t.y - e.y, d = Math.sqrt(dx * dx + dy * dy) || 1, separation = e.radius + t.radius;
     const x = t.x - dx / d * separation, y = t.y - dy / d * separation;
     e.dirX = dx / d; e.dirY = dy / d;
     e.x = clamp(x, .4, ARENA.width - .4); e.y = clamp(y, .4, ARENA.height - .4); this.keepOutOfRiver(e);
@@ -1029,7 +1029,7 @@ export class Simulation {
 
   private sweepDuchess(e: Entity, t: Entity, dmg: number) {
     this.slam(e, t);
-    const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy) || 1, r = 1.6 + (e.fx.duchessSweep ?? 0);
+    const dx = t.x - e.x, dy = t.y - e.y, d = Math.sqrt(dx * dx + dy * dy) || 1, r = 1.6 + (e.fx.duchessSweep ?? 0);
     this.expansionFx('wreckingDuchess', 'impact', e.team, e.x, e.y, e.id, t.x, t.y, t.id);
     for (const o of this.entities) {
       if (o === t || o.kind !== 'unit' || !this.groundEnemy(o, e.team) || dist2(o.x, o.y, t.x, t.y) > (r + o.radius) ** 2) continue;
@@ -1057,7 +1057,7 @@ export class Simulation {
   }
 
   private launchBakery(e: Entity, t: Entity, damage: number) {
-    const dx = t.x - e.x, dy = t.y - e.y, len = Math.hypot(dx, dy) || 1;
+    const dx = t.x - e.x, dy = t.y - e.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
     const x = clamp(t.x + .45 * dx / len, .35, ARENA.width - .35), y = clamp(t.y + .45 * dy / len, .35, ARENA.height - .35);
     this.pretzels.push({ id:e.id, team:e.team, x:e.x, y:e.y, tx:x, ty:y, damage, arch:.82 + (e.fx.bakeryArc ?? 0) + (e.fx.bakeryTwin ?? 0), start:this.tick, flight:Math.max(8, Math.round(len * 1.9)), out:new Set(), back:new Set(), stun:e.fx.bakeryStun ?? 0, golden:e.fx.bakeryGolden ?? 0, twin:e.fx.bakeryTwin ?? 0 });
     this.expansionFx('boomerangBakery', 'windup', e.team, e.x, e.y, e.id, x, y, t.id);
@@ -1068,7 +1068,7 @@ export class Simulation {
     for (const p of this.pretzels) {
       const age = this.tick - p.start, back = age > p.flight, n = back ? age-p.flight : age;
       if (age === p.flight + 1) this.expansionFx('boomerangBakery', 'return', p.team, p.tx, p.ty, p.id, p.x, p.y);
-      const dx = p.tx-p.x, dy = p.ty-p.y, d = Math.hypot(dx,dy)||1;
+      const dx = p.tx-p.x, dy = p.ty-p.y, d = Math.sqrt(dx * dx + dy * dy)||1;
       const hits = back ? p.back : p.out;
       for (const side of [-1,1]) {
         const path = (i:number) => {
@@ -1108,7 +1108,7 @@ export class Simulation {
     for(const t of targets){
       this.damage(t,damage,team,card,{});
       if(!t.alive) continue;
-      const dy=t.dirY || forward(t.team), dx=t.dirX||0, l=Math.hypot(dx,dy)||1;
+      const dy=t.dirY || forward(t.team), dx=t.dirX||0, l=Math.sqrt(dx * dx + dy * dy)||1;
       t.sirenTurn={until:this.tick+40+ticks(fx.sirenStun??0),dx:-dx/l,dy:-dy/l,team,pileup:fx.sirenPileup??0};
       t.stunned=Math.max(t.stunned,ticks(fx.sirenStun??0)); t.targetId=-1; this.endCharge(t);
       this.expansionFx(card,'turn',team,x,y,undefined,t.x,t.y,t.id);
