@@ -15,13 +15,13 @@
 // seat; the room runs those bots itself (their moves go out in the frames like anyone's),
 // and a player who leaves or drops is replaced by a bot until they come back.
 import {
-  Bot, botSkillFor, CARDS, decodeReplay, deckProblem, makeBotOpponent, ReplayRunner, seatTeam, Simulation,
+  autoDraftPick, Bot, botSkillFor, CARDS, DRAFT_ROUNDS, draftPairs, eventDeck, eventRotation, EVENT_LEVEL, finishDraftRound, isChaosEventRules, newEventDraft, type ChaosEventRules, type EventDraft, decodeReplay, deckProblem, makeBotOpponent, ReplayRunner, seatTeam, Simulation,
   type BotSkill, type CardId, type Command, type Replay, type Seat, type SimOptions, type Team,
 } from '@games/chaos-core';
 import { LIMITS, TokenBucket } from './limits';
 import {
   EQUAL_LEVEL, HASH_EVERY, MAX_LEAD, PROTOCOL_VERSION,
-  TEAM_PINGS, type ClientMsg, type ErrorCode, type Hello, type MatchStart, type NetCommand, type NetResult, type ReplayVerdict, type SeatInfo, type ServerMsg,
+  TEAM_PINGS, type ClientMsg, type EventRoomConfig, type ErrorCode, type Hello, type MatchStart, type NetCommand, type NetResult, type ReplayVerdict, type SeatInfo, type ServerMsg,
 } from './protocol';
 
 export interface RoomTimings {
@@ -56,6 +56,7 @@ export interface RoomIO {
   token(): string;
   /** a verified 1v1 result between two players the server knows: trophies change (2v2 is friendly) */
   report?(r: OnlineResult): void;
+  reportEvent?(r: VerifiedEventResult): void;
 }
 
 /** what the room tells the player directory after a verified 1v1 */
@@ -68,7 +69,16 @@ export interface OnlineResult {
   match: number;
 }
 
-export type RoomStatus = 'new' | 'waiting' | 'playing' | 'ended' | 'void' | 'expired' | 'closed';
+export interface VerifiedEventResult {
+  key: string;
+  rules: ChaosEventRules;
+  winner: Team | null;
+  players: [string | null, string | null];
+  bot: boolean;
+  match: number;
+}
+
+export type RoomStatus = 'new' | 'waiting' | 'drafting' | 'playing' | 'ended' | 'void' | 'expired' | 'closed';
 
 interface Player {
   /** false: a seat the room fills with a bot (2v2) */
@@ -124,6 +134,9 @@ type SavedPlayer = Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLev
 /** what gets saved in Durable Object storage (enough to rebuild the room after a restart) */
 export interface RoomSnapshot {
   v: 1;
+  protocol?: number;
+  event?: EventRoomConfig;
+  draft?: EventDraft;
   status: RoomStatus;
   code: string;
   createdAt: number;
@@ -211,6 +224,8 @@ export class RoomCore {
   size: 2 | 4 = 2;
   players: Array<Player | null> = [null, null];
   match: MatchState | null = null;
+  event?: EventRoomConfig;
+  draft?: EventDraft;
   private dirty = false;
   /** the time of the call being handled (time is always passed in) */
   private now = 0;
@@ -221,9 +236,11 @@ export class RoomCore {
   takeDirty(): boolean { const d = this.dirty; this.dirty = false; return d; }
 
   /** the Worker reserves a fresh code for a new room */
-  claim(code: string, now: number): boolean {
+  claim(code: string, now: number, event?: EventRoomConfig): boolean {
     this.now = now;
     if (this.status !== 'new') return false;
+    if (event && (!isChaosEventRules(event.rules) || eventRotation(now).rules.rotation !== event.rules.rotation)) return false;
+    this.event = event;
     this.status = 'waiting';
     this.code = code;
     this.createdAt = now;
@@ -255,7 +272,8 @@ export class RoomCore {
         if (p.bot && this.status === 'playing' && this.match) { p.bot = null; p.horizon = Math.max(p.horizon, this.match.H); this.seatEvent(seat); }
         if (this.status === 'waiting') this.lobby();
       }
-      if (this.match) this.sendResume(seat);
+      if (this.match && this.status !== 'drafting') this.sendResume(seat);
+      if (this.status === 'drafting') this.sendDraft(seat, now);
       if (this.size === 2) {
         const o = this.players[other(seat as Team)];
         if (o?.connected) this.io.send(other(seat as Team), { type: 'peer', connected: true });
@@ -264,18 +282,30 @@ export class RoomCore {
       return { ok: true, team: seat };
     }
 
-    const deck = checkDeck(h.deck);
+    if (this.event && this.event.rules.rotation !== eventRotation(now).rules.rotation) return fail('expired', 'The event has rotated. Open the new event.');
+    if (this.event && h.mode === 'join' && this.event.bot) return fail('full', 'This event room is a solo bot match.');
+    if (this.event && h.mode === 'join' && h.accountId && h.accountId === this.players[0]?.accountId) return fail('bad_request', 'The same account cannot play itself.');
+    const selected=checkDeck(h.deck);
+    const fixed=this.event?.rules.id==='draftChaos'||this.event?.rules.id==='mirrorMatch';
+    const validEventDeck=selected&&!selected.some(c=>CARDS[c].dev||CARDS[c].rarity==='god');
+    const deck=this.event?(fixed||!validEventDeck?eventDeck(this.io.rand32()):selected):selected;
     if (!deck) return fail('bad_deck', 'Your deck has a card the server does not know. Pick 8 normal cards.');
 
     if (h.mode === 'create') {
       if (this.status === 'new') return fail('not_found', 'No room with that code.');
       if (this.players[0]) return fail('taken', 'That room is already taken.');
-      this.size = h.size === 4 ? 4 : 2;
+      this.size = !this.event && h.size === 4 ? 4 : 2;
       this.players = Array(this.size).fill(null);
       this.players[0] = newPlayer(h, deck, this.io.token());
-      this.equal = h.equal !== false;
+      this.equal = !!this.event || h.equal !== false;
       this.sendRoom(0);
       if (this.size === 4) this.lobby();
+      if (this.event?.bot) {
+        const bot = newPlayer({ ...h, mode:'join', name: 'Mayhem Bot', accountId: undefined }, eventDeck(this.io.rand32()), this.io.token());
+        bot.human=false; bot.connected=false; bot.botSkill=botSkillFor(1550);
+        this.players[1]=bot;
+        this.beginMatch(now);
+      }
       this.dirty = true;
       return { ok: true, team: 0 };
     }
@@ -298,7 +328,7 @@ export class RoomCore {
       if (this.players[1] || this.status !== 'waiting') return fail('full', 'That room already has two players.');
       this.players[1] = newPlayer(h, deck, this.io.token());
       this.sendRoom(1);
-      this.startMatch(now);
+      this.beginMatch(now);
       return { ok: true, team: 1 };
     }
     return fail('bad_request', 'Unknown mode.');
@@ -310,6 +340,7 @@ export class RoomCore {
       type: 'room', code: this.code, you: seat, token: p.token, equal: this.equal,
       names: this.players.map((q) => (q?.human ? q.name : null)),
       expiresIn: Math.max(0, this.createdAt + this.timings.expireMs - this.now),
+      ...(this.event ? { event: this.event } : {}),
       ...(this.size === 4 ? { size: 4 as const, seats: this.seatInfo() } : {}),
     });
   }
@@ -354,8 +385,43 @@ export class RoomCore {
 
   // ------------------------------------------------------------------ the match
 
-  private startMatch(now: number) {
-    const seed = this.io.rand32() >>> 0;
+  private beginMatch(now: number) {
+    if (this.event?.rules.id !== 'draftChaos') { this.startMatch(now); return; }
+    this.status='drafting';
+    this.draft=newEventDraft(this.io.rand32()>>>0,now);
+    this.announceDraft(now);
+  }
+
+  private sendDraft(team: Seat, now: number) {
+    const d=this.draft, rules=this.event?.rules;
+    if (!d || !rules || (team!==0&&team!==1) || d.round>=DRAFT_ROUNDS) return;
+    this.io.send(team,{type:'eventDraft',rules,round:d.round,total:DRAFT_ROUNDS,ms:Math.max(0,d.deadline-now),pair:draftPairs(d.seed,d.round)[team],picked:d.choices[team]!==null,deck:d.decks[team].slice()});
+  }
+  private announceDraft(now: number) {
+    if(this.draft && this.event?.bot) this.draft.choices[1]=autoDraftPick(this.draft,1);
+    for(const s of this.humans()) if(this.players[s]?.connected) this.sendDraft(s,now);
+    this.dirty=true;
+  }
+  private advanceDraft(now: number) {
+    const d=this.draft;
+    if(!d || this.status!=='drafting' || (d.choices.includes(null)&&now<d.deadline)) return;
+    this.draft=finishDraftRound(d,now);
+    if(this.draft.round>=DRAFT_ROUNDS){
+      this.players[0]!.deck=this.draft.decks[0];
+      this.players[1]!.deck=this.draft.decks[1];
+      this.startMatch(now,this.draft.seed);
+      this.draft=undefined;
+      return;
+    }
+    this.announceDraft(now);
+  }
+
+  private startMatch(now: number, draftSeed?: number) {
+    const seed = draftSeed ?? (this.io.rand32() >>> 0);
+    if(this.event?.rules.id==='mirrorMatch') {
+      const shared=eventDeck(seed);
+      for(const p of this.players) if(p) p.deck=shared.slice();
+    }
     if (this.size === 4) {
       // empty seats (and players who left) get bots, made to match the players' trophies
       const hs = this.humans().map((s) => this.players[s]!);
@@ -373,13 +439,15 @@ export class RoomCore {
       }
     }
     const ps = this.players as Player[];
-    const lv = (d: CardId[]) => Object.fromEntries(d.map((c) => [c, EQUAL_LEVEL])) as Partial<Record<CardId, number>>;
+    const equalLevel=this.event ? EVENT_LEVEL : EQUAL_LEVEL;
+    const lv = (d: CardId[]) => Object.fromEntries(d.map((c) => [c, equalLevel])) as Partial<Record<CardId, number>>;
     const tower = (t: Team) => Math.max(...ps.filter((_, i) => seatTeam(i) === t).map((p) => p.towerLevel));
     const options: SimOptions = {
       seed,
       decks: ps.map((p) => p.deck.slice()),
       levels: this.equal ? ps.map((p) => lv(p.deck)) : ps.map((p) => ({ ...p.levels })),
-      towerLevels: this.equal ? [EQUAL_LEVEL, EQUAL_LEVEL] : [tower(0), tower(1)],
+      towerLevels: this.equal ? [equalLevel, equalLevel] : [tower(0), tower(1)],
+      ...(this.event ? {event:this.event.rules} : {}),
     };
     this.matchCount++;
     this.match = {
@@ -438,8 +506,19 @@ export class RoomCore {
         if (this.size === 4 && team === 0 && this.status === 'waiting') this.startMatch(now);
         return;
       }
+      case 'draftPick': {
+        const d=this.draft;
+        if(!d || this.status!=='drafting' || (team!==0&&team!==1) || d.round!==msg.round || d.choices[team]!==null || (msg.choice!==0&&msg.choice!==1)) return;
+        if(now>=d.deadline) {this.advanceDraft(now);return;}
+        d.choices[team]=msg.choice;
+        this.sendDraft(team,now);
+        this.dirty=true;
+        this.advanceDraft(now);
+        return;
+      }
       case 'replay': return this.onReplay(team, msg);
       case 'rematch': {
+        if (this.event) return; // new event runs enter from the current rotation screen
         if (this.status !== 'ended' && this.status !== 'void') return;
         p.rematch = true;
         if (this.size === 4) {
@@ -469,7 +548,7 @@ export class RoomCore {
           return;
         }
         if (this.status === 'playing' && this.match) this.forfeit(team as Team, now);
-        else if (this.status === 'waiting') this.status = 'closed';
+        else if (this.status === 'waiting' || this.status === 'drafting') this.status = 'closed';
         if (this.players[other(team as Team)]?.connected) this.io.send(other(team as Team), { type: 'closed', reason: 'opponent_left' });
         this.io.close(team, 'left');
         this.dirty = true;
@@ -596,6 +675,7 @@ export class RoomCore {
 
   private verified(): boolean {
     const m = this.match!;
+    if(this.event) return !!m.result && m.result.reason!=='opponent left' && this.players.every((p,seat)=>!p?.human || m.verdicts[seat]==='ok');
     if (m.result?.reason === 'opponent left') return true; // decided by the server itself
     return m.verdicts.includes('ok') && !m.verdicts.includes('mismatch');
   }
@@ -607,6 +687,12 @@ export class RoomCore {
     for (const t of this.humans()) this.io.send(t, { type: 'result', match: m.n, result: m.result!, verified: this.verified(), replays: m.verdicts });
     // online 1v1 between two known players: a verified result moves trophies (2v2 stays friendly)
     const [a, b] = this.players;
+    if(this.event){
+      if(this.verified() && m.result && (a?.accountId || b?.accountId)) this.io.reportEvent?.({
+        key:`event:${this.code}:${this.createdAt}:${m.n}`,rules:this.event.rules,players:[a?.accountId??null,b?.accountId??null],winner:m.result.winner,bot:this.event.bot,match:m.n,
+      });
+      return;
+    }
     if (this.size === 2 && this.verified() && m.result && a?.accountId && b?.accountId && a.accountId !== b.accountId) {
       this.io.report?.({ key: `${this.code}:${this.createdAt}:${m.n}`, players: [a.accountId, b.accountId], winner: m.result.winner as Team | null, match: m.n });
     }
@@ -621,7 +707,7 @@ export class RoomCore {
       r = decodeReplay(msg.data);
     } catch { m.verdicts[team] = 'mismatch'; return this.maybeFinish(this.now); }
     // quick checks first: same match, same moves, same result as the server's own copy
-    const same = stable(r.options) === stable(m.options) && stable(r.commands) === stable(m.log) && stable(r.result) === stable(m.sim.result);
+    const same = stable(r.options) === stable(m.options) && stable(r.commands) === stable(m.sim.log) && stable(r.result) === stable(m.sim.result);
     if (!same) { m.verdicts[team] = 'mismatch'; return this.maybeFinish(this.now); }
     // then re-run the whole match from the replay (spread over work() calls)
     try { m.runners[team] = new ReplayRunner(r); } catch { m.verdicts[team] = 'mismatch'; return this.maybeFinish(this.now); }
@@ -690,6 +776,7 @@ export class RoomCore {
         if (p && !p.connected && p.droppedAt !== null && now >= p.droppedAt + this.timings.reconnectMs) { this.forfeit(t, now); break; }
       }
     }
+    if (this.status === 'drafting') this.advanceDraft(now);
     if (this.status === 'ended' && this.match && !this.match.resultSent) { this.work(now, 600); this.maybeFinish(now); }
     const nobody = !this.players.some((p) => p?.human && p.connected);
     const doneAt = this.endedAt ?? this.createdAt;
@@ -704,6 +791,7 @@ export class RoomCore {
   nextDeadline(now: number): number | null {
     const ds: number[] = [];
     if (this.status === 'waiting') ds.push(this.createdAt + this.timings.expireMs);
+    if (this.status === 'drafting' && this.draft) ds.push(this.draft.deadline);
     if (this.status === 'playing' && this.size === 2) for (const p of this.players) if (p && !p.connected && p.droppedAt !== null) ds.push(p.droppedAt + this.timings.reconnectMs);
     if (this.status === 'ended' && this.match && !this.match.resultSent) ds.push(this.match.runners.some(Boolean) ? now : this.match.verifyDeadline);
     if (this.status !== 'playing' && this.status !== 'new' && this.status !== 'closed') ds.push((this.endedAt ?? this.createdAt) + this.timings.closeAfterMs);
@@ -715,7 +803,7 @@ export class RoomCore {
   snapshot(): RoomSnapshot {
     const m = this.match;
     return {
-      v: 1, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
+      v: 1, protocol: PROTOCOL_VERSION, event: this.event, draft: this.draft, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
       players: this.players.map((p) => p && { accountId: p.accountId, name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies }),
       match: m && { n: m.n, options: m.options, names: m.names, bots: m.bots, H: m.H, log: m.log, hashes: m.hashes, result: m.result, verdicts: m.verdicts, verifyDeadline: m.verifyDeadline, resultSent: m.resultSent },
     };
@@ -724,7 +812,7 @@ export class RoomCore {
   /** rebuild after the Durable Object restarted (the match is re-simulated from its moves) */
   static restore(s: RoomSnapshot, io: RoomIO, timings: RoomTimings = DEFAULT_TIMINGS): RoomCore {
     const r = new RoomCore(io, timings);
-    Object.assign(r, { status: s.status, code: s.code, createdAt: s.createdAt, equal: s.equal, matchCount: s.matchCount, endedAt: s.endedAt, size: s.size ?? 2 });
+    Object.assign(r, { status: s.status, code: s.code, createdAt: s.createdAt, equal: s.equal, matchCount: s.matchCount, endedAt: s.endedAt, size: s.size ?? 2, event: s.event, draft: s.draft });
     r.players = s.players.map((p, i) => p && {
       ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: s.code, name: p.name, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, trophies: p.trophies }, p.deck, p.token),
       levels: p.levels, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, nextSeq: -1,
@@ -733,6 +821,11 @@ export class RoomCore {
       // (a bot's memory isn't saved: after a restart it starts thinking afresh from the current state)
       bot: p.ai ? new Bot(i as Seat, p.botSkill ?? 'average', (s.match?.options.seed ?? 1) ^ (i * 7919)) : null,
     });
+    if ((s.match || s.draft) && s.protocol !== PROTOCOL_VERSION) {
+      r.status='expired';
+      r.endedAt=s.endedAt ?? s.createdAt;
+      return r;
+    }
     if (s.match) {
       const sim = new Simulation(s.match.options);
       for (const c of s.match.log) sim.queue({ ...c });

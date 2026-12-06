@@ -13,9 +13,9 @@
 // Each room is one Durable Object (named by its code). It uses the WebSocket
 // hibernation API, so a room that's waiting for a friend costs nothing while idle.
 import { DurableObject } from 'cloudflare:workers';
-import { makeRoomCode, normalizeRoomCode, type Seat } from '@games/chaos-core';
+import { eventRotation, makeRoomCode, normalizeRoomCode, type Seat } from '@games/chaos-core';
 import { Directory } from './directory';
-import { DEFAULT_TIMINGS, LIMITS, RoomCore, WindowLimiter, type ErrorCode, type OnlineResult, type RoomSnapshot, type RoomTimings, type ServerMsg } from '@games/chaos-online';
+import { DEFAULT_TIMINGS, LIMITS, RoomCore, WindowLimiter, type ErrorCode, type VerifiedEventResult, type OnlineResult, type RoomSnapshot, type RoomTimings, type ServerMsg } from '@games/chaos-online';
 
 export interface Env {
   ROOM: DurableObjectNamespace<Room>;
@@ -73,6 +73,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === '/health' || url.pathname === '/') return json({ ok: true, service: 'chaos-clash-relay', version: VERSION });
+    if (url.pathname === '/events' && req.method === 'GET') return json(eventRotation(Date.now()));
     if (url.pathname.startsWith('/api/')) {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
       if (req.method !== 'POST') return json({ error: 'bad_request', message: 'Use POST.' }, 405);
@@ -95,6 +96,9 @@ export default {
     const [, , action, rawCode] = url.pathname.split('/');
 
     if (action === 'create') {
+      const requested=url.searchParams.get('event'), active=eventRotation(Date.now()).rules;
+      const rotation=url.searchParams.get('rotation');
+      if(requested!==null && (active.id!==requested || String(active.rotation)!==rotation)) return refuse('expired','The event has rotated. Open the new event.');
       if (!(await allowed(env, `create:dev:${device}`, num(env.CREATES_PER_DEVICE, LIMITS.createsPerDevice)))
         || !(await allowed(env, `create:ip:${ip}`, num(env.CREATES_PER_IP, LIMITS.createsPerIp)))) {
         return refuse('rate_limited', 'Too many new rooms. Wait a few minutes.');
@@ -103,7 +107,8 @@ export default {
       for (let i = 0; i < 6; i++) {
         const code = makeRoomCode(crypto.getRandomValues(new Uint32Array(1))[0]);
         const stub = env.ROOM.get(env.ROOM.idFromName(code));
-        const claim = await stub.fetch(`https://room/claim?code=${code}`, { method: 'POST' });
+        const event=requested===null?'':`&event=${active.id}&rotation=${active.rotation}&bot=${url.searchParams.get('opponent')==='bot'?'1':'0'}`;
+        const claim = await stub.fetch(`https://room/claim?code=${code}${event}`, { method: 'POST' });
         if (claim.ok) return stub.fetch(`https://room/ws?code=${code}`, req);
       }
       return refuse('taken', 'Could not find a free room code. Try again.');
@@ -151,6 +156,15 @@ export class Room extends DurableObject<Env> {
     },
     rand32: () => crypto.getRandomValues(new Uint32Array(1))[0],
     token: () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''),
+    reportEvent: (result: VerifiedEventResult) => {
+      this.ctx.waitUntil((async () => {
+        try {
+          const req=await this.env.DIR.get(this.env.DIR.idFromName('global')).fetch('https://dir/internal/event-result',{method:'POST',body:JSON.stringify(result)});
+          const payload=await req.json() as { rewards?: Array<null | {coins:number;gems:number;capped?:boolean}> };
+          payload.rewards?.forEach((reward,seat)=>{if(reward)this.io.send(seat as Seat,{type:'eventReward',match:result.match,...reward});});
+        }catch(err){console.warn('event reward unavailable',err);}
+      })());
+    },
     // a verified 1v1: the directory moves both players' trophies, then each player hears their change
     report: (r: OnlineResult) => {
       this.ctx.waitUntil((async () => {
@@ -170,7 +184,9 @@ export class Room extends DurableObject<Env> {
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === '/claim') {
-      const ok = this.room.claim(url.searchParams.get('code') ?? '', Date.now());
+      const now=Date.now(), selected=url.searchParams.get('event'), rules=eventRotation(now).rules;
+      if(selected!==null && (selected!==rules.id || String(rules.rotation)!==url.searchParams.get('rotation'))) return new Response(null,{status:409});
+      const ok = this.room.claim(url.searchParams.get('code') ?? '',now,selected===null?undefined:{rules,bot:url.searchParams.get('bot')==='1'});
       await this.after();
       return new Response(null, { status: ok ? 200 : 409 });
     }

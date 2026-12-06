@@ -26,7 +26,7 @@
 // hibernation API, so an idle connection costs nothing.
 import { DurableObject } from 'cloudflare:workers';
 import {
-  applyOp, CARDS, cleanName, ACHIEVEMENTS, TROPHY_ROAD, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
+  eventRotation, eventReward, isChaosEventRules, applyOp, CARDS, cleanName, ACHIEVEMENTS, TROPHY_ROAD, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
   TICK_RATE, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
 } from '@games/chaos-core';
 
@@ -81,6 +81,7 @@ interface ProgressRow { id: string; data: string; ver: number; at: number; last_
 
 export class Directory extends DurableObject {
   private sql: SqlStorage;
+  private eventTransaction: DurableObjectStorage;
   /** a battle can't end sooner after the previous one than this share of its own length (0 = off, for fast test games) */
   private pace: number;
 
@@ -89,6 +90,7 @@ export class Directory extends DurableObject {
     const p = Number((env as Record<string, unknown> | undefined)?.BATTLE_PACE);
     this.pace = Number.isFinite(p) && p >= 0 ? p : 0.9;
     this.sql = ctx.storage.sql;
+    this.eventTransaction = ctx.storage;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS players (
       id TEXT PRIMARY KEY, keyhash TEXT NOT NULL, name TEXT, name_lc TEXT, tag TEXT, renamed_at INTEGER,
       created INTEGER NOT NULL, seen INTEGER NOT NULL,
@@ -108,6 +110,8 @@ export class Directory extends DurableObject {
     // time of the last change the server accepted, the end of the last battle and recent battle seeds
     // online 1v1 results already counted (a match counts once, however often it's reported)
     this.sql.exec('CREATE TABLE IF NOT EXISTS online_results (key TEXT PRIMARY KEY, at INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS event_results (key TEXT PRIMARY KEY, rotation INTEGER NOT NULL, payload TEXT NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS event_reward_caps (player TEXT NOT NULL, rotation INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (player, rotation))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS progress (id TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL, at INTEGER NOT NULL, last_battle INTEGER NOT NULL, seeds TEXT NOT NULL, migrated INTEGER NOT NULL)');
   }
 
@@ -118,6 +122,10 @@ export class Directory extends DurableObject {
       // only forwards /api/* and /social here)
       const b = (await req.json().catch(() => ({}))) as Body;
       return new Response(JSON.stringify(await this.levels(b)), { headers: { 'content-type': 'application/json' } });
+    }
+    if (url.pathname === '/internal/event-result') {
+      const b = (await req.json().catch(() => ({}))) as Body;
+      return new Response(JSON.stringify(this.eventResult(b,Date.now())),{headers:{'content-type':'application/json'}});
     }
     if (url.pathname === '/internal/online-result') {
       const b = (await req.json().catch(() => ({}))) as Body;
@@ -544,6 +552,39 @@ export class Directory extends DurableObject {
 
   private verified(id: string) {
     return { vtrophies: this.verifiedTrophies(id), rank: this.rankOf(id) };
+  }
+
+  /** Only RoomCore calls this internal route after re-running every human replay. */
+  private eventResult(b: Body, now: number) {
+    const key=typeof b.key==='string'&&/^event:[A-Z2-9]{6}:\d{10,15}:\d{1,4}$/.test(b.key)?b.key:'';
+    const rules=b.rules, live=eventRotation(now).rules.rotation, ids=b.players;
+    if(!key||!isChaosEventRules(rules)||rules.rotation>live||rules.rotation<live-1||
+       !Array.isArray(ids)||ids.length!==2||typeof b.bot!=='boolean'||(b.bot&&ids[1]!==null)||
+       !ids.every(id=>id===null||(typeof id==='string'&&ID.test(id)))||ids[0]&&ids[0]===ids[1]||
+       (b.winner!==null&&b.winner!==0&&b.winner!==1)) return {counted:false};
+    const bot=b.bot, winner=b.winner;
+    return this.eventTransaction.transactionSync(()=>{
+      const old=this.sql.exec<{payload:string}>('SELECT payload FROM event_results WHERE key = ?',key).toArray()[0];
+      if(old) return JSON.parse(old.payload);
+      const rewards=ids.map((id,i)=>{
+        if(!id) return null;
+        const loaded=this.loadProgress(id);
+        if(!loaded) return null;
+        const count=this.sql.exec<{n:number}>('SELECT n FROM event_reward_caps WHERE player = ? AND rotation = ?',id,rules.rotation).toArray()[0]?.n??0;
+        if(count>=3)return {coins:0,gems:0,capped:true};
+        const reward=eventReward(winner,i as 0|1,bot);
+        const {p,row}=loaded;
+        p.coins+=reward.coins;p.gems+=reward.gems;
+        this.sql.exec('UPDATE progress SET data = ?, ver = ? WHERE id = ?',JSON.stringify(progressOf(p)),row.ver+1,id);
+        this.sql.exec('INSERT INTO event_reward_caps (player, rotation, n) VALUES (?, ?, ?) ON CONFLICT(player, rotation) DO UPDATE SET n = excluded.n', id,rules.rotation,count+1);
+        return reward;
+      });
+      const receipt={counted:true,rewards};
+      this.sql.exec('INSERT INTO event_results (key, rotation, payload) VALUES (?, ?, ?)',key,rules.rotation,JSON.stringify(receipt));
+      this.sql.exec('DELETE FROM event_results WHERE rotation < ?',live-7);
+      this.sql.exec('DELETE FROM event_reward_caps WHERE rotation < ?',live-7);
+      return receipt;
+    });
   }
 
   /**
