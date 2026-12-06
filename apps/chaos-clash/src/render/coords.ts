@@ -24,4 +24,6 @@ export interface World {
   setRain(count: number): void;
   /** sun shadow map on/off (adaptive quality) */
   setShadows?(on: boolean): void;
+  /** Releases resources owned by this presentation, not the shared asset cache. */
+  dispose?(): void;
 }

@@ -1,0 +1,372 @@
+[
+  {
+    "id": "scrapBot",
+    "name": "Scrap Bot",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/scrap-bot/scrap-bot-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/scrap-bot/scrap-bot-low.glb",
+    "runtimeMedium": "public/models/scrap-bot.high.glb",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": true
+  },
+  {
+    "id": "laserDrone",
+    "name": "Laser Drone",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/laser-drone/laser-drone-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/laser-drone/laser-drone-low.glb",
+    "runtimeMedium": "public/models/laser-drone.high.glb",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": true
+  },
+  {
+    "id": "streetBrawler",
+    "name": "Street Brawler",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/street-brawler/street-brawler-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/street-brawler/street-brawler-low.glb",
+    "runtimeMedium": "public/models/street-brawler.high.glb",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": true
+  },
+  {
+    "id": "alienSwarm",
+    "name": "Alien Swarm",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "public/models/alien-swarm.high.glb",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": true
+  },
+  {
+    "id": "hacker",
+    "name": "Hacker",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "public/models/hacker.high.glb",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": true
+  },
+  {
+    "id": "mechTitan",
+    "name": "Mech Titan",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "public/models/mech-titan.high.glb",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": true
+  },
+  {
+    "id": "raptorRider",
+    "name": "Raptor Rider",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "public/models/raptor-rider.high.glb",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": true
+  },
+  {
+    "id": "gooMonster",
+    "name": "Goo Monster",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "public/models/goo-monster.high.glb",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": true
+  },
+  {
+    "id": "turret",
+    "name": "Turret",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/turret/turret-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/turret/turret-low.glb",
+    "runtimeMedium": "public/models/turret.high.glb",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": true
+  },
+  {
+    "id": "ratPack",
+    "name": "Sewer Rats",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "rocketKid",
+    "name": "Rocket Kid",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "teslaCoil",
+    "name": "Tesla Coil",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/tesla-coil/tesla-coil-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/tesla-coil/tesla-coil-low.glb",
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "cyberYeti",
+    "name": "Cyber Yeti",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/cyber-yeti/cyber-yeti-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/cyber-yeti/cyber-yeti-low.glb",
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "octoOverlord",
+    "name": "Octo Overlord",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "junkGolem",
+    "name": "Junk Golem",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/junk-golem/junk-golem-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/junk-golem/junk-golem-low.glb",
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "stormWyrm",
+    "name": "Storm Wyrm",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "public/models/storm-wyrm.high.glb",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": true
+  },
+  {
+    "id": "voidColossus",
+    "name": "Void Colossus",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/void-colossus/void-colossus-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/void-colossus/void-colossus-low.glb",
+    "runtimeMedium": "public/models/void-colossus.high.glb",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": true
+  },
+  {
+    "id": "ravenQueen",
+    "name": "Raven Queen",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/raven-queen/raven-queen-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/raven-queen/raven-queen-low.glb",
+    "runtimeMedium": "public/models/raven-queen.high.glb",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": true
+  },
+  {
+    "id": "mechaShark",
+    "name": "Mecha Shark",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/mecha-shark/mecha-shark-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/mecha-shark/mecha-shark-low.glb",
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "graffitiKid",
+    "name": "Graffiti Kid",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "skateGoblins",
+    "name": "Skate Goblins",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "bubbleCannon",
+    "name": "Bubble Cannon",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "fireflyDrones",
+    "name": "Firefly Drones",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "pogoBot",
+    "name": "Pogo Bot",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "sabreTooth",
+    "name": "Sabre-tooth",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "ninjaFrog",
+    "name": "Ninja Frog",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/ninja-frog/ninja-frog-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/ninja-frog/ninja-frog-low.glb",
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "boomBox",
+    "name": "Boom Box",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/boom-box/boom-box-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/boom-box/boom-box-low.glb",
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "jetpackChimp",
+    "name": "Jetpack Chimp",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "woollyMammoth",
+    "name": "Woolly Mammoth",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/woolly-mammoth/woolly-mammoth-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/woolly-mammoth/woolly-mammoth-low.glb",
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "thunderRhino",
+    "name": "Thunder Rhino",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/thunder-rhino/thunder-rhino-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/thunder-rhino/thunder-rhino-low.glb",
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "phoenix",
+    "name": "Phoenix",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "mushroomMob",
+    "name": "Mushroom Mob",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/mushroom-mob/mushroom-mob-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/mushroom-mob/mushroom-mob-low.glb",
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "skyHarpoon",
+    "name": "Sky Harpoon",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "mirrorKnight",
+    "name": "Mirror Knight",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/mirror-knight/mirror-knight-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/mirror-knight/mirror-knight-low.glb",
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "snowballRoller",
+    "name": "Snowball Roller",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/snowball-roller/snowball-roller-high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/snowball-roller/snowball-roller-low.glb",
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "lanternGhost",
+    "name": "Lantern Ghost",
+    "decision": "art",
+    "archiveHigh": "apps/chaos-clash/art-astra/units/lantern-ghost/lantern-ghost.high.glb",
+    "archiveLow": "apps/chaos-clash/art-astra/units/lantern-ghost/lantern-ghost.low.glb",
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  },
+  {
+    "id": "beehive",
+    "name": "Beehive",
+    "decision": "stock",
+    "archiveHigh": null,
+    "archiveLow": null,
+    "runtimeMedium": "code-built UnitRenderer kit",
+    "runtimeAnimationClips": [],
+    "runtimeScanSkin": false
+  }
+]

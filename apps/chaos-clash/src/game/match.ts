@@ -85,10 +85,13 @@ export class Match {
     const me = this.me;
     this.bot = new Bot(1, opts.botSkill ?? BOT_PRESETS.average, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
-    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null, scansWanted() ? scanStore.scans : null);
+    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null, scansWanted() ? scanStore.scans : null, view.quality === 'high' ? 'high' : 'low');
     this.modelUnits = new ModelUnitRenderer(view.scene, this.sim, (o) => view.warmObject(o));
     this.placement = new PlacementView(view.scene);
-    this.fx = new FxRenderer(view.scene, uiParent, opts.quality);
+    this.fx = new FxRenderer(view.scene, uiParent, opts.quality, {
+      quality: view.quality === 'high' ? 'high' : 'low',
+      warm: (mesh) => view.warmObject(mesh),
+    });
     this.units.onStomp = (x, y) => this.fx.stomp(x, y);
     this.hud = new Hud(uiParent, me, view, this.placement, () => this.sim, {
       play: (card, x, y) => (online ? online.lock.issue({ type: 'play', card, x, y }) : this.sim.queue({ tick: this.sim.tick, team: me, type: 'play', card, x, y })),
