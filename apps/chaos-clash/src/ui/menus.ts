@@ -787,10 +787,8 @@ export class Menus {
     const invite = el('section', 'aw-invite-hero');
     invite.innerHTML = `<div class="aw-invite-copy"><span aria-hidden="true">${ICON.swords}</span><div><h3>Play with a friend</h3><p>${live ? 'Private battles and invite links' : 'Online connection needed to start a room'}</p></div></div>`;
     const duel = button('Invite a friend', 'green aw-primary', () => { this.cb.click(); this.openDuel(); });
-    duel.setAttribute('aria-label', 'Open 1v1 Friends');
     invite.appendChild(duel);
     const two = button('Team up in 2v2', 'small aw-quiet', () => { this.cb.click(); if (live) this.cb.online?.create2v2?.(); });
-    two.setAttribute('aria-label', 'Open 2v2');
     two.disabled = !live;
     invite.appendChild(two);
     p.appendChild(invite);

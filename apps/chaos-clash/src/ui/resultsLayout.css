@@ -13,7 +13,7 @@
 .cc-result-summary .cc-rewards .r b { max-width: 100%; white-space: normal; text-align: center; overflow-wrap: anywhere; }
 .cc-result-summary .cc-result-actions { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px; }
 .cc-result-summary .cc-result-actions .cc-btn { min-width: 0; min-height: 44px; font-size: clamp(15px, 5vw, 18px); padding: 4px 6px; }
-.cc-result-summary .cc-result-actions .cc-result-secondary { background: #e5f1ff; color: #173766; text-shadow: none; box-shadow: 0 2px 0 #142b5d; }
+.cc-result-summary .cc-result-actions .cc-result-secondary { border-image: none; border: 1.5px solid #a7c7ef; border-radius: 10px; background: #e5f1ff; color: #173766; text-shadow: none; box-shadow: none; }
 .cc-result-summary .cc-result-details { border-top: 1px solid #8fb7e3; padding-top: 5px; color: #fff8e6; }
 .cc-result-summary .cc-result-details summary { cursor: pointer; padding: 6px 6px; min-height: 25px; font-weight: 700; }
 .cc-result-summary .cc-result-details .cc-resquests { margin-block: 4px 8px; }
