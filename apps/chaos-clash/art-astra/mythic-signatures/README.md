@@ -14,3 +14,9 @@ The board uses the production Sunny Park bake, production camera, HUD, original 
 [80-frame contact sheet](mythic-signatures-contact.jpg) · [Motion preview](mythic-signatures-motion.webp) · [Editable vector originals](mythic-signatures.svg). One lossless 8×10 sheet (1024×1280, cell 128×128, straight alpha with gutters), loaded for decks containing supported Mythics rather than for ordinary decks. The signature batch uses two triangles per effect. Existing ground cues remain depth-tested. An upper painted effect layer avoids clipping the silhouette behind tall models without covering DOM health bars, abilities or the HUD.
 
 The aura allocates only when an eligible unit exists, stays hollow, respects concealment and team rings, and is one separate instanced draw. [Reduced motion holds a single peak](review/reduced-ink-medium.jpg); [the stock art played when the atlas was blocked](review/fallback-ink-medium.jpg). No changes to balance, simulation events, hitboxes, audio, or card/UI layout.
+
+### Full quality-pass follow-up (same 390 × 845 Medium camera)
+
+[Ink](review/qa/mythic-ink-before-after.jpg) · [Tempest](review/qa/mythic-tempest-before-after.jpg) · [Black Hole](review/qa/mythic-hole-before-after.jpg) · [Rebirth](review/qa/mythic-rebirth-before-after.jpg) · [UNSTOPPABLE](review/qa/mythic-aura-before-after.jpg) · [All six fixture receipts](review/qa/capture.json)
+
+Open the caster silhouette through the effect centre without shrinking the visible outside perimeter. Scrap Armor already has a clean opening and is unchanged. Strengthen the hollow aura on small ground actors without obscuring the team ring. Same instanced draw budgets and no changes to combat rules or HUD. Native deterministic renderer fixture, not physical hardware.

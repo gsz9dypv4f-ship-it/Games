@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
+import { float, instancedBufferAttribute, length, mix, smoothstep, texture, uv, vec2, vec3 } from 'three/tsl';
 import type { Simulation } from '@games/chaos-core';
 import { billboardSize } from './battleFlipbookData';
 import { toWorldInto } from './coords';
@@ -53,9 +53,9 @@ export class MythicSignatures {
     const warm = this.warm;
     this.pending = load().then(async t => {
       if (!t || this.closed) return;
-      const attr = new THREE.InstancedBufferAttribute(new Float32Array(this.capacity * 2), 2);
+      const attr = new THREE.InstancedBufferAttribute(new Float32Array(this.capacity * 3), 3);
       attr.setUsage(THREE.DynamicDrawUsage);
-      const entry = vec2(instancedBufferAttribute(attr, 'vec2') as unknown as ReturnType<typeof vec2>);
+      const entry = vec3(instancedBufferAttribute(attr, 'vec3') as unknown as ReturnType<typeof vec3>);
       const index = entry.x.add(0.5).floor();
       const col = index.mod(MYTHIC_COLUMNS), row = index.div(MYTHIC_COLUMNS).floor();
       const uvSample = vec2(uv().x.add(col).div(MYTHIC_COLUMNS), uv().y.add(float(MYTHIC_ROWS - 1).sub(row)).div(MYTHIC_ROWS));
@@ -64,7 +64,11 @@ export class MythicSignatures {
       // ground cue still depth-tests; the DOM health/controls remain above both.
       const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
       mat.colorNode = stamp.rgb;
-      mat.opacityNode = stamp.a.mul(entry.y);
+      // Keep bold wings/bolts at the outer silhouette, but make the overlap
+      // over the caster/target readable at peak without shrinking the effect.
+      const bodyDistance = length(uv().sub(vec2(0.5, 0.54)));
+      const visibility = mix(float(1).sub(entry.z), float(1), smoothstep(0.14, 0.40, bodyDistance));
+      mat.opacityNode = stamp.a.mul(entry.y).mul(visibility);
       const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, this.capacity);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.name = 'Mythic signature flipbooks';
@@ -126,7 +130,7 @@ export class MythicSignatures {
       this.mesh.setMatrixAt(i, this.matrix);
       const opacity = reduce ? 0.64 * Math.min(1, (1 - progress) * 4)
         : Math.min(e.kind === 'hole' ? 0.76 : e.kind === 'ink' ? 0.89 : e.kind === 'rebirth' ? 0.91 : 0.97, (1 - progress) * 6);
-      this.samples.setXY(i++, mythicSignatureFrame(e.kind, progress, reduce), opacity);
+      this.samples.setXYZ(i++, mythicSignatureFrame(e.kind, progress, reduce), opacity, MYTHIC_SIGNATURES[e.kind].aperture);
     }
     this.mesh.count = i;
     this.mesh.instanceMatrix.needsUpdate = true; this.samples.needsUpdate = true;

@@ -46,7 +46,7 @@ function auraGeometry(): THREE.BufferGeometry {
     }
   };
   const clearGold = swatch(0xffa322, 0);
-  const goldHaze = swatch(0xffb52e, 0.37);
+  const goldHaze = swatch(0xffbc34, 0.48);
   const darkLip = swatch(0x9f421c, 0.76);
   const caramel = swatch(0xfc9f22, 0.94);
   const enamel = swatch(0xffda53, 0.99);
@@ -90,10 +90,10 @@ function auraGeometry(): THREE.BufferGeometry {
     // Detached angular fleck, spaced far enough to read as a spark rather
     // than broaden the ground halo. All accents share the same draw.
     const s = b - 0.28;
-    vertex([polar(s, 1.57, 0.89), white]);
+    vertex([polar(s, 1.57, 1.08), white]);
     vertex([polar(s - 0.08, 1.60, 0.68), glint]);
     vertex([polar(s, 1.56, 0.61), rose]);
-    vertex([polar(s, 1.57, 0.89), white]);
+    vertex([polar(s, 1.57, 1.08), white]);
     vertex([polar(s, 1.56, 0.61), rose]);
     vertex([polar(s + 0.10, 1.52, 0.71), roseLight]);
   }
@@ -149,7 +149,7 @@ export class UnstoppableAura {
       const mesh = this.mesh ?? this.create();
       const small = e.variant === 'miniBot' || e.card === 'alienSwarm' || e.card === 'laserDrone' || e.card === 'ratPack';
       const ringRadius = e.radius * (small ? 1.5 : 1.15) * RING_SCALE;
-      const radius = Math.max(0.34, ringRadius * 1.11);
+      const radius = Math.max(0.34, ringRadius * 1.16);
       const phase = ((e.id * 2654435761) >>> 0) / 4294967296 * TAU;
       // A few percent of breathing honors the non-reduced setting without flashes.
       // Keep the ground ring disjoint from team colour even at the narrowest size.

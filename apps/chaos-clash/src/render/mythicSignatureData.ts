@@ -1,11 +1,11 @@
 // All sizes are visual CSS px in a 390×845 battle, never hitboxes.
 export const MYTHIC_COLUMNS = 8, MYTHIC_ROWS = 10, MYTHIC_CELL = 128;
 export const MYTHIC_SIGNATURES = {
-  ink: { slot: 0, seconds: 0.98, peak: 7, nominal: 219, radius: 3, min: 184, max: 244 },
-  armor: { slot: 1, seconds: 1.08, peak: 9, nominal: 152, radius: 1.0, min: 126, max: 178 },
-  tempest: { slot: 2, seconds: 1.24, peak: 7, nominal: 228, radius: 2.8, min: 188, max: 254 },
-  hole: { slot: 3, seconds: 2.75, peak: 9, nominal: 212, radius: 3, min: 176, max: 244 },
-  rebirth: { slot: 4, seconds: 1.09, peak: 8, nominal: 214, radius: 3.2, min: 174, max: 244 },
+  ink: { slot: 0, aperture: 0.66, seconds: 0.98, peak: 7, nominal: 219, radius: 3, min: 184, max: 244 },
+  armor: { slot: 1, aperture: 0, seconds: 1.08, peak: 9, nominal: 152, radius: 1.0, min: 126, max: 178 },
+  tempest: { slot: 2, aperture: 0.67, seconds: 1.24, peak: 7, nominal: 228, radius: 2.8, min: 188, max: 254 },
+  hole: { slot: 3, aperture: 0.45, seconds: 2.75, peak: 9, nominal: 212, radius: 3, min: 176, max: 244 },
+  rebirth: { slot: 4, aperture: 0.60, seconds: 1.09, peak: 8, nominal: 214, radius: 3.2, min: 174, max: 244 },
 } as const;
 export type MythicSignature = keyof typeof MYTHIC_SIGNATURES;
 
