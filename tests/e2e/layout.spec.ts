@@ -1,7 +1,7 @@
 // Battle-screen clarity check at iPhone SE, iPhone 15 and laptop sizes:
 // health bars, timer, opponent box, crowns and the card panel never overlap,
 // and every bar stays on screen.
-import { expect, test } from '@playwright/test';
+import { devices, expect, test } from '@playwright/test';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 const SIZES = [
@@ -15,23 +15,46 @@ for (const size of SIZES) {
   test(`no HUD overlaps on ${size.name}`, { tag: size.name === 'iPhone SE' ? ['@smoke'] : [] }, async ({ browser }, info) => {
     test.skip(info.project.name !== 'desktop' && info.project.name !== 'webkit-iphone', 'runs its own device sizes (Chromium + WebKit)');
     test.setTimeout(180_000);
-    const ctx = await browser.newContext({ viewport: size.viewport, isMobile: size.mobile && browser.browserType().name() !== 'firefox', hasTouch: size.mobile, deviceScaleFactor: 2 });
+    // All bounds below are measured in CSS pixels. Keep the same viewport
+    // and Safari mobile profile, but don't allocate a retina-sized software
+    // WebGL framebuffer in this geometry-only test.
+    const ctx = await browser.newContext({
+      ...(size.mobile ? devices['iPhone 14'] : {}),
+      viewport: size.viewport,
+      screen: size.viewport,
+      isMobile: size.mobile && browser.browserType().name() !== 'firefox',
+      hasTouch: size.mobile,
+      deviceScaleFactor: 1,
+    });
     const page = await ctx.newPage();
     await page.goto(URL);
-    await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 60_000 });
-    await page.getByRole('button', { name: 'Battle vs Bot' }).click();
-    await page.waitForFunction(() => window.__chaos!.screen() === 'match');
+    // This is a settled battle layout check, not a cold-start race. Do not
+    // start compiling the battle while the software renderer is still
+    // preparing the initial roster. Keep the normal gameplay button and HUD.
+    await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 &&
+      window.__chaos.artReady() && (window.__chaos.scansReady?.() ?? 0) > 0, null, { timeout: 90_000 });
+    const battle = page.getByRole('button', { name: 'Battle vs Bot' });
+    await expect(battle).toBeVisible();
+    await expect(battle).toBeEnabled();
+    // A real software-GPU warmup can freeze the browser during Playwright's
+    // post-click stability checks. Dispatch the same click as models.spec.ts.
+    await battle.dispatchEvent('click');
+    await page.waitForFunction(() => window.__chaos!.screen() === 'match' &&
+      document.querySelector<HTMLElement>('.cc-battle-warmup')?.hidden, null, { timeout: 90_000 });
     // damage every tower (main towers then show their bar too) and put damaged units on the field
-    await page.evaluate(() => {
+    const beforeFrames = await page.evaluate(() => {
       const m = window.__chaos!.match()!; const sim = m.sim;
       (m.bot as unknown as { think: () => unknown[] }).think = () => [];
       for (const t of sim.entities.filter((e) => e.kind === 'tower')) t.hp = Math.round(t.maxHp * 0.6);
       const put = (team: 0 | 1, card: string, x: number, y: number) => { for (const e of sim.debugSpawn(team, card as never, x, y)) { e.speed = 0; e.damage = 0; e.hp = Math.round(e.maxHp * 0.5); } };
       put(0, 'streetBrawler', 7, 15); put(0, 'hacker', 18, 15); put(1, 'raptorRider', 7, 28.7); put(1, 'gooMonster', 18, 28.7); put(1, 'alienSwarm', 12.4, 26);
+      return window.__chaos!.frames;
     });
     // the longest bot name there is (random names used to make this pass or fail by luck)
     await page.evaluate(() => { const nm = document.querySelector('.cc-opp .nm'); if (nm) nm.textContent = 'Professor Meatball'; });
-    await page.waitForTimeout(1500);
+    await page.waitForFunction((f) => window.__chaos!.frames > f + 3 &&
+      [...document.querySelectorAll<HTMLElement>('.cc-tbar')].filter((el) => el.offsetParent !== null && !el.hidden).length === 6,
+    beforeFrames, { timeout: 60_000 });
     const boxes = await page.evaluate(() => {
       const r = (el: Element) => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
       const all = (sel: string) => [...document.querySelectorAll(sel)].filter((e) => (e as HTMLElement).offsetParent !== null && !(e as HTMLElement).hidden).map((e) => ({ sel, ...r(e) }));
