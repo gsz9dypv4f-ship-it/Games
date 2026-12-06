@@ -106,10 +106,18 @@ describe('anti-cheat (live hotfix)', () => {
     const viaSync = await api('sync', { ...a, ops: [{ ...op({ t: 'battle', record: rec2, match: m2.match }) }] });
     expect(viaSync.body.rejected.map((x) => x.reason)).toEqual(['too fast']);
 
+    // two offline battles can't end closer together than the second one lasted
+    const one = await api('sync', { ...a, ops: [op({ t: 'battle', record: playBattle(me, 9001, me.trophies) })] });
+    expect(one.body.rejected).toEqual([]);
+    const after = profileFromProgress(one.body.progress);
+    const two = await api('sync', { ...a, ops: [op({ t: 'battle', record: playBattle(after, 9002, after.trophies) })] });
+    expect(two.body.rejected.map((x) => x.reason)).toEqual(['too fast']);
+    const latest = profileFromProgress(two.body.progress);
+
     // normal play: report once the battle's length has passed -> checked and counted
     const m3 = (await api('match', { ...a, trophies: 0 })).body as unknown as { match: string; seed: number; botTrophies: number };
     const t3 = Date.now();
-    const rec3 = playBattle(me, m3.seed, m3.botTrophies);
+    const rec3 = playBattle(latest, m3.seed, m3.botTrophies);
     const wait = (rec3.result.tick / 20) * 1000 * PACE - (Date.now() - t3) + 300;
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     const good = await api('result', { ...a, match: m3.match, record: rec3 });

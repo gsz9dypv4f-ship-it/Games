@@ -11,7 +11,7 @@ import { PROTOCOL_VERSION, type Hello, type ServerMsg } from '@games/chaos-onlin
 import { startLocalRelay, type LocalRelay } from './local';
 
 let relay: LocalRelay;
-beforeAll(async () => { relay = await startLocalRelay(8792, { API_PER_IP: 1000, CREATES_PER_DEVICE: 1000, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, COUNTDOWN_MS: 100, MIGRATE_BEFORE: 9e15 }); }, 120_000);
+beforeAll(async () => { relay = await startLocalRelay(8792, { API_PER_IP: 1000, CREATES_PER_DEVICE: 1000, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, COUNTDOWN_MS: 100, MIGRATE_BEFORE: 9e15, BATTLE_PACE: 0 }); }, 120_000);
 afterAll(() => relay?.stop());
 
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -163,7 +163,7 @@ describe('server-stored progress', () => {
     expect(paid.progress.chests[0]).toBeNull();
   });
 
-  it('offline battles sent later are re-run; replays, tampered levels and impossibly fast battles are refused', async () => {
+  it('offline battles sent later are re-run; replays and tampered levels are refused (too-fast battles: anticheat.test.ts)', async () => {
     const a = newPlayer(), p = veteran();
     const first = await api('sync', { ...a, ops: [], migrate: progressOf(p) });
     const server = profileFromProgress(first.progress);
@@ -173,9 +173,8 @@ describe('server-stored progress', () => {
       op({ t: 'battle', record: rec }),
       op({ t: 'battle', record: rec }), // the same battle again
       op({ t: 'battle', record: tampered }),
-      op({ t: 'battle', record: playBattle(server, 1003) }), // straight after the first one: too fast
     ] });
-    expect(r.rejected.map((x) => x.reason)).toEqual(['already counted', 'wrong level: scrapBot', 'too fast']);
+    expect(r.rejected.map((x) => x.reason)).toEqual(['already counted', 'wrong level: scrapBot']);
     expect(r.progress.stats.battles).toBe(1);
     const won = rec.result.winner === 0;
     expect(r.progress.trophies).toBe(250 + (won ? 30 : rec.result.winner === 1 ? -20 : 0));
