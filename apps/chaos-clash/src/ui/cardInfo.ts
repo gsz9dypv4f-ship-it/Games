@@ -6,6 +6,7 @@ import { chaosIcon, TIER_COLOR } from './chaosIcons';
 import { ARENAS, CARDS, cardProgress, levelMult, RARITY, upgradeCost, type CardId, type Profile } from '@games/chaos-core';
 import { upgradeCard } from '../progressOps';
 import { button, el } from './dom';
+import { kitIcon } from './kit';
 import { ICON } from './icons';
 import { cardArt } from './art';
 
@@ -63,6 +64,11 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
   head.innerHTML = `<div class="ci-cost" aria-label="Costs ${def.cost} elixir">${ICON.drop}<b>${def.cost}</b></div>
     <div class="ci-title"><h2>${def.name}</h2><div class="cc-rarity r-${def.rarity}">${RARITY[def.rarity].name}${def.kind === 'spell' ? ' spell' : def.kind === 'building' ? ' building' : ''}</div></div>
     <div class="ci-level">${owned ? `<small>Level</small><b>${lv}</b>` : '<small>Not</small><b class="nf">found</b>'}</div>`;
+  const x = el('button', 'cc-xbtn', kitIcon('close'));
+  x.type = 'button';
+  x.setAttribute('aria-label', 'Exit card info');
+  x.addEventListener('click', () => { alive = false; h.closeSheet(); });
+  head.appendChild(x);
   box.appendChild(head);
 
   // ---- the model, turning (drag to spin it yourself) ----
@@ -132,7 +138,8 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
     if (sp.pull) rows.push(['Pull', `${sp.pull.seconds}s`]);
   }
   const stats = el('div', 'ci-stats');
-  stats.innerHTML = rows.map(([k, v, n]) => `<div class="st"><span>${k}</span><b>${v}${n ? ` <i class="up">${n}</i>` : ''}</b></div>`).join('');
+  stats.innerHTML = rows.map(([k, v, n]) => `<div class="st"><span>${statIcon(k)}${k}</span><b>${v}${n ? ` <i class="up">${n}</i>` : ''}</b></div>`).join('');
+  box.appendChild(el('div', 'ci-sec', `${kitIcon('target')}<h3>Stats</h3><span>${owned && hasNext ? `Level ${lv} → Level ${lv + 1}` : owned ? `Level ${lv}` : ''}</span>`));
   box.appendChild(stats);
   if (hasNext) box.appendChild(el('div', 'ci-note', `<i class="up">Green</i> = what Level ${lv + 1} adds`));
 
@@ -144,7 +151,7 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
 
   // ---- Chaos upgrades ----
   const mods = el('div', 'ci-mods');
-  mods.innerHTML = `<h3>Chaos upgrades</h3>${def.modifiers.map((md) => `<div class="md ${md.rarity}" style="--tc:${TIER_COLOR[md.rarity].c};--tl:${TIER_COLOR[md.rarity].light};--td:${TIER_COLOR[md.rarity].dark}"><span class="ic">${chaosIcon(md)}</span><div><b>${md.name}</b><small>${TIER_COLOR[md.rarity].label}</small><p>${md.description}</p></div></div>`).join('')}`;
+  mods.innerHTML = `<div class="ci-sec">${kitIcon('spark')}<h3>Chaos upgrades</h3><span>${def.modifiers.length} upgrades</span></div>${def.modifiers.map((md) => `<div class="md ${md.rarity}" style="--tc:${TIER_COLOR[md.rarity].c};--tl:${TIER_COLOR[md.rarity].light};--td:${TIER_COLOR[md.rarity].dark}"><span class="ic">${chaosIcon(md)}</span><div><b>${md.name}</b><small>${TIER_COLOR[md.rarity].label}</small><p>${md.description}</p></div></div>`).join('')}`;
   box.appendChild(mods);
 
   box.appendChild(el('div', 'ci-found', `<b>Found in</b> ${foundIn(id)}`));
@@ -171,4 +178,11 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
   row.appendChild(button('Close', 'small', () => { alive = false; h.closeSheet(); }));
   box.appendChild(row);
   h.openSheet(box, `${def.name} info`);
+}
+
+/** a card-detail icon (Astra's deck-detail set) for each stat row */
+function statIcon(k: string): string {
+  const name = /^Hitpoints/.test(k) ? 'hp' : /per second/.test(k) ? 'target' : /^Damage|^Tower damage/.test(k) ? 'flame' : /^Hit speed/.test(k) ? 'cycle'
+    : /^Speed|^Moves/.test(k) ? 'swap' : /^Range|^Radius/.test(k) ? 'range' : /^Targets/.test(k) ? 'pin' : /^Freeze/.test(k) ? 'ice' : /^Stun|^Pull/.test(k) ? 'spark' : /^Lifetime/.test(k) ? 'clock' : 'shield';
+  return kitIcon(name, 'si');
 }

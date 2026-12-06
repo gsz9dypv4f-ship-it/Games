@@ -3,17 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#3f9cff" />
+    <meta name="theme-color" content="#3694e8" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="description" content="Chaos Clash: a bright, chunky lane battler with chaotic card upgrades." />
     <title>Chaos Clash</title>
-    <link rel="icon" type="image/png" href="/app/favicon-32.png" />
+    <!-- Astra's Arcade Portal brand (scripts/pack-astra-brand.mjs) -->
+    <link rel="icon" type="image/svg+xml" href="/app/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/app/favicon-32.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/app/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Chaos Clash" />
-    <!-- iOS home-screen launch images (scripts/make-app-icons.mjs) -->
+    <!-- iOS home-screen launch images: Astra's brand pack (scripts/pack-astra-brand.mjs) -->
     <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/app/splash-750x1334.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app/splash-1242x2208.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app/splash-1125x2436.png" />
@@ -29,47 +31,43 @@
     <link rel="apple-touch-startup-image" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/app/splash-1536x2048.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/app/splash-1668x2388.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/app/splash-2048x2732.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- fonts load without blocking the first paint; the logo fades in once its font is ready (no visible swap) -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" /></noscript>
+    <!-- Astra's Fredoka (SIL OFL), one bundled copy: no font CDN -->
+    <link rel="preload" as="font" type="font/woff2" href="/ui/fonts/fredoka.woff2" crossorigin />
+    <link rel="preload" as="image" href="/ui/brand/wordmark.webp" />
     <style>
-      /* the loading screen, painted before any script arrives (the game takes it over) */
-      html,body{margin:0;height:100%;background:#4f7dff;overflow:hidden}
-      #cc-boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(160deg,#3f9cff,#6a5cff 60%,#b46cff);transition:opacity .4s;font:800 15px Nunito,system-ui,sans-serif;color:#fff}
+      /* the loading screen, painted before any script arrives (the game takes it over).
+         Astra's Bright Toy Enamel loading target (art-astra/ui/match-states/loading-bright). */
+      @font-face{font-family:'Fredoka';src:url('/ui/fonts/fredoka.woff2') format('woff2');font-weight:300 700;font-display:swap}
+      html,body{margin:0;height:100%;background:#3694e8;overflow:hidden}
+      #cc-boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 7vh) 18px 0;
+        background:#2369c7 url('/ui/brand/loading-splash.webp') center bottom/cover no-repeat;transition:opacity .4s;font:600 15px Fredoka,'Arial Rounded MT Bold',system-ui,sans-serif;color:#fff4d7}
       #cc-boot.hidden{opacity:0;pointer-events:none}
-      #cc-boot .logo{font-family:'Lilita One',system-ui,sans-serif;font-size:clamp(46px,14vw,70px);line-height:.9;text-align:center;color:#fff;transform:rotate(-4deg);text-shadow:0 4px 0 #17203a,3px 0 0 #17203a,-3px 0 0 #17203a,0 -3px 0 #17203a,0 8px 12px rgba(0,0,0,.35);opacity:0;transition:opacity .25s}
-      #cc-boot.fonts .logo{opacity:1}
-      #cc-boot .logo span{color:#ffcf33}
-      #cc-boot .bar{width:220px;height:16px;border-radius:8px;background:rgba(10,16,40,.4);border:3px solid #17203a;overflow:hidden;position:relative}
-      #cc-boot .bar i{position:absolute;inset:0 auto 0 0;width:4%;background:#ffcf33;transition:width .25s}
-      #cc-boot .msg{opacity:.85;min-height:1.2em;text-shadow:0 2px 0 rgba(23,32,58,.6)}
-      /* Update D: full-screen, Clash-style: rays behind the logo, a chunky bar, rotating tips */
-      #cc-boot{justify-content:center;gap:18px;padding:0 24px;box-sizing:border-box}
-      #cc-boot::before{content:'';position:absolute;left:50%;top:38%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;background:repeating-conic-gradient(rgba(255,255,255,.09) 0 10deg,transparent 10deg 20deg);animation:cc-rays 40s linear infinite;pointer-events:none}
-      @keyframes cc-rays{to{transform:rotate(360deg)}}
       #cc-boot>*{position:relative}
-      #cc-boot .logo{font-size:clamp(58px,18vw,92px);margin-bottom:10vh}
-      #cc-boot .bar{width:min(78vw,340px);height:26px;border-radius:13px;border-width:4px;box-shadow:0 4px 0 #17203a}
-      #cc-boot .bar i{background:linear-gradient(#ffe066,#ffb800);box-shadow:inset 0 -5px 0 rgba(0,0,0,.15),inset 0 4px 0 rgba(255,255,255,.45)}
-      #cc-boot .bar b{position:absolute;inset:0;display:grid;place-items:center;font:900 14px Nunito,system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 #17203a,1px 0 0 #17203a,-1px 0 0 #17203a}
-      #cc-boot .tip{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);margin:0 auto;max-width:420px;padding:12px 16px;border-radius:16px;background:rgba(14,20,52,.55);border:3px solid rgba(23,32,58,.8);font:800 15px/1.35 Nunito,system-ui,sans-serif;text-align:center;transition:opacity .3s}
-      #cc-boot .tip em{display:block;font-style:normal;color:#ffcf33;font-size:12px;letter-spacing:.08em;margin-bottom:2px}
+      #cc-boot .logo{width:min(72vw,300px);margin-top:-2vh}
+      #cc-boot .logo img{display:block;width:100%;height:auto}
+      #cc-boot .logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+      #cc-boot .bar{margin-top:auto;width:min(100%,340px);height:18px;border-radius:9px;background:#244e91;border:2.5px solid #182d63;overflow:hidden;box-shadow:0 3px 0 #182d63}
+      #cc-boot .bar i{position:absolute;inset:0 auto 0 0;width:4%;background:linear-gradient(#fff398,#ffda61 55%,#f4ab38);transition:width .25s;border-radius:0 7px 7px 0}
+      #cc-boot .bar b{position:absolute;inset:0;display:grid;place-items:center;font:700 12px Fredoka,system-ui,sans-serif;color:#fff4d7;text-shadow:0 1.3px 0 #182d63,1.3px 0 0 #182d63,-1.3px 0 0 #182d63,0 -1.3px 0 #182d63}
+      #cc-boot .msg{margin:10px 0 calc(env(safe-area-inset-bottom,0px) + 112px);min-height:1.2em;padding:7px 18px 9px;width:min(100%,300px);box-sizing:border-box;text-align:center;border-radius:12px;border:2px solid #182d63;
+        background:linear-gradient(#78c9ff,#53a9f5 55%,#3e86df);box-shadow:0 2px 0 #2d5dae,0 3.5px 0 #182d63;font-weight:700;font-size:15px;text-shadow:0 1.3px 0 #182d63,1.3px 0 0 #182d63,-1.3px 0 0 #182d63,0 -1.3px 0 #182d63}
+      #cc-boot .tip{position:absolute;left:18px;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);margin:0 auto;max-width:360px;padding:10px 16px 12px;border-radius:18px;
+        background:linear-gradient(#78c9ff,#4f9ff0 60%,#3e86df);border:2.5px solid #182d63;box-shadow:0 3px 0 #2d5dae,0 5px 0 #182d63;font:600 14px/1.35 Fredoka,system-ui,sans-serif;text-align:center;transition:opacity .3s;color:#fff4d7;text-shadow:0 1px 0 #182d63}
+      #cc-boot .tip em{display:block;font-style:normal;color:#ffe16f;font-size:12px;font-weight:700;letter-spacing:.06em;margin-bottom:2px}
     </style>
   </head>
   <body>
     <noscript style="color:#fff;font:16px system-ui;padding:24px;display:block">Chaos Clash needs JavaScript turned on.</noscript>
-    <div id="cc-boot" role="progressbar" aria-label="Loading Chaos Clash" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4">
-      <div class="logo">CHAOS<br /><span>CLASH</span></div>
+    <div id="cc-boot" role="progressbar" aria-label="Loading Chaos Clash" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="logo"><img src="/ui/brand/wordmark.webp" alt="" width="640" height="386" /><span>CHAOS CLASH</span></div>
       <div class="bar"><i></i><b>0%</b></div>
       <div class="msg">Loading the game...</div>
-      <div class="tip" aria-live="polite"><em>TIP</em><span></span></div>
+      <div class="tip" aria-live="polite"><em>BATTLE TIP</em><span></span></div>
     </div>
     <script>
       // show the logo as soon as its font is in (or after 1.2 s with the fallback font)
       (function () { var b = document.getElementById('cc-boot'), on = function () { b.classList.add('fonts'); };
-        if (document.fonts && document.fonts.load) { document.fonts.load('40px "Lilita One"').then(on, on); setTimeout(on, 1200); } else on(); })();
+        if (document.fonts && document.fonts.load) { document.fonts.load('40px Fredoka').then(on, on); setTimeout(on, 1200); } else on(); })();
       // rotating tips while it loads (the game stops them when the menu shows)
       (function () {
         var tips = [

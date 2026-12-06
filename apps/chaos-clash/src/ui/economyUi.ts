@@ -8,39 +8,26 @@ import {
 import { cardEl } from './hud';
 import { infoOnTap } from './cardInfo';
 import { el } from './dom';
-import { ICON } from './icons';
+import { CHEV, ICON } from './icons';
+import { astraHero } from './astraArt';
+import { chestUrl, COIN, GEM } from './kit';
 
 // ------------------------------------------------------------------ chest art
 
-const CHEST_COLORS: Record<ChestKind, { body: string; dark: string; band: string; lock: string; glow?: string }> = {
-  wooden: { body: '#c0834a', dark: '#7d5131', band: '#8f9aa6', lock: '#e8e2d0' },
-  silver: { body: '#d5dde8', dark: '#7c8796', band: '#5a6474', lock: '#ffffff' },
-  gold: { body: '#ffcf3a', dark: '#c98a00', band: '#8a5a00', lock: '#fff3a0', glow: '#ffe680' },
-  legendary: { body: '#8c4cf0', dark: '#4a1f9e', band: '#3df0e0', lock: '#ffe680', glow: '#9ff6ff' },
-  chaos: { body: '#ff3df2', dark: '#5a1678', band: '#2a1766', lock: '#ffe14d', glow: '#ff9cf8' },
-};
-
-/** a chunky chest in the same outlined style as the other icons; `open` lifts the lid */
-/** 3D chest pictures (render/icons3d.ts), once rendered: closed + the lid opening frame by frame */
+/** 3D chest pictures (render/icons3d.ts), once rendered: closed + the lid opening frame by frame.
+ *  Only the chest-opening stage uses them; everywhere else shows Astra's chest art. */
 const chest3d: Partial<Record<ChestKind, { closed: string; open: string[] }>> = {};
 export function useChests3d(c: Partial<Record<ChestKind, { closed: string; open: string[] }>>) { Object.assign(chest3d, c); }
 export const chestFrames = (kind: ChestKind) => chest3d[kind]?.open ?? null;
 const chestPic = (kind: ChestKind, url: string) => `<svg viewBox="0 0 64 60" class="cc-chest-svg ${kind} c3d" aria-hidden="true"><image href="${url}" x="-2" y="-3" width="68" height="64"/></svg>`;
 
+/** Astra's chest art (props/chests) as a small picture: chest slots, shop, rewards, road */
 export function chestSvg(kind: ChestKind, open = false): string {
-  const c3 = chest3d[kind];
-  if (c3) return chestPic(kind, open ? c3.open[c3.open.length - 1] : c3.closed);
-  const c = CHEST_COLORS[kind];
-  const O = 'stroke="#17203a" stroke-width="3" stroke-linejoin="round"';
-  const lid = open
-    ? `<g transform="translate(0 -14) rotate(-14 10 26)"><path d="M6 26a26 14 0 0 1 52 0z" fill="${c.body}" ${O}/><path d="M6 26h52" ${O}/></g>`
-    : `<path d="M6 28a26 15 0 0 1 52 0z" fill="${c.body}" ${O}/><path d="M14 16v12M50 16v12" stroke="${c.band}" stroke-width="5"/><path d="M6 28a26 15 0 0 1 52 0z" fill="none" ${O}/>`;
-  const bolt = kind === 'chaos' ? `<path d="M34 34l-6 9h5l-3 8 8-11h-5l3-6z" fill="${c.lock}" stroke="#17203a" stroke-width="1.5" stroke-linejoin="round"/>` : `<rect x="27" y="30" width="10" height="12" rx="2" fill="${c.lock}" ${O.replace('3', '2')}/>`;
-  return `<svg viewBox="0 0 64 60" class="cc-chest-svg ${kind}" aria-hidden="true">${c.glow ? `<ellipse cx="32" cy="34" rx="30" ry="24" fill="${c.glow}" opacity="0.35"/>` : ''}
-    <path d="M6 28h52v24a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="${c.body}" ${O}/><path d="M6 44h52" stroke="${c.dark}" stroke-width="4"/>
-    <path d="M14 28v28M50 28v28" stroke="${c.band}" stroke-width="5"/><path d="M6 28h52v24a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="none" ${O}/>
-    ${open ? `<ellipse cx="32" cy="28" rx="22" ry="5" fill="#fff6c8"/>` : ''}${lid}${bolt}</svg>`;
+  return `<svg viewBox="0 0 64 60" class="cc-chest-svg ${kind} art" aria-hidden="true"><image href="${chestUrl(kind, open)}" x="-4" y="-6" width="72" height="72"/></svg>`;
 }
+
+/** the chest on the opening stage: the 3D chest once rendered, else Astra's picture */
+const chestStage = (kind: ChestKind) => (chest3d[kind] ? chestPic(kind, chest3d[kind]!.closed) : chestSvg(kind));
 
 export const fmtTime = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -86,11 +73,18 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', kind ? `${CHESTS[kind].name} opening` : `${title ?? 'Rewards'}`);
   const stage = el('div', 'stage');
-  const chest = el('div', 'chest drop', kind ? chestSvg(kind) : '');
-  const hint = el('div', 'hint', kind ? 'Tap to open!' : '');
-  const titleEl = el('div', 'title outline', kind ? CHESTS[kind].name : title ?? '');
+  const chest = el('div', 'chest drop', kind ? chestStage(kind) : '');
+  // Astra's rewards targets: eyebrow pill, title + subtitle, the chest / reveal, a "N more" pill,
+  // a gold action button and a tap hint (the whole screen still advances on tap)
+  const hint = el('div', 'hint', kind ? 'Tap to open' : '');
+  const eyebrow = el('div', 'eyebrow', kind ? 'REWARD WORKSHOP' : (title ?? 'REWARDS').toUpperCase());
+  const titleEl = el('div', 'title', kind ? CHESTS[kind].name : title ?? '');
+  const subEl = el('div', 'subt', kind ? 'Your rewards are inside' : '');
   const counter = el('div', 'left');
-  stage.append(titleEl, chest, hint, counter);
+  const act = el('button', 'cc-btn sun act', 'Open chest');
+  act.type = 'button';
+  stage.append(eyebrow, titleEl, subEl, chest, counter, act, hint);
+  const setHead = (t: string, sub: string) => { titleEl.textContent = t; subEl.textContent = sub; };
   // Ultra: a spotlight with slowly turning god rays behind the chest
   root.append(el('div', 'rays'), el('div', 'spot'));
   root.appendChild(stage);
@@ -113,25 +107,33 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
   parent.appendChild(root);
   type Item = { html: string; cls: string; label: string; sub?: string; rarity?: string };
   const items: Item[] = [];
-  if (reward.coins) items.push({ html: `<div class="big">${ICON.coin}</div>`, cls: 'coins', label: `+${reward.coins}`, sub: 'Coins' });
-  if (reward.gems) items.push({ html: `<div class="big">${ICON.gem}</div>`, cls: 'gems', label: `+${reward.gems}`, sub: 'Gems' });
-  for (const s of reward.cards) items.push({ html: cardEl(s.card).outerHTML, cls: `card r-${s.rarity}`, label: `x${s.count}`, sub: `${RARITY[s.rarity].name}${s.isNew ? ' · NEW!' : ''}`, rarity: s.rarity });
+  if (reward.coins) items.push({ html: `<div class="big"><img src="${COIN}" alt=""></div>`, cls: 'coins', label: `+${reward.coins}`, sub: 'Coins' });
+  if (reward.gems) items.push({ html: `<div class="big"><img src="${GEM}" alt=""></div>`, cls: 'gems', label: `+${reward.gems}`, sub: 'Gems' });
+  for (const s of reward.cards) {
+    const d = CARDS[s.card];
+    items.push({ html: `<div class="rframe r-${s.rarity}"><span class="tab">${RARITY[s.rarity].name.toUpperCase()}</span><span class="cost">${d.cost}</span><span class="win"><img src="${astraHero(s.card)}" alt=""></span><span class="nm">${d.name}</span><b class="x">x${s.count}</b>${s.isNew ? '<i class="new">NEW</i>' : ''}</div>`,
+      cls: `card r-${s.rarity}${s.isNew ? ' new' : ''}`, label: '', sub: `${RARITY[s.rarity].name}${s.isNew ? ' · NEW!' : ''}`, rarity: s.rarity });
+  }
   let i = -1;
   let opened = false;
   const showSummary = () => {
     stage.innerHTML = '';
-    stage.append(el('div', 'title outline', 'You got'));
+    root.classList.add('summary');
+    stage.append(eyebrow, titleEl, subEl);
+    setHead('You got!', 'All rewards added to your collection');
+    const cur = el('div', 'cur');
+    if (reward.coins) cur.appendChild(el('div', 'it coins', `<img src="${COIN}" alt=""><span><b>${reward.coins}</b><small>Coins</small></span>`));
+    if (reward.gems) cur.appendChild(el('div', 'it gems', `<img src="${GEM}" alt=""><span><b>${reward.gems}</b><small>Gems</small></span>`));
+    if (cur.children.length) stage.appendChild(cur);
     const grid = el('div', 'sum');
-    if (reward.coins) grid.appendChild(el('div', 'it', `${ICON.coin}<b>${reward.coins}</b>`));
-    if (reward.gems) grid.appendChild(el('div', 'it', `${ICON.gem}<b>${reward.gems}</b>`));
     for (const s of reward.cards) {
       const c = el('div', `it card r-${s.rarity}`);
-      c.innerHTML = cardEl(s.card).outerHTML + `<b>x${s.count}</b>${s.isNew ? '<i>NEW</i>' : ''}`;
+      c.innerHTML = cardEl(s.card).outerHTML + `<b>x${s.count}</b>${s.isNew ? '<i>NEW</i>' : ''}<small>${CARDS[s.card].name}</small>`;
       infoOnTap(c, s.card);
       grid.appendChild(c);
     }
     stage.appendChild(grid);
-    const ok = el('button', 'cc-btn green', 'OK');
+    const ok = el('button', 'cc-btn sun act', 'OK');
     ok.type = 'button';
     ok.addEventListener('click', (e) => { e.stopPropagation(); sound('click'); root.classList.add('out'); setTimeout(() => { root.remove(); done(); }, 220); });
     stage.appendChild(ok);
@@ -144,10 +146,15 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
     root.dataset.rarity = it.rarity ?? it.cls;
     burst(it.rarity === 'legendary' || it.rarity === 'mythic' || it.rarity === 'god' ? 28 : 12, RCOL[it.rarity ?? ''] ?? ['#ffe066', '#ffffff'], it.rarity === 'legendary' || it.rarity === 'mythic' || it.rarity === 'god' ? 1.3 : 0.8);
     chest.classList.remove('bump'); void chest.offsetWidth; chest.classList.add('bump');
-    const card = el('div', `reveal ${it.cls}`, `<div class="glow"></div>${it.html}<div class="lb outline">${it.label}</div>${it.sub ? `<div class="sub">${it.sub}</div>` : ''}`);
+    const card = el('div', `reveal ${it.cls}`, `<div class="glow"></div>${it.html}${it.label ? `<div class="lb">${it.label}</div>` : ''}`);
     stage.querySelector('.reveal')?.remove();
-    stage.appendChild(card);
-    counter.textContent = items.length - i - 1 > 0 ? `${items.length - i - 1} more` : '';
+    counter.before(card);
+    const isCard = it.cls.startsWith('card');
+    setHead(isCard ? (it.cls.includes('new') ? 'Card unlocked!' : 'Card reward') : it.sub ?? '', isCard ? (it.cls.includes('new') ? 'A new unit joins your collection' : 'Copies added to your collection') : `Added to your wallet`);
+    const more = items.length - i - 1;
+    counter.textContent = more > 0 ? `${more} more reward${more > 1 ? 's' : ''}` : '';
+    act.innerHTML = `Next reward ${CHEV.right}`;
+    hint.textContent = 'Tap to continue';
     if (it.rarity === 'legendary' || it.rarity === 'mythic' || it.rarity === 'god') sound('win');
     else if (it.rarity === 'epic') sound('pick');
     else sound('click');
@@ -163,7 +170,7 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
       } else if (kind) chest.innerHTML = chestSvg(kind, true);
       chest.classList.remove('drop');
       chest.classList.add('pop');
-      hint.remove();
+      if (kind) eyebrow.textContent = CHESTS[kind].name.toUpperCase();
       stage.appendChild(el('div', 'flash'));
       burst(30, ['#fff6c8', '#ffe066', '#ffffff', '#9fe8ff'], 1.4);
       sound('offer');
@@ -174,7 +181,7 @@ export function openChestSequence(parent: HTMLElement, kind: ChestKind | null, r
   });
   setTimeout(() => sound('click'), 260);
   // no chest (shop card deals): go straight to the reveals
-  if (!kind) { opened = true; root.classList.add('opened'); chest.remove(); hint.remove(); setTimeout(next, 250); }
+  if (!kind) { opened = true; root.classList.add('opened'); chest.remove(); setTimeout(next, 250); }
 }
 
 /** coins (or gems) fly from a point to the top bar counter */
@@ -204,15 +211,20 @@ export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, n
   const top = TROPHY_ROAD[TROPHY_ROAD.length - 1].trophies;
   // highest first (the road climbs up the screen)
   const nodes = TROPHY_ROAD.map((m, i) => ({ m, i })).reverse();
+  const nextIdx = TROPHY_ROAD.findIndex((m) => m.trophies > p.trophies);
+  let hereDone = false;
   for (const { m, i } of nodes) {
     const reached = p.bestTrophies >= m.trophies;
     const claimed = p.road.claimed.includes(i);
     const r = rewardHtml(m.reward);
     const arena = m.reward.type === 'arena' ? ARENAS[m.reward.arena] : null;
-    const node = el('div', `node ${reached ? 'reached' : 'locked'}${claimed ? ' claimed' : ''}${arena ? ' arena' : ''}`);
+    // the "you are here" marker sits between the last milestone above and the first one below the player
+    if (!hereDone && m.trophies <= p.trophies) { list.appendChild(el('div', 'here', `<b>${p.trophies}</b>`)); hereDone = true; }
+    const node = el('div', `node ${reached ? 'reached' : 'locked'}${claimed ? ' claimed' : ''}${arena ? ' arena' : ''}${i === nextIdx ? ' next' : ''}`);
     node.dataset.index = String(i);
-    node.innerHTML = `<div class="tro">${ICON.trophy}<b>${m.trophies}</b></div>
-      <div class="rw">${arena ? `<div class="ar outline">${arena.name}</div><div class="cards">${arena.cards.map((c) => `<span title="${CARDS[c].name}">${cardEl(c).outerHTML}</span>`).join('')}</div>` : `<span class="ic">${r.icon}</span><span class="tx">${r.text}</span>`}</div>`;
+    const state = claimed ? 'Claimed' : reached ? 'Milestone reached' : i === nextIdx ? 'Next reward' : 'Future milestone';
+    node.innerHTML = `<div class="tro"><b>${m.trophies}</b></div>
+      <div class="rw">${arena ? `<div class="ar"><small>ARENA ${String(m.reward.type === 'arena' ? m.reward.arena + 1 : 0).padStart(2, '0')}</small><span>${arena.name}</span></div><div class="cards">${arena.cards.map((c) => `<span title="${CARDS[c].name}">${cardEl(c).outerHTML}</span>`).join('')}</div>` : `<span class="ic">${r.icon}</span><span class="tx"><b>${r.text}</b><small>${state}</small></span>`}</div>`;
     const act = el('div', 'act');
     if (claimed) act.innerHTML = '<span class="done" aria-label="Claimed">✓</span>';
     else if (reached) {
@@ -221,7 +233,7 @@ export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, n
       b.setAttribute('aria-label', `Claim ${r.text}`);
       b.addEventListener('click', () => claim(i, node));
       act.appendChild(b);
-    } else act.innerHTML = `<span class="lock">${ICON.lock}</span>`;
+    } else act.innerHTML = `<span class="lock">${ICON.lock}<small>Locked</small></span>`;
     node.appendChild(act);
     list.appendChild(node);
   }

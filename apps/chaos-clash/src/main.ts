@@ -1,8 +1,9 @@
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './preview'; // first: the preview copy keeps its own save (no-op in the live game)
 import './ui/style.css';
+import './ui/enamel.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { seatTeam, ARENAS, exportCode, importCode, COSMETICS, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
+import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, STARTER_DECK, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { audio } from './audio';
 import { Match, ME } from './game/match';
@@ -50,6 +51,8 @@ declare global {
   interface Window {
     __chaos?: {
       screen: () => string | null;
+      /** TEST HOOK: every chaos upgrade [id, tier] (UI screenshots stage offers of each tier) */
+      mods?: () => Array<[string, string]>;
       match: () => Match | null;
       fastForward: (seconds: number) => void;
       audioReady?: () => boolean;
@@ -706,6 +709,7 @@ async function main() {
       // TEST HOOK: a made-up secret code (the real ones are never written down in tests)
       addTestCode: (code: string, reward: CodeReward) => { SECRET_CODES.push({ salt: 'e2e', hash: hashCode(code, 'e2e'), reward }); },
       screen: () => (match && menus.current === null ? 'match' : menus.current),
+      mods: () => Object.values(MOD_BY_ID).map((m) => [m.id, m.rarity]),
       match: () => match,
       fastForward: (s) => match?.fastForward(s),
       audioReady: () => audio.ready,
