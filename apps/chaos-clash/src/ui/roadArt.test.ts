@@ -6,7 +6,12 @@ import { arenaRoadArt, rewardRoadArt } from './roadArt';
 const existsInPublic = (path: string | null) => !!path && existsSync(new URL(`../../public${path.replace(/^.*?(\/trophy-road\/)/, '$1')}`, import.meta.url));
 
 test('every earned milestone maps to a packaged road image', () => {
-  for (const milestone of TROPHY_ROAD) expect(existsInPublic(rewardRoadArt(milestone.reward)), `at ${milestone.trophies}`).toBe(true);
+  for (const milestone of TROPHY_ROAD) {
+    // Server-verified cosmetic milestones (added with earned cosmetics) have no painted road tile yet:
+    // they must fall back to the code-drawn reward icon, never point at a missing file.
+    if ('verified' in milestone && milestone.verified) expect(rewardRoadArt(milestone.reward), `at ${milestone.trophies}`).toBeNull();
+    else expect(existsInPublic(rewardRoadArt(milestone.reward)), `at ${milestone.trophies}`).toBe(true);
+  }
 });
 
 test('each arena has the unlock and road dimensions asset, but unknown ids fall back', () => {
