@@ -5,8 +5,9 @@ import { expect, test } from '@playwright/test';
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 /** the artist's rigged units (art-astra/units, selected in the roster review): keyframed clips, never the old models */
 const ASTRA = ['mechTitan', 'scrapBot', 'laserDrone', 'streetBrawler', 'turret', 'teslaCoil', 'cyberYeti', 'junkGolem', 'voidColossus', 'ravenQueen',
-  'mechaShark', 'ninjaFrog', 'boomBox', 'woollyMammoth', 'thunderRhino', 'mushroomMob', 'mirrorKnight', 'snowballRoller', 'lanternGhost'];
-const SCANNED = [...ASTRA, 'alienSwarm', 'hacker', 'raptorRider', 'gooMonster'];
+  'mechaShark', 'ninjaFrog', 'boomBox', 'woollyMammoth', 'thunderRhino', 'mushroomMob', 'mirrorKnight', 'snowballRoller', 'lanternGhost',
+  'riftjawLeviathan', 'pinballPunk', 'grudgeGorilla', 'wreckingDuchess', 'mimicMuncher', 'boomerangBakery'];
+const SCANNED = [...ASTRA, 'alienSwarm', 'hacker', 'raptorRider', 'gooMonster', 'stormWyrm'];
 
 test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
   test.setTimeout(240_000);
@@ -16,7 +17,8 @@ test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
   await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 500 })); });
   await page.goto(URL);
   await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
-  await page.waitForFunction(() => (window.__chaos!.scansReady?.() ?? 0) >= 26, null, { timeout: 120_000 });
+  // The 30 troop/building scans plus the two stock tower scans all settle before the exact rig assertion.
+  await page.waitForFunction((count) => (window.__chaos!.scansReady?.() ?? 0) >= count, SCANNED.length + 2, { timeout: 120_000 });
   // every selected unit loaded as its rigged model (none fell back to the built-in one)
   const skins = await page.evaluate(() => Object.keys(window.__chaos!.scanSkins?.() ?? {}).sort());
   expect(skins).toEqual([...ASTRA].sort());
