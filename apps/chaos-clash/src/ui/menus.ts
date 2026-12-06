@@ -1,3 +1,4 @@
+import { openArenaUnlockArt } from './roadArt';
 // Main menu, laid out for clarity (structure inspired by the references,
 // art all our own):
 //  - top bar: player level, coins and gems in rounded pills
@@ -526,6 +527,7 @@ export class Menus {
         else if (reward.type === 'gems') toast(this.overlayParent, `+${reward.amount} gems`, 'good');
         this.buildTopbar();
         draw();
+        if (reward.type === 'arena' && !r.hidden) openArenaUnlockArt(this.overlayParent, reward.arena, ARENAS[reward.arena].name, close);
       }, 420);
     });
     draw();
@@ -533,7 +535,7 @@ export class Menus {
     // scroll so the player's position is in view
     requestAnimationFrame(() => {
       const nodes = [...body.querySelectorAll<HTMLElement>('.node.reached')];
-      const target = nodes[0] ?? body.querySelector<HTMLElement>('.node:last-child');
+      const target = nodes[0] ?? body.querySelector<HTMLElement>('.cc-roadlist > :last-child');
       if (target) body.scrollTop = Math.max(0, target.offsetTop - body.clientHeight * 0.45);
     });
   }
