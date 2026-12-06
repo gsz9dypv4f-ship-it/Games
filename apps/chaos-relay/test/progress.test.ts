@@ -11,7 +11,7 @@ import { PROTOCOL_VERSION, type Hello, type ServerMsg } from '@games/chaos-onlin
 import { startLocalRelay, type LocalRelay } from './local';
 
 let relay: LocalRelay;
-beforeAll(async () => { relay = await startLocalRelay(8792, { API_PER_IP: 1000, CREATES_PER_DEVICE: 1000, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, COUNTDOWN_MS: 100 }); }, 120_000);
+beforeAll(async () => { relay = await startLocalRelay(8792, { API_PER_IP: 1000, CREATES_PER_DEVICE: 1000, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, COUNTDOWN_MS: 100, MIGRATE_BEFORE: 9e15 }); }, 120_000);
 afterAll(() => relay?.stop());
 
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');

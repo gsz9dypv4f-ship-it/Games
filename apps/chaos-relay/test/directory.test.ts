@@ -1,11 +1,11 @@
 // The player directory on the local Cloudflare runtime: register, pick a name#tag,
 // the name rules, the weekly rename limit, profiles, and that a key can't be guessed.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Bot, BOT_MATCH_VERSION, BOT_PRESETS, botBrainSeed, botMatchOptions, MAX_MATCH_TICKS, Simulation, type BotMatchRecord, type CardId } from '@games/chaos-core';
+import { Bot, BOT_MATCH_VERSION, BOT_PRESETS, botBrainSeed, botMatchOptions, MAX_MATCH_TICKS, newProfile, profileFromProgress, progressOf, Simulation, towerLevel, type BotMatchRecord, type CardId, type Profile, type ServerProgress } from '@games/chaos-core';
 import { startLocalRelay, type LocalRelay } from './local';
 
 let relay: LocalRelay;
-beforeAll(async () => { relay = await startLocalRelay(8791, { API_PER_IP: 1000 }); }, 120_000);
+beforeAll(async () => { relay = await startLocalRelay(8791, { API_PER_IP: 1000, BATTLE_PACE: 0, MIGRATE_BEFORE: 9e15 }); }, 120_000);
 afterAll(() => relay?.stop());
 
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -178,8 +178,8 @@ describe('friends', () => {
 
 const DECK: CardId[] = ['octoOverlord', 'mechTitan', 'rocketKid', 'meteorStrike', 'ratPack', 'teslaCoil', 'freezePulse', 'hacker'];
 /** play the battle the server set up, the way the game does (the player's moves come from a bot here) */
-function playBattle(seed: number, botTrophies: number, skill = BOT_PRESETS.strong): BotMatchRecord {
-  const base = { v: BOT_MATCH_VERSION, seed, botTrophies, deck: DECK, levels: Object.fromEntries(DECK.map((c) => [c, 6])), towerLevel: 6 };
+function playBattle(p: Profile, seed: number, botTrophies: number, skill = BOT_PRESETS.strong): BotMatchRecord {
+  const base = { v: BOT_MATCH_VERSION, seed, botTrophies, deck: DECK, levels: Object.fromEntries(DECK.map((c) => [c, p.cards[c]?.level ?? 1])), towerLevel: towerLevel(p) };
   const { options, bot } = botMatchOptions(base);
   const sim = new Simulation(options);
   const brain = new Bot(1, bot.skill, botBrainSeed(seed));
@@ -195,11 +195,16 @@ function playBattle(seed: number, botTrophies: number, skill = BOT_PRESETS.stron
 describe('verified trophies + leaderboard', () => {
   it('only battles the server re-ran count; the top 100 is by verified trophies; your rank shows', async () => {
     const a = await named('Leo');
+    // results are checked against the server's copy of your cards, so put one there first
+    const mine0 = newProfile(77); mine0.tutorial = 'done'; mine0.level = 6; mine0.deck = DECK.slice();
+    for (const c of DECK) mine0.cards[c] = { level: 6, count: 0 };
+    const synced = (await api('sync', { ...a, ops: [], migrate: progressOf(mine0) })).body as { progress: ServerProgress };
+    const prog = profileFromProgress(synced.progress);
     let verified = 0, wins = 0;
     for (let i = 0; i < 4; i++) {
       const m = (await api('match', { ...a, trophies: 0 })).body as { match: string; seed: number; botTrophies: number };
       expect(m.botTrophies).toBe(verified);
-      const rec = playBattle(m.seed, m.botTrophies);
+      const rec = playBattle(prog, m.seed, m.botTrophies);
       const r = (await api('result', { ...a, match: m.match, record: rec })).body as { verified: boolean; vtrophies: number; change: number; rank: number };
       expect(r.verified).toBe(true);
       if (rec.result.winner === 0) { wins++; expect(r.change).toBeGreaterThan(0); }
@@ -211,7 +216,7 @@ describe('verified trophies + leaderboard', () => {
     // claiming a win that didn't happen: not counted
     const m = (await api('match', { ...a, trophies: 50 })).body as { match: string; seed: number; botTrophies: number };
     expect(m.botTrophies).toBeGreaterThanOrEqual(Math.max(50, verified));
-    const rec = playBattle(m.seed, m.botTrophies, BOT_PRESETS.weak);
+    const rec = playBattle(prog, m.seed, m.botTrophies, BOT_PRESETS.weak);
     const lie: BotMatchRecord = { ...rec, result: { winner: 0, stars: [3, 0], tick: rec.result.tick } };
     const bad = (await api('result', { ...a, match: m.match, record: rec.result.winner === 0 ? { ...rec, botTrophies: 0 } : lie })).body as { verified: boolean; vtrophies: number };
     expect(bad.verified).toBe(false);
