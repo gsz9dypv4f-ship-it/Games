@@ -5,6 +5,7 @@ import { progressSync } from '../online/progressSync';
 import { type Settings } from '../settings';
 import { toast } from './economyUi';
 import { showCodeRewards } from './codeRewards';
+import { hapticTap, supportsIPhoneVibration } from '../accessibility';
 import { button, el } from './dom';
 import { canOfferInstall, showInstallGuide } from './install';
 import { cosmeticsControls } from './cosmetics';
@@ -148,10 +149,30 @@ export function openSettings(m: Menus) {
     into.appendChild(row);
   };
   const note = (t: string) => into.appendChild(el('small', 'cc-snote', t));
-  seg('Sound', [['on', 'On'], ['off', 'Mute']], () => (m.s.sound ? 'on' : 'off'), (v) => { m.s.sound = v === 'on'; }, 'Sound effects');
+  seg('Sound', [['on', 'On'], ['off', 'Mute']], () => (m.s.sound ? 'on' : 'off'), (v) => { m.s.sound = v === 'on'; }, 'All audio');
   slider('Volume', () => m.s.volume, (v) => { m.s.volume = v; }, 'Effects volume');
+  slider('Voice volume', () => m.s.voiceVolume, (v) => { m.s.voiceVolume = v; });
   seg('Music', [['on', 'On'], ['off', 'Off']], () => (m.s.music ? 'on' : 'off'), (v) => { m.s.music = v === 'on'; });
   slider('Music volume', () => m.s.musicVolume, (v) => { m.s.musicVolume = v; });
+  // Both accessibility and audio belong to the existing Play settings group.
+  into = section('audio', kitIcon('gear'), 'Accessibility', 'These settings only change how the game looks and sounds on this device.');
+  into.classList.add('cc-accessibility');
+  into.setAttribute('aria-label', 'Accessibility');
+  seg('Team colours', [['standard', 'Blue / red'], ['blue-amber', 'Blue / amber']], () => m.s.teamPalette, (v) => { m.s.teamPalette = v as Settings['teamPalette']; });
+  const swatch = el('small', 'cc-snote cc-team-sample', '<i aria-hidden="true"></i><i aria-hidden="true"></i>Blue / amber replaces team paint and adds stripes to rival health bars.');
+  into.appendChild(swatch);
+  seg('Text size', [['standard', 'Standard'], ['large', 'Larger']], () => m.s.largeText ? 'large' : 'standard', (v) => { m.s.largeText = v === 'large'; });
+  seg('Motion', [['system', 'System'], ['reduce', 'Reduced']], () => m.s.motion, (v) => { m.s.motion = v as Settings['motion']; });
+  note('Reduced keeps action cues but removes screen shake and strong flashes. System follows your device.');
+  if (supportsIPhoneVibration()) {
+    seg('Vibration', [['off', 'Off'], ['on', 'On']], () => m.s.vibration ? 'on' : 'off', (v) => {
+      m.s.vibration = v === 'on';
+      if (m.s.vibration) queueMicrotask(() => hapticTap());
+    });
+    note('Light feedback on taps, if your browser allows it.');
+  } else {
+    note('Vibration is only offered on iPhone browsers that expose vibration support.');
+  }
   into = section('graphics', kitIcon('gear'), 'Graphics');
   seg('Graphics', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], () => m.s.quality, (v) => { m.s.quality = v as Settings['quality']; }, 'Quality');
   note('Auto picks Low graphics on phones and older devices (simpler models, no glow, smoother).');

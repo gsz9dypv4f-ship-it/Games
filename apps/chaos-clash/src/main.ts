@@ -3,6 +3,8 @@ import { localReplay, recordHistory } from './matchHistory';
 import './preview'; // first: the preview copy keeps its own save (no-op in the live game)
 import './ui/style.css';
 import './ui/enamel.css';
+import './ui/accessibility.css';
+import { applyAccessibility, hapticTap } from './accessibility';
 import './ui/battleWarmup.css';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
 import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, equippedEmotes, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
@@ -204,6 +206,8 @@ async function main() {
   audio.setMusic(settings.music);
   audio.setVolume(settings.volume);
   audio.setMusicVolume(settings.musicVolume);
+  audio.setVoiceVolume(settings.voiceVolume);
+  applyAccessibility(settings);
 
   // graphics backend: ?backend= override, else this device's remembered choice,
   // else WebGPU where available (benchmarked against WebGL from the menu, below)
@@ -347,7 +351,7 @@ async function main() {
     startPractice: () => void startMatch(true),
     // card info pages: the card's model turning (rendered between menu frames, no battle running)
     spin: (id) => (match ? Promise.resolve([]) : renderSpin(view.renderer, id)),
-    click: () => audio.play('click'),
+    click: () => { audio.play('click'); hapticTap(); },
     tab: () => audio.play('tab'),
     settingsChanged: (s: Settings) => {
       saveSettings(s);
@@ -355,6 +359,8 @@ async function main() {
       audio.setMusic(s.music);
       audio.setVolume(s.volume);
       audio.setMusicVolume(s.musicVolume);
+      audio.setVoiceVolume(s.voiceVolume);
+      applyAccessibility(s);
       if ((s.models !== 'classic') !== scanStore.enabled) {
         // detailed <-> classic units: next battle uses them; redraw the card pictures now
         scanStore.enabled = s.models !== 'classic';

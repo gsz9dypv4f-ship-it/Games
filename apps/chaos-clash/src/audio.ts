@@ -38,6 +38,7 @@ export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private sfxBus!: GainNode;
+  private voiceBus!: GainNode;
   private musicBus!: GainNode;
   private musicDuck!: GainNode;
   private raw = new Map<string, Promise<ArrayBuffer>>();
@@ -56,6 +57,7 @@ export class AudioEngine {
   music = true;
   volume = 0.8;
   musicVolume = 0.5;
+  voiceVolume = 0.8;
 
   get ready() { return this.sprite !== null; }
 
@@ -78,9 +80,11 @@ export class AudioEngine {
       comp.release.value = 0.145;
       this.master = c.createGain();
       this.sfxBus = c.createGain();
+      this.voiceBus = c.createGain();
       this.musicBus = c.createGain();
       this.musicDuck = c.createGain();
       this.sfxBus.connect(this.master);
+      this.voiceBus.connect(this.master);
       this.musicDuck.connect(this.musicBus);
       this.musicBus.connect(this.master);
       this.master.connect(comp);
@@ -146,25 +150,31 @@ export class AudioEngine {
   setSound(on: boolean) { this.sound = on; this.apply(); }
   setMusic(on: boolean) { this.music = on; this.apply(); if (on) void this.startMusic(); }
   setVolume(v: number) { this.volume = Math.max(0, Math.min(1, v)); this.apply(); }
+  setVoiceVolume(v: number) { this.voiceVolume = Math.max(0, Math.min(1, v)); this.apply(); }
   setMusicVolume(v: number) { this.musicVolume = Math.max(0, Math.min(1, v)); this.apply(); }
 
   private apply(initial = false) {
     if (!this.ctx) return;
     // Preserve the existing global mute control, with a separate music mix switch/slider.
     const t = this.ctx.currentTime;
-    const master = this.sound ? this.volume * 0.90 : 0;
-    const music = this.music ? this.musicVolume * 0.52 : 0;
+    const master = this.sound ? 0.90 : 0;
+    // Keep the legacy default score loudness (old SFX level .8 times .52).
+    const music = this.music ? this.musicVolume * 0.416 : 0;
     if (initial) {
       this.master.gain.value = master;
+      this.sfxBus.gain.value = this.volume;
+      this.voiceBus.gain.value = this.voiceVolume;
       this.musicBus.gain.value = music;
     } else {
       this.master.gain.setTargetAtTime(master, t, .022);
+      this.sfxBus.gain.setTargetAtTime(this.volume, t, .022);
+      this.voiceBus.gain.setTargetAtTime(this.voiceVolume, t, .022);
       this.musicBus.gain.setTargetAtTime(music, t, .036);
     }
   }
 
-  private gate(key: string, gap: number) {
-    if (!this.ctx || !this.sound || this.volume <= 0) return false;
+  private gate(key: string, gap: number, voice = false) {
+    if (!this.ctx || !this.sound || (voice ? this.voiceVolume : this.volume) <= 0) return false;
     const now = this.ctx.currentTime;
     if (now - (this.last.get(key) ?? -Infinity) < gap) return false;
     if (this.last.size >= 512) {
@@ -175,7 +185,7 @@ export class AudioEngine {
     return true;
   }
 
-  private clip(key: string, gain: number, vary: number): boolean {
+  private clip(key: string, gain: number, vary: number, voice = false): boolean {
     const c = this.ctx!;
     const slot = this.clips[key];
     if (!slot || !this.sprite || slot.o < 0 || slot.d <= 0 || slot.o + slot.d > this.sprite.duration + .001) return false;
@@ -187,13 +197,13 @@ export class AudioEngine {
     g.gain.value = gain * Math.min(1.12, 10 ** (Math.min(1, Math.max(-1, -23 - slot.rms)) / 20));
     this.voices++;
     src.onended = () => { this.voices--; src.disconnect(); g.disconnect(); };
-    src.connect(g).connect(this.sfxBus);
+    src.connect(g).connect(voice ? this.voiceBus : this.sfxBus);
     src.start(c.currentTime, slot.o, slot.d);
     return true;
   }
 
   /** Short original synth fallback for network failures and first tap during sprite decode. */
-  private synth(key: string, strength: number, longer = false) {
+  private synth(key: string, strength: number, longer = false, voice = false) {
     const c = this.ctx!;
     const code = [...key].reduce((h, ch) => Math.imul(31, h) + ch.charCodeAt(0) | 0, 131);
     const t = c.currentTime;
@@ -209,7 +219,7 @@ export class AudioEngine {
     gain.gain.exponentialRampToValueAtTime(.0001, t + dt);
     this.voices++;
     src.onended = () => { this.voices--; src.disconnect(); gain.disconnect(); };
-    src.connect(gain).connect(this.sfxBus);
+    src.connect(gain).connect(voice ? this.voiceBus : this.sfxBus);
     src.start(t); src.stop(t + dt + .01);
   }
 
@@ -229,17 +239,21 @@ export class AudioEngine {
   }
 
   unit(id: VoiceId | string, what: UnitSound) {
+    this.unitSound(id, what, true);
+  }
+
+  private unitSound(id: VoiceId | string, what: UnitSound, voice: boolean) {
     const priority = what === 'ability';
     if (this.voices >= (priority ? 15 : what === 'hit' ? 7 : 10)) return;
     const key = `card:${id}:${what}`;
     // Hits in swarm fights must not monopolize the sfx pool.
-    if (what === 'hit' && !this.gate('global:hit', .037)) return;
-    if (!this.gate(key, UNIT_GAPS[what])) return;
-    if (!this.clip(key, BODY[what], priority ? .008 : .046)) this.synth(key, BODY[what], priority);
+    if (what === 'hit' && !this.gate('global:hit', .037, voice)) return;
+    if (!this.gate(key, UNIT_GAPS[what], voice)) return;
+    if (!this.clip(key, BODY[what], priority ? .008 : .046, voice)) this.synth(key, BODY[what], priority, voice);
   }
 
   spell(id: VoiceId | string, phase: 'cast' | 'impact') {
-    this.unit(id, phase === 'cast' ? 'deploy' : 'attack');
+    this.unitSound(id, phase === 'cast' ? 'deploy' : 'attack', false);
   }
 
   setTrack(mode: Mode) {
