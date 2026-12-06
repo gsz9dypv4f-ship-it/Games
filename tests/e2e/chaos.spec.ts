@@ -1,6 +1,7 @@
 // Chaos Clash smoke test: menu tabs -> cards -> match -> deploy -> chaos pick -> results.
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { expectPainted, waitForCardArt, waitForGame } from './readiness';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 
@@ -56,20 +57,18 @@ test('Chaos Clash: menu, deck, match, deploy, chaos upgrade, results', { tag: '@
   });
 
   await page.goto(URL);
-  await page.waitForFunction(() => window.__chaos && (window.__chaos.frames > 2 || window.__chaos.error), null, { timeout: 60_000 });
-  expect(await page.evaluate(() => window.__chaos!.error)).toBeUndefined();
+  await waitForGame(page, 60_000);
   await expect(page.getByRole('button', { name: 'Battle vs Bot' })).toBeVisible();
   // top bar: level, coins, gems
   await expect(page.getByLabel('Coins', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Gems', { exact: true })).toBeVisible();
-  // the card pictures are drawn on the CI machines' software GPU: same allowance as every other test
-  await page.waitForFunction(() => window.__chaos!.artReady(), null, { timeout: 120_000 });
+  await waitForCardArt(page);
   await shot(page, info.project.name, '1-menu');
 
   // ---- Cards tab: swap Freeze Pulse for Portal ----
   await page.getByRole('tab', { name: 'Cards tab' }).click();
   await expect(page.locator('.cc-deck .cc-card')).toHaveCount(8);
-  await expect(page.locator('.cc-deck .cc-card img').first()).toBeVisible();
+  await expectPainted(page.locator('.cc-deck .cc-card img').first());
   await page.locator('.cc-collection [data-card="portal"]').click();
   await expect(page.getByRole('dialog', { name: 'Portal info' })).toBeVisible();
   await page.getByRole('button', { name: 'Use' }).click();
