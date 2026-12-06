@@ -753,6 +753,8 @@ async function main() {
     adaptive: () => view.adaptive.level,
     units: () => match ? match.sim.entities.filter((e) => e.alive && e.kind !== 'tower').length : 0,
   }); });
+  // frame-rate caps (battery and heat): battles never above 60 (120 Hz phones), menus at 30
+  const BATTLE_FPS = 60, MENU_FPS = 30;
   const loop = new Loop((dt, time) => {
     // warmUp draws its own deliberately primed frames; don't submit a
     // competing live render or run the simulation while it does so.
@@ -768,7 +770,7 @@ async function main() {
     perf.frames++; perf.cpuMs += ms; perf.updateMs += t1 - t0; perf.worstMs = Math.max(perf.worstMs, ms);
     frames++;
     if (window.__chaos) window.__chaos.frames = frames;
-  });
+  }, () => (match ? BATTLE_FPS : MENU_FPS));
   loop.start();
 
   // Test / tooling hooks: only for automated browsers (Playwright sets navigator.webdriver)
