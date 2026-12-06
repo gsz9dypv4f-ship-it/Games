@@ -11,7 +11,8 @@ import { TOWER_HEIGHT } from '../models/towers';
 import { spellGroup } from './cardArt';
 import { makeMaterials, OUTLINE_WIDTH } from './materials';
 import { loadModel } from './modelUnits';
-import { commitPose, makeScanInstances, packPose, scanStore, scansWanted } from './scans';
+import { commitPose, makeScanInstances, packPose, packSkin, scanStore, scansWanted } from './scans';
+import { clipRow } from './skinClips';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 /** card backdrops by rarity: [glow centre, edge] - a soft spotlight behind the hero */
@@ -196,7 +197,9 @@ function cardModel(id: CardId, mats: ReturnType<typeof makeMaterials>, files: Ma
     const h = unitDef(kind).height;
     if (si.outline) si.outline.count = 1;
     if (si.outlineWidth) si.outlineWidth.value = (OUTLINE_WIDTH * 0.9) / h;
-    packPose(si.pose, 0, heroPose(kind), 0, 0, 0, 0);
+    // the artist's rigged models: a confident moment from their own idle clip; scans: the code-built hero pose
+    if (scan.skin) packSkin(si.pose, 0, clipRow(scan.skin.anim, 'idle', 0.4), 0, 0, 0);
+    else packPose(si.pose, 0, heroPose(kind), 0, 0, 0, 0);
     commitPose(si);
     const holder = new THREE.Group();
     si.mesh.scale.setScalar(h);

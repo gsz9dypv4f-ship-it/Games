@@ -76,9 +76,13 @@ export function unitScale(kind: UnitModelKind, radius: number): number {
   return (footWorld(radius) * (SIZE_BONUS[kind] ?? 1)) / codeFootprint(kind);
 }
 
-/** world height of a scanned model (scans are 1 tall in their own units) */
+/** world height of a scanned model (scans are 1 tall in their own units). The artist's models
+ *  (heightK in the manifest) are drawn as tall as the model they replaced, whatever their own
+ *  footprint ("scale to the current visual scale, not the collision footprint"); the phone and
+ *  arena factors (troopDraw) apply as to every troop. */
 export function scanHeight(scan: Scan, radius: number): number {
-  return (footWorld(radius) * (SIZE_BONUS[scan.kind as UnitModelKind] ?? 1)) / scanFootprint(scan);
+  const bonus = SIZE_BONUS[scan.kind as UnitModelKind] ?? 1;
+  return scan.heightK ? footWorld(radius) * bonus * scan.heightK : (footWorld(radius) * bonus) / scanFootprint(scan);
 }
 
 /** the scan used for a kind right now (null = the built-in model) */
