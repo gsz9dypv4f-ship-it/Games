@@ -1,0 +1,36 @@
+{
+  "high": {
+    "triangles": 9042,
+    "joints": 18,
+    "paintAtlas": [
+      1024,
+      1024
+    ],
+    "renderedHeight": 1.0,
+    "clips": [
+      "idle",
+      "walk",
+      "attack",
+      "hit",
+      "death",
+      "deploy"
+    ]
+  },
+  "low": {
+    "triangles": 3970,
+    "joints": 18,
+    "paintAtlas": [
+      512,
+      512
+    ],
+    "renderedHeight": 1.0,
+    "clips": [
+      "idle",
+      "walk",
+      "attack",
+      "hit",
+      "death",
+      "deploy"
+    ]
+  }
+}

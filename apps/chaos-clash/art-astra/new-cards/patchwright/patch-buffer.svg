@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<title>Patchwright active hit-buffer emblem</title>
+<defs><linearGradient id="enamel" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#ddfff0"/><stop offset=".54" stop-color="#79eac7"/><stop offset="1" stop-color="#37b9a0"/></linearGradient></defs>
+<path d="m64 24 32 13 7 17-8 34-31 19-31-19-8-34 7-17z" fill="#191c42" stroke="#fff6bb" stroke-width="7" stroke-linejoin="round"/>
+<path d="m64 29 28 12 5 13-7 30-26 17-26-17-7-30 5-13z" fill="url(#enamel)"/>
+<path d="m44 51 39 30m0-30L45 81" fill="none" stroke="#392b47" stroke-width="12" stroke-linecap="round"/>
+<path d="m44 49 39 30m0-30L45 79" fill="none" stroke="#fff3b3" stroke-width="6" stroke-linecap="round"/>
+<path d="m52 56 10 8m5 5 9 7m-3-19-9 8m-4 4-10 7" fill="none" stroke="#f68b62" stroke-width="3" stroke-linecap="round"/>
+<path d="m37 46 13-5m29 50 10-7" fill="none" stroke="#eefff7" stroke-width="3" stroke-linecap="round"/></svg>

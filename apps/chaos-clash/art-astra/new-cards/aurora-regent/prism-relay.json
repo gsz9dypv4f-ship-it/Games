@@ -1,0 +1,17 @@
+{
+  "cellWidth": 192,
+  "cellHeight": 192,
+  "frames": 16,
+  "columns": 4,
+  "fps": 15,
+  "durationSeconds": 1.0666666666666667,
+  "contactIndexZeroBased": 8,
+  "usage": "Draw mirrored at both endpoints. Ground ring on field plane. When playing in camera space, render alpha with an additive-looking highlight on frame 8; aura stays separate and under 50% opacity. Do not obscure health bars.",
+  "states": {
+    "0": "faint telegraph",
+    "4": "charge",
+    "8": "swap",
+    "11": "release",
+    "15": "transparent hold"
+  }
+}

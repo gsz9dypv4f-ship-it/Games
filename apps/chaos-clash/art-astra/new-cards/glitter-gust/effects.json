@@ -1,0 +1,43 @@
+{
+  "id": "glitter-gust",
+  "artOnly": true,
+  "radii": {
+    "effect": 2.4
+  },
+  "fps": 24,
+  "frames": 16,
+  "grid": [
+    4,
+    4
+  ],
+  "framePixels": 256,
+  "indexOrder": "left to right, then top to bottom",
+  "phases": {
+    "cueFrames": [
+      0,
+      5
+    ],
+    "resolveFrame": 6,
+    "peakFrame": 7,
+    "decayFrames": [
+      11,
+      15
+    ]
+  },
+  "texture": {
+    "alpha": "straight RGBA; transparent clear, no background; premultiply once at upload if renderer expects it",
+    "layers": [
+      {
+        "file": "fx-ground.png",
+        "plane": "XZ",
+        "nominalWidth": 4.8
+      },
+      {
+        "file": "fx-air.png",
+        "plane": "camera-facing",
+        "nominalWidth": 3.2016
+      }
+    ]
+  },
+  "facing": "+X (right); orient both ground and air to aim"
+}
