@@ -1,5 +1,7 @@
 # Chaos Clash: iPhone art-direction review
 
+> **Fresh preview follow-up:** [matched iPhone/Chromebook rerun and visual fixes](art-review-followup/README.md) verifies the Claude runtime integration at `1c666cb`. The original screenshots and counts below are retained as historical baselines, not current defects.
+
 **Scope:** approved Bright Toy Enamel target versus the visible game, on **Medium** at **390 × 845 CSS px**. Checked the [public preview](https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/) in an isolated browser ([hosted home capture](art-review/hosted-home-medium-iphone.png), served JS index-CONQVT42.js), and reproduced individual screens and non-public states from preview commit **1cc421d09a999ed3e4d189bd3c10048b8ba995bd**. Where a local fixture is needed, captures use shipped UI/renderer modules and synthetic profiles, matches or rewards. Fixtures are not a performance benchmark on physical hardware. No live accounts, matchmaking, purchases or social actions were modified. The screenshot test-profile label was anonymized. Do not interpret sample fixture balances, labels, clocks, troops or badges as UI discrepancies.
 
 ## Fix order for Claude Code

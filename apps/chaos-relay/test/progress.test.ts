@@ -5,13 +5,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, dayNumber, deckLevels, newProfile, MAX_MATCH_TICKS, profileFromProgress, progressOf,
-  Simulation, towerLevel, TROPHY_ROAD, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
+  Simulation, towerLevel, TROPHY_ROAD, questDay, questWeek, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
 } from '@games/chaos-core';
 import { PROTOCOL_VERSION, type Hello, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
+import { CARDS, makeBotOpponent, STARTER_DECK, ticks, tutorialPracticeRecord } from '@games/chaos-core';
 
 let relay: LocalRelay;
-beforeAll(async () => { relay = await startLocalRelay(8792, { API_PER_IP: 1000, CREATES_PER_DEVICE: 1000, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, COUNTDOWN_MS: 100 }); }, 120_000);
+beforeAll(async () => { relay = await startLocalRelay(8792, { API_PER_IP: 1000, CREATES_PER_DEVICE: 1000, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, COUNTDOWN_MS: 100, MIGRATE_BEFORE: 9e15, BATTLE_PACE: 0 }); }, 120_000);
 afterAll(() => relay?.stop());
 
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -65,6 +66,29 @@ describe('server-stored progress', () => {
     expect(again.progress.cards.scrapBot!.level).toBe(4);
     // trophies for the leaderboard still start at 0
     expect(again.vtrophies).toBe(0);
+  });
+
+  it('replays practice on the relay and keeps the starter chest and first-open tips on the account', async () => {
+    const a = newPlayer(), p = newProfile(4321), seed = 81937;
+    await api('sync', { ...a, ops: [], migrate: progressOf(p) });
+    const bot = makeBotOpponent(0, seed, { tutorial: true });
+    const sim = new Simulation({ seed, decks: [STARTER_DECK, bot.deck], levels: [{}, bot.levels], towerLevels: [1, 1], tutorialPractice: true });
+    const brain = new Bot(1, bot.skill, botBrainSeed(seed));
+    const card = sim.players[0].hand.find((c) => CARDS[c].kind === 'unit' && CARDS[c].cost <= 5)!;
+    const step = () => { for (const c of brain.think(sim)) sim.queue(c); sim.step(); };
+    sim.queue({ team: 0, type: 'play', tick: 0, card, x: 5.8, y: 22 });
+    for (let i = 0; i <= ticks(6); i++) step();
+    const rejected = await api('sync', { ...a, ops: [op({ t: 'tutorialPractice', record: tutorialPracticeRecord(seed, sim.log) })] });
+    expect(rejected.rejected).toEqual([{ i: 0, reason: 'practice drill incomplete' }]);
+    expect(rejected.progress.tutorial).toBe('battle');
+    sim.queue({ team: 0, type: 'pickMod', tick: sim.tick, offerId: sim.players[0].offer!.id, choice: 0 });
+    step();
+    const done = await api('sync', { ...a, ops: [op({ t: 'tutorialPractice', record: tutorialPracticeRecord(seed, sim.log) }), op({ t: 'tutorialTip', tip: 'cards' })] });
+    expect(done.rejected).toEqual([]);
+    expect(done.progress).toMatchObject({ tutorial: 'chest', onboardingTips: ['cards'], trophies: 0, xp: 0 });
+    const anotherDevice = await api('sync', { ...a, ops: [] });
+    expect(anotherDevice.progress).toMatchObject({ tutorial: 'chest', onboardingTips: ['cards'] });
+    expect(anotherDevice.progress.chests[0]?.kind).toBe('wooden');
   });
 
   it('keeps cosmetic unlocks and public badges authoritative across crafted migration and sync', async () => {
@@ -126,6 +150,38 @@ describe('server-stored progress', () => {
     expect(reload.progress.cosmeticsEquipped).toEqual(actual.progress.cosmeticsEquipped);
   }, 80_000);
 
+  it('discards forged quest state, grants UTC login once, and only credits a replayed bot battle once', async () => {
+    const a = newPlayer(), p = veteran();
+    const day = questDay(Date.now());
+    const fake = { key: day, claimed: [], counts: { wins: 999, matches: 999, deploys: 999, unstoppable: 999, onlineWins: 999 } };
+    await api('sync', { ...a, migrate: { ...progressOf(p), questJournal: { daily: fake, weekly: { ...fake, key: questWeek(day) }, login: { day: day - 1, streak: 6 } } }, ops: [] });
+    const initial = await api('quest-journal', { ...a, action: 'read' });
+    expect(initial.journal).toMatchObject({ daily: { key: day, counts: { wins: 0, deploys: 0 } }, login: null });
+    expect((await api('quest-journal', { ...a, action: 'quest', quest: 'daily-win', period: day })).error).toBe('quest_claim');
+    const legacy = await api('sync', { ...a, ops: [op({ t: 'login' }), op({ t: 'quest', id: 'win2' })] });
+    expect(legacy.rejected).toHaveLength(2);
+    const login = await api('quest-journal', { ...a, action: 'login', period: day, streak: 7, now: Date.now() + 86_400_000 });
+    expect(login.reward).toEqual({ coins: 100, gems: 0 });
+    expect((await api('quest-journal', { ...a, action: 'login', period: day })).error).toBe('quest_claim');
+    const offline = newPlayer();
+    const offlineSaved = await api('sync', { ...offline, migrate: progressOf(p), ops: [] });
+    const offlineRecord = playBattle(profileFromProgress(offlineSaved.progress), 438324, 250);
+    const offlineAccepted = await api('sync', { ...offline, ops: [op({ t: 'battle', record: offlineRecord, match: 'not-issued' })] });
+    expect(offlineAccepted.rejected).toEqual([]);
+    expect(offlineAccepted.progress.questJournal?.daily.counts.matches).toBe(0);
+    const ticket = await api('match', { ...a, trophies: p.trophies });
+    const record = playBattle(profileFromProgress(legacy.progress), ticket.seed, ticket.botTrophies);
+    const lying = { ...record, result: { ...record.result, tick: record.result.tick + 1 } };
+    expect((await api('sync', { ...a, ops: [op({ t: 'battle', record: lying })] })).rejected).toHaveLength(1);
+    const earned = await api('sync', { ...a, ops: [op({ t: 'battle', record, match: ticket.match })] });
+    expect(earned.rejected).toEqual([]);
+    expect(earned.progress.questJournal?.daily.counts).toMatchObject({ matches: 1, onlineWins: 0 });
+    expect(earned.progress.questJournal!.daily.counts.deploys).toBeGreaterThan(0);
+    const again = await api('sync', { ...a, ops: [op({ t: 'battle', record, match: ticket.match })] });
+    expect(again.rejected).toHaveLength(1);
+    expect(again.progress.questJournal).toEqual(earned.progress.questJournal);
+  });
+
   it('migration cuts impossible jumps (levels the XP can\'t explain, huge piles)', async () => {
     const a = newPlayer(), p = veteran();
     p.level = 1; p.xp = 0; p.coins = 5e8;
@@ -163,7 +219,7 @@ describe('server-stored progress', () => {
     expect(paid.progress.chests[0]).toBeNull();
   });
 
-  it('offline battles sent later are re-run; replays, tampered levels and impossibly fast battles are refused', async () => {
+  it('offline battles sent later are re-run; replays and tampered levels are refused (too-fast battles: anticheat.test.ts)', async () => {
     const a = newPlayer(), p = veteran();
     const first = await api('sync', { ...a, ops: [], migrate: progressOf(p) });
     const server = profileFromProgress(first.progress);
@@ -173,9 +229,8 @@ describe('server-stored progress', () => {
       op({ t: 'battle', record: rec }),
       op({ t: 'battle', record: rec }), // the same battle again
       op({ t: 'battle', record: tampered }),
-      op({ t: 'battle', record: playBattle(server, 1003) }), // straight after the first one: too fast
     ] });
-    expect(r.rejected.map((x) => x.reason)).toEqual(['already counted', 'wrong level: scrapBot', 'too fast']);
+    expect(r.rejected.map((x) => x.reason)).toEqual(['already counted', 'wrong level: scrapBot']);
     expect(r.progress.stats.battles).toBe(1);
     const won = rec.result.winner === 0;
     expect(r.progress.trophies).toBe(250 + (won ? 30 : rec.result.winner === 1 ? -20 : 0));
@@ -226,4 +281,53 @@ describe('server-stored progress', () => {
     expect(start.options.towerLevels![1]).toBe(1);
     A.ws.close(); B.ws.close();
   });
+  it('relays only authenticated equipped earned emotes, not a client Hello assertion', async () => {
+    const owner = newPlayer(), guest = newPlayer(), p = newProfile(889);
+    p.tutorial = 'done';
+    for (const c of p.deck) p.cards[c] ??= { level: 1, count: 0 };
+    await api('sync', { ...owner, migrate: progressOf(p), ops: [] });
+    let verified = 0;
+    for (let i = 0; i < 16 && verified < 90; i++) {
+      const m = await api('match', owner) as unknown as { match: string; seed: number; botTrophies: number };
+      const r = await api('result', { ...owner, match: m.match, record: playBattle(p, m.seed, m.botTrophies) });
+      expect(r.verified).toBe(true);
+      verified = Number(r.vtrophies);
+    }
+    expect(verified).toBeGreaterThanOrEqual(90);
+    const i = TROPHY_ROAD.findIndex((m) => m.reward.type === 'cosmetic' && m.reward.id === 'yeticheer');
+    const equipped = await api('sync', { ...owner, ops: [op({ t: 'road', i }), op({ t: 'emoteSlots', ids: ['laugh', 'yeticheer'] })] });
+    expect(equipped.rejected).toEqual([]);
+    const sockets: WebSocket[] = [];
+    const open = async (path: string, hello: object) => {
+      const ws = new WebSocket(`${relay.url.replace('http', 'ws')}${path}?device=${hex(4)}`);
+      sockets.push(ws);
+      const messages: ServerMsg[] = [];
+      ws.onmessage = (evt) => messages.push(JSON.parse(String(evt.data)));
+      await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error('socket')); });
+      ws.send(JSON.stringify({ type: 'hello', v: PROTOCOL_VERSION, code: '', deck: p.deck, name: 'Fixture', ...hello }));
+      return { ws, messages };
+    };
+    const expectMessage = async <T extends ServerMsg['type']>(list: ServerMsg[], type: T) => {
+      for (let i = 0; i < 150; i++) {
+        const m = list.find((msg) => msg.type === type);
+        if (m) return m as Extract<ServerMsg, { type: T }>;
+        await new Promise((res) => setTimeout(res, 30));
+      }
+      throw Error(`No ${type}`);
+    };
+    try {
+      const a = await open('/ws/create', { mode: 'create', account: owner });
+      const { code } = await expectMessage(a.messages, 'room');
+      const b = await open(`/ws/join/${code}`, { mode: 'join', code, account: guest, verifiedEmotes: ['yeticheer'] });
+      await expectMessage(a.messages, 'start');
+      b.ws.send(JSON.stringify({ type: 'emote', id: 'yeticheer' }));
+      b.ws.send(JSON.stringify({ type: 'emote', id: 'wow' }));
+      expect(await expectMessage(a.messages, 'emote')).toMatchObject({ id: 'wow', from: 1 });
+      a.ws.send(JSON.stringify({ type: 'emote', id: 'yeticheer' }));
+      expect(await expectMessage(b.messages, 'emote')).toMatchObject({ id: 'yeticheer', from: 0 });
+    } finally {
+      for (const ws of sockets) ws.close();
+    }
+  }, 80_000);
+
 });

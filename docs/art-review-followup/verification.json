@@ -1,0 +1,1382 @@
+{
+  "source": "1c666cb766975a118c8f1a82e29cf9fe9f9b656f",
+  "cssFix": "473f92b0b856ba32624d7ff2297f568dbad4dc3a",
+  "rows": {
+    "iphone": {
+      "viewport": [
+        390,
+        845
+      ],
+      "actualAppStage": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 845,
+        "top": 0,
+        "right": 390,
+        "bottom": 845,
+        "left": 0
+      },
+      "fullAppScenes": [
+        "loading",
+        "home",
+        "deck",
+        "collection",
+        "card-info",
+        "shop",
+        "shop-lower",
+        "friends",
+        "duel",
+        "quests",
+        "road",
+        "settings-play",
+        "modes",
+        "settings-emotes",
+        "settings-save",
+        "chest-ready",
+        "chest-opening",
+        "chest-card",
+        "chest-summary"
+      ],
+      "roadGeometry": {
+        "action": {
+          "x": 282.25,
+          "y": 559.34375,
+          "width": 77.75,
+          "height": 44,
+          "top": 559.34375,
+          "right": 360,
+          "bottom": 603.34375,
+          "left": 282.25
+        },
+        "cards": {
+          "x": 82,
+          "y": 549.84375,
+          "width": 192.25,
+          "height": 53.5,
+          "top": 549.84375,
+          "right": 274.25,
+          "bottom": 603.34375,
+          "left": 82
+        },
+        "banner": {
+          "x": 82,
+          "y": 611.34375,
+          "width": 278,
+          "height": 103.78125,
+          "top": 611.34375,
+          "right": 360,
+          "bottom": 715.125,
+          "left": 82
+        }
+      },
+      "socialScenes": [
+        "friends",
+        "picker",
+        "add-friend",
+        "invite",
+        "profile",
+        "name-first",
+        "name-invalid",
+        "redeemed",
+        "shop-long",
+        "buy",
+        "waiting",
+        "lobby",
+        "versus",
+        "online-results"
+      ],
+      "pickerButtons": [
+        {
+          "label": "Teammate",
+          "rect": {
+            "x": 72,
+            "y": 384.890625,
+            "width": 118,
+            "height": 52.5,
+            "top": 384.890625,
+            "right": 190,
+            "bottom": 437.390625,
+            "left": 72
+          },
+          "inside": true
+        },
+        {
+          "label": "Opponent",
+          "rect": {
+            "x": 198,
+            "y": 384.890625,
+            "width": 118,
+            "height": 52.5,
+            "top": 384.890625,
+            "right": 316,
+            "bottom": 437.390625,
+            "left": 198
+          },
+          "inside": true
+        },
+        {
+          "label": "Teammate",
+          "rect": {
+            "x": 72,
+            "y": 513.390625,
+            "width": 118,
+            "height": 52.5,
+            "top": 513.390625,
+            "right": 190,
+            "bottom": 565.890625,
+            "left": 72
+          },
+          "inside": true
+        },
+        {
+          "label": "Opponent",
+          "rect": {
+            "x": 198,
+            "y": 513.390625,
+            "width": 118,
+            "height": 52.5,
+            "top": 513.390625,
+            "right": 316,
+            "bottom": 565.890625,
+            "left": 198
+          },
+          "inside": true
+        }
+      ],
+      "battleScenes": [
+        "rare",
+        "epic",
+        "legendary",
+        "unstoppable",
+        "emotes",
+        "pings",
+        "gear",
+        "leave",
+        "reconnect",
+        "victory",
+        "defeat",
+        "draw"
+      ],
+      "rigids": [
+        {
+          "board": "iphone-units-1.png",
+          "models": [
+            {
+              "id": "scrapBot",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "attack",
+                "death",
+                "deploy",
+                "hit",
+                "idle",
+                "walk"
+              ],
+              "triangles": 9498
+            },
+            {
+              "id": "laserDrone",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 7978
+            },
+            {
+              "id": "streetBrawler",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "attack",
+                "death",
+                "deploy",
+                "hit",
+                "idle",
+                "walk"
+              ],
+              "triangles": 9998
+            },
+            {
+              "id": "turret",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "attack",
+                "death",
+                "deploy",
+                "hit",
+                "idle",
+                "walk"
+              ],
+              "triangles": 9998
+            },
+            {
+              "id": "teslaCoil",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 5316
+            }
+          ]
+        },
+        {
+          "board": "iphone-units-2.png",
+          "models": [
+            {
+              "id": "cyberYeti",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "attack_alt",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 15840
+            },
+            {
+              "id": "junkGolem",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "attack_alt",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 11112
+            },
+            {
+              "id": "voidColossus",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 15899
+            },
+            {
+              "id": "ravenQueen",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "attack",
+                "death",
+                "deploy",
+                "hit",
+                "idle",
+                "walk"
+              ],
+              "triangles": 11998
+            },
+            {
+              "id": "mechaShark",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 9980
+            }
+          ]
+        },
+        {
+          "board": "iphone-units-3.png",
+          "models": [
+            {
+              "id": "ninjaFrog",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy",
+                "attack_alt"
+              ],
+              "triangles": 9979
+            },
+            {
+              "id": "boomBox",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 3316
+            },
+            {
+              "id": "woollyMammoth",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 15997
+            },
+            {
+              "id": "thunderRhino",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "attack_alt",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 12580
+            },
+            {
+              "id": "mushroomMob",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 2790
+            }
+          ]
+        },
+        {
+          "board": "iphone-units-4.png",
+          "models": [
+            {
+              "id": "mirrorKnight",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy",
+                "reflect"
+              ],
+              "triangles": 9869
+            },
+            {
+              "id": "snowballRoller",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 9970
+            },
+            {
+              "id": "lanternGhost",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 9712
+            },
+            {
+              "id": "mechTitan",
+              "path": "stock high scan",
+              "mask": false,
+              "clips": [],
+              "triangles": 16798
+            },
+            {
+              "id": "octoOverlord",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            }
+          ]
+        },
+        {
+          "board": "iphone-units-5.png",
+          "models": [
+            {
+              "id": "alienSwarm",
+              "path": "stock high scan",
+              "mask": false,
+              "clips": [],
+              "triangles": 3150
+            },
+            {
+              "id": "hacker",
+              "path": "stock high scan",
+              "mask": false,
+              "clips": [],
+              "triangles": 10496
+            },
+            {
+              "id": "raptorRider",
+              "path": "stock high scan",
+              "mask": false,
+              "clips": [],
+              "triangles": 12598
+            },
+            {
+              "id": "gooMonster",
+              "path": "stock high scan",
+              "mask": false,
+              "clips": [],
+              "triangles": 8400
+            },
+            {
+              "id": "ratPack",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            }
+          ]
+        },
+        {
+          "board": "iphone-units-6.png",
+          "models": [
+            {
+              "id": "rocketKid",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "stormWyrm",
+              "path": "stock high scan",
+              "mask": false,
+              "clips": [],
+              "triangles": 18896
+            },
+            {
+              "id": "graffitiKid",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "skateGoblins",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "bubbleCannon",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            }
+          ]
+        },
+        {
+          "board": "iphone-units-7.png",
+          "models": [
+            {
+              "id": "fireflyDrones",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "pogoBot",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "sabreTooth",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "jetpackChimp",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "phoenix",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            }
+          ]
+        },
+        {
+          "board": "iphone-units-8.png",
+          "models": [
+            {
+              "id": "skyHarpoon",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "beehive",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            }
+          ]
+        }
+      ]
+    },
+    "chromebook": {
+      "viewport": [
+        1366,
+        768
+      ],
+      "actualAppStage": {
+        "x": 452.6015625,
+        "y": 0,
+        "width": 460.796875,
+        "height": 768,
+        "top": 0,
+        "right": 913.3984375,
+        "bottom": 768,
+        "left": 452.6015625
+      },
+      "fullAppScenes": [
+        "loading",
+        "home",
+        "deck",
+        "collection",
+        "card-info",
+        "shop",
+        "shop-lower",
+        "friends",
+        "duel",
+        "quests",
+        "road",
+        "settings-play",
+        "settings-emotes",
+        "settings-save",
+        "modes",
+        "chest-ready",
+        "chest-opening",
+        "chest-card",
+        "chest-summary"
+      ],
+      "roadGeometry": {
+        "action": {
+          "x": 805.6484375,
+          "y": 525.609375,
+          "width": 77.75,
+          "height": 44,
+          "top": 525.609375,
+          "right": 883.3984375,
+          "bottom": 569.609375,
+          "left": 805.6484375
+        },
+        "cards": {
+          "x": 534.6015625,
+          "y": 516.109375,
+          "width": 263.046875,
+          "height": 53.5,
+          "top": 516.109375,
+          "right": 797.6484375,
+          "bottom": 569.609375,
+          "left": 534.6015625
+        },
+        "banner": {
+          "x": 534.6015625,
+          "y": 577.609375,
+          "width": 348.796875,
+          "height": 130.203125,
+          "top": 577.609375,
+          "right": 883.3984375,
+          "bottom": 707.8125,
+          "left": 534.6015625
+        }
+      },
+      "socialScenes": [
+        "friends",
+        "picker",
+        "add-friend",
+        "invite",
+        "profile",
+        "name-first",
+        "name-invalid",
+        "redeemed",
+        "shop-long",
+        "buy",
+        "waiting",
+        "lobby",
+        "versus",
+        "online-results"
+      ],
+      "pickerButtons": [
+        {
+          "label": "Teammate",
+          "rect": {
+            "x": 559.984375,
+            "y": 346.390625,
+            "width": 118,
+            "height": 52.5,
+            "top": 346.390625,
+            "right": 677.984375,
+            "bottom": 398.890625,
+            "left": 559.984375
+          },
+          "inside": true
+        },
+        {
+          "label": "Opponent",
+          "rect": {
+            "x": 685.984375,
+            "y": 346.390625,
+            "width": 118,
+            "height": 52.5,
+            "top": 346.390625,
+            "right": 803.984375,
+            "bottom": 398.890625,
+            "left": 685.984375
+          },
+          "inside": true
+        },
+        {
+          "label": "Teammate",
+          "rect": {
+            "x": 559.984375,
+            "y": 474.890625,
+            "width": 118,
+            "height": 52.5,
+            "top": 474.890625,
+            "right": 677.984375,
+            "bottom": 527.390625,
+            "left": 559.984375
+          },
+          "inside": true
+        },
+        {
+          "label": "Opponent",
+          "rect": {
+            "x": 685.984375,
+            "y": 474.890625,
+            "width": 118,
+            "height": 52.5,
+            "top": 474.890625,
+            "right": 803.984375,
+            "bottom": 527.390625,
+            "left": 685.984375
+          },
+          "inside": true
+        }
+      ],
+      "battleScenes": [
+        "rare",
+        "epic",
+        "legendary",
+        "unstoppable",
+        "emotes",
+        "pings",
+        "gear",
+        "leave",
+        "reconnect",
+        "victory",
+        "defeat",
+        "draw"
+      ],
+      "rigids": [
+        {
+          "board": "chromebook-units-1.png",
+          "models": [
+            {
+              "id": "scrapBot",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "attack",
+                "death",
+                "deploy",
+                "hit",
+                "idle",
+                "walk"
+              ],
+              "triangles": 9498
+            },
+            {
+              "id": "laserDrone",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 7978
+            },
+            {
+              "id": "streetBrawler",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "attack",
+                "death",
+                "deploy",
+                "hit",
+                "idle",
+                "walk"
+              ],
+              "triangles": 9998
+            },
+            {
+              "id": "turret",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "attack",
+                "death",
+                "deploy",
+                "hit",
+                "idle",
+                "walk"
+              ],
+              "triangles": 9998
+            },
+            {
+              "id": "teslaCoil",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 5316
+            }
+          ]
+        },
+        {
+          "board": "chromebook-units-2.png",
+          "models": [
+            {
+              "id": "cyberYeti",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "attack_alt",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 15840
+            },
+            {
+              "id": "junkGolem",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "attack_alt",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 11112
+            },
+            {
+              "id": "voidColossus",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 15899
+            },
+            {
+              "id": "ravenQueen",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "attack",
+                "death",
+                "deploy",
+                "hit",
+                "idle",
+                "walk"
+              ],
+              "triangles": 11998
+            },
+            {
+              "id": "mechaShark",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 9980
+            }
+          ]
+        },
+        {
+          "board": "chromebook-units-3.png",
+          "models": [
+            {
+              "id": "ninjaFrog",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy",
+                "attack_alt"
+              ],
+              "triangles": 9979
+            },
+            {
+              "id": "boomBox",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 3316
+            },
+            {
+              "id": "woollyMammoth",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 15997
+            },
+            {
+              "id": "thunderRhino",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "attack_alt",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 12580
+            },
+            {
+              "id": "mushroomMob",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 2790
+            }
+          ]
+        },
+        {
+          "board": "chromebook-units-4.png",
+          "models": [
+            {
+              "id": "mirrorKnight",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy",
+                "reflect"
+              ],
+              "triangles": 9869
+            },
+            {
+              "id": "snowballRoller",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 9970
+            },
+            {
+              "id": "lanternGhost",
+              "path": "Astra high rig",
+              "mask": true,
+              "clips": [
+                "idle",
+                "walk",
+                "attack",
+                "hit",
+                "death",
+                "deploy"
+              ],
+              "triangles": 9712
+            },
+            {
+              "id": "mechTitan",
+              "path": "stock high scan",
+              "mask": false,
+              "clips": [],
+              "triangles": 16798
+            },
+            {
+              "id": "octoOverlord",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            }
+          ]
+        },
+        {
+          "board": "chromebook-units-5.png",
+          "models": [
+            {
+              "id": "alienSwarm",
+              "path": "stock high scan",
+              "mask": false,
+              "clips": [],
+              "triangles": 3150
+            },
+            {
+              "id": "hacker",
+              "path": "stock high scan",
+              "mask": false,
+              "clips": [],
+              "triangles": 10496
+            },
+            {
+              "id": "raptorRider",
+              "path": "stock high scan",
+              "mask": false,
+              "clips": [],
+              "triangles": 12598
+            },
+            {
+              "id": "gooMonster",
+              "path": "stock high scan",
+              "mask": false,
+              "clips": [],
+              "triangles": 8400
+            },
+            {
+              "id": "ratPack",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            }
+          ]
+        },
+        {
+          "board": "chromebook-units-6.png",
+          "models": [
+            {
+              "id": "rocketKid",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "stormWyrm",
+              "path": "stock high scan",
+              "mask": false,
+              "clips": [],
+              "triangles": 18896
+            },
+            {
+              "id": "graffitiKid",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "skateGoblins",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "bubbleCannon",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            }
+          ]
+        },
+        {
+          "board": "chromebook-units-7.png",
+          "models": [
+            {
+              "id": "fireflyDrones",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "pogoBot",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "sabreTooth",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "jetpackChimp",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "phoenix",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            }
+          ]
+        },
+        {
+          "board": "chromebook-units-8.png",
+          "models": [
+            {
+              "id": "skyHarpoon",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            },
+            {
+              "id": "beehive",
+              "path": "stock procedural",
+              "mask": false,
+              "clips": [],
+              "triangles": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "headlessWebKitIPhone": {
+    "layout": [
+      {
+        "variant": "before",
+        "quality": "medium",
+        "viewport": [
+          390,
+          845
+        ],
+        "tileInstances": 47,
+        "clipped": 23,
+        "settings": {
+          "color": "rgb(27, 53, 94)",
+          "heading": "Settings",
+          "font": "24px",
+          "closeOnscreen": true
+        }
+      },
+      {
+        "variant": "after",
+        "quality": "medium",
+        "viewport": [
+          390,
+          845
+        ],
+        "tileInstances": 47,
+        "clipped": 0,
+        "settings": {
+          "color": "rgb(255, 244, 215)",
+          "heading": "Settings",
+          "font": "28px",
+          "closeOnscreen": true
+        }
+      }
+    ],
+    "shopAndPicker": [
+      {
+        "file": "iphone-shop-long.png",
+        "key": "shop-long",
+        "view": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 845,
+          "top": 0,
+          "right": 390,
+          "bottom": 845,
+          "left": 0
+        },
+        "quality": "medium",
+        "measured": [
+          {
+            "title": "Street Brawler",
+            "text": {
+              "x": 167.63949584960938,
+              "y": 174.3671875,
+              "width": 54.70538330078125,
+              "height": 34.734375,
+              "top": 174.3671875,
+              "right": 222.34487915039062,
+              "bottom": 209.1015625,
+              "left": 167.63949584960938
+            },
+            "info": {
+              "x": 234.65625,
+              "y": 151,
+              "width": 22,
+              "height": 22,
+              "top": 151,
+              "right": 256.65625,
+              "bottom": 173,
+              "left": 234.65625
+            },
+            "card": {
+              "x": 138.328125,
+              "y": 166,
+              "width": 113.328125,
+              "height": 195.9375,
+              "top": 166,
+              "right": 251.65625,
+              "bottom": 361.9375,
+              "left": 138.328125
+            },
+            "intersection": 0,
+            "overflow": 0
+          },
+          {
+            "title": "Woolly Mammoth",
+            "text": {
+              "x": 282.142578125,
+              "y": 174.3671875,
+              "width": 68.35546875,
+              "height": 34.734375,
+              "top": 174.3671875,
+              "right": 350.498046875,
+              "bottom": 209.1015625,
+              "left": 282.142578125
+            },
+            "info": {
+              "x": 355.984375,
+              "y": 151,
+              "width": 22,
+              "height": 22,
+              "top": 151,
+              "right": 377.984375,
+              "bottom": 173,
+              "left": 355.984375
+            },
+            "card": {
+              "x": 259.65625,
+              "y": 166,
+              "width": 113.328125,
+              "height": 195.9375,
+              "top": 166,
+              "right": 372.984375,
+              "bottom": 361.9375,
+              "left": 259.65625
+            },
+            "intersection": 0,
+            "overflow": 0
+          }
+        ]
+      },
+      {
+        "file": "iphone-picker.png",
+        "key": "picker",
+        "view": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 845,
+          "top": 0,
+          "right": 390,
+          "bottom": 845,
+          "left": 0
+        },
+        "quality": "medium",
+        "measured": [
+          {
+            "label": "Teammate",
+            "rect": {
+              "x": 72,
+              "y": 384.890625,
+              "width": 118,
+              "height": 52.5,
+              "top": 384.890625,
+              "right": 190,
+              "bottom": 437.390625,
+              "left": 72
+            },
+            "inside": true
+          },
+          {
+            "label": "Opponent",
+            "rect": {
+              "x": 198,
+              "y": 384.890625,
+              "width": 118,
+              "height": 52.5,
+              "top": 384.890625,
+              "right": 316,
+              "bottom": 437.390625,
+              "left": 198
+            },
+            "inside": true
+          },
+          {
+            "label": "Teammate",
+            "rect": {
+              "x": 72,
+              "y": 513.390625,
+              "width": 118,
+              "height": 52.5,
+              "top": 513.390625,
+              "right": 190,
+              "bottom": 565.890625,
+              "left": 72
+            },
+            "inside": true
+          },
+          {
+            "label": "Opponent",
+            "rect": {
+              "x": 198,
+              "y": 513.390625,
+              "width": 118,
+              "height": 52.5,
+              "top": 513.390625,
+              "right": 316,
+              "bottom": 565.890625,
+              "left": 198
+            },
+            "inside": true
+          }
+        ]
+      }
+    ]
+  }
+}

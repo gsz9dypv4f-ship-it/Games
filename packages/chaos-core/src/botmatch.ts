@@ -12,7 +12,7 @@ import { CARDS, deckProblem, type CardId } from './balance';
 import { MAX_MATCH_TICKS, Simulation, type Command, type SimOptions } from './sim';
 import type { Team } from './arena';
 
-export const BOT_MATCH_VERSION = 2;
+export const BOT_MATCH_VERSION = 3;
 
 export interface BotMatchRecord {
   v: number;
@@ -44,6 +44,19 @@ export function botMatchOptions(r: Pick<BotMatchRecord, 'seed' | 'botTrophies' |
 /** the seed the bot's own decisions use (as in the game's Match) */
 export const botBrainSeed = (seed: number) => seed ^ 0xabcdef;
 
+const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const knownCard = (x: unknown) => typeof x === 'string' && Object.prototype.hasOwnProperty.call(CARDS, x);
+/** Each uploaded move must be a well-formed play / pickMod / ability, so a crafted record
+ *  (e.g. a pickMod with choice -1) can't throw inside the server's re-run. */
+function commandShapeOk(c: Record<string, unknown>): boolean {
+  switch (c.type) {
+    case 'play': return knownCard(c.card) && finite(c.x) && finite(c.y) && Math.abs(c.x) <= 100 && Math.abs(c.y) <= 100;
+    case 'pickMod': return Number.isInteger(c.offerId) && (c.choice === 0 || c.choice === 1 || c.choice === 2);
+    case 'ability': return knownCard(c.card) && (c.x === undefined || (finite(c.x) && Math.abs(c.x) <= 100)) && (c.y === undefined || (finite(c.y) && Math.abs(c.y) <= 100));
+    default: return false;
+  }
+}
+
 /** check the shape of an uploaded record (anything odd = not verified) */
 export function botRecordProblem(r: unknown): string | null {
   if (!r || typeof r !== 'object') return 'missing';
@@ -55,7 +68,7 @@ export function botRecordProblem(r: unknown): string | null {
   for (const [c, l] of Object.entries(o.levels)) if (!(c in CARDS) || !Number.isInteger(l) || (l as number) < 1 || (l as number) > 10) return 'levels';
   if (!Number.isInteger(o.towerLevel) || o.towerLevel < 1 || o.towerLevel > 14) return 'tower';
   if (!Array.isArray(o.commands) || o.commands.length > 2000) return 'commands';
-  for (const c of o.commands) if (!c || c.team !== 0 || !Number.isInteger(c.tick) || c.tick < 0) return 'commands';
+  for (const c of o.commands) if (!c || c.team !== 0 || !Number.isInteger(c.tick) || c.tick < 0 || !commandShapeOk(c)) return 'commands';
   if (!o.result || typeof o.result !== 'object') return 'result';
   return null;
 }

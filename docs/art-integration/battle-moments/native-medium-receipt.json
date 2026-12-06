@@ -1,0 +1,246 @@
+{
+  "scope": "Deterministic production Match/HUD/View/FxRenderer/Sunny-bake fixture, not app launch or hardware FPS. Previews send packaged simulation event payloads. Stock uses exact original Match/HUD/Results modules from 39930fd.",
+  "cases": {
+    "before-win": {
+      "info": {
+        "viewport": [
+          390,
+          845
+        ],
+        "quality": "medium",
+        "backend": "webgpu-webgl2-fallback",
+        "baked": true
+      },
+      "moments": [
+        {
+          "file": "before-win-double.png",
+          "stage": "double",
+          "mode": "before",
+          "plate": "Double elixir!",
+          "token": false,
+          "stars": 0,
+          "shake": 0,
+          "endCalls": 0,
+          "reduced": false,
+          "result": null
+        },
+        {
+          "file": "before-win-overtime.png",
+          "stage": "overtime",
+          "mode": "before",
+          "plate": "Overtime!",
+          "token": false,
+          "stars": 0,
+          "shake": 0,
+          "endCalls": 0,
+          "reduced": false,
+          "result": null
+        },
+        {
+          "file": "before-win-unstoppable.png",
+          "stage": "unstoppable",
+          "mode": "before",
+          "plate": "Enemy unleashedColossal BrawlerStreet Brawler is UNSTOPPABLE",
+          "token": false,
+          "stars": 0,
+          "shake": 0,
+          "endCalls": 0,
+          "reduced": false,
+          "result": null
+        },
+        {
+          "file": "before-win-tower.png",
+          "stage": "tower",
+          "mode": "before",
+          "plate": "Tower down!",
+          "token": false,
+          "stars": 1,
+          "shake": 0.32999999999999996,
+          "endCalls": 0,
+          "reduced": false,
+          "result": null
+        },
+        {
+          "file": "before-win-king.png",
+          "stage": "king",
+          "mode": "before",
+          "plate": "Victory!",
+          "token": false,
+          "stars": 3,
+          "shake": 0.7300000000000001,
+          "endCalls": 0,
+          "reduced": false,
+          "result": null
+        },
+        {
+          "file": "before-win-results.png",
+          "stage": "results",
+          "mode": "before",
+          "plate": "Victory!",
+          "token": false,
+          "stars": 3,
+          "shake": 0,
+          "endCalls": 1,
+          "reduced": false,
+          "result": "cc-results win",
+          "trophies": "+28"
+        }
+      ],
+      "errors": []
+    },
+    "after-win": {
+      "info": {
+        "viewport": [
+          390,
+          845
+        ],
+        "quality": "medium",
+        "backend": "webgpu-webgl2-fallback",
+        "baked": true
+      },
+      "moments": [
+        {
+          "file": "after-win-double.png",
+          "stage": "double",
+          "mode": "after",
+          "plate": "\u00d72Battle phaseDouble elixir!Elixir refills twice as fast",
+          "token": false,
+          "stars": 0,
+          "shake": 0,
+          "endCalls": 0,
+          "reduced": false,
+          "result": null
+        },
+        {
+          "file": "after-win-overtime.png",
+          "stage": "overtime",
+          "mode": "after",
+          "plate": "!Sudden deathOvertime!Break the king tower to win",
+          "token": false,
+          "stars": 0,
+          "shake": 0,
+          "endCalls": 0,
+          "reduced": false,
+          "result": null
+        },
+        {
+          "file": "after-win-unstoppable.png",
+          "stage": "unstoppable",
+          "mode": "after",
+          "plate": "Enemy unleashedUnstoppable!Street Brawler \u00b7 Colossal Brawler",
+          "token": false,
+          "stars": 0,
+          "shake": 0,
+          "endCalls": 0,
+          "reduced": false,
+          "result": null
+        },
+        {
+          "file": "after-win-tower.png",
+          "stage": "tower",
+          "mode": "after",
+          "plate": "Crown scoredTower downCrown to your side",
+          "token": true,
+          "stars": 1,
+          "shake": 0.32999999999999996,
+          "endCalls": 0,
+          "reduced": false,
+          "result": null
+        },
+        {
+          "file": "after-win-king.png",
+          "stage": "king",
+          "mode": "after",
+          "plate": "Final strikeEnemy king fellThree crowns",
+          "token": true,
+          "stars": 3,
+          "shake": 0.7300000000000001,
+          "endCalls": 0,
+          "reduced": false,
+          "result": null
+        },
+        {
+          "file": "after-win-results.png",
+          "stage": "results",
+          "mode": "after",
+          "plate": "Match completeVictory!3 : 0",
+          "token": false,
+          "stars": 3,
+          "shake": 0,
+          "endCalls": 1,
+          "reduced": false,
+          "result": "cc-results win cc-moment-results",
+          "trophies": "+27"
+        }
+      ],
+      "errors": [],
+      "skip": {
+        "endCalls": 1,
+        "result": "cc-results win cc-moment-results",
+        "trophy": "+1"
+      },
+      "online": [
+        {
+          "stage": "pending",
+          "celebration": true,
+          "counted": null,
+          "trophies": null
+        },
+        {
+          "stage": "awarded",
+          "celebration": false,
+          "counted": "+24",
+          "trophies": "+1"
+        },
+        {
+          "stage": "redraw",
+          "celebration": false,
+          "counted": null,
+          "trophies": "+24"
+        }
+      ]
+    },
+    "after-loss-reduced": {
+      "info": {
+        "viewport": [
+          390,
+          845
+        ],
+        "quality": "medium",
+        "backend": "webgpu-webgl2-fallback",
+        "baked": true
+      },
+      "moments": [
+        {
+          "file": "after-loss-reduced-loss.png",
+          "stage": "loss",
+          "mode": "after",
+          "plate": "Match completeDefeat0 : 3",
+          "token": false,
+          "stars": 0,
+          "shake": 0,
+          "endCalls": 0,
+          "reduced": true,
+          "result": null
+        },
+        {
+          "file": "after-loss-reduced-results.png",
+          "stage": "results",
+          "mode": "after",
+          "plate": null,
+          "token": false,
+          "stars": 0,
+          "shake": 0,
+          "endCalls": 1,
+          "reduced": true,
+          "result": "cc-results lose cc-moment-results",
+          "trophies": "-18"
+        }
+      ],
+      "errors": []
+    }
+  },
+  "sourceCommit": "99b05156cd4be3fa93024053820d87cbaba7f526",
+  "previewBase": "39930fd3907ff91cba069c16d9b056d33886d33b",
+  "compositionSha256": "732a0ed55be407763bd9a385d6145caa31b9b8320c5f434abfd39bf2b4442f5b"
+}
