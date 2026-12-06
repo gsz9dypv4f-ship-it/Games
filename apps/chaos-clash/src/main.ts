@@ -1,3 +1,4 @@
+import { localReplay, recordHistory } from './matchHistory';
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './preview'; // first: the preview copy keeps its own save (no-op in the live game)
 import './ui/style.css';
@@ -367,6 +368,7 @@ async function main() {
   })();
   const online = new OnlineFlow({
     parent: ui,
+    onHistory: (owner, entry) => recordHistory(owner, entry),
     // a verified online 1v1 moved my trophies on the server: show it and pick up the new numbers
     onTrophies: (change) => {
       toast(ui, change ? `${change > 0 ? '+' : ''}${change} trophies` : 'Draw: trophies unchanged', change > 0 ? 'good' : undefined);
@@ -443,6 +445,8 @@ async function main() {
     const deck = tutorial ? STARTER_DECK.slice() : profile.deck.slice();
     const myLevels = Object.fromEntries(deck.map((c) => [c, cardLevel(profile, c)]));
     const lvl = towerLevel(profile);
+    const historyId = 'local:'+seed+':'+Date.now();
+    const historyOwner = profile.account?.id;
     match = new Match(view, ui, {
       deck,
       botDeck: bot.deck,
@@ -466,12 +470,20 @@ async function main() {
       },
       onQuit: () => {
         // leaving counts as a loss
+        recordHistory(historyOwner, {id:historyId,when:Date.now(),opponent:bot.name,result:'loss',source:'local',verified:false,team:ME});
         if (tutorial) tutorialDone({ result: 'loss', crowns: 0, elixir: 0, chaosPicks: 0, deployed: {} });
         else quitBattle(ranked?.match);
         saveProfile(profile);
         endToMenu();
       },
       onEnd: (result, sim) => {
+        const when = Date.now();
+        recordHistory(historyOwner, {
+          id: historyId, when, opponent: bot.name,
+          result: result.winner === null ? 'draw' : result.winner === ME ? 'win' : 'loss',
+          source: 'local', verified: false, team: ME,
+          replay: localReplay(sim, { seed, decks: [deck,bot.deck], levels: [myLevels,bot.levels], towerLevels: [lvl,bot.playerLevel] }),
+        });
         // results take over the screen: hide the in-match HUD
         if (match) match.hud.root.hidden = true;
         setInBattle(false);

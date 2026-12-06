@@ -1,3 +1,4 @@
+import type { HistoryEntry } from '../matchHistory';
 // Online 1v1 with a friend: the screens around a match (waiting for a friend,
 // joining, "Ana vs Ben 3-2-1", results with Rematch) and the glue between the
 // connection, the lockstep client and the battle.
@@ -22,6 +23,7 @@ export interface OnlineContext {
   toast(text: string): void;
   /** online 1v1: the server counted the battle (your new trophies) */
   onTrophies?(change: number, trophies: number): void;
+  onHistory?(owner: string, entry: HistoryEntry): void;
 }
 
 
@@ -60,6 +62,7 @@ export class OnlineFlow {
   private peerDeadline = 0;
   private countdownTimer = 0;
   private code = '';
+  private historyOwner: string | undefined;
   private onCode: ((code: string) => void) | null = null;
 
   constructor(private ctx: OnlineContext) {
@@ -109,7 +112,9 @@ export class OnlineFlow {
     const url = relayUrl();
     if (!url) { this.ctx.toast(ONLINE_OFF_TEXT); return false; }
     this.reset();
-    this.conn = new Connection(url, this.ctx.me());
+    const me = this.ctx.me();
+    this.historyOwner = me.account?.key ? me.account.id : undefined;
+    this.conn = new Connection(url, me);
     this.conn.on((m) => this.onMessage(m));
     this.conn.onState((s) => this.onState(s));
     clearInterval(this.ticker);
@@ -120,6 +125,7 @@ export class OnlineFlow {
   private reset() {
     this.conn?.leave();
     this.conn = null;
+    this.historyOwner = undefined;
     this.lock = null;
     this.start = null;
     this.result = null;
@@ -204,6 +210,17 @@ export class OnlineFlow {
       case 'result':
         if (!this.start || m.match !== this.start.match) break;
         this.result = { r: m.result, verified: m.verified, replays: m.replays };
+        const owner = this.historyOwner;
+        if (owner && !this.voided && this.lock) {
+          const team = seatTeam(this.start.you);
+          this.ctx.onHistory?.(owner, {
+            id: 'online:'+this.code+':'+m.match+':'+this.start.options.seed,
+            when: Date.now(), opponent: this.teamNames(team === 0 ? 1 : 0),
+            result: m.result.winner === null ? 'draw' : m.result.winner === team ? 'win' : 'loss',
+            source: 'online', verified: m.verified === true, team,
+            replay: m.replays[this.start.you] === 'ok' && this.lock.sim.result ? this.lock.replayText() : undefined,
+          });
+        }
         if (this.screen === 'battle') this.endBattle(); // e.g. the opponent left
         else if (this.screen === 'results') this.show('results');
         break;
