@@ -17,7 +17,7 @@ Audited: preview `1c666cb`, 2026-12-06.
 
 **Main points**
 - Most security and online issues below are **already live on `main`**, because the relay is shared.
-- The preview does not change the sim. `sim.ts`, `balance.ts`, `bot*.ts`, `replay.ts` and `chaos-online` are byte-identical to `main`, so preview and live clients can safely share rooms, and no version bump is needed for this preview.
+- At audit time the preview did not change the sim (byte-identical to `main`). That changed with #119 (protocol v5, replay v4): see the handover below.
 
 ## Summary
 
@@ -60,6 +60,31 @@ S1, S2 and S3 were fixed on `main` first (live) and then merged onto the preview
 - **S2:** a second daily reward and free gift in another time zone are refused.
 - **S3:** a bot result with no server progress gets 409 `sync_first`, and an instant result gets `too fast`.
 - **Site:** the live site loads at iPhone (390×844) and Chromebook (1366×768) size, `/api/me` and `/api/sync` return 200, and there are no console errors.
+
+## Handover: Astra's queue merged by the auditor (2026-12-06)
+
+Astra was away, so the auditor merged her open preview PRs in order, without force-pushing, and wired in the held reward rules. Start here.
+
+**Merged onto the preview, in order:** #131 (this file), #136 (draw-call budget), #105, #118, #119, #120, #121, #122, #123, #124, #125, #126, #127, #128, #129, then the rewards PR (below). #93 (to `main`) was left alone.
+
+**How each one was merged:** the preview branch was merged into the PR's branch, each later PR merged the one before it, and the PR merged only once its CI (typecheck, unit tests, WebKit iPhone, desktop and online smoke) was green. The full suite ran locally on #105 (582 tests) and on the combined result (632 tests). The combined build was checked at iPhone (390×844, WebKit) and Chromebook (1366×768, Chromium): home screen, then into a battle, with no errors.
+
+**Conflicts resolved (check these first if something looks off):**
+- `render/fx.ts` (#105 vs Worldsplitter): both kept. Mythic signatures and the UNSTOPPABLE aura sit beside the Worldsplitter overlay.
+- `chaos-relay/src/directory.ts` (#122 vs anti-cheat): the anti-cheat first-sync rules are kept. The Quest Journal is added on top: `questJournal` is dropped from old-account imports, and `refreshJournal` runs on the import, new-account and existing-account paths.
+- `chaos-core/src/progress.ts`: `SERVER_FIELDS` includes `questJournal`, and `ServerProgress` keeps `onboardingTips` (both PRs).
+- `chaos-core/src/index.ts`, `chaos-online/src/room.ts`, `game/match.ts`, `online/flow.ts`, `main.ts`: both sides kept (journal + events, coach + battle moments, accessibility + warm-up).
+- `apps/chaos-relay/test/anticheat.test.ts`: #122 replaces the phone-side `login` op with the Quest Journal (server UTC days, so switching time zones can't repeat it). The tests now use the shop's free gift for the time-zone check, and also check that the old `login` op is refused.
+
+**Things to know:**
+- **Versions:** #119 brings protocol v5 and replay v4. The preview no longer shares the sim with `main`, so preview and live clients can't play each other. The relay only deploys from `main`, which is still v4. Ship the app and relay together when this goes to `main`.
+- **Draw calls:** the desktop budget is 185 and phones stay at 130 (`tests/e2e/models.spec.ts`).
+
+**Rewards (wired by the auditor, all on the relay through `applyOp`):**
+- **Chests:** any card can drop in any arena (`chestPool()`: every card except GOD and dev cards). The arena still sets how many cards and coins. A card the player doesn't own yet is 3× likelier within its rarity (`NEW_CARD_BOOST`). Cards are only ever counted as owned from the server's own profile.
+- **Reactor Rex:** `SPECIAL_DROPS` in `economy.ts` gives 0.5% from a Chaos Chest and 0.1% from a Legendary Chest, nothing from other chests, and the general GOD roll never picks it. The roll is always made, so adding the card later doesn't change other chest contents. **The card itself doesn't exist yet:** that's Astra's design job (model, art, stats). Register it with id `reactorRex` and rarity `god` and the drops switch on.
+- **Reactor Rex secret code:** in `SECRET_CODES` as a salted SHA-256 hash only. Until the card exists, redeeming it saves Rex as a pending card, which is granted automatically once the card is added. The plain code is not in the repo; the owner has it.
+- **Tests:** `packages/chaos-core/src/rewards.test.ts` covers the pool, the boost, Rex's rates (with a test card registered) and the code entry.
 
 ## Security and cheating
 
