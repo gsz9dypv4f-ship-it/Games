@@ -8,8 +8,11 @@ const ASTRA = ['mechTitan', 'scrapBot', 'laserDrone', 'streetBrawler', 'turret',
   'mechaShark', 'ninjaFrog', 'boomBox', 'woollyMammoth', 'thunderRhino', 'mushroomMob', 'mirrorKnight', 'snowballRoller', 'lanternGhost',
   'riftjawLeviathan', 'pinballPunk', 'grudgeGorilla', 'wreckingDuchess', 'mimicMuncher', 'boomerangBakery'];
 const SCANNED = [...ASTRA, 'alienSwarm', 'hacker', 'raptorRider', 'gooMonster', 'stormWyrm'];
+/** draw-call budget for a busy board (owner decision P1, option A): desktop High has room for more
+ *  (towers, shadows and post effects), phones keep a tighter limit */
+const drawBudget = (project: string) => (project === 'desktop' ? 185 : 130);
 
-test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
+test('scanned models in battle', { tag: '@smoke' }, async ({ page }, info) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -35,15 +38,15 @@ test('scanned models in battle', { tag: '@smoke' }, async ({ page }) => {
   await page.waitForTimeout(3000);
   const perf = await page.evaluate(() => window.__chaos!.perf!());
   // one instanced mesh per unit type: a busy board stays well under the old ~180-260 draw calls
-  expect(perf.drawCalls).toBeLessThan(150);
+  expect(perf.drawCalls).toBeLessThan(drawBudget(info.project.name));
   expect(perf.triangles).toBeGreaterThan(50_000);
   // the classic models are still there as a fallback
   expect(await page.evaluate(() => window.__chaos!.match()!.sim.entities.filter((e) => e.alive && e.kind !== 'tower').length)).toBeGreaterThan(18);
-  console.log('models perf', JSON.stringify({ drawCalls: perf.drawCalls, triangles: perf.triangles }));
+  console.log('models perf', info.project.name, JSON.stringify({ drawCalls: perf.drawCalls, triangles: perf.triangles }));
   expect(errors).toEqual([]);
 });
 
-test('busy Neon arena stays playable on Medium without baked scenery', async ({ page }) => {
+test('busy Neon arena stays playable on Medium without baked scenery', async ({ page }, info) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -76,7 +79,7 @@ test('busy Neon arena stays playable on Medium without baked scenery', async ({ 
     }
     return draws;
   });
-  expect(Math.max(...samples)).toBeLessThan(150);
+  expect(Math.max(...samples)).toBeLessThan(drawBudget(info.project.name));
   expect(await page.evaluate(() => window.__chaos!.match()!.sim.entities.filter(e => e.alive && e.kind !== 'tower').length)).toBeGreaterThan(18);
   expect(errors).toEqual([]);
 });
