@@ -20,7 +20,6 @@ import { TOWER_HEIGHT } from '../models/towers';
 
 const RARITY_COLOR = { rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('#b45cff'), legendary: new THREE.Color('#ffc93d'), unstoppable: new THREE.Color('#ff2d78') };
 const RANK = { rare: 1, epic: 2, legendary: 3, unstoppable: 4 } as const;
-const UNSTOP2 = new THREE.Color('#ffd34a');
 /** clones / holograms / decoys look ghostly blue */
 const GHOST = new THREE.Color(0.55, 0.85, 1.6);
 const SMALL_UNITS = new Set<UnitModelKind>(['alienSwarm', 'miniBot', 'laserDrone', 'ratPack']);
@@ -550,15 +549,12 @@ export class UnitRenderer {
       if (e.mods.length && auras < 238) {
         let best: keyof typeof RANK = 'rare';
         for (const id of e.mods) { const r = MOD_BY_ID[id]?.rarity; if (r && RANK[r] > RANK[best]) best = r; }
-        const u = best === 'unstoppable';
-        const pulse = (u ? 1.55 : 1.35) + Math.sin(time * (u ? 7 : 4) + v.seed * 6) * (u ? 0.2 : 0.12);
-        this.auras.setMatrixAt(auras, tmpM.compose(tmpV.copy(ground).setY(0.04), tmpQ.identity(), tmpS.set(r * pulse, 1, r * pulse)));
-        this.auras.setColorAt(auras++, RARITY_COLOR[best]);
-        // UNSTOPPABLE: a second, golden ring pulsing out of step, so it reads from across the arena
-        if (u) {
-          const p2 = 1.2 + ((time * 1.6 + v.seed) % 1) * 1.1;
-          this.auras.setMatrixAt(auras, tmpM.compose(tmpV.copy(ground).setY(0.05), tmpQ.identity(), tmpS.set(r * p2, 1, r * p2)));
-          this.auras.setColorAt(auras++, UNSTOP2);
+        // FxRenderer owns the new hollow UNSTOPPABLE halo. Other tiers
+        // keep their old glows and all actual blue/red team rings are unchanged.
+        if (best !== 'unstoppable') {
+          const pulse = 1.35 + Math.sin(time * 4 + v.seed * 6) * 0.12;
+          this.auras.setMatrixAt(auras, tmpM.compose(tmpV.copy(ground).setY(0.04), tmpQ.identity(), tmpS.set(r * pulse, 1, r * pulse)));
+          this.auras.setColorAt(auras++, RARITY_COLOR[best]);
         }
       }
       // health bars are drawn by the HUD (crisp DOM, only once damaged)
