@@ -93,13 +93,13 @@ export class AudioEngine {
       void this.loadSprite();
     }
     if (this.ctx.state === 'suspended' || (this.ctx.state as string) === 'interrupted') void this.ctx.resume().catch(() => {});
-    if (!this.hiddenWatch) {
+    if (!this.hiddenWatch && typeof document !== 'undefined') {
       this.hiddenWatch = true;
       // no sound (and no audio processing) while the game is in the background
       document.addEventListener('visibilitychange', () => {
         const c = this.ctx;
         if (!c) return;
-        if (document.hidden) { if (c.state === 'running') void c.suspend().catch(() => {}); }
+        if (document.hidden) { if (c.state === 'running') void c.suspend?.().catch(() => {}); }
         else if (c.state !== 'closed') void c.resume().catch(() => {});
       });
     }
