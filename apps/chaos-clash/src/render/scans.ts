@@ -125,6 +125,9 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
       console.warn(`scanned model ${kind} failed to load; using the built-in model`, err);
     }
   }));
+  // the artist's selected units must never quietly become the old built-in models
+  const missing = Object.entries(manifest).filter(([k, m]) => m.pipeline === 'astra' && !out.get(k)?.skin).map(([k]) => k);
+  if (missing.length) console.error(`selected rigged units fell back to the built-in models: ${missing.join(', ')}`);
   return out;
 }
 
