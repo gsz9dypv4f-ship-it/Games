@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, dayNumber, deckLevels, newProfile, MAX_MATCH_TICKS, profileFromProgress, progressOf,
-  Simulation, towerLevel, TROPHY_ROAD, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
+  Simulation, towerLevel, TROPHY_ROAD, questDay, questWeek, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
 } from '@games/chaos-core';
 import { PROTOCOL_VERSION, type Hello, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
@@ -125,6 +125,31 @@ describe('server-stored progress', () => {
     const reload = await api('sync', { ...a, ops: [] });
     expect(reload.progress.cosmeticsEquipped).toEqual(actual.progress.cosmeticsEquipped);
   }, 80_000);
+
+  it('discards forged quest state, grants UTC login once, and only credits a replayed bot battle once', async () => {
+    const a = newPlayer(), p = veteran();
+    const day = questDay(Date.now());
+    const fake = { key: day, claimed: [], counts: { wins: 999, matches: 999, deploys: 999, unstoppable: 999, onlineWins: 999 } };
+    await api('sync', { ...a, migrate: { ...progressOf(p), questJournal: { daily: fake, weekly: { ...fake, key: questWeek(day) }, login: { day: day - 1, streak: 6 } } }, ops: [] });
+    const initial = await api('quest-journal', { ...a, action: 'read' });
+    expect(initial.journal).toMatchObject({ daily: { key: day, counts: { wins: 0, deploys: 0 } }, login: null });
+    expect((await api('quest-journal', { ...a, action: 'quest', quest: 'daily-win', period: day })).error).toBe('quest_claim');
+    const legacy = await api('sync', { ...a, ops: [op({ t: 'login' }), op({ t: 'quest', id: 'win2' })] });
+    expect(legacy.rejected).toHaveLength(2);
+    const login = await api('quest-journal', { ...a, action: 'login', period: day, streak: 7, now: Date.now() + 86_400_000 });
+    expect(login.reward).toEqual({ coins: 100, gems: 0 });
+    expect((await api('quest-journal', { ...a, action: 'login', period: day })).error).toBe('quest_claim');
+    const record = playBattle(profileFromProgress(legacy.progress), 438324, 250);
+    const lying = { ...record, result: { ...record.result, tick: record.result.tick + 1 } };
+    expect((await api('sync', { ...a, ops: [op({ t: 'battle', record: lying })] })).rejected).toHaveLength(1);
+    const earned = await api('sync', { ...a, ops: [op({ t: 'battle', record })] });
+    expect(earned.rejected).toEqual([]);
+    expect(earned.progress.questJournal?.daily.counts).toMatchObject({ matches: 1, onlineWins: 0 });
+    expect(earned.progress.questJournal!.daily.counts.deploys).toBeGreaterThan(0);
+    const again = await api('sync', { ...a, ops: [op({ t: 'battle', record })] });
+    expect(again.rejected).toHaveLength(1);
+    expect(again.progress.questJournal).toEqual(earned.progress.questJournal);
+  });
 
   it('migration cuts impossible jumps (levels the XP can\'t explain, huge piles)', async () => {
     const a = newPlayer(), p = veteran();
