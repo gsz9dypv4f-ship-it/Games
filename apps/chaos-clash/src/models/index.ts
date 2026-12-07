@@ -6,7 +6,7 @@ import { mainTowerParts, sideTowerParts } from './towers';
 import { FRONTIER_UNIT_MODELS, UNIT_MODELS, type UnitModelKind } from './units';
 
 export { UNIT_MODELS, type UnitModelKind };
-export const FRONTIER_MODEL_IDS: ReadonlySet<string> = new Set([...Object.keys(FRONTIER_UNIT_MODELS), 'phoenix', 'octoOverlord']);
+export const FRONTIER_MODEL_IDS: ReadonlySet<string> = new Set([...Object.keys(FRONTIER_UNIT_MODELS), 'phoenix']);
 
 /** Units are drawn bigger than their collision size so they read well on a
  *  phone (about 1.6x the Phase 2 size). Tuned per model so big units (Titan,

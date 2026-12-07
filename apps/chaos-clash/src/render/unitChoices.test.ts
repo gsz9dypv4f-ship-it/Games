@@ -32,7 +32,7 @@ const EXPECTED: Record<string, Source> = {
   mechTitan: 'astra', scrapBot: 'astra', laserDrone: 'astra', streetBrawler: 'astra', turret: 'astra', teslaCoil: 'astra', cyberYeti: 'astra',
   junkGolem: 'astra', voidColossus: 'astra', ravenQueen: 'astra', mechaShark: 'astra', ninjaFrog: 'astra', boomBox: 'astra',
   woollyMammoth: 'astra', thunderRhino: 'astra', mushroomMob: 'astra', mirrorKnight: 'astra', snowballRoller: 'astra', lanternGhost: 'astra',
-  phoenix: 'astra', octoOverlord: 'astra',
+  phoenix: 'astra', octoOverlord: 'built-in',
   // kept (stock): scans
   alienSwarm: 'scan', hacker: 'scan', raptorRider: 'scan', gooMonster: 'scan', stormWyrm: 'scan',
 };
@@ -57,7 +57,7 @@ describe('roster choices and its selected expansion models', () => {
     for (const m of roster.models) want[m.id] = EXPECTED[m.id] ?? (m.selection === 'art' ? 'astra' : 'built-in');
     expect(got).toEqual(want);
     // and the table agrees with the review's decisions
-    for (const m of roster.models) expect(got[m.id] === 'astra', m.id).toBe(m.selection === 'art' || ['phoenix', 'octoOverlord'].includes(m.id));
+    for (const m of roster.models) expect(got[m.id] === 'astra', m.id).toBe(m.selection === 'art' || m.id === 'phoenix');
   });
 
   it('no selected card can fall back: both levels shipped, skinned, every clip', () => {

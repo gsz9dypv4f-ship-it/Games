@@ -115,7 +115,7 @@ describe("Astra's rigged units (art-astra/units)", () => {
 const FRONTIER_CLASS: Record<string,keyof typeof CLASS> = {
   sneakquake:'troop', bumperworks:'medium', whistleworks:'medium',
   bellhopBehemoth:'medium', mutinyMoon:'medium', jetRinkCourier:'troop',
-  theGrandBrass:'giant', zeppelinZapper:'medium', phoenix:'giant', octoOverlord:'giant',
+  theGrandBrass:'giant', zeppelinZapper:'medium', phoenix:'giant',
 };
 for (const side of ['Left','Center','Right']) for (const state of ['Shield','Spent'])
   FRONTIER_CLASS['lidLarcenists'+side+state]='swarm';
@@ -223,7 +223,7 @@ describe('procedural Blender models (GOD cards)', () => {
 
 // Third-party models must keep the same compact renderer contract as the rest of the roster.
 const refreshed: Record<string, keyof typeof CLASS> = {
-  octoOverlord:'giant', junkGolem:'giant', phoenix:'giant', riftjawLeviathan:'giant',
+  phoenix:'giant', riftjawLeviathan:'giant',
   theGrandBrass:'giant', mechTitan:'giant', thunderRhino:'medium', mirrorKnight:'troop',
   wreckingDuchess:'medium', mutinyMoon:'medium', woollyMammoth:'giant', grudgeGorilla:'troop',
   zeppelinZapper:'medium', bellhopBehemoth:'medium',
