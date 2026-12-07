@@ -460,7 +460,7 @@ Octo Overlord, Junk Golem, Phoenix, Riftjaw Leviathan, The Grand Brass, Mech Tit
 - **Licences:** all nine source assets are recorded in `apps/chaos-clash/src/models/model-credits.json`,
   with source, author, licence and changes. All are CC0.
   - Checked on the source pages: the Mint models (phoenix and rhino pages say every model in that library is CC0), and TITAN/06 (atlas-09 ASSET-LICENSE.md, CC0).
-  - **Open (low):** the Octaminator page on OpenGameArt blocked automated checks. Someone should open it in a browser and confirm that its licence field says CC0.
+  - Octaminator (OpenGameArt): the owner checked the page by hand. It is CC0, by Teh_Bucket; the attribution notice credits Teh_Bucket and raymoohawk (concept by raymoohawk). The Credits screen already lists both names. Octo Overlord is being replaced, so its credit must be removed when the new model lands.
 - **Credits screen:** new, at Settings → Credits. It lists every third-party model, with links to the source and the licence. Covered by unit and browser tests.
 - **Budgets:** every file is within the phone budgets (Giant/Mythic: 16k high, 6k low).
   - Largest models: Grand Brass, 14,247 triangles high and 5,800 low; Junk Golem, 10,400 high and 5,750 low.
@@ -485,3 +485,5 @@ Octo Overlord, Junk Golem, Phoenix, Riftjaw Leviathan, The Grand Brass, Mech Tit
   - Astra checked all five changed Mythic ability cues in battle, in both engines. All 12 replays give identical results.
 - **Tests:** typecheck passes; unit tests 911 passed, 17 skipped as expected. Astra's browser suite: 101 passed.
 - **Verdict:** OK. Nothing to fix.
+- **Owner review:** keeping Phoenix, Thunder Rhino, Mirror Knight, Mech Titan and Riftjaw Leviathan.
+  - **Pending:** Astra is replacing Junk Golem and Octo Overlord again, and is fixing The Grand Brass card portrait, which has no frame. When those fixes land, audit them, check that the old Junk Golem and Octaminator credits are gone or replaced, and check that the Grand Brass portrait has its frame.
