@@ -11,6 +11,8 @@ import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 import { commitPose, makeScanInstances, packPose, packSkin, rexPlateGlow, type PlateGlow, type Scan, type ScanInstances } from './scans';
 import { sampleRexJaw } from './rexJaw';
+import { wearsScrapBulwark } from './skinAttachment';
+import type { ScrapBulwarkInstances } from './scrapBulwark';
 import { chooseClip, clipSeconds, stepBlend, type ClipBlend } from './skinClips';
 import { CARDS, inRiver, onBridge, TICK_RATE } from '@games/chaos-core';
 
@@ -50,6 +52,7 @@ const TOWER_TOP = { main: 3.6, side: 2.6 };
 
 interface PartMeshes { part: BuiltPart; lit: (THREE.InstancedMesh | null)[]; glow: (THREE.InstancedMesh | null)[]; outline: (THREE.InstancedMesh | null)[] }
 interface Visual {
+  scrapBulwark?: boolean;
   born: number; phase: number; move: number; attack: number; yaw: number; lastX: number; lastY: number; seed: number;
   /** smoothed turning speed (rad/s): flyers bank into turns */
   turn?: number;
@@ -187,6 +190,8 @@ export class UnitRenderer {
   /** scanned models in use (one InstancedMesh per unit type; code-built parts are skipped for these) */
   private scanned = new Map<UnitModelKind, { si: ScanInstances; scan: Scan; n: number }>();
 
+  private scrapBulwark: ScrapBulwarkInstances | null = null;
+  private disposed = false;
   private skinResources: Array<THREE.Material | THREE.BufferGeometry> = [];
 
   /** skin: the player's cosmetic motif colours; null = classic
@@ -194,6 +199,13 @@ export class UnitRenderer {
   private readonly towerArt: ThemedTowerPack | null;
   constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null, towerTier?: TowerArtTier) {
     this.towerArt = ThemedTowerPack.forScene(scene, towerTier);
+    // A valid equipped slot opts into preparation, not visibility. The simulated deployment gates each draw.
+    if (scans?.get('scrapBot')?.skin?.scrapBulwarkBone != null
+      && sim.players.some(p => sim.evolutionStatus(p.seat).equipped === 'scrapBot')) {
+      void import('./scrapBulwark').then(({ ScrapBulwarkInstances }) => {
+        if (!this.disposed) this.scrapBulwark = new ScrapBulwarkInstances(scene);
+      }).catch(() => { /* asset is optional; retain stock renderer */ });
+    }
     const mats = makeMaterials();
     const skinTrim = skin ? (() => {
       const motif = parseInt(skin[0].slice(1), 16) % 3; // pennant, kite and shield silhouettes
@@ -389,6 +401,7 @@ export class UnitRenderer {
   }
 
   update(sim: Simulation, alpha: number, time: number, dt: number, _camera: THREE.Camera) {
+    this.scrapBulwark?.begin();
     const counts = this.counts;
     for (const c of counts.values()) { c[0] = 0; c[1] = 0; }
     let shadows = 0, rings = 0, auras = 0, myth = 0, sparks = 0;
@@ -505,6 +518,8 @@ export class UnitRenderer {
       const root = rootM.compose(base, tmpQ, tmpS.set(scale / land ** 0.5, scale * land, scale / land ** 0.5));
       (v.root ??= new THREE.Matrix4()).copy(root);
       v.kind = kind; v.team = colorOf(e.team); v.flying = e.flying;
+      v.scrapBulwark = kind === 'scrapBot' && e.evolved === 'scrapBot'
+        && wearsScrapBulwark(e.card, sim.evolutionStatus(e.owner).equipped, e.evolved, e.clone);
 
       // colour: hit flash / frozen / stunned / deploying
       tint.copy(WHITE);
@@ -639,6 +654,7 @@ export class UnitRenderer {
     }
     setCount(this.shadows, shadows, true); setCount(this.rings, rings, true); setCount(this.auras, auras, true); setCount(this.mythGlow, myth, true); setCount(this.mythSparks, sparks, true);
     setCount(this.barBg, bars, true); setCount(this.barFill, bars, true);
+    this.scrapBulwark?.end();
     for (const id of this.visuals.keys()) if (!seen.has(id)) this.visuals.delete(id);
   }
 
@@ -695,6 +711,11 @@ export class UnitRenderer {
       sampleRexJaw(v.rexMouth ??= new THREE.Vector3(),
         skin.tex.image.data as Float32Array, skin.bones, jaw.bone, jaw.point, b.row, b.prevRow, kPrev)
         .applyMatrix4(rootScanM);
+    }
+    // Shared live and death clip path: exact same transform and pose values sent to the stock mesh.
+    if (v.scrapBulwark && skin.scrapBulwarkBone != null) {
+      this.scrapBulwark?.write(rootScanM, team, skin.tex.image.data as Float32Array,
+        skin.bones, skin.scrapBulwarkBone, b.row, b.prevRow, kPrev, tint);
     }
     let plate: PlateGlow | undefined;
     if (sc.si.plates) {
@@ -825,6 +846,9 @@ export class UnitRenderer {
   }
 
   dispose() {
+    this.disposed = true;
+    this.scrapBulwark?.dispose();
+    this.scrapBulwark = null;
     for (const list of this.kinds.values()) for (const pm of list) for (const im of [...pm.lit, ...pm.glow, ...pm.outline]) if (im) this.scene.remove(im);
     for (const im of [this.shadows, this.rings, this.auras, this.barBg, this.barFill]) this.scene.remove(im);
     for (const t of this.towers.values()) { t.themed?.dispose(); this.scene.remove(t.group); }
