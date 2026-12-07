@@ -496,7 +496,7 @@ export interface ScanInstances {
  *  p2 = armL.pz, armR.pz (or head.pz recoil), tail.rx, tail.ry
  *  p3 = team (0 blue / 1 red), rotor angle, wiggle phase, wiggle amount
  */
-export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number; /** rim light in team colour (blue / red) as on the cartoon troops; off = warm white (card pictures) */ teamRim?: boolean; /** glow feeds the battle bloom pass (off for card pictures: no bloom target there) */ bloom?: boolean; /** add the cartoon outline shell */ outline?: boolean }): ScanInstances {
+export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number; /** rim light in team colour (blue / red) as on the cartoon troops; off = warm white (card pictures) */ teamRim?: boolean; /** glow feeds the battle bloom pass (off for card pictures: no bloom target there) */ bloom?: boolean; /** add the cartoon outline shell */ outline?: boolean; stormwake?: boolean }): ScanInstances {
   const poseArr = new Float32Array(capacity * POSE_FLOATS);
   // four vec4 views of ONE per-instance buffer (built directly: the TSL helper drops the instancing flag for vec4)
   const buffer = new THREE.InstancedInterleavedBuffer(poseArr, POSE_FLOATS, 1);
@@ -640,7 +640,19 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     glowCol = teamCol.mul(glowMask.mul(wyrm ? 1.6 : 0.85));
   }
   // Update D look: brighter, more saturated colours (the glowing parts are already pure)
-  mat.colorNode = vec4(scan.pbr ? col : saturation(col, MODEL_SATURATION), 1);
+  let finish = scan.pbr ? col : saturation(col, MODEL_SATURATION);
+  if (opts.stormwake && wyrm && !scan.skin && !scan.teamMask) {
+    // The procedural Wyrm does not use the drone's rotor slot, so this bit
+    // needs no new instance buffer, geometry, or shader variant per troop.
+    const raw = TSL.positionGeometry, x = abs(raw.x);
+    const wing = is(3).add(is(4)).mul(smoothstep(.18,.30,x))
+      .mul(float(1).sub(smoothstep(.74,.815,x))).mul(smoothstep(.40,.51,raw.y));
+    const red = mix(vec3(.83,.045,.065),vec3(.92,.29,.025),alternateTeam);
+    const enamel = mix(vec3(.075,.41,.82),red,team);
+    const enamelLight = dot(finish,vec3(.2126,.7152,.0722)).mul(.67).add(.36);
+    finish = mix(finish,enamel.mul(enamelLight),wing.mul(g(p3,'y')).mul(.97));
+  }
+  mat.colorNode = vec4(finish, 1);
   // Ultra look (as on the cartoon troops): a rim light in team colour (cool blue / warm red) with a
   // crisp cartoon edge, so each side's troops pop off the arena; glowing parts glow in team colour
   const facing = normalView.dot(positionViewDirection).clamp(0, 1);
