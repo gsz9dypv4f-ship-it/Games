@@ -7,7 +7,8 @@ import { Bot, Simulation, BOT_MATCH_VERSION, BOT_PRESETS, MAX_MATCH_TICKS, botBr
 import { startLocalRelay, type LocalRelay } from './local';
 let relay: LocalRelay;
 beforeAll(async () => {
-  relay = await startLocalRelay(8819, { API_PER_IP:1000, MIGRATE_BEFORE:9e15, BATTLE_PACE:0, COUNTDOWN_MS:100, EVOLUTION_PREVIEW:1 });
+  relay = await startLocalRelay(8819, { API_PER_IP:1000, MIGRATE_BEFORE:9e15, BATTLE_PACE:0, COUNTDOWN_MS:100, EVOLUTION_PREVIEW:1, CARD_MASTERY:1,
+    SEASON_START_UTC:new Date(Date.now()-2*86_400_000).toISOString().slice(0,10) });
 }, 120000);
 afterAll(() => relay?.stop());
 
@@ -94,13 +95,51 @@ it('opens eligible chests, spends earned shards, and syncs one owned evolution',
   expect(verified.body,JSON.stringify(verified.body)).toMatchObject({verified:true});
   expect((await post('result',{...player,match:ticket.match,record})).status).toBe(404);
 
+  const submit=(match:typeof ticket, value:BotMatchRecord)=>post('sync',{...player,ops:[
+    {t:'battle',at:Date.now(),tz:0,match:match.match,record:value},
+  ]});
+  const timedProgress=async()=>{
+    const results=await Promise.all([
+      post('season-pass',{...player,action:'read'}),
+      post('card-mastery',{...player,action:'read',card:'scrapBot'}),
+      post('quest-journal',{...player,action:'read'}),
+    ]);
+    expect(results.map(r=>r.status)).toEqual([200,200,200]);
+    return [results[0].body.current,results[1].body,results[2].body.journal];
+  };
+  // /result can settle ranked before the phone uploads ordinary progress.
+  const beforeDirect=await timedProgress();
+  const afterDirect=await submit(ticket,record);
+  expect(afterDirect.body.rejected).toEqual([]);
+  expect(afterDirect.body.progress).toMatchObject({stats:{battles:1}});
+  expect(afterDirect.body.vtrophies).toBe(verified.body.vtrophies);
+  expect(await timedProgress()).toEqual(beforeDirect);
+
   // The app uploads its authoritative result via progress sync. This path must
   // also preserve the ticket-selected evolution and apply the verified match.
   expect((await wallet('equip','scrapBot')).status).toBe(200);
   const ticket2=(await post('match',player)).body as unknown as typeof ticket;
   expect(ticket2.evolution).toBe('scrapBot');
-  const synced=await post('sync',{...player,ops:[{t:'battle',at:Date.now(),tz:0,match:ticket2.match,record:recordFor(ticket2,saved)}]});
+  const synced=await post('sync',{...player,ops:[{t:'battle',at:Date.now(),tz:0,match:ticket2.match,record:recordFor(ticket2,afterDirect.body.progress as ServerProgress)}]});
   expect(synced.status).toBe(200);
   expect(synced.body.rejected).toEqual([]);
-  expect(synced.body.progress).toMatchObject({stats:{battles:1}});
+  expect(synced.body.progress).toMatchObject({stats:{battles:2}});
+  // Starting new battles retires an older ticket from ranked settlement. A
+  // completed battle queued on the phone still uses its originally equipped card.
+  const ticket3=(await post('match',player)).body as unknown as typeof ticket;
+  expect(ticket3.evolution).toBe('scrapBot');
+  await wallet('equip',null);
+  for(let i=0;i<3;i++) expect((await post('match',player)).status).toBe(200);
+  const beforeLate=await post('sync',{...player,ops:[]});
+  const lateRecord=recordFor(ticket3,beforeLate.body.progress as ServerProgress);
+  expect((await post('result',{...player,match:ticket3.match,record:lateRecord})).status).toBe(404);
+  const beforeTimed=await timedProgress();
+  const late=await submit(ticket3,lateRecord);
+  expect(late.body.rejected).toEqual([]);
+  expect(late.body.progress).toMatchObject({stats:{battles:3}});
+  expect(late.body.vtrophies).toBe(beforeLate.body.vtrophies);
+  expect(await timedProgress()).toEqual(beforeTimed);
+  const duplicate=await submit(ticket3,lateRecord);
+  expect(duplicate.body.rejected).toHaveLength(1);
+  expect(duplicate.body.progress).toMatchObject({stats:{battles:3}});
 },45000);
