@@ -13,7 +13,9 @@ import { MAX_MATCH_TICKS, Simulation, type Command, type SimOptions } from './si
 import type { Team } from './arena';
 import { EVENT_LEVEL, eventDeck, type ChaosEventRules } from './events';
 
-export const BOT_MATCH_VERSION = 3;
+import { isEvolutionId, type EvolutionId } from './evolutionRules';
+
+export const BOT_MATCH_VERSION = 4;
 
 export interface BotMatchRecord {
   v: number;
@@ -23,6 +25,8 @@ export interface BotMatchRecord {
   deck: CardId[];
   levels: Partial<Record<CardId, number>>;
   towerLevel: number;
+  /** The relay binds this slot to the signed match when it issues the seed. */
+  evolution?: EvolutionId;
   /** the player's own moves (team 0), with the tick each took effect */
   commands: Command[];
   /** what the player's game says happened */
@@ -34,11 +38,11 @@ export function botFor(seed: number, botTrophies: number): BotOpponent {
   return makeBotOpponent(botTrophies, seed);
 }
 
-export function botMatchOptions(r: Pick<BotMatchRecord, 'seed' | 'botTrophies' | 'deck' | 'levels' | 'towerLevel'>): { options: SimOptions; bot: BotOpponent } {
+export function botMatchOptions(r: Pick<BotMatchRecord, 'seed' | 'botTrophies' | 'deck' | 'levels' | 'towerLevel' | 'evolution'>): { options: SimOptions; bot: BotOpponent } {
   const bot = botFor(r.seed, r.botTrophies);
   return {
     bot,
-    options: { seed: r.seed, decks: [r.deck.slice(), bot.deck.slice()], levels: [{ ...r.levels }, { ...bot.levels }], towerLevels: [r.towerLevel, bot.playerLevel] },
+    options: { seed: r.seed, decks: [r.deck.slice(), bot.deck.slice()], levels: [{ ...r.levels }, { ...bot.levels }], towerLevels: [r.towerLevel, bot.playerLevel], ...(r.evolution ? { evolutions:[r.evolution,null] } : {}) },
   };
 }
 
@@ -65,6 +69,7 @@ export function botRecordProblem(r: unknown): string | null {
   if (o.v !== BOT_MATCH_VERSION) return 'version';
   if (!Number.isInteger(o.seed) || !Number.isInteger(o.botTrophies)) return 'seed';
   if (!Array.isArray(o.deck) || deckProblem(o.deck as string[])) return 'deck';
+  if (o.evolution !== undefined && (!isEvolutionId(o.evolution) || !o.deck.includes(o.evolution))) return 'evolution';
   if (!o.levels || typeof o.levels !== 'object') return 'levels';
   for (const [c, l] of Object.entries(o.levels)) if (!(c in CARDS) || !Number.isInteger(l) || (l as number) < 1 || (l as number) > 10) return 'levels';
   if (!Number.isInteger(o.towerLevel) || o.towerLevel < 1 || o.towerLevel > 14) return 'tower';
@@ -96,8 +101,8 @@ export function verifyBotMatch(r: BotMatchRecord): BotVerdict {
 }
 
 /** Tournament options come from the relay's reserved ticket, never from a browser. */
-export function tournamentBotOptions(r: Pick<BotMatchRecord, 'seed' | 'botTrophies' | 'deck' | 'levels' | 'towerLevel'>, event?: ChaosEventRules) {
-  const {options, bot} = botMatchOptions(r);
+export function tournamentBotOptions(r: Pick<BotMatchRecord, 'seed' | 'botTrophies' | 'deck' | 'levels' | 'towerLevel' | 'evolution'>, event?: ChaosEventRules) {
+  const {options, bot} = botMatchOptions(event ? {...r,evolution:undefined} : r);
   if (!event) return {options, bot};
   let decks: [CardId[], CardId[]] = [r.deck.slice(), eventDeck((r.seed ^ 0x239a96f1) >>> 0)];
   if (event.id === 'mirrorMatch') decks = [eventDeck(r.seed), eventDeck(r.seed)];

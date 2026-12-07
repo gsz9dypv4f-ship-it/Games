@@ -14,7 +14,7 @@ import { configuredSeasonStart } from './seasonReceipts';
 // Each room is one Durable Object (named by its code). It uses the WebSocket
 // hibernation API, so a room that's waiting for a friend costs nothing while idle.
 import { DurableObject } from 'cloudflare:workers';
-import { eventRotation, makeRoomCode, normalizeRoomCode, type Seat } from '@games/chaos-core';
+import { eventRotation, makeRoomCode, normalizeRoomCode, isEvolutionId, type EvolutionId, type Seat } from '@games/chaos-core';
 import { Directory } from './directory';
 import { DEFAULT_TIMINGS, LIMITS, PROTOCOL_VERSION, RoomCore, WindowLimiter, type ErrorCode, type OnlineResult, type PublicPair, type RoomSnapshot, type RoomTimings, type ServerMsg, type TournamentRoomConfig, type TournamentRoomResult } from '@games/chaos-online';
 
@@ -277,7 +277,7 @@ export class Room extends DurableObject<Env> {
         return;
       }
       // card levels come from the server-stored progress, never from the phone
-      const { hello, verifiedEmotes, unowned } = await this.realLevels(msg as Record<string, unknown>);
+      const { hello, verifiedEmotes, verifiedEvolution, unowned } = await this.realLevels(msg as Record<string, unknown>);
       // (the socket may have closed while waiting)
       if (ws.readyState !== WebSocket.OPEN) return;
       if (unowned) {
@@ -286,7 +286,7 @@ export class Room extends DurableObject<Env> {
         return;
       }
       this.helloBuffer = [];
-      const r = this.room.hello(hello, now, verifiedEmotes);
+      const r = this.room.hello(hello, now, verifiedEmotes, verifiedEvolution);
       if (!r.ok) {
         this.helloBuffer = null;
         ws.send(JSON.stringify({ type: 'error', code: r.code, message: r.message } satisfies ServerMsg));
@@ -307,7 +307,7 @@ export class Room extends DurableObject<Env> {
     await this.after();
   }
 
-  private async realLevels(h: Record<string, unknown>): Promise<{ hello: Record<string, unknown>; verifiedEmotes: string[]; unowned?: string }> {
+  private async realLevels(h: Record<string, unknown>): Promise<{ hello: Record<string, unknown>; verifiedEmotes: string[]; verifiedEvolution?: EvolutionId; unowned?: string }> {
     // A room token resumes the already-validated saved loadout. The phone's
     // current deck can legitimately differ after reload; do not revalidate it.
     if (h.mode === 'rejoin') return { hello: { ...h, account: undefined }, verifiedEmotes: [] };
@@ -317,9 +317,9 @@ export class Room extends DurableObject<Env> {
     const requestedDeck = this.room.tournament?.options.decks[0] ?? h.deck;
     try {
       const r = await this.env.DIR.get(this.env.DIR.idFromName('global')).fetch('https://dir/internal/levels', { method: 'POST', body: JSON.stringify({ id: a.id, key: a.key, deck: requestedDeck }) });
-      const v = (await r.json()) as { levels: Record<string, number>; towerLevel: number; known: boolean; verifiedEmotes?: string[]; unowned?: string };
+      const v = (await r.json()) as { levels: Record<string, number>; towerLevel: number; known: boolean; verifiedEmotes?: string[]; verifiedEvolution?: unknown; unowned?: string };
       // the id only goes in when the key checked out (online 1v1 trophies are tied to it)
-      return { hello: { ...h, account: undefined, accountId: v.known ? a.id : undefined, levels: v.levels, towerLevel: v.towerLevel }, verifiedEmotes: v.known ? v.verifiedEmotes ?? [] : [], unowned: v.known ? v.unowned : undefined };
+      return { hello: { ...h, account: undefined, accountId: v.known ? a.id : undefined, levels: v.levels, towerLevel: v.towerLevel }, verifiedEmotes: v.known ? v.verifiedEmotes ?? [] : [], verifiedEvolution: v.known && isEvolutionId(v.verifiedEvolution) ? v.verifiedEvolution : undefined, unowned: v.known ? v.unowned : undefined };
     } catch {
       return { hello: { ...h, account: undefined, accountId: undefined, levels: {}, towerLevel: 1 }, verifiedEmotes: [] };
     }

@@ -1,3 +1,4 @@
+import { evolutionForDeck, isEvolutionId, type EvolutionId } from '@games/chaos-core';
 import { EvolutionWallet, type ConfirmedShardAward } from './evolutionWallet';
 import { SeasonLedger } from './seasonLedger';
 import { seasonRequest } from './seasonService';
@@ -142,6 +143,8 @@ export class Directory extends DurableObject<Env> {
     this.sql.exec('CREATE TABLE IF NOT EXISTS quest_bot_receipts (player TEXT NOT NULL, seed INTEGER NOT NULL, PRIMARY KEY (player, seed))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS matches (id TEXT PRIMARY KEY, player TEXT NOT NULL, seed INTEGER NOT NULL, bot_trophies INTEGER NOT NULL, created INTEGER NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS matches_player ON matches (player)');
+    const matchCols = this.sql.exec<{name:string}>('PRAGMA table_info(matches)').toArray();
+    if (!matchCols.some(c=>c.name==='evolution')) this.sql.exec('ALTER TABLE matches ADD COLUMN evolution TEXT');
     // server-stored progress: the whole economy part of the profile as JSON, a version counter, the
     // time of the last change the server accepted, the end of the last battle and recent battle seeds
     // online 1v1 results already counted (a match counts once, however often it's reported)
@@ -511,13 +514,21 @@ export class Directory extends DurableObject<Env> {
     const botTrophies = Math.max(prog ? prog.p.trophies : int(b.trophies, 0, 100_000), v);
     const seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 0;
     const id = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, '0')).join('');
-    this.sql.exec('INSERT INTO matches (id, player, seed, bot_trophies, created) VALUES (?, ?, ?, ?, ?)', id, me.id, seed, botTrophies, now);
-    return { match: id, seed, botTrophies, verified: v };
+    const equipped = this.evolutions?.read(me.id);
+    const evolution = prog?.p.tutorial === 'done' && equipped
+      ? evolutionForDeck(equipped, Object.keys(prog.p.cards) as CardId[], true)
+      : undefined;
+    this.sql.exec('INSERT INTO matches (id, player, seed, bot_trophies, created, evolution) VALUES (?, ?, ?, ?, ?, ?)', id, me.id, seed, botTrophies, now, evolution ?? null);
+    return { match: id, seed, botTrophies, verified: v, ...(evolution ? {evolution} : {}) };
+  }
+
+  private lockedEvolution(value: unknown, record: BotMatchRecord): EvolutionId | undefined {
+    return isEvolutionId(value) && Array.isArray(record.deck) && record.deck.includes(value) ? value : undefined;
   }
 
   private result(me: PlayerRow, b: Body, now: number): ApiResult {
     const id = typeof b.match === 'string' ? b.match : '';
-    const m = this.sql.exec<{ id: string; player: string; seed: number; bot_trophies: number; created: number }>('SELECT * FROM matches WHERE id = ?', id).toArray()[0];
+    const m = this.sql.exec<{ id: string; player: string; seed: number; bot_trophies: number; created: number; evolution: string | null }>('SELECT * FROM matches WHERE id = ?', id).toArray()[0];
     if (!m || m.player !== me.id) return fail(404, 'not_found', 'That battle is unknown or already counted.');
     // card levels are checked against the server's copy of your progress, so there must be one
     // (without it any deck at any level was accepted)
@@ -544,6 +555,7 @@ export class Directory extends DurableObject<Env> {
     };
     if (!rec || typeof rec !== 'object' || rec.seed !== m.seed || rec.botTrophies !== m.bot_trophies) return lost('wrong battle');
     if (!Number.isInteger(rec.result?.tick)) return lost('missing record');
+    if (rec.evolution !== this.lockedEvolution(m.evolution,rec)) return lost('evolution differs from match ticket');
     // card levels come from the server's copy of your progress, not from what the phone says
     if (prog && Array.isArray(rec.deck) && (rec.deck.some((c) => (rec.levels?.[c] ?? 1) !== (prog.p.cards[c]?.level ?? 0)) || rec.towerLevel !== towerLevel(prog.p))) return lost('levels');
     const v = verifyBotMatch(rec);
@@ -648,7 +660,10 @@ export class Directory extends DurableObject<Env> {
       }
       const deck = raw as CardId[];
       const ticketId = [...crypto.getRandomValues(new Uint8Array(12))].map(n => n.toString(16).padStart(2, '0')).join('');
+      const wallet = this.evolutions?.read(id);
+      const evolution = wallet && evolutionForDeck(wallet,deck,mode==='regular');
       const loadout: Loadout = {
+        ...(evolution ? {evolution} : {}),
         seed: crypto.getRandomValues(new Uint32Array(1))[0],
         botTrophies: Math.max(cur.p.trophies, this.verifiedTrophies(id)),
         deck: deck.slice(), levels: Object.fromEntries(deck.map(c => [c, cur.p.cards[c]!.level])),
@@ -812,12 +827,13 @@ export class Directory extends DurableObject<Env> {
     const ms = (r.result.tick / TICK_RATE) * 1000 * this.pace;
     if (lastBattle && op.at - lastBattle < ms) return 'too fast';
     if (op.match) {
-      const m = this.sql.exec<{ player: string; seed: number; bot_trophies: number; created: number }>('SELECT * FROM matches WHERE id = ?', String(op.match)).toArray()[0];
+      const m = this.sql.exec<{ player: string; seed: number; bot_trophies: number; created: number; evolution: string | null }>('SELECT * FROM matches WHERE id = ?', String(op.match)).toArray()[0];
       if (m && (m.player !== me.id || m.seed !== r.seed || m.bot_trophies !== r.botTrophies)) return 'wrong battle';
       if (m && op.at - m.created < ms) return 'too fast';
+      if (r.evolution !== this.lockedEvolution(m?.evolution,r)) return 'evolution differs from match ticket';
       // (an unknown match id: e.g. it already timed out as abandoned. Still checked against your trophies.)
       if (!m && r.botTrophies < p.trophies) return 'bot too weak';
-    }
+    } else if (r.evolution !== undefined) return 'evolution requires a match ticket';
     return null;
   }
 
@@ -894,7 +910,7 @@ export class Directory extends DurableObject<Env> {
   }
 
   /** the levels an online room uses for this player (their real ones; level 1 for anyone unknown) */
-  private async levels(b: Body): Promise<{ levels: Partial<Record<CardId, number>>; towerLevel: number; known: boolean; verifiedEmotes: string[]; unowned?: CardId }> {
+  private async levels(b: Body): Promise<{ levels: Partial<Record<CardId, number>>; towerLevel: number; known: boolean; verifiedEmotes: string[]; unowned?: CardId; verifiedEvolution?: EvolutionId }> {
     const deck = Array.isArray(b.deck) ? (b.deck as unknown[]).filter((c): c is CardId => typeof c === 'string' && c in CARDS).slice(0, 8) : [];
     const id = typeof b.id === 'string' ? b.id : '', key = typeof b.key === 'string' ? b.key : '';
     const ones = { levels: Object.fromEntries(deck.map((c) => [c, 1])), towerLevel: 1, known: false, verifiedEmotes: [] as string[] };
@@ -906,7 +922,10 @@ export class Directory extends DurableObject<Env> {
     // Arena relates to progression, never admission. Allow the first battle's starter
     // loans just as the bot verifier does; nothing else can enter a verified loadout unowned.
     const unowned = deck.find((c) => !prog.p.cards[c] && !STARTER_DECK.includes(c));
-    return { levels: Object.fromEntries(deck.map((c) => [c, prog.p.cards[c]?.level ?? 1])), towerLevel: towerLevel(prog.p), known: true, verifiedEmotes: equippedEmotes(prog.p).filter(isEarnableEmote), unowned };
+    const wallet = this.evolutions?.read(id);
+    const verifiedEvolution = !unowned && wallet && prog.p.tutorial==='done'
+      ? evolutionForDeck(wallet, deck.filter(c=>Object.hasOwn(prog.p.cards,c)), true) : undefined;
+    return { levels: Object.fromEntries(deck.map((c) => [c, prog.p.cards[c]?.level ?? 1])), towerLevel: towerLevel(prog.p), known: true, verifiedEmotes: equippedEmotes(prog.p).filter(isEarnableEmote), unowned, verifiedEvolution };
   }
 
   top(id: string) {

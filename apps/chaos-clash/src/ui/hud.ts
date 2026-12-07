@@ -27,6 +27,7 @@ import { prefersLessMotion } from '../accessibility';
 import { aimedAbilityHint, formatOfferTime } from './battleHudState';
 import './battleHud.css';
 import './evolutionHud.css';
+import { evolutionMark } from './evolutionMark';
 
 const escHtml = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -629,7 +630,7 @@ export class Hud {
           d.classList.toggle('cc-evolution-ready',ready);
           d.style.setProperty('--evo-color',look.colour);
           const step=el('span','cc-evo-step');
-          step.textContent=ready?'◆ Ready':`◇ ${charge}/${look.copies}`;
+          step.append(evolutionMark(evolution),ready?'Ready':`${charge}/${look.copies}`);
           step.setAttribute('aria-hidden','true');
           d.appendChild(step);
           d.setAttribute('aria-label',`${d.getAttribute('aria-label')??CARDS[c].name}, ${look.name} ${ready?'ready':`${charge} of ${look.copies}`}`);

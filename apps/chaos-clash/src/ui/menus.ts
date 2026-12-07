@@ -49,6 +49,7 @@ export interface MenuCallbacks {
   spin?(id: CardId): Promise<string[]>;
   /** online 1v1 with a friend */
   chaosEvents?: EventsActions;
+  evolutions?(from:HTMLElement):void;
   online?: { available(): boolean; create(equal: boolean): void; join(code: string): void; create2v2?(): void; public2v2?(): void };
 }
 
@@ -84,6 +85,8 @@ export class Menus {
   top: TopList | null = null;
   /** 2v2 online is available (invites can offer it) */
   has2v2 = false;
+  private hasEvolutions = false;
+  enableEvolutions() { if(!this.hasEvolutions){this.hasEvolutions=true;if(this.visited.has('cards'))this.buildCards();} }
   readonly menu = el('div', 'cc-menu cc-arena-world');
   readonly results = el('div', 'cc-results');
   private sheet = el('div', 'cc-sheet');
@@ -618,6 +621,10 @@ export class Menus {
       heading?.focus({ preventScroll: true });
       heading?.scrollIntoView({ block: 'start' });
     }));
+    if(!swap&&this.hasEvolutions&&p.tutorial==='done'&&this.cb.evolutions){
+      const evo=button('Evolutions','small aw-quiet',()=>this.cb.evolutions?.(evo));
+      deckFoot.append(evo);
+    }
     deckPanel.append(deckGrid, deckFoot);
     page.append(deckPanel);
     const nFound = CARD_IDS.filter((c) => p.cards[c]).length;

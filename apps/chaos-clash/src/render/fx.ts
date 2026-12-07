@@ -10,6 +10,7 @@ import { MythicSignatures } from './mythicSignatures';
 import { MYTHIC_SIGNATURES } from './mythicSignatureData';
 import { UnstoppableAura } from './unstoppableAura';
 import { WorldsplitterOverlay } from './worldsplitter';
+import { EvolutionFlare } from './evolutionFlare';
 import { spellFlipbookSize } from './battleFlipbookData';
 import { DRAW_SCALE, unitHeight } from './unitSize';
 import { modelKind } from '../models';
@@ -268,6 +269,7 @@ export class FxRenderer {
   private add: ParticleSystem;
   private smoke: ParticleSystem;
   private bigFx: BattleFlipbooks;
+  private evoFlare?:EvolutionFlare;
   private signatures: MythicSignatures;
   private upgradeAura: UnstoppableAura;
   private effectTime = 0;
@@ -310,13 +312,14 @@ export class FxRenderer {
   private v = new THREE.Vector3();
 
   constructor(private scene: THREE.Scene, uiRoot: HTMLElement, private quality: 'low' | 'high',
-    flipbooks?: { quality: 'low' | 'high'; warm: (mesh: THREE.Object3D) => Promise<void>; worldsplitter?: boolean },
+    flipbooks?: { quality: 'low' | 'high'; warm: (mesh: THREE.Object3D) => Promise<void>; worldsplitter?: boolean; evolutions?: boolean },
   ) {
     this.add = new ParticleSystem(scene, quality === 'high' ? 900 : 380, true, true);
     this.smoke = new ParticleSystem(scene, quality === 'high' ? 260 : 110, false, false);
     this.bigFx = new BattleFlipbooks(scene, flipbooks?.quality ?? quality, flipbooks?.warm);
     this.signatures = new MythicSignatures(scene, (flipbooks?.quality ?? quality) === 'low' ? 8 : 12, flipbooks?.warm);
     this.upgradeAura = new UnstoppableAura(scene);
+    if (flipbooks?.evolutions)this.evoFlare=new EvolutionFlare(uiRoot);
     if (flipbooks?.worldsplitter) this.riftFx = new WorldsplitterOverlay(uiRoot, flipbooks.quality);
     const debrisMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.7 }), 220);
     debrisMesh.count = 0; debrisMesh.frustumCulled = false; debrisMesh.castShadow = quality === 'high'; debrisMesh.setColorAt(0, new THREE.Color());
@@ -352,7 +355,7 @@ export class FxRenderer {
   async battleAssetsReady() {
     let timeout = 0;
     try {
-      await Promise.race([this.bigFx.ready, new Promise<void>((resolve) => { timeout = window.setTimeout(resolve, 4000); })]);
+      await Promise.race([Promise.all([this.bigFx.ready,this.evoFlare?.ready]), new Promise<void>((resolve) => { timeout = window.setTimeout(resolve, 4000); })]);
     } finally { window.clearTimeout(timeout); }
   }
 
@@ -801,6 +804,7 @@ export class FxRenderer {
         case 'evolution': {
           const look=EVOLUTIONS[ev.card], r=ev.radius||1.38, reduced=prefersLessMotion();
           const point=toWorld(ev.x,ev.y,0.09);
+          this.evoFlare?.emit(ev.card,toWorld(ev.x,ev.y,1));
           this.burst('ring',point,look.colour,r*.52,r*1.28,.52,reduced?.58:.94);
           if(!reduced) {
             this.burst('swirl',toWorld(ev.x,ev.y,.16),'#eae1ff',r*.32,r,0.42,.70,4);
@@ -1060,6 +1064,7 @@ export class FxRenderer {
     const camQ = camera.quaternion;
     this.frameNo++;
     this.bigFx.update(dt, camera, width, height);
+    this.evoFlare?.update(dt,camera,width,height);
     this.effectTime += Math.max(0, dt);
     if (!this.signatureDeckChecked) {
       this.signatureDeckChecked = true;
@@ -1346,6 +1351,7 @@ export class FxRenderer {
 
   dispose() {
     this.bigFx.dispose();
+    this.evoFlare?.dispose();
     this.signatures.dispose();
     this.upgradeAura.dispose();
     this.announcedHoles.clear();

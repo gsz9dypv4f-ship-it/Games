@@ -9,7 +9,12 @@
 import { MAX_MATCH_TICKS, Simulation, type Command, type MatchResult, type SimOptions } from './sim';
 
 // bump whenever card stats or rules change how a recorded match plays out (v2: balance pass after the no-draw rule)
-export const REPLAY_VERSION = 4;
+export const REPLAY_VERSION = 5;
+
+/** v4 records remain locally watchable because no-slot simulations preserve their original hashes. */
+export function supportedReplayVersion(replay: Pick<Replay,'v'|'options'>): boolean {
+  return replay.v === REPLAY_VERSION || (replay.v === 4 && replay.options.evolutions === undefined);
+}
 export const CHECKPOINT = 100; // ticks (5 s)
 
 export interface Replay {
@@ -55,7 +60,7 @@ export class ReplayRunner {
   private want: Map<number, string>;
   private limit: number;
   constructor(readonly replay: Replay, private onTick?: (sim: Simulation) => void) {
-    if (replay.v !== REPLAY_VERSION) throw new Error(`Replay version ${replay.v} is not supported`);
+    if (!supportedReplayVersion(replay)) throw new Error(`Replay version ${replay.v} is not supported`);
     this.sim = new Simulation(cloneOptions(replay.options));
     for (const c of replay.commands) this.sim.queue({ ...c });
     this.want = new Map(replay.checkpoints.map((c) => [c.tick, c.hash]));

@@ -2,7 +2,7 @@
 import { advance, available, claim, openEntry, periodAt, type Entry, type Mode, type VerifiedResult } from './tournament-ledger';
 import type { BotMatchRecord, ChaosEventRules } from '@games/chaos-core';
 
-export type Loadout = Pick<BotMatchRecord, 'seed' | 'botTrophies' | 'deck' | 'levels' | 'towerLevel'>;
+export type Loadout = Pick<BotMatchRecord, 'seed' | 'botTrophies' | 'deck' | 'levels' | 'towerLevel' | 'evolution'>;
 export const RESULT_GRACE_MS = 4 * 60_000;
 export type Ticket = { room: string; period: number; mode: Mode; issued: number; expires: number; loadout: Loadout; event?: ChaosEventRules };
 

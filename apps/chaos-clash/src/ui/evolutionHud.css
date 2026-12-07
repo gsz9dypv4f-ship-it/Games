@@ -13,3 +13,9 @@
   text-shadow:none;white-space:nowrap;
 }
 .cc-hud .cc-evolution-ready .cc-evo-step {color:#271840;background:#f1d7ff;border-color:#ffe3a5;}
+.cc-evo-glyph{
+  display:inline-block;inline-size:19px;block-size:19px;flex:none;
+  background-size:400% 200%;background-repeat:no-repeat;vertical-align:middle;
+}
+.cc-hud .cc-evo-step{display:inline-flex;align-items:center;gap:2px}
+.cc-hud .cc-evo-step .cc-evo-glyph{inline-size:14px;block-size:14px}
