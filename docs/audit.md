@@ -380,6 +380,48 @@ that player's run stays stuck on the old ticket until next Monday: `makeTicket` 
 the same expired ticket. Either settle against the attempt's `until_ms`, or let an opened attempt
 expire as a forfeit after `until_ms`, and add a test for "opened, no result ever arrives".
 
+## Release audit of Astra's feature merges (2026-12-07, morning)
+
+| PR | What | Server-checked earnings | Determinism / replays | Result |
+|---|---|---|---|---|
+| #158 tournaments | weekly and regular runs in owner-only Rooms vs a server bot | prizes granted with the claim in one transaction; weeks from the server's UTC clock; internal routes not reachable; entering for another account refused | no sim or replay format change | **one high bug, fixed (#166)**; T5 mostly fixed by this PR |
+| #159 season pass | free 28-day pass, crowns from verified battles | crowns only from server-re-run bot battles and verified 1v1s; claims once, atomically | none | fine (notes P3, P4) |
+| #160 evolutions | six card evolutions, shards from verified prizes | evolution taken from the server's wallet into the match ticket or room, never from the phone | in the match setup and replay header; state hash covers it; REPLAY 4→5, PROTOCOL 5→6, BOT_MATCH 3→4 bumped | one medium bug (E1) |
+| #161 masteries and stars | per-card mastery tiers, stars at max level | progress only from verified battles, one receipt per battle | stars are display-only | fine (note E2) |
+| #162 arenas 6-10 + tower trims | five new arenas, ten trims | trims and arena milestones use verified trophies; un-owned trims refused | render-only: same field, towers, river and lanes | one balance question (A2), small notes |
+
+**Feature switches:** the season pass (`SEASON_START_UTC`), evolutions (`EVOLUTION_PREVIEW=1`) and
+masteries (`CARD_MASTERY=1`) are **off** on a server unless set. Tournaments and public 2v2 are
+always on. The preview's own test server has all three on.
+
+- **Tournament Mirror Match (high, fixed #166):** in a Mirror Match week the player's tournament
+  deck is a random event deck, but the Room checked it against the player's account, so most
+  players got `bad_deck`, the room expired and every round counted as a loss. First Mirror Match
+  week: 2026-12-14.
+- **E1 (#160, medium, for Astra):** `opProblem` (`directory.ts`, "evolution differs from match
+  ticket") refuses a battle with an evolution when its `matches` row is already gone (synced late,
+  after the 30-minute / 3-waiting pruning or the 24 h TTL). The same battle without an evolution
+  is accepted. Accept the evolution when the account's wallet has it unlocked, or keep the ticket's
+  evolution beyond the row's lifetime.
+- **A2 (#162, balance, for the owner and Astra):** chest contents and shop prices scale with the arena
+  number (`rollChest`: coins × (1 + 0.6 × arena), cards + cardsPerArena × arena). Arenas 6-10 add
+  no cards but raise the top arena from 4 to 9, so a Gold chest at arena 10 gives about 132 cards and
+  6.4x coins (it was 72 and 3.4x at Lab). Bots were capped at the old top tier; the economy wasn't.
+  If that's not intended, cap the arena number used for rewards at the Lab.
+- **P3 (#158, performance, for Astra):** tournament rooms save the whole room (including the growing
+  move log) on every input message, about 20 a second; ordinary rooms save every 20 s.
+- **P4 (#159, storage, low):** season-pass receipts are never cleaned up (one row per battle, forever).
+- **T6 (#158, low):** a tournament result the Directory refuses (e.g. after the round was already
+  expired as a loss) is retried every 5 minutes forever; add a give-up.
+- **E2 (#161, low):** mastery progress counts in private friend rooms, so two accounts of one person
+  can trade wins for mastery coins, within the existing per-pair daily cap.
+- Small: arenas 6-10's milestones on the Trophy Road follow verified trophies while the arena you
+  play in follows the phone's trophies (cosmetic); three new arenas have only low-detail tower
+  models (High uses them too); Trophy Road claims are stored by position, so a new verified cosmetic
+  added before the arena milestones would shift them.
+- Size: #162 adds 8.4 MiB of arena files, loaded one arena at a time (each 1.25-1.57 MB, smaller than
+  the first five).
+
 ## Overnight speed and stability (2026-12-07)
 
 Measured on the preview at iPhone size (390x844), Medium quality, in the headless Chromium and
