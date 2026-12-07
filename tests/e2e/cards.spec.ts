@@ -13,6 +13,9 @@ test('new cards, Mythic ability and emotes', async ({ page }) => {
   await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 3600, deck: ['ratPack', 'rocketKid', 'teslaCoil', 'meteorStrike', 'gravityWell', 'cyberYeti', 'octoOverlord', 'streetBrawler'] })); });
   await page.goto(URL);
   await waitForCardArt(page);
+  // like a real player's loading screen: let the detailed troops arrive before battling
+  // (WebKit can crash when Battle is tapped while they still stream in, audit T3)
+  await page.waitForFunction(() => (window.__chaos.scansReady?.() ?? 0) > 0, null, { timeout: 120_000 });
   // every new card has a picture and a BETA-aware rarity frame
   await page.getByRole('tab', { name: 'Cards tab' }).click();
   await Promise.all(NEW.map((c) => expectPainted(page.locator(`[data-card="${c}"] img`).first())));
@@ -28,7 +31,7 @@ test('new cards, Mythic ability and emotes', async ({ page }) => {
   });
   await page.waitForTimeout(1500);
   // Mythic ability: the button appears once the Octo is on the field and works
-  await expect(page.locator('.cc-ability')).toBeHidden();
+  await expect(page.locator('.cc-ability:visible')).toHaveCount(0); // the HUD keeps two hidden ability buttons (Mythic + GOD)
   await page.evaluate(() => { const sim = window.__chaos!.match()!.sim; sim.debugSpawn(0, 'octoOverlord' as never, 14.5, 20.3); sim.setEnergy(0, 10); });
   const btn = page.getByRole('button', { name: /Ink Storm ability/ });
   await expect(btn).toBeVisible();
