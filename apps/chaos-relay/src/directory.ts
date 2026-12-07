@@ -1,5 +1,7 @@
 import { evolutionForDeck, isEvolutionId, type EvolutionId } from '@games/chaos-core';
 import { EvolutionWallet, type ConfirmedShardAward } from './evolutionWallet';
+import type { MasteryStarLoadout } from '@games/chaos-core';
+import { MasteryWallet } from './masteryWallet';
 import { SeasonLedger } from './seasonLedger';
 import { seasonRequest } from './seasonService';
 import { configuredSeasonStart, verifiedBotCrowns, verifiedRoomCrowns } from './seasonReceipts';
@@ -39,7 +41,7 @@ import type {TournamentRoomConfig, TournamentRoomResult} from '@games/chaos-onli
 import type {Env} from './worker';
 import {
   applyOp, CARDS, cleanName, ACHIEVEMENTS, TROPHY_ROAD, equippedEmotes, isEarnableEmote, newProfile, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
-  STARTER_DECK, TICK_RATE, makeRoomCode, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
+  MASTERY_MATCH_PLAY_CAP, isMasteryCard, owns, type MasteryBattleCounts, STARTER_DECK, TICK_RATE, makeRoomCode, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
 } from '@games/chaos-core';
 
 export interface PublicStats { trophies: number; best: number; level: number; fav: string | null; wins: number }
@@ -109,6 +111,7 @@ export class Directory extends DurableObject<Env> {
   private tournament: TournamentStore;
   private season?: SeasonLedger;
   private evolutions?: EvolutionWallet;
+  private mastery?: MasteryWallet;
   /** a battle can't end sooner after the previous one than this share of its own length (0 = off, for fast test games) */
   private pace: number;
   private queueRooms?: DurableObjectNamespace;
@@ -127,6 +130,7 @@ export class Directory extends DurableObject<Env> {
     if (env.EVOLUTION_PREVIEW === '1') this.evolutions = new EvolutionWallet(ctx.storage);
     const epoch=configuredSeasonStart(env.SEASON_START_UTC);
     if(epoch!==undefined)this.season=new SeasonLedger(ctx.storage,epoch);
+    if(env.CARD_MASTERY==='1')this.mastery=new MasteryWallet(ctx.storage);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS players (
       id TEXT PRIMARY KEY, keyhash TEXT NOT NULL, name TEXT, name_lc TEXT, tag TEXT, renamed_at INTEGER,
       created INTEGER NOT NULL, seen INTEGER NOT NULL,
@@ -233,6 +237,7 @@ export class Directory extends DurableObject<Env> {
       case 'tournament': return this.handleTournament(meRow, b, now);
       case 'season-pass': return this.handleSeason(meRow.id,b,now);
       case 'evolutions': return this.handleEvolutions(meRow.id,b);
+      case 'card-mastery': return this.handleMastery(meRow.id,b);
       case 'quest-journal': return this.questJournal(meRow.id, b, now);
       case 'top': return ok(this.top(meRow.id));
       case 'sync': return this.sync(meRow, b, now);
@@ -519,7 +524,9 @@ export class Directory extends DurableObject<Env> {
       ? evolutionForDeck(equipped, Object.keys(prog.p.cards) as CardId[], true)
       : undefined;
     this.sql.exec('INSERT INTO matches (id, player, seed, bot_trophies, created, evolution) VALUES (?, ?, ?, ?, ?, ?)', id, me.id, seed, botTrophies, now, evolution ?? null);
-    return { match: id, seed, botTrophies, verified: v, ...(evolution ? {evolution} : {}) };
+    const chosen=Array.isArray(b.deck)?b.deck.filter(isMasteryCard).slice(0,8):prog?.p.deck;
+    const stars=prog&&chosen&&this.mastery?.equippedStars(me.id,chosen,card=>prog.p.cards[card]?.level);
+    return { match: id, seed, botTrophies, verified: v, ...(evolution ? {evolution} : {}), ...(stars&&Object.keys(stars).length?{masteryStars:stars}:{}) };
   }
 
   private lockedEvolution(value: unknown, record: BotMatchRecord): EvolutionId | undefined {
@@ -558,10 +565,12 @@ export class Directory extends DurableObject<Env> {
     if (rec.evolution !== this.lockedEvolution(m.evolution,rec)) return lost('evolution differs from match ticket');
     // card levels come from the server's copy of your progress, not from what the phone says
     if (prog && Array.isArray(rec.deck) && (rec.deck.some((c) => (rec.levels?.[c] ?? 1) !== (prog.p.cards[c]?.level ?? 0)) || rec.towerLevel !== towerLevel(prog.p))) return lost('levels');
-    const v = verifyBotMatch(rec);
+    let played:MasteryBattleCounts|undefined;
+    const v = verifyBotMatch(rec,this.mastery?(proof)=>{played=proof;}:undefined);
     if (!v.ok) return lost(v.reason);
     const receipt=verifiedBotCrowns({id,player:me.id,created:m.created},v);
     if(receipt)this.season?.recordVerifiedBattle(receipt,now);
+    if(played)this.mastery?.record({owner:me.id,match:id,source:'ranked-bot',standardCompleted:true,win:v.winner===0,plays:played});
     const outcome = v.winner === 0 ? 'win' : v.winner === 1 ? 'loss' : 'draw';
     const after = this.applyOutcome(me.id, before, outcome, now);
     return ok({ verified: true, outcome, vtrophies: after, change: after - before, rank: this.rankOf(me.id) });
@@ -618,6 +627,37 @@ export class Directory extends DurableObject<Env> {
         }
       },
     },id,b,now);
+  }
+
+  private handleMastery(owner:string,b:Body):ApiResult {
+    const wallet=this.mastery, card=b.card;
+    if(!wallet)return fail(404,'mastery_unavailable','Card mastery is not open.');
+    if(b.action==='loadout') {
+      const p=this.loadProgress(owner)?.p;
+      if(!p||p.tutorial!=='done')return ok({masteryStars:{}});
+      const selected=Array.isArray(b.deck)?b.deck.filter(isMasteryCard).slice(0,8):p.deck;
+      return ok({masteryStars:wallet.equippedStars(owner,selected,id=>p.cards[id]?.level)});
+    }
+    if(!isMasteryCard(card))return fail(400,'unknown_card','Pick a card first.');
+    const read=()=>this.loadProgress(owner);
+    const held=()=>{const p=read()?.p;return !!p&&p.tutorial==='done'&&owns(p,card);};
+    if(!held())return fail(404,'unowned_card','Unlock this card first.');
+    if(b.action==='read')return ok({card,...wallet.read(owner,card)});
+    if(b.action==='claim'){
+      const coins=wallet.claim(owner,card,held,count=>{
+        const state=read();
+        if(!state||!owns(state.p,card))return false;
+        state.p.coins+=count;
+        return this.sql.exec('UPDATE progress SET data=?,ver=? WHERE id=? RETURNING id',
+          JSON.stringify(progressOf(state.p)),state.row.ver+1,owner).toArray().length===1;
+      });
+      return coins ? ok({card,...wallet.read(owner,card),coins}) : fail(409,'mastery_locked','This reward is locked or already claimed.');
+    }
+    if(b.action==='equip'){
+      return wallet.equipStar(owner,card,b.star,id=>read()?.p.cards[id]?.level)
+        ? ok({card,...wallet.read(owner,card)}) : fail(409,'stars_locked','Max out this card and claim its mastery first.');
+    }
+    return fail(400,'bad_action','Pick a mastery action first.');
   }
 
   private loadProgress(id: string): { p: Profile; row: ProgressRow } | null {
@@ -768,7 +808,7 @@ export class Directory extends DurableObject<Env> {
       const chest = this.evolutions && slot >= 0 ? p.chests[slot]?.kind : undefined;
       const why = this.opProblem(me, p, op, lastBattle, seeds);
       const r = why ? { ok: false as const, reason: why } : applyOp(p, op, { verify: true, verifiedTrophies: this.verifiedTrophies(me.id), minBotTrophies: op.t === 'battle' && !op.match ? p.trophies : undefined,
-        onVerifiedBattle: op.t === 'battle' ? (won, counters, crowns) => {
+        onVerifiedBattle: op.t === 'battle' ? (won, counters, crowns, played) => {
           // Offline battles still earn the ordinary economy. Timed quest progress needs a
           // live ticket issued by this relay; a valid player-selected replay is not enough.
           if (!op.match) return;
@@ -779,6 +819,10 @@ export class Directory extends DurableObject<Env> {
           // The callback runs only after deterministic verification; the live ticket
           // binds the receipt to a server time, account, seed and difficulty.
           this.season?.recordVerifiedBattle({owner:me.id,battle:String(op.match),startedAt:ticket.created,crowns,source:'ranked-bot'},now);
+          if(this.mastery){
+            const plays=Object.fromEntries(Object.entries(played).map(([card,count])=>[card,Math.min(MASTERY_MATCH_PLAY_CAP,count)]));
+            this.mastery.record({owner:me.id,match:String(op.match),source:'ranked-bot',standardCompleted:true,win:won,plays});
+          }
         } : undefined });
       if (op.t === 'battle' || op.t === 'quit') {
         this.leaderboardResult(me, op, r, now);
@@ -894,6 +938,10 @@ export class Directory extends DurableObject<Env> {
       if (early && outcome !== 'loss') { out.push({ change: 0, trophies: p.trophies }); continue; }
       const evidence = Array.isArray(b.quest) ? b.quest[seat] as QuestBattleCounters | undefined : undefined;
       if (evidence && typeof evidence === 'object') recordQuestBattle(p, now, outcome === 'win', true, evidence);
+      const plays=Array.isArray(b.masteryPlays)?b.masteryPlays[seat]:null;
+      if(this.mastery&&b.left!==true&&plays&&typeof plays==='object'&&!Array.isArray(plays)){
+        this.mastery.record({owner:id,match:key,source:'ranked-room',standardCompleted:true,win:outcome==='win',plays});
+      }
       const change = trophyChange(p.trophies, outcome);
       p.trophies = Math.max(0, p.trophies + change);
       p.bestTrophies = Math.max(p.bestTrophies, p.trophies);
@@ -910,7 +958,7 @@ export class Directory extends DurableObject<Env> {
   }
 
   /** the levels an online room uses for this player (their real ones; level 1 for anyone unknown) */
-  private async levels(b: Body): Promise<{ levels: Partial<Record<CardId, number>>; towerLevel: number; known: boolean; verifiedEmotes: string[]; unowned?: CardId; verifiedEvolution?: EvolutionId }> {
+  private async levels(b: Body): Promise<{ levels: Partial<Record<CardId, number>>; towerLevel: number; known: boolean; verifiedEmotes: string[]; unowned?: CardId; verifiedEvolution?: EvolutionId; masteryStars?: MasteryStarLoadout }> {
     const deck = Array.isArray(b.deck) ? (b.deck as unknown[]).filter((c): c is CardId => typeof c === 'string' && c in CARDS).slice(0, 8) : [];
     const id = typeof b.id === 'string' ? b.id : '', key = typeof b.key === 'string' ? b.key : '';
     const ones = { levels: Object.fromEntries(deck.map((c) => [c, 1])), towerLevel: 1, known: false, verifiedEmotes: [] as string[] };
@@ -925,7 +973,9 @@ export class Directory extends DurableObject<Env> {
     const wallet = this.evolutions?.read(id);
     const verifiedEvolution = !unowned && wallet && prog.p.tutorial==='done'
       ? evolutionForDeck(wallet, deck.filter(c=>Object.hasOwn(prog.p.cards,c)), true) : undefined;
-    return { levels: Object.fromEntries(deck.map((c) => [c, prog.p.cards[c]?.level ?? 1])), towerLevel: towerLevel(prog.p), known: true, verifiedEmotes: equippedEmotes(prog.p).filter(isEarnableEmote), unowned, verifiedEvolution };
+    const masteryStars = this.mastery?.equippedStars(id,deck,card=>prog.p.cards[card]?.level);
+    return { levels: Object.fromEntries(deck.map((c) => [c, prog.p.cards[c]?.level ?? 1])), towerLevel: towerLevel(prog.p), known: true, verifiedEmotes: equippedEmotes(prog.p).filter(isEarnableEmote), unowned, verifiedEvolution,
+      ...(masteryStars&&Object.keys(masteryStars).length?{masteryStars}:{}) };
   }
 
   top(id: string) {

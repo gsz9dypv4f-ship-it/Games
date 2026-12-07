@@ -6,7 +6,7 @@ import { PROTOCOL_VERSION } from '@games/chaos-online';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   Bot, BOT_MATCH_VERSION, BOT_PRESETS, botBrainSeed, botMatchOptions, dayNumber, deckLevels, MAX_MATCH_TICKS, newProfile, profileFromProgress,
-  progressOf, Simulation, towerLevel, type BotMatchRecord, type Profile, type ProgressOp, type ServerProgress,
+  progressOf, Simulation, towerLevel, trophyChange, type BotMatchRecord, type Profile, type ProgressOp, type ServerProgress,
 } from '@games/chaos-core';
 import { startLocalRelay, type LocalRelay } from './local';
 
@@ -20,8 +20,8 @@ afterAll(() => relay?.stop());
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const newPlayer = () => ({ id: hex(16), key: hex(32) });
 type Reply = { progress: ServerProgress; ver: number; applied: number; rejected: Array<{ i: number; reason: string }>; migrated: boolean; cut: string[] };
-async function api(path: string, body: unknown) {
-  const r = await fetch(`${relay.url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ cv: PROTOCOL_VERSION, ...(body as object) }) });
+async function api(path: string, body: unknown, base = relay.url) {
+  const r = await fetch(`${base}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ cv: PROTOCOL_VERSION, ...(body as object) }) });
   return { status: r.status, body: (await r.json()) as Reply & Record<string, unknown> };
 }
 const op = (o: ProgressOp, tz = 0, at = Date.now()) => ({ ...o, at, tz });
@@ -129,38 +129,40 @@ describe('anti-cheat (live hotfix)', () => {
     expect(typeof good.body.vtrophies).toBe('number');
   }, 120_000);
 
-  it('a lost battle can\'t be dodged by sending a broken record, on /api/result or through sync (audit S4)', async () => {
-    const a = newPlayer();
-    const synced = await api('sync', { ...a, ops: [op({ t: 'tutorial', summary: { result: 'win', crowns: 3, elixir: 0, chaosPicks: 0, deployed: {} } }), op({ t: 'open', slot: 0, gems: false })] });
-    let me = profileFromProgress(synced.body.progress);
-    // first some verified trophies to lose: win a real battle
-    let v = 0;
-    for (let i = 0; i < 4 && v === 0; i++) {
-      const m = (await api('match', { ...a, trophies: 0 })).body as unknown as { match: string; seed: number; botTrophies: number };
-      const t = Date.now();
-      const rec = playBattle(me, m.seed, m.botTrophies);
-      const wait = (rec.result.tick / 20) * 1000 * PACE - (Date.now() - t) + 300;
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      const r = await api('result', { ...a, match: m.match, record: rec });
-      v = r.body.vtrophies as number;
-      me = profileFromProgress((await api('sync', { ...a, ops: [] })).body.progress);
-    }
-    expect(v).toBeGreaterThan(0);
-    // lost a battle? send nonsense instead of the record: it counts as the loss
-    const m1 = (await api('match', { ...a, trophies: 0 })).body as unknown as { match: string };
-    const dodge = await api('result', { ...a, match: m1.match, record: { v: 0 } });
-    expect(dodge.body).toMatchObject({ verified: false, outcome: 'loss' });
-    expect(dodge.body.vtrophies as number).toBeLessThan(v);
-    v = dodge.body.vtrophies as number;
-    // ...and it can't be sent again
-    expect((await api('result', { ...a, match: m1.match, record: { v: 0 } })).status).toBe(404);
-    // the same through sync: a battle tied to the server's match with someone else's record
-    if (v > 0) {
-      const m2 = (await api('match', { ...a, trophies: 0 })).body as unknown as { match: string; seed: number; botTrophies: number };
-      const other = playBattle(me, m2.seed + 1, m2.botTrophies);
-      const s = await api('sync', { ...a, ops: [op({ t: 'battle', record: other, match: m2.match }, 0, Date.now() + 3_600_000)] });
-      expect(s.body.rejected.length).toBe(1);
-      expect(s.body.vtrophies as number).toBeLessThan(v);
-    }
+  it('a lost battle can\'t be dodged by a broken record on /api/result or sync (audit S4)', async () => {
+    // Pacing already has a separate acceptance test. Here remove its real-time
+    // wait only on a private local relay so a random first deck/result cannot
+    // decide whether the loss protections get tested.
+    const fast = await startLocalRelay(8796, { API_PER_IP: 1000, MIGRATE_BEFORE: 1, BATTLE_PACE: 0 });
+    const checked = (path:string,body:unknown)=>api(path,body,fast.url);
+    try {
+      const a = newPlayer();
+      const synced = await checked('sync', { ...a, ops: [op({ t: 'tutorial', summary: { result: 'win', crowns: 3, elixir: 0, chaosPicks: 0, deployed: {} } }), op({ t: 'open', slot: 0, gems: false })] });
+      expect(synced.body.rejected).toEqual([]);
+      const me = profileFromProgress(synced.body.progress);
+      // Use only a genuinely played and relay-verified ranked battle for the
+      // precondition. No artificial trophies, test endpoint or skipped branch.
+      let v=0;
+      for(let attempt=0;attempt<32&&v===0;attempt++){
+        const m=(await checked('match',{...a,trophies:0})).body as unknown as {match:string;seed:number;botTrophies:number};
+        const rec=playBattle(me,m.seed,m.botTrophies);
+        const r=await checked('result',{...a,match:m.match,record:rec});
+        expect(r.body.verified).toBe(true);
+        v=r.body.vtrophies as number;
+      }
+      expect(v).toBeGreaterThanOrEqual(30);
+      const m1=(await checked('match',{...a,trophies:0})).body as unknown as {match:string};
+      const dodge=await checked('result',{...a,match:m1.match,record:{v:0}});
+      const afterResult=v+trophyChange(v,'loss');
+      expect(dodge.body).toMatchObject({verified:false,outcome:'loss',vtrophies:afterResult});
+      expect(afterResult).toBeGreaterThan(0);
+      expect((await checked('result',{...a,match:m1.match,record:{v:0}})).status).toBe(404);
+
+      const m2=(await checked('match',{...a,trophies:0})).body as unknown as {match:string;seed:number;botTrophies:number};
+      const other=playBattle(me,(m2.seed+1)>>>0,m2.botTrophies);
+      const s=await checked('sync',{...a,ops:[op({t:'battle',record:other,match:m2.match})]});
+      expect(s.body.rejected).toHaveLength(1);
+      expect(s.body.vtrophies).toBe(afterResult+trophyChange(afterResult,'loss'));
+    }finally { fast.stop(); }
   }, 120_000);
 });

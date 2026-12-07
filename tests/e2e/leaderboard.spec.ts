@@ -3,6 +3,7 @@
 // count anywhere (the server keeps the progress, so the phone's trophies go back too); the
 // leaderboard shows the top list and your rank.
 import { expect, test, type Page } from '@playwright/test';
+import { trophyChange } from '@games/chaos-core';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 const RELAY = process.env.RELAY_URL ?? 'ws://127.0.0.1:8787';
@@ -55,7 +56,7 @@ test('only server-checked battles count on the leaderboard; it shows the top and
   expect(await page.evaluate(() => window.__chaos!.profile().stats.battles)).toBe(1);
 
   // back to the menu, then a doctored battle: the phone shows a win for a moment, the server
-  // re-runs it, refuses it, and its copy (no win) comes back
+  // refuses the win and records only the authoritative ranked loss (audit S4).
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await battle(page, true);
   // (toasts stack: the first battle's "Leaderboard: ... (verified)" toast may still be showing)
@@ -63,7 +64,7 @@ test('only server-checked battles count on the leaderboard; it shows the top and
   await page.waitForFunction(() => (window.__chaos!.syncInfo!() as { status: string }).status === 'synced', null, { timeout: 30_000 });
   const a2 = await account(page);
   expect(a2.local).toBe(a1.local);
-  expect(a2.vtrophies).toBe(a1.vtrophies);
+  expect(a2.vtrophies).toBe(a1.vtrophies + trophyChange(a1.vtrophies, 'loss'));
   expect(await page.evaluate(() => window.__chaos!.profile().stats.battles)).toBe(1);
 
   // the leaderboard on the Friends tab, and the full top 100 with my row

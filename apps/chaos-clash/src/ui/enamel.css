@@ -409,7 +409,7 @@
 .cc-cardinfo .ci-cost svg { display: none; }
 .cc-cardinfo .ci-cost b { font: 700 20px var(--title); color: var(--e-cream); padding-bottom: 3px; text-shadow: 0 1.3px 0 #392766, 1.3px 0 0 #392766, -1.3px 0 0 #392766; }
 .cc-cardinfo .ci-title { flex: 1; min-width: 0; }
-.cc-cardinfo .ci-title h2 { margin: 0; font: 700 28px/1 var(--title); color: var(--e-cream); text-shadow: var(--ol); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-cardinfo .ci-title h2 { margin: 0; font: 700 clamp(17px,5.35vw,28px)/1.05 var(--title); color: var(--e-cream); text-shadow: var(--ol); white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
 .cc-cardinfo .cc-rarity { display: inline; padding: 0; background: none; border: 0; font: 600 12px var(--title); letter-spacing: 0.8px; text-transform: uppercase; color: var(--e-cream); text-shadow: var(--ol1); }
 .cc-cardinfo .ci-level { flex: none; width: 54px; height: 46px; border-radius: 11px; border: 2px solid var(--e-key); background: var(--e-mint-face); box-shadow: var(--e-depth-mint); display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--e-key); }
 .cc-cardinfo .ci-level small { font: 600 10px var(--title); text-transform: uppercase; letter-spacing: 0.5px; } .cc-cardinfo .ci-level b { font: 700 20px/1 var(--title); }

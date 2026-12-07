@@ -1,3 +1,4 @@
+import type { MasteryStarLoadout } from '@games/chaos-core';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  CHAOS CLASH ONLINE - MESSAGES between the game and the relay server  ║
 // ╚══════════════════════════════════════════════════════════════════════╝
@@ -96,6 +97,8 @@ export interface MatchStart {
   /** your seat (= your team in 1v1) */
   you: Seat;
   equal: boolean;
+  /** Verified appearance per seat, not replay or gameplay input. */
+  masteryStars?: MasteryStarLoadout[];
   /** 2v2: which seats a bot plays */
   bots?: boolean[];
 }

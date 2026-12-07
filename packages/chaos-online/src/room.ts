@@ -1,4 +1,4 @@
-import { countQuestEvents, isEarnableEmote, isFreeEmote, type QuestBattleCounters } from '@games/chaos-core';
+import { collectMasteryPlays, countQuestEvents, masteryStar, isEarnableEmote, isFreeEmote, type MasteryBattleCounts, type MasteryStarLoadout, type QuestBattleCounters } from '@games/chaos-core';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  CHAOS CLASH ONLINE - ONE ROOM (runs inside a Cloudflare Durable      ║
 // ║  Object, but is plain TypeScript: time, randomness and sockets are    ║
@@ -68,6 +68,7 @@ export interface OnlineResult {
   winner: Team | null;
   match: number;
   quest?: [QuestBattleCounters, QuestBattleCounters];
+  masteryPlays?: [MasteryBattleCounts, MasteryBattleCounts];
   /** the loser left (a forfeit), and how long the match had run: an early forfeit wins nothing */
   left?: boolean;
   ticks?: number;
@@ -128,6 +129,8 @@ interface Player {
   emotes: TokenBucket;
   /** Authenticated directory result, never read from Hello. */
   verifiedEmotes: string[];
+  /** Render-only Directory result, passed separately from any client Hello. */
+  masteryStars: MasteryStarLoadout;
   drops: number;
   rematch: boolean;
   /** the player's id when the relay checked their key (null = playing without an account) */
@@ -137,6 +140,7 @@ interface Player {
 interface MatchState {
   startedAt?:number;
   quest: QuestBattleCounters[];
+  masteryPlays?: [MasteryBattleCounts, MasteryBattleCounts];
   n: number;
   options: SimOptions;
   names: string[];
@@ -153,7 +157,7 @@ interface MatchState {
   resultSent: boolean;
 }
 
-type SavedPlayer = Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLevel' | 'connected' | 'droppedAt' | 'left' | 'horizon' | 'rematch'> & { accountId?: string | null; verifiedEmotes?: string[]; verifiedEvolution?: EvolutionId } & { human?: boolean; ai?: boolean; botSkill?: BotSkill | null; trophies?: number; botState?: BotState; pending?: Command[] };
+type SavedPlayer = Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLevel' | 'connected' | 'droppedAt' | 'left' | 'horizon' | 'rematch'> & { accountId?: string | null; verifiedEmotes?: string[]; verifiedEvolution?: EvolutionId; masteryStars?: MasteryStarLoadout } & { human?: boolean; ai?: boolean; botSkill?: BotSkill | null; trophies?: number; botState?: BotState; pending?: Command[] };
 
 /** what gets saved in Durable Object storage (enough to rebuild the room after a restart) */
 export type PublicPair = { id: string; owners: [string, string]; until: number };
@@ -228,7 +232,16 @@ export function cleanCommand(c: unknown): NetCommand | null {
   }
 }
 
-function newPlayer(h: Hello, deck: CardId[], token: string, verifiedEmotes: readonly string[] = [], verifiedEvolution?: EvolutionId): Player {
+function cleanMasteryStars(deck: readonly CardId[], verified: MasteryStarLoadout | undefined): MasteryStarLoadout {
+  const out: MasteryStarLoadout={};
+  for (const card of deck) {
+    const rank=masteryStar(verified?.[card]);
+    if(rank)out[card]=rank;
+  }
+  return out;
+}
+
+function newPlayer(h: Hello, deck: CardId[], token: string, verifiedEmotes: readonly string[] = [], verifiedEvolution?: EvolutionId, verifiedStars?: MasteryStarLoadout): Player {
   return {
     human: true, bot: null, botSkill: null, trophies: isInt(h.trophies) ? Math.max(0, Math.min(100_000, h.trophies)) : 0,
     name: cleanName(h.name), token, deck, levels: cleanLevels(deck, h.levels),
@@ -239,6 +252,7 @@ function newPlayer(h: Hello, deck: CardId[], token: string, verifiedEmotes: read
     emotes: new TokenBucket(LIMITS.emotes.capacity, LIMITS.emotes.perSecond),
     verifiedEmotes: verifiedEmotes.filter(isEarnableEmote),
     verifiedEvolution: isEvolutionId(verifiedEvolution) && deck.includes(verifiedEvolution) ? verifiedEvolution : undefined,
+    masteryStars:cleanMasteryStars(deck,verifiedStars),
     drops: 0, rematch: false,
     accountId: typeof h.accountId === 'string' && /^[0-9a-f]{32}$/.test(h.accountId) ? h.accountId : null,
   };
@@ -339,7 +353,7 @@ export class RoomCore {
   // ------------------------------------------------------------------ joining
 
   /** first message on a new socket: create / join / rejoin. Returns the player's team. */
-  hello(raw: unknown, now: number, verifiedEmotes: readonly string[] = [], verifiedEvolution?: EvolutionId): { ok: true; team: Seat } | { ok: false; code: ErrorCode; message: string } {
+  hello(raw: unknown, now: number, verifiedEmotes: readonly string[] = [], verifiedEvolution?: EvolutionId, verifiedStars?: MasteryStarLoadout): { ok: true; team: Seat } | { ok: false; code: ErrorCode; message: string } {
     this.now = now;
     const fail = (code: ErrorCode, message: string) => ({ ok: false as const, code, message });
     let h = raw as Hello;
@@ -360,7 +374,7 @@ export class RoomCore {
         this.equal = !!opt.event;
         t.startAt = now + this.timings.countdownMs;
         this.players = [
-          newPlayer({...h, levels: opt.levels?.[0] ?? {}, towerLevel: opt.towerLevels?.[0] ?? 1}, opt.decks[0].slice(), this.io.token(), verifiedEmotes),
+          newPlayer({...h, levels: opt.levels?.[0] ?? {}, towerLevel: opt.towerLevels?.[0] ?? 1}, opt.decks[0].slice(), this.io.token(), verifiedEmotes, undefined, verifiedStars),
           {...newPlayer({...h, name: t.opponent.name, accountId: undefined, levels: opt.levels?.[1] ?? {}, towerLevel: opt.towerLevels?.[1] ?? 1}, opt.decks[1].slice(), this.io.token()),
             human: false, connected: false, botSkill: t.opponent.skill},
         ];
@@ -408,7 +422,7 @@ export class RoomCore {
       if (seat !== 0 && seat !== 1) return fail('not_found', 'That pairing is not available.');
       const player = this.players[seat];
       if (player?.connected) return fail('taken', 'This seat is already connected.');
-      this.players[seat] = newPlayer(h, deck, this.io.token(), verifiedEmotes, verifiedEvolution);
+      this.players[seat] = newPlayer(h, deck, this.io.token(), verifiedEmotes, verifiedEvolution, verifiedStars);
       this.sendRoom(seat);
       this.lobby();
       this.dirty = true;
@@ -421,7 +435,7 @@ export class RoomCore {
       if (this.players[0]) return fail('taken', 'That room is already taken.');
       this.size = !this.event && h.size === 4 ? 4 : 2;
       this.players = Array(this.size).fill(null);
-      this.players[0] = newPlayer(h, deck, this.io.token(), verifiedEmotes, verifiedEvolution);
+      this.players[0] = newPlayer(h, deck, this.io.token(), verifiedEmotes, verifiedEvolution, verifiedStars);
       this.equal = !!this.event || h.equal !== false;
       this.sendRoom(0);
       if (this.size === 4) this.lobby();
@@ -441,7 +455,7 @@ export class RoomCore {
       const order: Seat[] = h.team === 1 ? [1, 3, 2] : h.team === 0 ? [2, 1, 3] : [2, 1, 3];
       const seat = order.find((s) => !this.players[s]);
       if (seat === undefined) return fail('full', 'That room already has four players.');
-      this.players[seat] = newPlayer(h, deck, this.io.token(), verifiedEmotes, verifiedEvolution);
+      this.players[seat] = newPlayer(h, deck, this.io.token(), verifiedEmotes, verifiedEvolution, verifiedStars);
       this.sendRoom(seat);
       this.lobby();
       this.dirty = true;
@@ -451,7 +465,7 @@ export class RoomCore {
     if (h.mode === 'join') {
       if (this.status === 'new' || !this.players[0]) return fail('not_found', 'No room with that code.');
       if (this.players[1] || this.status !== 'waiting') return fail('full', 'That room already has two players.');
-      this.players[1] = newPlayer(h, deck, this.io.token(), verifiedEmotes, verifiedEvolution);
+      this.players[1] = newPlayer(h, deck, this.io.token(), verifiedEmotes, verifiedEvolution, verifiedStars);
       this.sendRoom(1);
       this.beginMatch(now);
       return { ok: true, team: 1 };
@@ -494,7 +508,10 @@ export class RoomCore {
 
   private matchStart(seat: Seat): MatchStart {
     const m = this.match!;
-    return { match: m.n, options: m.options, names: m.names, you: seat, equal: this.equal, ...((this.size === 4 || this.event?.bot || this.tournament) ? { bots: m.bots } : {}) };
+    const masteryStars=m.options.decks.map((deck,i)=>cleanMasteryStars(deck,this.players[i]?.masteryStars));
+    return { match: m.n, options: m.options, names: m.names, you: seat, equal: this.equal,
+      ...(masteryStars.some(s=>Object.keys(s).length)?{masteryStars}:{}),
+      ...((this.size === 4 || this.event?.bot || this.tournament) ? { bots: m.bots } : {}) };
   }
 
   private sendResume(team: Seat) {
@@ -581,7 +598,9 @@ export class RoomCore {
     this.matchCount++;
     this.match = {
       n: this.matchCount, startedAt:now, options, names: ps.map((p) => p.name), bots: ps.map((p) => !p.human), H: -1, sim: new Simulation(options), log: [], hashes: {},
-      quest: ps.map(() => ({ deploys: 0, unstoppable: 0 })), result: null, verdicts: ps.map(() => 'missing' as ReplayVerdict), runners: ps.map(() => null), verifyDeadline: 0, resultSent: false,
+      quest: ps.map(() => ({ deploys: 0, unstoppable: 0 })),
+      ...(!this.event && !this.tournament && ps.length === 2 && ps.every(p => !!p.accountId) ? {masteryPlays: [{}, {}] as [MasteryBattleCounts, MasteryBattleCounts]} : {}),
+      result: null, verdicts: ps.map(() => 'missing' as ReplayVerdict), runners: ps.map(() => null), verifyDeadline: 0, resultSent: false,
     };
     for (const [i, p] of ps.entries()) {
       p.horizon = -1; p.nextSeq = 0; p.buffer.clear(); p.pending = []; p.rematch = false; p.drops = 0;
@@ -760,6 +779,9 @@ export class RoomCore {
       }
       sim.step();
       for (let s = 0 as Seat; s < this.size; s++) countQuestEvents(sim.events, s, m.quest[s]);
+      if (m.masteryPlays && sim.events.length) {
+        collectMasteryPlays(sim.events, 0, m.masteryPlays[0]); collectMasteryPlays(sim.events, 1, m.masteryPlays[1]);
+      }
       m.H = T;
       if (sim.tick % HASH_EVERY === 0) m.hashes[sim.tick] = sim.hash();
       if (sim.tick % 400 === 0) this.dirty = true; // a safety save every 20 s of play
@@ -853,7 +875,7 @@ export class RoomCore {
     if (this.size === 2 && this.verified() && m.result && a?.accountId && b?.accountId && a.accountId !== b.accountId) {
       this.io.report?.({ key: `${this.code}:${this.createdAt}:${m.n}`, players: [a.accountId, b.accountId], winner: m.result.winner as Team | null, match: m.n,
         left: m.result.reason === 'opponent left', ticks: m.result.tick,
-        ...(m.result.reason === 'opponent left' ? {} : { quest: [m.quest[0], m.quest[1]], startedAt:m.startedAt, completedCrownScore:[m.result.stars[0],m.result.stars[1]] }) });
+        ...(m.result.reason === 'opponent left' ? {} : { quest: [m.quest[0], m.quest[1]], startedAt:m.startedAt, completedCrownScore:[m.result.stars[0],m.result.stars[1]], masteryPlays:m.masteryPlays }) });
     }
   }
 
@@ -976,7 +998,7 @@ export class RoomCore {
     const m = this.match;
     return {
       v: 1, protocol: PROTOCOL_VERSION, publicPair: this.publicPair, event: this.event, tournament: this.tournament, draft: this.draft, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
-      players: this.players.map((p) => p && { accountId: p.accountId, verifiedEmotes: p.verifiedEmotes.slice(), verifiedEvolution:p.verifiedEvolution, name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies, ...(this.tournament ? {botState: p.bot?.snapshot(), pending: p.pending.map(c => ({...c}))} : {}) }),
+      players: this.players.map((p) => p && { accountId: p.accountId, verifiedEmotes: p.verifiedEmotes.slice(), verifiedEvolution:p.verifiedEvolution, masteryStars:{...p.masteryStars}, name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies, ...(this.tournament ? {botState: p.bot?.snapshot(), pending: p.pending.map(c => ({...c}))} : {}) }),
       match: m && { n: m.n, startedAt:m.startedAt, options: m.options, names: m.names, bots: m.bots, H: m.H, log: m.log, hashes: m.hashes, result: m.result, verdicts: m.verdicts, verifyDeadline: m.verifyDeadline, resultSent: m.resultSent },
     };
   }
@@ -987,7 +1009,7 @@ export class RoomCore {
     r.publicPair = s.protocol === PROTOCOL_VERSION ? s.publicPair : undefined;
     Object.assign(r, { status: s.status, code: s.code, createdAt: s.createdAt, equal: s.equal, matchCount: s.matchCount, endedAt: s.endedAt, size: s.size ?? 2, event: s.event, tournament: s.tournament, draft: s.draft });
     r.players = s.players.map((p, i) => p && {
-      ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: s.code, name: p.name, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, trophies: p.trophies }, p.deck, p.token, p.verifiedEmotes, p.verifiedEvolution),
+      ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: s.code, name: p.name, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, trophies: p.trophies }, p.deck, p.token, p.verifiedEmotes, p.verifiedEvolution, p.masteryStars),
       levels: p.levels, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, nextSeq: -1,
       accountId: p.accountId ?? null,
       human: p.human ?? true, botSkill: p.botSkill ?? null,
@@ -1010,12 +1032,19 @@ export class RoomCore {
     if (s.match) {
       const sim = new Simulation(s.match.options);
       for (const c of s.match.log) sim.queue({ ...c });
+      // Build the same counters from confirmed moves after a Room resumes. Old
+      // snapshots do not need a serialized stat field or a protocol bump.
+      const masteryPlays: [MasteryBattleCounts, MasteryBattleCounts] | undefined =
+        !r.event && !r.tournament && s.match.names.length===2 && r.players.slice(0,2).every(p=>!!p?.accountId) ? [{}, {}] : undefined;
       const quest = s.match.names.map(() => ({ deploys: 0, unstoppable: 0 }));
       while (sim.tick <= s.match.H && !sim.result) {
         sim.step();
         for (let seat = 0 as Seat; seat < quest.length; seat++) countQuestEvents(sim.events, seat, quest[seat]);
+        if(masteryPlays && sim.events.length) {
+          collectMasteryPlays(sim.events, 0, masteryPlays[0]); collectMasteryPlays(sim.events, 1, masteryPlays[1]);
+        }
       }
-      r.match = { ...s.match, quest, bots: s.match.bots ?? s.match.names.map(() => false), sim, runners: s.match.names.map(() => null) };
+      r.match = { ...s.match, quest, masteryPlays, bots: s.match.bots ?? s.match.names.map(() => false), sim, runners: s.match.names.map(() => null) };
       // horizons can't be behind what was already confirmed
       for (const p of r.players) if (p) p.horizon = Math.max(p.horizon, s.match.H);
     }

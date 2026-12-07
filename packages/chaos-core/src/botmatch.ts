@@ -8,6 +8,7 @@
 // (bot included) and only counts the trophies if it ends exactly the same way.
 import { makeBotOpponent, type BotOpponent } from './botSetup';
 import { Bot } from './bot';
+import { collectMasteryPlays, type MasteryBattleCounts } from './masteryTrack';
 import { CARDS, deckProblem, type CardId } from './balance';
 import { MAX_MATCH_TICKS, Simulation, type Command, type SimOptions } from './sim';
 import type { Team } from './arena';
@@ -82,7 +83,7 @@ export function botRecordProblem(r: unknown): string | null {
 export type BotVerdict = { ok: true; winner: Team | null; stars: [number, number]; tick: number } | { ok: false; reason: string };
 
 /** Re-run the match with the real bot and the player's moves; it must end the way the player said. */
-export function verifyBotMatch(r: BotMatchRecord): BotVerdict {
+export function verifyBotMatch(r: BotMatchRecord, onVerifiedPlays?: (plays: Readonly<MasteryBattleCounts>) => void): BotVerdict {
   const problem = botRecordProblem(r);
   if (problem) return { ok: false, reason: problem };
   const { options, bot } = botMatchOptions(r);
@@ -90,13 +91,17 @@ export function verifyBotMatch(r: BotMatchRecord): BotVerdict {
   const brain = new Bot(1, bot.skill, botBrainSeed(r.seed));
   for (const c of r.commands) sim.queue({ ...c });
   const limit = MAX_MATCH_TICKS;
+  const plays: MasteryBattleCounts = {};
   while (!sim.result && sim.tick < limit) {
     for (const c of brain.think(sim)) sim.queue(c);
     sim.step();
+    if (onVerifiedPlays && sim.events.length) collectMasteryPlays(sim.events, 0, plays);
   }
   if (!sim.result) return { ok: false, reason: 'no result' };
   const got = { winner: sim.result.winner, stars: sim.result.stars, tick: sim.result.tick };
   if (got.winner !== r.result.winner || got.stars[0] !== r.result.stars[0] || got.stars[1] !== r.result.stars[1] || got.tick !== r.result.tick) return { ok: false, reason: 'result differs' };
+  // Only accepted simulation events are forwarded, and only once the whole result verified.
+  onVerifiedPlays?.(plays);
   return { ok: true, ...got };
 }
 

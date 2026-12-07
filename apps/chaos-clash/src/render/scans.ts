@@ -76,6 +76,8 @@ export interface Scan {
   rexTailTurn?: true;
   /** the artist's team-paint mask (white = team colour), same UVs as `map`; `map`'s alpha is baked shade */
   teamMask?: THREE.Texture;
+  /** Loaded discrete LOD and asset name, for strictly versioned cosmetic art. */
+  sourceFile?: string;
   /** drawn height per world unit of footprint (see unitSize.scanHeight) */
   heightK?: number;
 }
@@ -139,7 +141,7 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
       const teamMask = m.pipeline === 'astra' || m.pipeline === 'blender' ? std.aoMap ?? undefined : undefined;
       if (teamMask) teamMask.colorSpace = THREE.NoColorSpace;
       out.set(kind, {
-        kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, bones: e.rig, tris: e.tris, bytes: e.bytes, skin, rexJawSocket, rexTailTurn: kind === 'reactorRex' ? m.rexTailTurn : undefined, teamMask, pbr, heightK: m.heightK,
+        kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, bones: e.rig, tris: e.tris, bytes: e.bytes, skin, rexJawSocket, rexTailTurn: kind === 'reactorRex' ? m.rexTailTurn : undefined, teamMask, pbr, sourceFile:e.file, heightK: m.heightK,
         // (the artist's models carry no normal / roughness maps; the occlusion slot is the team mask)
         normalMap: skin ? undefined : std.normalMap ?? undefined, rmMap: skin ? undefined : std.roughnessMap ?? std.metalnessMap ?? undefined,
       });

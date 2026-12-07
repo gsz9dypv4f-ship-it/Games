@@ -136,7 +136,7 @@ export interface ApplyOptions {
   summary?: BattleSummary;
   /** server side: check the record (owned cards, levels, the bot's strength) and re-run it */
   verify?: boolean;
-  onVerifiedBattle?: (won: boolean, counters: QuestBattleCounters, crowns: number) => void;
+  onVerifiedBattle?: (won: boolean, counters: QuestBattleCounters, crowns: number, played: SummaryCounter['deployed']) => void;
   /** Trusted relay value; the phone's last confirmed snapshot only for its optimistic UI. */
   verifiedTrophies?: number;
   /** server side: the smallest bot trophy count allowed (the player's trophies; or the server's match) */
@@ -161,7 +161,7 @@ export function applyOp(p: Profile, op: TimedOp, o: ApplyOptions = {}): OpResult
         const v = replayBotMatch(r);
         if (!v.ok) return bad(v.reason);
         summary = v.summary;
-        o.onVerifiedBattle?.(summary.result === 'win', v.quest, summary.crowns);
+        o.onVerifiedBattle?.(summary.result === 'win', v.quest, summary.crowns, summary.deployed);
       }
       if (!summary) return bad('no summary');
       return res(applyBattle(p, summary, now, tz));
