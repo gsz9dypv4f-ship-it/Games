@@ -29,6 +29,8 @@ export interface Env {
   MIGRATE_BEFORE?: string;
   /** One canonical launch date e.g. 2026-12-07. Unset keeps the free pass off. */
   SEASON_START_UTC?: string;
+  /** Private feature gate; wallet only, never changes a battle. */
+  EVOLUTION_PREVIEW?: string;
   /** optional overrides (tests use short timers): */
   ROOM_EXPIRE_MS?: string;
   RECONNECT_MS?: string;
@@ -41,7 +43,7 @@ export interface Env {
 
 const VERSION = 1;
 /** API calls that change something (rate-limited per IP) */
-const WRITES = new Set(['/api/name', '/api/friend', '/api/invite', '/api/match', '/api/result', '/api/tournament', '/api/season-pass']);
+const WRITES = new Set(['/api/name', '/api/friend', '/api/invite', '/api/match', '/api/result', '/api/tournament', '/api/season-pass', '/api/evolutions']);
 const MAX_MESSAGE = 300_000;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -85,7 +87,7 @@ function sameVersion(body: string): boolean {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    if (url.pathname === '/health' || url.pathname === '/') return json({ ok: true, service: 'chaos-clash-relay', version: VERSION, features: { public2v2: true, tournaments: true, seasonPass: configuredSeasonStart(env.SEASON_START_UTC) !== undefined } });
+    if (url.pathname === '/health' || url.pathname === '/') return json({ ok: true, service: 'chaos-clash-relay', version: VERSION, features: { public2v2: true, tournaments: true, evolutions: env.EVOLUTION_PREVIEW === '1', seasonPass: configuredSeasonStart(env.SEASON_START_UTC) !== undefined } });
     if (url.pathname === '/events' && req.method === 'GET') {
       // Events owns the Season Pass entry. Advertise it in this existing request
       // so the tab need not fetch a second capability endpoint before rendering.

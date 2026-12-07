@@ -10,7 +10,7 @@ type Storage = {
 type Prize = { source:'chest'; tier:'legendary'|'chaos' }
   | { source:'season'; tier:54|90 }
   | { source:'tournament'; tier:6|9|12 };
-type ConfirmedShardAward = Prize & { owner:string; receipt:string };
+export type ConfirmedShardAward = Prize & { owner:string; receipt:string };
 
 function shardsFor(p:Prize) {
   if (p.source==='chest') return p.tier==='chaos'?2:p.tier==='legendary'?1:0;

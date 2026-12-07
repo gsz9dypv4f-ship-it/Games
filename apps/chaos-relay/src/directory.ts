@@ -1,3 +1,4 @@
+import { EvolutionWallet, type ConfirmedShardAward } from './evolutionWallet';
 import { SeasonLedger } from './seasonLedger';
 import { seasonRequest } from './seasonService';
 import { configuredSeasonStart, verifiedBotCrowns, verifiedRoomCrowns } from './seasonReceipts';
@@ -106,6 +107,7 @@ export class Directory extends DurableObject<Env> {
   private sql: SqlStorage;
   private tournament: TournamentStore;
   private season?: SeasonLedger;
+  private evolutions?: EvolutionWallet;
   /** a battle can't end sooner after the previous one than this share of its own length (0 = off, for fast test games) */
   private pace: number;
   private queueRooms?: DurableObjectNamespace;
@@ -121,6 +123,7 @@ export class Directory extends DurableObject<Env> {
     this.queueRooms = env.ROOM;
     this.sql.exec('CREATE TABLE IF NOT EXISTS public_queue (id INTEGER PRIMARY KEY, data TEXT NOT NULL)');
     this.tournament = new TournamentStore(ctx.storage);
+    if (env.EVOLUTION_PREVIEW === '1') this.evolutions = new EvolutionWallet(ctx.storage);
     const epoch=configuredSeasonStart(env.SEASON_START_UTC);
     if(epoch!==undefined)this.season=new SeasonLedger(ctx.storage,epoch);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS players (
@@ -226,6 +229,7 @@ export class Directory extends DurableObject<Env> {
       case 'result': return this.result(meRow, b, now);
       case 'tournament': return this.handleTournament(meRow, b, now);
       case 'season-pass': return this.handleSeason(meRow.id,b,now);
+      case 'evolutions': return this.handleEvolutions(meRow.id,b);
       case 'quest-journal': return this.questJournal(meRow.id, b, now);
       case 'top': return ok(this.top(meRow.id));
       case 'sync': return this.sync(meRow, b, now);
@@ -566,6 +570,25 @@ export class Directory extends DurableObject<Env> {
 
   // ------------------------------------------------------------------ server-stored progress
 
+  private handleEvolutions(id: string, b: Body): ApiResult {
+    const wallet = this.evolutions;
+    if (!wallet) return fail(404, 'evolutions_unavailable', 'Evolutions are not open.');
+    const progress = this.loadProgress(id);
+    if (!progress) return fail(409, 'sync_first', 'Sync your profile first.');
+    if (progress.p.tutorial !== 'done') return fail(409, 'tutorial', 'Finish the tutorial first.');
+    const ownsCard = (card: string) => Object.hasOwn(progress.p.cards, card);
+    if (b.action === 'read') return ok({ wallet: wallet.read(id) });
+    if (b.action === 'unlock') {
+      const next = wallet.unlock(id, b.card, ownsCard);
+      return next ? ok({ wallet: next }) : fail(409, 'evolution_locked', 'Own the card and earn six shards first.');
+    }
+    if (b.action === 'equip') {
+      const next = b.card === null || (typeof b.card === 'string' && ownsCard(b.card)) ? wallet.equip(id, b.card) : null;
+      return next ? ok({ wallet: next }) : fail(409, 'evolution_locked', 'Only an unlocked evolution can be equipped.');
+    }
+    return fail(400, 'bad_request', 'Unknown evolution action.');
+  }
+
   private handleSeason(id:string, b:Body, now:number):ApiResult {
     if(!this.season)return fail(404,'season_unavailable','The Season Pass is not open.');
     return seasonRequest(this.season,{
@@ -576,6 +599,11 @@ export class Directory extends DurableObject<Env> {
         if(!exists)return false;
         this.sql.exec('UPDATE progress SET data=?,ver=? WHERE id=?',JSON.stringify(progressOf(profile)),exists.row.ver+1,owner);
         return true;
+      },
+      onClaim: (owner, season, milestone) => {
+        if (milestone === 54 || milestone === 90) {
+          this.evolutions?.recordInPrizeTransaction({owner, source:'season', tier:milestone, receipt:`${season}:${milestone}`});
+        }
       },
     },id,b,now);
   }
@@ -647,9 +675,13 @@ export class Directory extends DurableObject<Env> {
       if (typeof b.period !== 'number' || !Number.isSafeInteger(b.period) || b.period > period || b.period < period - 4 || typeof b.tier !== 'number') {
         return fail(400, 'bad_request', 'Invalid challenge reward.');
       }
+      const { period: earnedPeriod, tier } = b;
       let reward: ReturnType<typeof grantChest> | undefined;
-      const taken = this.tournament.take(id, mode, b.period, b.tier, kind => {
+      const taken = this.tournament.take(id, mode, earnedPeriod, tier, kind => {
         reward = grantChest(cur.p, kind, arenaIndex(cur.p.trophies));
+        if (tier === 6 || tier === 9 || tier === 12) {
+          this.evolutions?.recordInPrizeTransaction({owner:id, source:'tournament', tier, receipt:`${mode}:${earnedPeriod}:${tier}`});
+        }
         this.sql.exec('UPDATE progress SET data=?, ver=? WHERE id=?', JSON.stringify(progressOf(cur.p)), cur.row.ver + 1, id);
         return true;
       });
@@ -706,6 +738,7 @@ export class Directory extends DurableObject<Env> {
       tzAt = (cur.row as ProgressRow & { tz_at?: number }).tz_at ?? 0;
     }
     const rejected: Array<{ i: number; reason: string }> = [];
+    const chestAwards: ConfirmedShardAward[] = [];
     let applied = 0, battles = 0;
     for (const [i, raw] of ops.entries()) {
       if (!raw || typeof raw !== 'object' || typeof raw.t !== 'string') { rejected.push({ i, reason: 'bad op' }); applied++; continue; }
@@ -716,6 +749,8 @@ export class Directory extends DurableObject<Env> {
       const asked = int(raw.tz, -14 * 60, 14 * 60);
       if (tz === null || (asked !== tz && now - tzAt >= TZ_CHANGE_MS)) { tzAt = now; tz = asked; }
       const op = { ...raw, at: Math.max(at, Math.min(now, int(raw.at, 0, now))), tz } as TimedOp;
+      const slot = op.t === 'open' ? int(op.slot, 0, 3) : -1;
+      const chest = this.evolutions && slot >= 0 ? p.chests[slot]?.kind : undefined;
       const why = this.opProblem(me, p, op, lastBattle, seeds);
       const r = why ? { ok: false as const, reason: why } : applyOp(p, op, { verify: true, verifiedTrophies: this.verifiedTrophies(me.id), minBotTrophies: op.t === 'battle' && !op.match ? p.trophies : undefined,
         onVerifiedBattle: op.t === 'battle' ? (won, counters, crowns) => {
@@ -736,6 +771,9 @@ export class Directory extends DurableObject<Env> {
       if (!r.ok) rejected.push({ i, reason: r.reason });
       else {
         at = op.at;
+        if (chest === 'legendary' || chest === 'chaos') {
+          chestAwards.push({owner:me.id, source:'chest', tier:chest, receipt:`slots:${p.stats.chestsOpened ?? 0}`});
+        }
         if (op.t === 'battle') { lastBattle = op.at; seeds = [...seeds, op.record.seed].slice(-SEEDS_KEPT); }
       }
       applied++;
@@ -744,7 +782,14 @@ export class Directory extends DurableObject<Env> {
     at = Math.max(at, now);
     ver++;
     const prog = progressOf(p);
-    this.sql.exec('UPDATE progress SET data = ?, ver = ?, at = ?, last_battle = ?, seeds = ?, tz = ?, tz_at = ? WHERE id = ?', JSON.stringify(prog), ver, at, lastBattle, JSON.stringify(seeds), tz, tzAt, me.id);
+    const saveProgress = () => {
+      this.sql.exec('UPDATE progress SET data = ?, ver = ?, at = ?, last_battle = ?, seeds = ?, tz = ?, tz_at = ? WHERE id = ?', JSON.stringify(prog), ver, at, lastBattle, JSON.stringify(seeds), tz, tzAt, me.id);
+    };
+    if (this.evolutions && chestAwards.length) this.ctx.storage.transactionSync(() => {
+      saveProgress();
+      for (const receipt of chestAwards) this.evolutions!.recordInPrizeTransaction(receipt);
+    });
+    else saveProgress();
     // the public profile shows the server's numbers
     this.sql.exec('UPDATE players SET trophies = ?, best = ?, level = ?, wins = ? WHERE id = ?', p.trophies, p.bestTrophies, p.level, p.stats.wins ?? 0, me.id);
     return ok({ progress: prog, ver, applied, rejected, now, migrated, cut, ...this.verified(me.id) });
