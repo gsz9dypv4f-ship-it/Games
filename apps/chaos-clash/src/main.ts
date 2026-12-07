@@ -415,6 +415,8 @@ async function main() {
     evolutions:(from)=>void openEvolutions(from),
     // card info pages: the card's model turning (rendered between menu frames, no battle running)
     spin: (id) => (match ? Promise.resolve([]) : renderSpin(view.renderer, id)),
+    mastery: (id) => match || online.screen!=='off' ? undefined :
+      import('./online/cardMastery').then(({cardMasteryModel})=>cardMasteryModel(profile,id)),
     click: () => { audio.play('click'); hapticTap(); },
     tab: () => audio.play('tab'),
     settingsChanged: (s: Settings) => {
@@ -508,6 +510,7 @@ async function main() {
         toggleMute: () => { settings.sound = !settings.sound; saveSettings(settings); audio.setSound(settings.sound); return !settings.sound; },
         onQuit: () => online.leave(), // leaving an online match hands the win to your friend
         onEnd: () => onEnd(),
+        masteryStars:start.masteryStars,
         online: { lock, emote: (id) => conn.send({ type: 'emote', id }), speed: testSpeed },
       });
       if (start.options.event) match.hud.setOpponentTag(`Level ${tl[them]} · ${start.bots?.[them] ? 'Event Bot' : 'Event Duel'}`);
@@ -590,6 +593,7 @@ async function main() {
       botDeck: bot.deck,
       evolution: evo,
       botSkill: bot.skill,
+      masteryStars:ranked?.masteryStars?[ranked.masteryStars]:undefined,
       seed,
       quality: worldQuality,
       names,

@@ -1,3 +1,4 @@
+import type { CardId } from '@games/chaos-core';
 // The relay room's rules, without Cloudflare: codes, expiry, joining, move
 // checking, rate limits, desync detection, replay checking, reconnects, rematch.
 import { describe, expect, it } from 'vitest';
@@ -318,6 +319,14 @@ describe('a full match', () => {
     expect(w.reports[0]).toMatchObject({ players: [A, B], winner: w.phones[0].results[0].result.winner, match: 1 });
     expect(w.reports[0].quest?.map(e => e.deploys)).toEqual([expect.any(Number), expect.any(Number)]);
     expect(w.reports[0].quest!.reduce((n, e) => n + e.deploys, 0)).toBeGreaterThan(0);
+    const mastery=w.reports[0].masteryPlays!;
+    for(const [seat, deck] of [DECK_A,DECK_B].entries()){
+      expect(Object.keys(mastery[seat]!).every(k=>deck.some(card=>card===k))).toBe(true);
+      const counts=Object.values(mastery[seat]!);
+      expect(counts.reduce((total,count)=>total+count,0)).toBeGreaterThan(0);
+      const troops=deck.filter(card=>CARDS[card].kind!=='spell').reduce((total,card)=>total+(mastery[seat]![card]??0),0);
+      expect(troops).toBeLessThanOrEqual(w.reports[0].quest![seat]!.deploys);
+    }
     // garbage replays from both players can't cancel the result: it's still counted, once (audit O1)
     const t = new World();
     t.tamper = (_team, data) => data.replace(/("k":\[\[100,")([0-9a-f]{8})/, (_, x) => `${x}deadbeef`);
@@ -340,6 +349,7 @@ describe('a full match', () => {
     l.run(100);
     expect(l.reports).toEqual([expect.objectContaining({ players: [A, B], winner: 1 })]);
     expect(l.reports[0].quest).toBeUndefined();
+    expect(l.reports[0].masteryPlays).toBeUndefined();
   }, 120_000);
 
   it('a state hash that disagrees voids the match for both', () => {
@@ -429,12 +439,14 @@ describe('disconnects', () => {
 
   it('the room survives a server restart mid-match (saved snapshot -> rebuilt, same state)', () => {
     const w = new World();
-    w.start();
+    w.start(true, ['a'.repeat(32),'b'.repeat(32)]);
     w.run(3200 + 30_000);
     const snap = JSON.parse(JSON.stringify(w.room.snapshot()));
     const restored = RoomCore.restore(snap, { send() {}, close() {}, rand32: () => 1, token: () => 'x' });
     expect(restored.match!.sim.hash()).toBe(w.room.match!.sim.hash());
     expect(restored.match!.H).toBe(w.room.match!.H);
+    expect(Object.values(w.room.match!.masteryPlays![0]).length).toBeGreaterThan(0);
+    expect(restored.match!.masteryPlays).toEqual(w.room.match!.masteryPlays);
   });
 });
 
@@ -458,4 +470,50 @@ describe('bad network', () => {
       expect(w.room.match!.log.some((c) => c.team === team)).toBe(true);
     }, 90_000);
   }
+});
+
+describe('server-authorized star cosmetics',()=>{
+  it('projects per-seat cosmetics separately from the deterministic match and retains them on rejoin',()=>{
+    const sent: Array<{to:number;msg:ServerMsg}>=[];
+    let n=0;
+    const io={send:(to:number,msg:ServerMsg)=>sent.push({to,msg}), close:()=>{},rand32:()=>12345,token:()=>`token-${++n}`};
+    const room=new RoomCore(io);
+    expect(room.claim('ABCDEF',0)).toBe(true);
+    // Only the verified Directory argument can set a cosmetic. It cannot name a card outside this deck.
+    const untrusted={...hello('create',DECK_A),masteryStars:{octoOverlord:3}};
+    expect(room.hello(untrusted,0)).toEqual({ok:true,team:0});
+    expect(room.hello(hello('join',DECK_B),0,[],undefined,{junkGolem:2,octoOverlord:3})).toEqual({ok:true,team:1});
+    const first=sent.find(m=>m.to===0&&m.msg.type==='start')?.msg as Extract<ServerMsg,{type:'start'}>;
+    expect(first.masteryStars).toEqual([{}, {junkGolem:2}]);
+    expect(Object.hasOwn(first.options,'masteryStars')).toBe(false);
+    const before=room.match!.sim.hash();
+    const restored=RoomCore.restore(room.snapshot(),io);
+    expect(restored.match!.sim.hash()).toBe(before);
+    expect(restored.hello(hello('rejoin',DECK_B,{token:'token-2'}),1)).toEqual({ok:true,team:1});
+    const resume=sent.findLast(m=>m.to===1&&m.msg.type==='resume')?.msg as Extract<ServerMsg,{type:'resume'}>;
+    expect(resume.masteryStars).toEqual(first.masteryStars);
+  });
+});
+
+it('keeps a single owner’s verified evolution and mastery independent across restore',()=>{
+  const sent: Array<{to:number;msg:ServerMsg}>=[];
+  let seq=0;
+  const io={send:(to:number,msg:ServerMsg)=>sent.push({to,msg}),close:()=>{},rand32:()=>20261,token:()=>`tag-${++seq}`};
+  const room=new RoomCore(io);
+  expect(room.claim('JKL234',0)).toBe(true);
+  const own:CardId[]=['scrapBot',...DECK_B.filter(c=>c!=='scrapBot').slice(0,7)];
+  expect(room.hello({...hello('create',DECK_A),masteryStars:{scrapBot:3},verifiedEvolution:'scrapBot'},0)).toEqual({ok:true,team:0});
+  const authenticated={...hello('join',own),accountId:'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'};
+  expect(room.hello(authenticated,0,[],'scrapBot',{scrapBot:2})).toEqual({ok:true,team:1});
+  const first=sent.find(m=>m.to===1&&m.msg.type==='start')?.msg as Extract<ServerMsg,{type:'start'}>;
+  expect(first.options.evolutions).toEqual([null,'scrapBot']);
+  expect(first.masteryStars).toEqual([{}, {scrapBot:2}]);
+  expect(first.options).not.toHaveProperty('masteryStars');
+  const original=room.match!.sim.hash();
+  const recovered=RoomCore.restore(room.snapshot(),io);
+  expect(recovered.match!.sim.hash()).toBe(original);
+  expect(recovered.hello(hello('rejoin',own,{token:'tag-2'}),1,[],undefined,{scrapBot:1})).toEqual({ok:true,team:1});
+  const resume=sent.findLast(m=>m.to===1&&m.msg.type==='resume')?.msg as Extract<ServerMsg,{type:'resume'}>;
+  expect(resume.options.evolutions).toEqual(first.options.evolutions);
+  expect(resume.masteryStars).toEqual(first.masteryStars);
 });

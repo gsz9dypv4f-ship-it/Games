@@ -1,3 +1,4 @@
+import { masteryStar, type MasteryRank, type MasteryStarLoadout } from '@games/chaos-core';
 // Units, buildings and towers with the Phase 2 models + procedural animation.
 // Each (unit type, part, team) is ONE InstancedMesh, so 30+ units cost a few
 // dozen draw calls. Materials are shared by everything.
@@ -8,8 +9,9 @@ import { makeMaterials, OUTLINE_WIDTH } from './materials';
 import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, type UnitModelKind } from '../models';
 import { hoverOf, primeFootprint, RING_SCALE, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
-import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
+import { colorOf, TEAM_COLORS, toWorld, toWorldInto, viewer } from './coords';
 import { commitPose, makeScanInstances, packPose, packSkin, rexPlateGlow, type PlateGlow, type Scan, type ScanInstances } from './scans';
+import { MASTERY_MAX_PIPS, masteryPipGeometry, masteryUnitRank } from './masteryPips';
 import { sampleRexJaw } from './rexJaw';
 import { wearsScrapBulwark } from './skinAttachment';
 import { isAlternatePalette } from '../accessibility';
@@ -59,6 +61,7 @@ interface Visual {
   scrapBulwark?: boolean;
   evolutionArmor?: ArmorCard;
   stormwake?: boolean;
+  starRank?: MasteryRank;
   born: number; phase: number; move: number; attack: number; yaw: number; lastX: number; lastY: number; seed: number;
   /** smoothed turning speed (rad/s): flyers bank into turns */
   turn?: number;
@@ -200,12 +203,18 @@ export class UnitRenderer {
   private readonly evolutionArmor = new Map<ArmorCard,BoundEvolutionArmor>();
   private stormwakeCrest: StormwakeCrest | undefined;
   private disposed = false;
+  private readonly scanDrawOrder: Array<{si:ScanInstances;scan:Scan;n:number}>=[];
+  private readonly starScans=new Map<MasteryRank,{si:ScanInstances;scan:Scan;n:number}>();
+  private readonly masteryPips: THREE.InstancedMesh | null;
   private skinResources: Array<THREE.Material | THREE.BufferGeometry> = [];
 
   /** skin: the player's cosmetic motif colours; null = classic
    *  scans: the scanned models (from render/scans.ts); kinds missing there use the code-built model */
   private readonly towerArt: ThemedTowerPack | null;
-  constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null, towerTier?: TowerArtTier) {
+  constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null, towerTier?: TowerArtTier, private readonly masteryStars?: readonly MasteryStarLoadout[]) {
+    this.masteryPips = masteryStars?.some(map=>Object.values(map).some(r=>masteryStar(r)))
+      ? this.instanced(masteryPipGeometry(),new THREE.MeshBasicMaterial({vertexColors:true}),MASTERY_MAX_PIPS,false) : null;
+    if(this.masteryPips)this.masteryPips.name='mastery-unit-stars';
     this.towerArt = ThemedTowerPack.forScene(scene, towerTier);
     // A valid equipped slot opts into preparation, not visibility. The simulated deployment gates each draw.
     if (scans?.get('scrapBot')?.skin?.scrapBulwarkBone != null
@@ -264,7 +273,8 @@ export class UnitRenderer {
         if(kind==='stormWyrm'&&stormwake)si.mesh.name='evolution-stormwake-body';
         if (si.mesh.castShadow) this.casters.push(si.mesh);
         scene.add(si.mesh);
-        this.scanned.set(kind, { si, scan, n: 0 });
+        const draw={si,scan,n:0};
+        this.scanned.set(kind,draw);this.scanDrawOrder.push(draw);
         this.kinds.set(kind, list);
         this.counts.set(kind, [0, 0]);
         continue;
@@ -284,6 +294,26 @@ export class UnitRenderer {
       }
       this.kinds.set(kind, list);
       this.counts.set(kind, [0, 0]);
+    }
+    const scrap=this.scanned.get('scrapBot')?.scan;
+    if(scrap?.skin&&masteryStars?.some(stars=>masteryStar(stars.scrapBot))){
+      const ranks=[...new Set(masteryStars.map(stars=>masteryStar(stars.scrapBot)).filter((rank):rank is MasteryRank=>!!rank))];
+      void import('./masteryScrapAtlas').then(async art=>{
+        const pixels=await art.readMasteryScrapBase(scrap);
+        if(!pixels||this.disposed)return;
+        for(const rank of ranks.slice(0,art.MAX_MASTERY_SCRAP_RANKS)){
+          const map=await art.createMasteryScrapAtlas(scrap,pixels,rank);
+          if(!map)continue;
+          if(this.disposed){map.dispose();return;}
+          const scan={...scrap,map};
+          const si=makeScanInstances(scan,40,{shadows:detail==='high'&&shadowsOn,outline:detail==='high'||!SMALL_UNITS.has('scrapBot')});
+          si.mesh.name='mastery-scrap-bot-rank-'+rank;
+          if(si.mesh.castShadow)this.casters.push(si.mesh);
+          scene.add(si.mesh);
+          const draw={si,scan,n:0};
+          this.starScans.set(rank,draw);this.scanDrawOrder.push(draw);
+        }
+      }).catch(()=>{/* optional artwork never holds a battle or replaces the stock fallback */});
     }
     const flat = (r: number) => new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2);
     // Ultra: soft contact shadows (dark in the middle, fading out) instead of hard-edged discs
@@ -436,7 +466,7 @@ export class UnitRenderer {
     for(const part of this.evolutionArmor.values())part.begin();
     const counts = this.counts;
     for (const c of counts.values()) { c[0] = 0; c[1] = 0; }
-    let shadows = 0, rings = 0, auras = 0, myth = 0, sparks = 0;
+    let shadows = 0, rings = 0, auras = 0, myth = 0, sparks = 0, marks = 0;
     const bars = 0;
     const seen = this.seen;
     seen.clear();
@@ -570,7 +600,9 @@ export class UnitRenderer {
       const list = this.kinds.get(kind)!;
       const cnt = counts.get(kind)!;
       const ct = colorOf(e.team);
-      const sc = this.scanned.get(kind);
+      const rank = masteryUnitRank(e,this.masteryStars);
+      v.starRank = e.card==='scrapBot'?rank:undefined;
+      const sc = this.pickMasteryScan(kind,v.starRank);
       if (sc) {
         v.scanH = scanHeight(sc.scan, e.radius) / scale;
         if (sc.scan.skin) {
@@ -598,6 +630,13 @@ export class UnitRenderer {
       if (rings < 240) {
         this.rings.setMatrixAt(rings, tmpM.compose(tmpV.copy(ground).setY(0.03), tmpQ.identity(), tmpS.set(r, 1, r)));
         this.rings.setColorAt(rings++, TEAM_COLORS[ct]);
+      }
+      if (rank && this.masteryPips && marks+rank<=MASTERY_MAX_PIPS) {
+        const size=Math.min(.31,Math.max(.23,r*.28)), forward=viewer.team===0?1:-1;
+        for(let i=0;i<rank;i++){
+          tmpV.set(ground.x+(i-(rank-1)/2)*size*1.85,.07,ground.z+forward*(r+size*.8));
+          this.masteryPips.setMatrixAt(marks++,tmpM.compose(tmpV,tmpQ.identity(),tmpS.set(size,1,size)));
+        }
       }
       // Ultra: Mythic aura: a pulsing glow pool on the ground and sparks rising around the body
       const mc = MYTHIC_AURA[kind];
@@ -635,7 +674,7 @@ export class UnitRenderer {
       const k = (time - d.t) / d.dur;
       if (k >= 1 || k < 0) { this.dying.splice(i, 1); continue; }
       const v = d.v, kind = v.kind!, ct = v.team!;
-      const sk = this.scanned.get(kind);
+      const sk = this.pickMasteryScan(kind,v.starRank);
       if (sk?.scan.skin && d.dur !== DEATH_SECONDS) {
         // keyframed death: the clip plays out where it fell, then the body sinks away
         const since = time - d.t, sink = Math.max(0, since - (d.dur - SKIN_SINK)) / SKIN_SINK;
@@ -655,7 +694,7 @@ export class UnitRenderer {
       tint.setRGB(flash, flash, flash).multiplyScalar(1 - 0.5 * fall);
       for (const n in this.poses) delete this.poses[n];
       Object.assign(this.poses, d.pose);
-      const sc = this.scanned.get(kind);
+      const sc = this.pickMasteryScan(kind,v.starRank);
       if (sc) { this.writeScan(sc, kind, deathM, v.scanH ?? 1, 0, v, time, ct); continue; }
       const cnt = counts.get(kind)!;
       const idx = cnt[ct]++;
@@ -666,7 +705,7 @@ export class UnitRenderer {
     }
     // write counts
     let scanned = 0;
-    for (const sc of this.scanned.values()) {
+    for (const sc of this.scanDrawOrder) {
       scanned += sc.n;
       const im = sc.si.mesh;
       const was = im.count;
@@ -693,6 +732,7 @@ export class UnitRenderer {
     this.scrapBulwark?.end();
     this.stormwakeCrest?.end();
     for(const part of this.evolutionArmor.values())part.end(isAlternatePalette());
+    setCount(this.masteryPips, marks, true);
     for (const id of this.visuals.keys()) if (!seen.has(id)) this.visuals.delete(id);
   }
 
@@ -731,6 +771,10 @@ export class UnitRenderer {
   atomicBreathMouth(id: number): THREE.Vector3 | undefined {
     const v = this.visuals.get(id);
     return v?.rexMouthLive ? v.rexMouth : undefined;
+  }
+
+  private pickMasteryScan(kind:UnitModelKind,rank:MasteryRank|undefined){
+    return (kind==='scrapBot'&&rank?this.starScans.get(rank):undefined)??this.scanned.get(kind);
   }
 
   private writeSkin(sc: { si: ScanInstances; scan: Scan; n: number }, root: THREE.Matrix4, height: number, v: Visual, time: number, team: 0 | 1, id: number, pick: { clip: string; t: number }) {
@@ -899,8 +943,24 @@ export class UnitRenderer {
     for (const list of this.kinds.values()) for (const pm of list) for (const im of [...pm.lit, ...pm.glow, ...pm.outline]) if (im) this.scene.remove(im);
     for (const im of [this.shadows, this.rings, this.auras, this.barBg, this.barFill]) this.scene.remove(im);
     for (const t of this.towers.values()) { t.themed?.dispose(); this.scene.remove(t.group); }
+    if(this.masteryPips){
+      this.scene.remove(this.masteryPips);
+      this.masteryPips.geometry.dispose();
+      (this.masteryPips.material as THREE.Material).dispose();
+      this.masteryPips.dispose();
+    }
     this.towerArt?.dispose();
     for (const item of this.skinResources) item.dispose();
-    for (const sc of this.scanned.values()) this.scene.remove(sc.si.mesh);
+    for (const sc of this.scanDrawOrder) this.scene.remove(sc.si.mesh);
+    for (const sc of this.starScans.values()) {
+      for(const mesh of [sc.si.mesh,sc.si.outline]){
+        if(!mesh)continue;
+        const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+        for(const m of materials)m.dispose();
+        mesh.dispose();
+      }
+      sc.scan.map.dispose();
+    }
+    this.starScans.clear();this.scanDrawOrder.length=0;
   }
 }

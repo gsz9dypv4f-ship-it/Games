@@ -24,3 +24,4 @@ export * from './events';
 export * from './seasonTrack';
 
 export * from './evolutionRules';
+export * from './masteryTrack';

@@ -218,6 +218,8 @@ button { font-family: var(--body); }
 .cc-deploy .n { font-size: 19px; }
 .cc-deploy .l { font-size: 12px; }
 .cc-deploy.blue .l { color: #9fd6ff; } .cc-deploy.red .l { color: #ffb0bd; }
+/* Cosmetic badge sits by the existing blue/red level line; it never alters team paint. */
+.cc-deploy-mastery{display:inline-block;margin-inline-start:.25em;color:#ffe096;letter-spacing:.03em;font-size:.88em;line-height:1}
 
 /* bottom panel */
 .cc-panel { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 17% 1fr; gap: 6px; padding: 6px 6px calc(var(--sab) + 3px);

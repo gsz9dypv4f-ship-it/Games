@@ -2,7 +2,7 @@ import { cardBackArt } from '../ui/cosmetics';
 // One battle: owns the simulation, the bot, and the per-match renderers/HUD.
 // The simulation advances at a fixed 20 ticks/s; rendering interpolates
 // between ticks, so it looks smooth at any frame rate.
-import { Bot, BOT_PRESETS, CARDS, DT, MOD_BY_ID, Simulation, type BotSkill, type CardId, type EvolutionId, type MatchResult, type SimEvent, type Team , type Seat, seatTeam } from '@games/chaos-core';
+import { Bot, BOT_PRESETS, CARDS, DT, MOD_BY_ID, Simulation, type BotSkill, type CardId, type EvolutionId, type MasteryStarLoadout, type MatchResult, type SimEvent, type Team , type Seat, seatTeam } from '@games/chaos-core';
 import { audio, type VoiceId } from '../audio';
 import { FxRenderer } from '../render/fx';
 import { PlacementView } from '../render/placement';
@@ -41,6 +41,7 @@ export interface MatchOptions {
   towerSkin?: [string, string] | null;
   cardBack?: [string, string] | null;
   cardBackId?: string;
+  masteryStars?: readonly MasteryStarLoadout[];
   /** the player's 4 emotes */
   emotes?: string[];
   /** online 1v1: the battle is driven by the lockstep client instead of a bot */
@@ -96,7 +97,7 @@ export class Match {
     const me = this.me;
     this.bot = new Bot(1, opts.botSkill ?? BOT_PRESETS.average, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
-    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null, scansWanted() ? scanStore.scans : null, view.quality === 'high' ? 'high' : 'low');
+    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null, scansWanted() ? scanStore.scans : null, view.quality === 'high' ? 'high' : 'low',opts.masteryStars);
     this.modelUnits = new ModelUnitRenderer(view.scene, this.sim, (o) => view.warmObject(o));
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality, {
@@ -128,7 +129,7 @@ export class Match {
       emote: (id) => online?.emote(id),
       toggleMute: () => opts.toggleMute(),
       sound: (n) => audio.play(n),
-    }, opts.names, opts.levels, opts.muted, opts.trophies);
+    }, opts.names, opts.levels, opts.muted, opts.trophies, opts.masteryStars);
     this.moments = new BattleMoments(this.hud.root);
     if (!online && opts.practice) this.coach = new BattleCoach(this.hud.root, view, opts.practice.finish, opts.onQuit);
     if (opts.cardBack) { this.hud.root.style.setProperty('--cb1', opts.cardBack[0]); this.hud.root.style.setProperty('--cb2', opts.cardBack[1]); }

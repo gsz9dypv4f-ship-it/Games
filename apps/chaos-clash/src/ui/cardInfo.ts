@@ -9,6 +9,7 @@ import { button, el } from './dom';
 import { kitIcon } from './kit';
 import { ICON } from './icons';
 import { cardArt } from './art';
+import { createMasteryPanel, type MasteryPanelModel } from './masteryPanel';
 
 export interface CardInfoHost {
   p: Profile;
@@ -23,6 +24,8 @@ export interface CardInfoHost {
   spin?(id: CardId): Promise<string[]>;
   /** "Use": put this card in the deck (only offered from the Cards tab) */
   use?(id: CardId): void;
+  /** Populated only by an enabled, authenticated mastery service. */
+  mastery?(id: CardId): MasteryPanelModel | undefined | Promise<MasteryPanelModel | undefined>;
 }
 
 const spinCache = new Map<CardId, Promise<string[]>>();
@@ -190,8 +193,17 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
     if (pr.canUpgrade) row.appendChild(use); else row.prepend(use);
   }
   if (row.childElementCount) description.after(row);
-  box.appendChild(el('div', 'cc-row ci-footer-close')).appendChild(button('Close', 'small', dismiss));
+  const footer=el('div', 'cc-row ci-footer-close');
+  box.appendChild(footer).appendChild(button('Close', 'small', dismiss));
   h.openSheet(box, `${def.name} info`);
+  if (owned && h.mastery) {
+    // Keep card stats and the main action stable while the optional ranked
+    // progress loads. Don't insert into a card dialog the player already closed.
+    void Promise.resolve(h.mastery(id)).then(model=>{
+      if(!model||!box.isConnected)return;
+      footer.before(createMasteryPanel(model,pr.max,star=>{stage.dataset.starLevel=String(star);}));
+    }).catch(()=>undefined);
+  }
   x.focus({ preventScroll: true });
 }
 

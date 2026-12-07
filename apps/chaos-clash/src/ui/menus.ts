@@ -47,6 +47,7 @@ export interface MenuCallbacks {
   sound?(n: Sfx): void;
   /** frames of a card's 3D model turning (card info pages) */
   spin?(id: CardId): Promise<string[]>;
+  mastery?: CardInfoHost['mastery'];
   /** online 1v1 with a friend */
   chaosEvents?: EventsActions;
   evolutions?(from:HTMLElement):void;
@@ -660,6 +661,7 @@ export class Menus {
       refreshAll: () => this.refreshAll(),
       toast: (msg, kind) => toast(this.overlayParent, msg, kind),
       spin: this.cb.spin,
+      mastery: this.cb.mastery,
       use: (id) => {
         this.swapCard = id;
         this.closeSheet();

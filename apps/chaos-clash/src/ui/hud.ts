@@ -9,7 +9,7 @@
 //    a played card leaves an empty slot until the next one slides in,
 //    full-width segmented elixir bar with the count on a drop and "Max: 10"
 // Input: drag a card onto the arena, or tap a card then tap the arena.
-import { CARDS, ENERGY_UNIT, EVOLUTIONS, MOD_BY_ID, RULES, TICK_RATE, type CardId, type Command, type ModDef, type SimEvent, type Simulation, type Team, type Seat, seatTeam } from '@games/chaos-core';
+import { CARDS, ENERGY_UNIT, EVOLUTIONS, MOD_BY_ID, RULES, TICK_RATE, masteryStar, type MasteryStarLoadout, type CardId, type Command, type ModDef, type SimEvent, type Simulation, type Team, type Seat, seatTeam } from '@games/chaos-core';
 import * as THREE from 'three/webgpu';
 import { modelKind } from '../models';
 import { hoverOf, unitHeight } from '../render/unitSize';
@@ -135,7 +135,7 @@ export class Hud {
 
   /** `seat`: my seat (= my team in 1v1) */
   constructor(parent: HTMLElement, private readonly seat: Seat, private readonly view: View, private readonly placement: PlacementView,
-    private readonly getSim: () => Simulation, private readonly cb: HudCallbacks, names: [string, string], levels: [number, number], muted: boolean, trophies: [number, number] = [0, 0]) {
+    private readonly getSim: () => Simulation, private readonly cb: HudCallbacks, names: [string, string], levels: [number, number], muted: boolean, trophies: [number, number] = [0, 0], private readonly masteryStars?: readonly MasteryStarLoadout[]) {
     this.team = seatTeam(seat);
     parent.appendChild(this.root);
     this.overlay = el('div', 'cc-world');
@@ -426,6 +426,13 @@ export class Hud {
       // 2v2: a name plate says who played it (your teammate in their own colour)
       const who = this.seatNames && ev.seat !== this.seat ? `<div class="who">${escHtml(this.seatNames[ev.seat] ?? '')}</div>` : '';
       const root = el('div', `cc-deploy ${mate ? 'mate' : mine ? 'blue' : 'red'}`, `${who}<div class="n">${def.name}</div><div class="l">Lvl ${lv}</div>`);
+      const rank=masteryStar(this.masteryStars?.[ev.seat ?? ev.team]?.[ev.card]);
+      if(rank){
+        const stars=el('span','cc-deploy-mastery','★'.repeat(rank));
+        stars.setAttribute('aria-hidden','true');
+        stars.dataset.starRank=String(rank);
+        root.querySelector('.l')!.appendChild(stars);
+      }
       this.overlay.appendChild(root);
       const h = def.unit ? 2.6 : 1.2;
       this.popups.push({ root, world: toWorld(ev.x, ev.y, h), born: this.clock });

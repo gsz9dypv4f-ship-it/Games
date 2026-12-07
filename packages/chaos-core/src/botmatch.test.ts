@@ -8,7 +8,7 @@ import type { CardId } from './balance';
 const DECK: CardId[] = ['octoOverlord', 'mechTitan', 'rocketKid', 'meteorStrike', 'ratPack', 'teslaCoil', 'freezePulse', 'hacker'];
 
 /** play a match the way the game does (bot thinks first each tick; the "player" is another bot) */
-function play(seed: number, botTrophies: number): BotMatchRecord {
+function play(seed: number, botTrophies: number, accepted?: Partial<Record<CardId, number>>): BotMatchRecord {
   const rec = { v: BOT_MATCH_VERSION, seed, botTrophies, deck: DECK, levels: Object.fromEntries(DECK.map((c) => [c, 4])), towerLevel: 5 };
   const { options, bot } = botMatchOptions(rec);
   const sim = new Simulation(options);
@@ -18,6 +18,9 @@ function play(seed: number, botTrophies: number): BotMatchRecord {
     for (const c of brain.think(sim)) sim.queue(c);
     for (const c of player.think(sim)) sim.queue(c);
     sim.step();
+    if (accepted) for (const e of sim.events) if(e.type==='played'&&e.seat===0) {
+      accepted[e.card]=Math.min(16,(accepted[e.card]??0)+1);
+    }
   }
   return { ...rec, commands: sim.log.filter((c) => c.team === 0).map((c) => ({ ...c })), result: { winner: sim.result!.winner, stars: sim.result!.stars, tick: sim.result!.tick } };
 }
@@ -31,6 +34,18 @@ describe('verified bot matches', () => {
       console.log(`verify ${r.result.tick} ticks in ${(performance.now() - t).toFixed(0)} ms`);
       expect(v).toMatchObject({ ok: true, winner: r.result.winner });
     }
+  });
+  it('verified play counts come from the player seat and match the actual accepted deploys', () => {
+    const expected: Partial<Record<CardId,number>> = {};
+    const record = play(33, 1500, expected);
+    const reports: Partial<Record<CardId, number>>[] = [];
+    expect(verifyBotMatch(record, counts => reports.push({...counts})).ok).toBe(true);
+    expect(reports).toEqual([expected]);
+    expect(Object.values(reports[0]!).reduce((n,c)=>n+c,0)).toBeGreaterThan(0);
+    expect(Object.keys(reports[0]!).every(id=>DECK.includes(id as CardId))).toBe(true);
+    expect(Object.values(reports[0]!).every(c=>c>0&&c<=16)).toBe(true);
+    const commands=record.commands.filter(c=>c.type==='play').length;
+    expect(Object.values(reports[0]!).reduce((n,c)=>n+c,0)).toBeLessThanOrEqual(commands);
   });
   it('a changed result, an easier bot or moves for the bot are caught', () => {
     const r = play(44, 2500);
