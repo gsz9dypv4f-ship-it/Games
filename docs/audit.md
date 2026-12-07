@@ -337,6 +337,35 @@ WebKit, iPhone 13 profile, Medium quality, busy battle with 10 troops. This is s
 |---|---|---|---|---|---|
 | #141 Arena World menus and battle UI | UI and CSS only (menus, HUD, results, friends, road) | none found | not touched (no relay, economy or `applyOp` change) | not touched (no sim change) | new CSS only; player names still escaped (`esc`/`escHtml`) |
 | #142 exact Reactor Rex | model files + jaw-aimed breath, tail curl | none found | not touched | render only: reads the sim's breath zone to aim, never writes | model files smaller than before (high 798 KB, low 398 KB); one extra `zones.find` per Rex per frame |
+| #144 2v2 bot teammates | bot teammate picks, team pings from bots, lobby buttons | none found | not touched (2v2 gives no trophies) | the bot changes only run when `sim.players.length === 4`, so 1v1 bot battles (which the server re-runs) play exactly as before; bot pings are cosmetic and never enter a frame, snapshot or replay | one lane check per bot card play |
+| #149 public 2v2 queue | find a stranger for 2v2, one server bot per team | none found | no trophies or rewards from public 2v2 (the result report is 1v1 only); searching needs server progress | seats are bound to the **server-checked** account id (the worker replaces whatever the phone says), blocked players are never paired, rooms are reserved by the server only (`/internal/...` isn't reachable from outside) | see note P2 |
 
 Note on #142: with the exact model the beam now stops at the sim's aim point (`reach = 1`), replacing #140's visual extension for that model. That's a deliberate art choice, not a bug.
+
+Note P2 (#149, low, for Astra): every search poll reads and rewrites the whole queue (up to 1,000
+waiting players as one JSON row) on the single global Directory object. Fine at today's numbers;
+if public 2v2 gets busy, keep the queue in its own Durable Object or its own table rows.
+
+Note A1 (art sources, for Astra): `art-astra/towers/alien-world/*` differs between `main` and the
+preview. `main`'s copy came with #90 (Dec 6, 05:34); the preview's is from Dec 5, 23:02. The game
+uses the built tower models, not these sources, so players see no difference. The release-prep
+merge (#151) keeps the preview's copy. If #90 fixed the Alien World tower sources, re-apply it on
+the preview.
+
+## Overnight speed and stability (2026-12-07)
+
+Measured on the preview at iPhone size (390x844), Medium quality, in the headless Chromium and
+WebKit browsers here (no GPU: battle frame rates are not meaningful; the JS time is):
+
+| | Before | After |
+|---|---|---|
+| First visit, menu ready (Chromium, 10 Mbit/s 4G) | 1.17 s, 1.0 MB | 1.07-1.09 s, 1.0 MB |
+| Second visit, menu ready (Chromium / WebKit) | 0.37 s / 0.31 s | 0.32-0.47 s / 0.26 s |
+| Home menu frames per second (Chromium / WebKit) | 60 / 58 | 30 / 30 (battery cap, #148) |
+| Busy battle, JS per frame (Chromium) | 8.6 ms | 7.0-7.6 ms |
+| Sound engine while the game is hidden | running | asleep (#148) |
+| WebKit tap-Battle-at-once crash (tests) | about 3 runs in 5 | 0 in 5 test runs (#150, T3) |
+
+Already in place before tonight: drawing stops while the tab is hidden; pictures and code are
+cached with version-stamped names, so a second visit loads from the phone.
 
