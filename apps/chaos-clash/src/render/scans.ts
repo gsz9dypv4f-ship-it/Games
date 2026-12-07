@@ -78,6 +78,7 @@ export interface Scan {
   /** A normalized bind-space muzzle point and its GLB jaw bone index. */
   rexJawSocket?: { point: [number, number, number]; bone: number };
   moonletSocket?: { point: [number, number, number]; bone: number };
+  zeppelinSocket?: { point: [number, number, number]; bone: number };
   rigidWeights?:boolean;
   rexTailTurn?: true;
   /** the artist's team-paint mask (white = team colour), same UVs as `map`; `map`'s alpha is baked shade */
@@ -139,6 +140,20 @@ export async function loadScans(level: 'high' | 'low', only?:ReadonlySet<string>
       if (!mesh) return;
       const mm = mesh as THREE.Mesh;
       const std = mm.material as THREE.MeshStandardMaterial;
+      // This optional named marker travels with the licensed Zeppelin in both LODs.
+      // Read it in bind space before bakeSkin visits the animation frames.
+      let zeppelinSocket: Scan['zeppelinSocket'];
+      if (kind === 'zeppelinZapper' && (mm as THREE.SkinnedMesh).isSkinnedMesh) {
+        const marker = g.scene.getObjectByName('FX_Discharge_Tip');
+        const bones = (mm as THREE.SkinnedMesh).skeleton.bones;
+        const bone = marker?.parent ? bones.indexOf(marker.parent as THREE.Bone) : -1;
+        if (marker && bone >= 0 && bones[bone].name === 'emitter') {
+          g.scene.updateMatrixWorld(true);
+          const point = mm.worldToLocal(marker.getWorldPosition(new THREE.Vector3())).toArray() as [number, number, number];
+          if (point.every(Number.isFinite)) zeppelinSocket = { bone, point };
+        }
+      }
+
       const skin = m.anim && (mm as THREE.SkinnedMesh).isSkinnedMesh ? bakeSkin(g, mm as THREE.SkinnedMesh, m.anim, kind === 'reactorRex' && m.rexTailTurn === true, kind === 'scrapBot', (kind === 'woollyMammoth' || kind === 'cyberYeti' || kind === 'streetBrawler') ? kind : undefined) : undefined;
       const socketPoint = kind === 'reactorRex' && m.rexJawSocket === true && skin ? e.rig.mouth : undefined;
       const jaw = socketPoint?.length === 3 && socketPoint.every(Number.isFinite)
@@ -173,7 +188,7 @@ export async function loadScans(level: 'high' | 'low', only?:ReadonlySet<string>
       const teamMask = m.pipeline === 'astra' || m.pipeline === 'blender' ? std.aoMap ?? undefined : undefined;
       if (teamMask) teamMask.colorSpace = THREE.NoColorSpace;
       out.set(kind, {
-        kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, bones: e.rig, tris: e.tris, bytes: e.bytes, skin, rexJawSocket, moonletSocket, rigidWeights, rexTailTurn: kind === 'reactorRex' ? m.rexTailTurn : undefined, teamMask, pbr, sourceFile:e.file, heightK: m.heightK,
+        kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, bones: e.rig, tris: e.tris, bytes: e.bytes, skin, rexJawSocket, moonletSocket, zeppelinSocket, rigidWeights, rexTailTurn: kind === 'reactorRex' ? m.rexTailTurn : undefined, teamMask, pbr, sourceFile:e.file, heightK: m.heightK,
         // (the artist's models carry no normal / roughness maps; the occlusion slot is the team mask)
         normalMap: skin ? undefined : std.normalMap ?? undefined, rmMap: skin ? undefined : std.roughnessMap ?? std.metalnessMap ?? undefined,
       });

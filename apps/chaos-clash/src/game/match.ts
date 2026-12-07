@@ -150,6 +150,7 @@ export class Match {
     // Reactor Rex's plates light up as Atomic Breath charges (FxRenderer drives the fill)
     this.units.plateGlow = this.fx.plateGlow;
     this.fx.rexBreathMouth = (id) => this.units.atomicBreathMouth(id);
+    this.fx.zeppelinMuzzle = id => this.units.zeppelinMuzzle(id);
     this.hud = new Hud(uiParent, me, view, this.placement, () => this.sim, {
       play: (card, x, y) => (online ? online.lock.issue({ type: 'play', card, x, y }) : this.sim.queue({ tick: this.sim.tick, team: me, type: 'play', card, x, y })),
       pick: (choice) => {

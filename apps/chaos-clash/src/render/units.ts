@@ -100,6 +100,7 @@ interface Visual {
   wasCharging?: boolean; chargedBlow?: boolean;
   riftImpact?: number;
   externalAbility?: number;
+  zeppelinAt?: number; zeppelinPoint?: THREE.Vector3; zeppelinCurrent?: boolean;
   /** Mouth on the actual rendered instance, only valid while breathing. */
   rexMouth?: THREE.Vector3;
   rexMouthLive?: boolean;
@@ -490,6 +491,10 @@ export class UnitRenderer {
         if(v&&ev.phase==='charge')v.grandBrass={time,x:ev.tx,y:ev.ty};
         if(v&&ev.phase==='interrupt')v.grandBrass=undefined;
       }
+      if (ev.type === 'zeppelin-charge') {
+        const v = this.visuals.get(ev.id);
+        if (v) v.zeppelinAt = time;
+      }
       if (ev.type === 'ability' && (ev.card === 'phoenix' || ev.card === 'octoOverlord' || ev.card === 'junkGolem')) {
         for (const id of ev.ids) {
           const v = this.visuals.get(id);
@@ -550,6 +555,7 @@ export class UnitRenderer {
       if (target && (v.move < 0.3 || e.kind === 'building')) wantYaw = Math.atan2(target.x - x, -(target.y - y));
       v.brassBellsCurrent=false;
       v.moonletCurrent=false;
+      v.zeppelinCurrent=false;
       if(v.grandBrass&&time-v.grandBrass.time>2.78)v.grandBrass=undefined;
       if(v.grandBrass)wantYaw=Math.atan2(v.grandBrass.x,-v.grandBrass.y);
       // Face the existing canonical aim only on the exact uploaded scan. Never change sim directions.
@@ -838,6 +844,11 @@ export class UnitRenderer {
     out.copy(v.brassBells[bell]);return true;
   }
 
+  zeppelinMuzzle(id: number) {
+    const v = this.visuals.get(id);
+    return v?.zeppelinCurrent ? v.zeppelinPoint : undefined;
+  }
+
   moonletTip(id:number) {
     const v=this.visuals.get(id);
     return v?.moonletCurrent ? v.moonletPoint : undefined;
@@ -888,6 +899,14 @@ export class UnitRenderer {
         const pose={rootScanM,data:skin.tex.image.data as Float32Array,bones:skin.bones,row:b.row,previous:b.prevRow,previousWeight:kPrev};
         v.brassBellsCurrent=bindings.sockets.every((socket,j)=>brassPose.project(positions[j]!,socket,pose));
       }
+    }
+    const zap = sc.scan.zeppelinSocket;
+    if (id > 0 && zap && v.zeppelinAt !== undefined && time - v.zeppelinAt < .24) {
+      const out = v.zeppelinPoint ??= new THREE.Vector3();
+      v.zeppelinCurrent = brassPose.project(out, {index:zap.bone,point:zap.point}, {
+        rootScanM, data:skin.tex.image.data as Float32Array,
+        bones:skin.bones,row:b.row,previous:b.prevRow,previousWeight:kPrev,
+      });
     }
     let plate: PlateGlow | undefined;
     if (sc.si.plates) {
