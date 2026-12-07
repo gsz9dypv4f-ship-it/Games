@@ -47,6 +47,9 @@ Audited: preview `1c666cb`, 2026-12-06.
 | T1 | low | Running the unit tests rewrites the tracked `test-results/chaos-balance.md` | For Astra |
 | T2 | medium | Test gaps (below) | For Astra (O1/O2 cases now covered, #145) |
 | T3 | medium | WebKit smoke test crashes ("Target page closed") when Battle is tapped while the detailed troops still stream in | **Fixed in tests** (below) |
+| U4 | medium | Laptop/Chromebook battles: the enemy king's health bar hid under the opponent name and crown boxes | **Fixed (#154)** |
+| T4 | medium | Three browser tests had fallen behind the game (two ability buttons, the Leave confirm dialog), found only by the full suite | **Fixed (#155, #156)** |
+| T5 | medium | Tournament ledger (open PR #153): a late or missing Room result leaves the run stuck for the week | For Astra (below) |
 
 ## For Astra: anti-cheat hotfix (S1 to S3)
 
@@ -329,6 +332,18 @@ WebKit, iPhone 13 profile, Medium quality, busy battle with 10 troops. This is s
   - **No tests for the O1–O6 cases:** same-tick moves, a hash after the end, a 2v2 room where every human drops, a stale restore, and malformed records (the last now covered).
   - **Incomplete portability scan.** It skips `chaos.ts`, `godCards.ts`, `botSetup.ts`, `botTiers.ts`, `botmatch.ts` and `names.ts`. They are clean today.
 - **T3:** the WebKit tutorial smoke test (`economy.spec`) failed on #145 and #146 with "Target page, context or browser has been closed". Reproduced locally: tapping Battle within a second of Home opening, while the detailed troops still download, crashed WebKit ~3 runs in 5 (live build: 0 in 4, its loading differs). The core dump shows the crash on one of WebKit's own background threads (a native recursion, not JS, not memory: ~1 GB at the crash). It isn't the sound (crashes with WebAudio off), the battle (it crashed before the battle was built) or the overlay. Tests skip the loading screen to save time; real players' loading screen waits for the troops (`?preload` runs: 0 crashes in 8), and with the troops in first: 0 in 8. So the tutorial test now waits for the troops like a real player (5/5 on WebKit). Worth a look on a real iPhone: tap Battle the moment Home appears on a slow connection (over 40 s loading, when the loading screen gives up waiting).
+- **T4:** a full local run of the browser suite on the preview (120 tests, 25 min, 2026-12-07)
+  found tests that no PR check runs (the full suite only runs on `main`), so they drifted:
+  - `layout.spec` laptop (Chromium and WebKit): a real bug, U4, fixed in #154 (the camera keeps the
+    enemy king's bar below the top strip on short, wide screens; phones unchanged).
+  - `cards.spec`: `.cc-ability` now matches the two (Mythic + GOD) buttons; on WebKit it also hit the
+    T3 crash. Fixed in #155 (checks no button is visible; waits for the troops).
+  - `online.spec` rematch: the HUD's Leave now asks "It counts as a loss"; the test never confirmed,
+    so nobody left. Fixed in #156.
+  - Flaky under load only (passed when re-run alone): `owned-deck.spec` (1/1) and WebKit
+    `identity.spec` ("WebKit encountered an internal error" on reload; 3/3 alone).
+  - Suggestion: run the full suite on the preview before each release PR (it gates the deploy on
+    `main` anyway, so a drifted test would otherwise stop the release halfway).
 - **Flaky:** `online-friends.spec` (WebKit cancelled-download report) was fixed on 12-06. The full-suite shard 3/8 hung once on the main push run for `afd40cf`; watch for it again.
 
 ## Overnight audit of Astra's merges (2026-12-06, night)
@@ -351,6 +366,19 @@ preview. `main`'s copy came with #90 (Dec 6, 05:34); the preview's is from Dec 5
 uses the built tower models, not these sources, so players see no difference. The release-prep
 merge (#151) keeps the preview's copy. If #90 fixed the Alien World tower sources, re-apply it on
 the preview.
+
+Open PR #153 (tournament ledger, Astra, still in progress, reviewed not merged): server-only
+storage for tournament runs, with no routes yet, so nothing is reachable or earnable today. Each
+result needs a server receipt, a receipt counts once, a prize is granted in the same transaction
+that marks it claimed, and the weekly rule is chosen from the UTC week (server clock, not the
+phone). Its tests pass in CI. One thing to settle before the Room is wired up:
+
+Note T5 (#153, medium, for Astra): `settle()` turns a result down once `verifiedAt` is past the
+ticket's `expires`, even inside `RESULT_GRACE_MS`; and an opened room (`room_open=1`) never expires
+into a loss. So if a Room's result arrives late, or never (both players drop, a replay mismatch),
+that player's run stays stuck on the old ticket until next Monday: `makeTicket` keeps handing back
+the same expired ticket. Either settle against the attempt's `until_ms`, or let an opened attempt
+expire as a forfeit after `until_ms`, and add a test for "opened, no result ever arrives".
 
 ## Overnight speed and stability (2026-12-07)
 
