@@ -9,6 +9,11 @@ async function boot(page: Page) {
   page.on('dialog', (d) => d.accept());
   await page.goto(URL);
   await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
+  // Like a real player: the loading screen holds the menu until the detailed troops are in.
+  // (Tests skip that wait to save time. Tapping Battle while the troops still stream in crashes
+  // the Linux build of WebKit used by Playwright in its own drawing thread, ~3 runs in 5; with
+  // the troops in first: 0 in 8. Real players never tap that early: see docs/audit.md, T3.)
+  await page.waitForFunction(() => (window.__chaos.scansReady?.() ?? 0) > 0, null, { timeout: 120_000 });
 }
 const tap = async (page: Page, sel: Parameters<Page['locator']>[0] | ReturnType<Page['getByRole']>) => {
   const loc = typeof sel === 'string' ? page.locator(sel) : sel;
