@@ -137,15 +137,19 @@ it('uses one owner-only Room and resumes the accepted round from exactly the sam
 }, 30_000);
 
 it('locks the weekly rule and independently settles a complete simulated result with an accepted replay', async () => {
-  const a = await player(), phone = new Phone(), t = calls(a, 'weekly');
+  const a = await player(true), phone = new Phone(), t = calls(a, 'weekly');
   const entered = await t('enter');
   const ticket = (await t('start', {deck: STARTER_DECK})).body.ticket as PublicTicket;
   try {
     await phone.open(a, ticket.room);
     const match = await phone.until('start');
     expect(match.options.event).toEqual(entered.body.event);
-    phone.play();
-    const result = await phone.until('result', 60_000);
+    // Play the weekly match instead of idling. Some seeded bots trade no
+    // damage with an idle phone and can leave this end-to-end test in overtime.
+    phone.play(true);
+    // Live lockstep under software test runners may go through active overtime.
+    // This still requires an actual terminal frame and independently verified replay.
+    const result = await phone.until('result', 150_000);
     expect(result.verified).toBe(true);
     expect(result.replays).toEqual(['ok', 'missing']);
     expect(phone.inbox.some(m => m.type === 'trophies')).toBe(false);
@@ -154,7 +158,7 @@ it('locks the weekly rule and independently settles a complete simulated result 
     });
     expect((await calls(a)('read')).body.entry).toBeNull();
   } finally {phone.close();}
-}, 70_000);
+}, 165_000);
 
 it('commits the first earned chest once after three genuine Room wins', async () => {
   const a = await player(true), t = calls(a);

@@ -45,10 +45,10 @@ export class TournamentStore {
       const entry=openEntry(owner,mode,now); this.put(entry); return entry;
     });
   }
-  /** An abandoned ticket costs one loss, so reconnecting cannot reroll the opponent. */
+  /** A ticket without a settled receipt after grace costs one loss, even if its Room opened. */
   private expire(owner: string, mode: Mode, period: number, now: number) {
     const attempt = this.storage.sql.exec<{room: string}>(
-      "SELECT a.room FROM tournament_attempts a JOIN tournament_tickets t ON t.room=a.room WHERE a.owner=? AND a.mode=? AND a.period=? AND a.phase='reserved' AND a.until_ms<=? AND t.room_open=0",
+      "SELECT room FROM tournament_attempts WHERE owner=? AND mode=? AND period=? AND phase='reserved' AND until_ms<=?",
       owner, mode, period, now).toArray()[0];
     if (!attempt) return;
     const entry = this.get(owner, mode, period);
@@ -98,7 +98,7 @@ export class TournamentStore {
     return row ? JSON.parse(row.ticket) as Ticket : null;
   }
 
-  /** Once the Room answered, never synthesize a loss if its result delivery is delayed. */
+  /** Record that the Room answered; the receipt deadline still applies. */
   markOpened(room: string): void {
     this.storage.sql.exec('UPDATE tournament_tickets SET room_open=1 WHERE room=?', room);
   }
@@ -107,16 +107,29 @@ export class TournamentStore {
     return this.storage.sql.exec('SELECT receipt FROM tournament_receipts WHERE receipt=?', receiptId).toArray().length > 0;
   }
 
+  /** An authenticated Room can discard an expired result without retrying it or crediting it. */
+  receiptExpired(receipt:VerifiedResult):boolean {
+    return this.storage.sql.exec(
+      "SELECT room FROM tournament_attempts WHERE room=? AND owner=? AND mode=? AND period=? AND phase='expired'",
+      receipt.room, receipt.player, receipt.mode, receipt.entryPeriod).toArray().length > 0;
+  }
+
   /** Restrict caller to the dedicated local/DO-only verified results channel. */
-  settle(receipt:VerifiedResult, verifiedAt:number) {
+  settle(receipt:VerifiedResult, completedAt:number, receivedAt:number) {
     return this.storage.transactionSync(()=>{
       const present=this.storage.sql.exec<{ receipt:string }>('SELECT receipt FROM tournament_receipts WHERE receipt=?',receipt.receiptId).toArray()[0];
       if(present) return null;
       const attempt=this.storage.sql.exec<{owner:string; mode:string; period:number; until_ms:number; phase:string}>(
         'SELECT owner,mode,period,until_ms,phase FROM tournament_attempts WHERE room=?',receipt.room).toArray()[0];
       const ticket = this.ticket(receipt.player, receipt.room);
-    if(!attempt || !ticket || attempt.phase!=='reserved' || ticket.expires < verifiedAt || attempt.owner!==receipt.player ||
+      if(!attempt || !ticket || attempt.phase!=='reserved' || attempt.owner!==receipt.player ||
         attempt.mode!==receipt.mode || attempt.period!==receipt.entryPeriod) return null;
+      // Grace extends delivery, not the deadline for completing the match.
+      if(receivedAt >= attempt.until_ms) {
+        this.expire(receipt.player, receipt.mode, receipt.entryPeriod, receivedAt);
+        return null;
+      }
+      if(!Number.isFinite(completedAt) || completedAt > ticket.expires) return null;
       const entry=this.get(receipt.player,receipt.mode,receipt.entryPeriod);
       if(!entry) return null;
       const next=advance(entry,receipt,new Set());
