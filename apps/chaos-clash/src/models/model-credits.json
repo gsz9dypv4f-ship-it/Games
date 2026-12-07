@@ -1,0 +1,92 @@
+[
+  {
+    "cardId": "phoenix",
+    "assetTitle": "Stylized Fantasy Phoenix",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/stylized-fantasy-phoenix",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Normalized and reduced to two runtime LODs; animated wing, head and tail rig; added team paint and baked a card portrait."
+  },
+  {
+    "cardId": "octoOverlord",
+    "assetTitle": "Octaminator (engine-ready)",
+    "kind": "model",
+    "author": "Teh_Bucket and raymoohawk",
+    "sourceUrl": "https://opengameart.org/content/octaminator-engine-ready",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Reduced and retargeted the original tentacle walk to a 24-joint rig; added combat animations, two runtime LODs and team paint."
+  },
+  {
+    "cardId": "mechTitan",
+    "assetTitle": "TITAN / 06",
+    "kind": "model",
+    "author": "Ramón Linares",
+    "sourceUrl": "https://github.com/RamonLinares/atlas-09",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://github.com/RamonLinares/atlas-09/blob/main/ASSET-LICENSE.md",
+    "changes": "Reduced to two LODs; repacked the armour as team paint; adapted in-place combat clips and rendered portraits."
+  },
+  {
+    "cardId": "junkGolem",
+    "assetTitle": "Rusty Scrap Robot",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/rusty-scrap-robot",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Broadened hull and shoulder proportions, built in-place combat rig, fitted two runtime LODs, added armour livery and card portrait."
+  },
+  {
+    "cardId": "riftjawLeviathan",
+    "assetTitle": "Sea Serpent Monster",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/sea-serpent-monster",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Bound the coils, head and jaw; animated chomp and Worldsplitter; added team paint, two runtime LODs and card portrait."
+  },
+  {
+    "cardId": "thunderRhino",
+    "assetTitle": "White Rhinoceros",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/white-rhinoceros",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Repositioned and reweighted anatomically realistic hide for the existing Chaos Clash rig and clips; added team-colour thunder armour, compressed LODs, and new portraits."
+  },
+  {
+    "cardId": "theGrandBrass",
+    "assetTitle": "Steampunk Brass Robot",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/steampunk-brass-robot",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted chassis and team livery, added shared rig and two phone LODs; new animations and portraits."
+  },
+  {
+    "cardId": "theGrandBrass",
+    "assetTitle": "Tuba",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/tuba",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Extracted and adapted three flared bells; bound them to the left, right and centre Finale effect sockets."
+  },
+  {
+    "cardId": "mirrorKnight",
+    "assetTitle": "Stylized Knight Character",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/stylized-knight-character",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted armour, sword and shield to the battle rig; retargeted the seven clips, added team colours, model portraits and two phone LODs."
+  }
+]

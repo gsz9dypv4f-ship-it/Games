@@ -115,7 +115,7 @@ describe("Astra's rigged units (art-astra/units)", () => {
 const FRONTIER_CLASS: Record<string,keyof typeof CLASS> = {
   sneakquake:'troop', bumperworks:'medium', whistleworks:'medium',
   bellhopBehemoth:'medium', mutinyMoon:'medium', jetRinkCourier:'troop',
-  theGrandBrass:'giant', zeppelinZapper:'medium',
+  theGrandBrass:'giant', zeppelinZapper:'medium', phoenix:'giant', octoOverlord:'giant',
 };
 for (const side of ['Left','Center','Right']) for (const state of ['Shield','Spent'])
   FRONTIER_CLASS['lidLarcenists'+side+state]='swarm';
@@ -218,5 +218,42 @@ describe('procedural Blender models (GOD cards)', () => {
     // footprint radius 1.3 vs 1.25 (chaos-core): the same drawn height within 5%
     const rex = 1.3 * manifest.reactorRex.heightK!, vc = 1.25 * manifest.voidColossus.heightK!;
     expect(Math.abs(rex / vc - 1)).toBeLessThan(0.05);
+  });
+});
+
+// Third-party models must keep the same compact renderer contract as the rest of the roster.
+const refreshed: Record<string, keyof typeof CLASS> = {
+  octoOverlord:'giant', junkGolem:'giant', phoenix:'giant', riftjawLeviathan:'giant',
+  theGrandBrass:'giant', mechTitan:'giant', thunderRhino:'medium', mirrorKnight:'troop',
+};
+describe('licensed model refresh batch 1', () => {
+  it('loads one skinned primitive per LOD, with the same named joints and combat clips', () => {
+    const ids = new Set((JSON.parse(readFileSync(new URL('../models/model-credits.json', import.meta.url),'utf8')) as
+      {cardId:string;kind:string}[]).filter(row => row.kind === 'model').map(row => row.cardId));
+    for (const [card, size] of Object.entries(refreshed)) {
+      expect(ids.has(card), card).toBe(true);
+      const entry = manifest[card];
+      expect(entry.sharedRig, card).toBe(true);
+      const joints: string[][] = [];
+      for (const [i, level] of (['high','low'] as const).entries()) {
+        const file = entry[level], b = readFileSync(new URL(file.file, DIR));
+        expect(b.length, card).toBe(file.bytes);
+        expect(b.length, card).toBeLessThan(i === 0 ? 800_000 : 400_000);
+        const g = JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString()) as Glb;
+        const node = g.nodes.find(n => n.mesh !== undefined && n.skin !== undefined)!;
+        expect(g.skins, card).toHaveLength(1);
+        const boneNames = g.skins[node.skin!].joints.map(id => g.nodes[id].name);
+        joints.push(boneNames);
+        expect(boneNames.length, card).toBeLessThanOrEqual(24);
+        const { primitives } = g.meshes[node.mesh!];
+        expect(primitives, card).toHaveLength(1);
+        const p = primitives[0];
+        for (const key of ['POSITION','NORMAL','JOINTS_0','WEIGHTS_0','TEXCOORD_0','_MAT']) expect(p.attributes[key],card).toBeTypeOf('number');
+        expect(g.accessors[p.indices!].count / 3, card).toBe(file.tris);
+        expect(file.tris, card).toBeLessThanOrEqual(CLASS[size][i]);
+        expect(g.animations.map(a => a.name), card).toEqual(expect.arrayContaining(['idle','walk','attack','hit','death','deploy']));
+      }
+      expect(joints[0],card).toEqual(joints[1]);
+    }
   });
 });

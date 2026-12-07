@@ -12,6 +12,8 @@
 //   and the area is then scrolled to its bottom.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { waitForCardArt } from './readiness';
+import type { ModelCredit } from '../../apps/chaos-clash/src/models/modelCredits';
+import { readFileSync } from 'node:fs';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 const RELAY = process.env.RELAY_URL ?? 'ws://127.0.0.1:8787';
@@ -186,4 +188,38 @@ test('every sheet and popup scrolls to its bottom on a small iPhone', { tag: '@s
   const results = page.locator('.cc-results');
   await check(page, 'Results', results, results.getByRole('button').last(), browserName);
   expect(errors).toEqual([]);
+});
+
+test('Settings Credits is readable and returns focus to Settings', async ({ page }, testInfo) => {
+  await page.setViewportSize(testInfo.project.name.includes('iphone') ? { width: 390, height: 845 } : { width: 1366, height: 768 });
+  await boot(page);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const creditsButton = page.getByRole('button', { name: 'Credits', exact: true });
+  await creditsButton.click();
+  const credits = page.getByRole('region', { name: 'Credits' });
+  await expect(credits.getByRole('heading', { name: 'Credits', exact: true })).toBeFocused();
+  await expect(credits).toContainText('Third-party battle models');
+  const rows: readonly ModelCredit[] = JSON.parse(readFileSync(new globalThis.URL('../../apps/chaos-clash/src/models/model-credits.json', import.meta.url), 'utf8'));
+  if (rows.length === 0) {
+    await expect(credits).toContainText('No third-party model credits in this build.');
+  } else {
+    const entries = credits.getByRole('listitem');
+    await expect(entries).toHaveCount(rows.length);
+    for (const [i, row] of rows.entries()) {
+      const entry = entries.nth(i);
+      await expect(entry).toContainText(`${row.assetTitle} (${row.kind}) by ${row.author}`);
+      await expect(entry).toContainText(`Changes: ${row.changes}`);
+      await expect(entry.getByRole('link', { name: `Source for ${row.assetTitle}` })).toHaveAttribute('href', row.sourceUrl);
+      await expect(entry.getByRole('link', { name: `${row.license} licence for ${row.assetTitle}` })).toHaveAttribute('href', row.licenseUrl);
+    }
+  }
+  expect(await credits.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  await expect(page.getByRole('navigation', { name: 'Settings sections' })).toBeHidden();
+  await credits.getByRole('button', { name: 'Back to settings' }).click();
+  await expect(credits).toBeHidden();
+  await expect(creditsButton).toBeFocused();
+  await creditsButton.click();
+  await page.keyboard.press('Escape');
+  await expect(credits).toBeHidden();
+  await expect(creditsButton).toBeFocused();
 });

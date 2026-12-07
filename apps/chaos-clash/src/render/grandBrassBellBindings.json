@@ -1,6 +1,6 @@
 {
   "model": "theGrandBrass",
-  "space": "normalized bind-space, as in packed splice",
+  "space": "normalized glTF bind space",
   "cueBeatToBell": [
     "L",
     "R",
@@ -9,80 +9,76 @@
   "variants": [
     {
       "lod": "high",
-      "bytes": 291220,
-      "sha256": "4c8e30645f614a8a343f02330293f672e6a884d438568694bd55fcc745aa96f5",
-      "triangles": 11680,
-      "team": 4938,
-      "protectedPixels": 9272,
+      "bytes": 537000,
+      "sha256": "fa8aac2089a7125f92939423d726f4b918ff5675d6a00301aa59c8170aef74ba",
+      "triangles": 14247,
       "slots": [
         {
           "node": "FX_Bell_L",
           "joint": "bell.L",
-          "index": 3,
+          "index": 8,
           "point": [
-            -0.3413918583801947,
-            0.6071732802129829,
-            0.3895074322070312
+            -0.3205935187139255,
+            0.8476710052208006,
+            0.335808125503389
           ]
         },
         {
           "node": "FX_Bell_R",
           "joint": "bell.R",
-          "index": 5,
+          "index": 9,
           "point": [
-            0.3413918583801947,
-            0.6071732802129829,
-            0.3895074322070312
+            0.31624651133686776,
+            0.8911413380946144,
+            0.3260273346140806
           ]
         },
         {
           "node": "FX_Bell_C",
           "joint": "bell.C",
-          "index": 4,
+          "index": 10,
           "point": [
             0,
-            0.5682225379066949,
-            0.4582440141096567
+            0.6520546692281612,
+            0.34558894878060187
           ]
         }
       ]
     },
     {
       "lod": "low",
-      "bytes": 171104,
-      "sha256": "c35c9546ec89e85455cab2bbd4bfb21f8920dd929f88b459fea1b933f5a5fbb2",
-      "triangles": 5336,
-      "team": 2254,
-      "protectedPixels": 4408,
+      "bytes": 293908,
+      "sha256": "c58ff7159a279accca2ce2bec435d41a6f539b776addc373f3550a2d98fa53fe",
+      "triangles": 5800,
       "slots": [
         {
           "node": "FX_Bell_L",
           "joint": "bell.L",
-          "index": 3,
+          "index": 8,
           "point": [
-            -0.3413918583801947,
-            0.6071732802129829,
-            0.3895074322070312
+            -0.3205935187139255,
+            0.8476710052208006,
+            0.335808125503389
           ]
         },
         {
           "node": "FX_Bell_R",
           "joint": "bell.R",
-          "index": 5,
+          "index": 9,
           "point": [
-            0.3413918583801947,
-            0.6071732802129829,
-            0.3895074322070312
+            0.31624651133686776,
+            0.8911413380946144,
+            0.3260273346140806
           ]
         },
         {
           "node": "FX_Bell_C",
           "joint": "bell.C",
-          "index": 4,
+          "index": 10,
           "point": [
             0,
-            0.5682225379066949,
-            0.4582440141096567
+            0.6520546692281612,
+            0.34558894878060187
           ]
         }
       ]
