@@ -388,6 +388,9 @@ export class RoomCore {
       const seat = this.players.findIndex((p) => p && p.human && typeof h.token === 'string' && p.token === h.token && !p.left) as Seat;
       if (seat < 0) return fail('not_found', 'That match is over.');
       const p = this.players[seat]!;
+      if (this.lastHumanReconnectDeadline() !== null && (p.droppedAt === null || now >= p.droppedAt + this.timings.reconnectMs)) {
+        return fail('not_found', 'That match is over.');
+      }
       p.connected = true;
       p.droppedAt = null;
       this.sendRoom(seat);
@@ -613,6 +616,18 @@ export class RoomCore {
     void now;
   }
 
+  /** With no human controller, hold the lockstep horizon until a dropped seat returns or expires. */
+  private lastHumanReconnectDeadline(): number | null {
+    if (this.size !== 4 || this.status !== 'playing' || this.players.some(p => p?.human && !p.bot)) return null;
+    let deadline: number | null = null;
+    for (const p of this.players) {
+      if (p?.human && !p.left && !p.connected && p.droppedAt !== null) {
+        deadline = Math.max(deadline ?? -Infinity, p.droppedAt + this.timings.reconnectMs);
+      }
+    }
+    return deadline;
+  }
+
   /** 2v2: a bot plays this seat from now on (its player left or dropped) */
   private takeover(seat: Seat) {
     const p = this.players[seat]!;
@@ -621,9 +636,11 @@ export class RoomCore {
     p.bot = new Bot(seat, p.botSkill, (this.match.options.seed ^ (seat * 104729) ^ this.match.H) >>> 0);
     p.pending = [];
     this.seatEvent(seat);
-    // nobody left to play: the room is done
-    if (!this.players.some((q) => q?.human && !q.bot)) { this.status = 'closed'; this.endedAt = this.now; }
-    else this.advance();
+    if (this.players.some(q => q?.human && !q.bot)) this.advance();
+    else if ((this.lastHumanReconnectDeadline() ?? -Infinity) <= this.now) {
+      this.status = 'closed';
+      this.endedAt = this.now;
+    }
   }
 
   /** a message from a player's socket */
@@ -969,6 +986,12 @@ export class RoomCore {
         if (p && !p.connected && p.droppedAt !== null && now >= p.droppedAt + this.timings.reconnectMs) { this.forfeit(t, now); break; }
       }
     }
+    const reconnect = this.lastHumanReconnectDeadline();
+    if (reconnect !== null && now >= reconnect) {
+      this.status = 'closed';
+      this.endedAt = now;
+      return false;
+    }
     if (this.status === 'drafting') this.advanceDraft(now);
     if (this.status === 'ended' && this.match && !this.match.resultSent) { this.work(now, 600); this.maybeFinish(now); }
     const nobody = !this.players.some((p) => p?.human && p.connected);
@@ -983,6 +1006,8 @@ export class RoomCore {
   /** when tick() should run next (null = nothing scheduled) */
   nextDeadline(now: number): number | null {
     const ds: number[] = [];
+    const reconnect = this.lastHumanReconnectDeadline();
+    if (reconnect !== null) ds.push(reconnect);
     if (this.status === 'waiting') ds.push(this.tournament?.expires ?? this.publicPair?.until ?? (this.createdAt + this.timings.expireMs));
     if (this.status === 'playing' && this.tournament) ds.push(this.tournament.expires);
     if (this.status === 'drafting' && this.draft) ds.push(this.draft.deadline);
