@@ -34,11 +34,11 @@ export class FrostBloom {
   private disposed=false;
   private playable=false;
 
-  constructor(scene:THREE.Scene,warm?: (mesh:THREE.Object3D)=>Promise<void>){
-    this.ready=frostTexture().then(async tex=>{
+  constructor(scene:THREE.Scene){
+    this.ready=frostTexture().then(tex=>{
       if(!tex||this.disposed)return;
       for(let i=0;i<CAPACITY;i++){
-        const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false,alphaTest:.015});
+        const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false});
         const mesh=new THREE.Mesh(this.geo,mat);
         mesh.name=`frost-bloom-perimeter-${i}`;
         mesh.renderOrder=2;
@@ -46,13 +46,6 @@ export class FrostBloom {
         mesh.material.opacity=0;
         scene.add(mesh);
         this.slots.push({mesh,age:0,active:false});
-      }
-      if(warm){
-        const sample=this.slots[0]!.mesh;
-        sample.scale.setScalar(.001);
-        sample.visible=true;
-        try { await warm(sample); }catch{ /* first draw may build its pipeline */ }
-        sample.visible=false;
       }
       if(!this.disposed)this.playable=true;
     });
@@ -65,7 +58,7 @@ export class FrostBloom {
     toWorldInto(s.mesh.position,x,y,WORLD_HEIGHT);
     s.mesh.scale.setScalar(r / BOUNDARY_UV);
     s.mesh.visible=true;
-    s.mesh.material.opacity=prefersLessMotion()?.58:.70;
+    s.mesh.material.opacity=prefersLessMotion()?.67:.71;
     s.age=0;
     s.active=true;
     return true;

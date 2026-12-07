@@ -322,7 +322,7 @@ export class FxRenderer {
     this.signatures = new MythicSignatures(scene, (flipbooks?.quality ?? quality) === 'low' ? 8 : 12, flipbooks?.warm);
     this.upgradeAura = new UnstoppableAura(scene);
     if (flipbooks?.evolutions)this.evoFlare=new EvolutionFlare(uiRoot);
-    if (flipbooks?.frostBloom)this.frostBloom=new FrostBloom(scene,flipbooks.warm);
+    if (flipbooks?.frostBloom)this.frostBloom=new FrostBloom(scene);
     if (flipbooks?.worldsplitter) this.riftFx = new WorldsplitterOverlay(uiRoot, flipbooks.quality);
     const debrisMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.7 }), 220);
     debrisMesh.count = 0; debrisMesh.frustumCulled = false; debrisMesh.castShadow = quality === 'high'; debrisMesh.setColorAt(0, new THREE.Color());
@@ -807,7 +807,9 @@ export class FxRenderer {
           }
           break;
         case 'evolution': {
-          if(ev===renderedFrost)break; // the field's outline replaces the generic central flare
+          // Core announces the empowered cast before its freeze/trigger pair. Render a
+          // single cue (or the normal trigger fallback), not both central flares.
+          if(ev===renderedFrost||(this.frostBloom&&ev.card==='freezePulse'&&ev.phase==='deploy'))break;
           const look=EVOLUTIONS[ev.card], r=ev.radius||1.38, reduced=prefersLessMotion();
           const point=toWorld(ev.x,ev.y,0.09);
           this.evoFlare?.emit(ev.card,toWorld(ev.x,ev.y,1));
