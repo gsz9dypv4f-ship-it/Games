@@ -1,3 +1,4 @@
+import { armorBindings, type ArmorBindings, type ArmorCard } from './evolutionArmorSpecs';
 import { onTeamPaletteChange } from '../accessibility';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  SCANNED MODELS (Tripo GLBs, optimised by scripts/build-models.mjs)  ║
@@ -69,7 +70,7 @@ export interface Scan {
   tris: number;
   bytes: number;
   /** rigged: every clip sampled into a bone-matrix texture (3 texels per bone per frame) */
-  skin?: { tex: THREE.DataTexture; bones: number; anim: SkinAnim };
+  skin?: { tex: THREE.DataTexture; bones: number; anim: SkinAnim; scrapBulwarkBone?: number; evolutionArmor?: ArmorBindings };
   /** A normalized bind-space muzzle point and its GLB jaw bone index. */
   rexJawSocket?: { point: [number, number, number]; bone: number };
   rexTailTurn?: true;
@@ -109,7 +110,7 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
       if (!mesh) return;
       const mm = mesh as THREE.Mesh;
       const std = mm.material as THREE.MeshStandardMaterial;
-      const skin = m.anim && (mm as THREE.SkinnedMesh).isSkinnedMesh ? bakeSkin(g, mm as THREE.SkinnedMesh, m.anim, kind === 'reactorRex' && m.rexTailTurn === true) : undefined;
+      const skin = m.anim && (mm as THREE.SkinnedMesh).isSkinnedMesh ? bakeSkin(g, mm as THREE.SkinnedMesh, m.anim, kind === 'reactorRex' && m.rexTailTurn === true, kind === 'scrapBot', (kind === 'woollyMammoth' || kind === 'cyberYeti' || kind === 'streetBrawler') ? kind : undefined) : undefined;
       const socketPoint = kind === 'reactorRex' && m.rexJawSocket === true && skin ? e.rig.mouth : undefined;
       const jaw = socketPoint?.length === 3 && socketPoint.every(Number.isFinite)
         ? (mm as THREE.SkinnedMesh).skeleton.bones.findIndex((b) => b.name.toLowerCase() === 'jaw') : -1;
@@ -156,7 +157,7 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
  *  row = clip frame, 3 texels per bone = the top three rows of (bone * boneInverse * bindMatrix),
  *  i.e. straight from the mesh's rest geometry to the posed model (1 tall, feet at 0, +Z front).
  *  One extra row repeats the last frame (the shader reads the frame after the current one). */
-function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, mesh: THREE.SkinnedMesh, meta: NonNullable<ManifestEntry['anim']>, tailTurns = false): Scan['skin'] {
+export function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, mesh: THREE.SkinnedMesh, meta: NonNullable<ManifestEntry['anim']>, tailTurns = false, findScrapBulwark = false, evolutionArmorCard?: ArmorCard): Scan['skin'] {
   const skel = mesh.skeleton;
   const nb = skel.bones.length;
   const clips: Record<string, ClipInfo> = {};
@@ -256,7 +257,10 @@ function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] 
   tex.minFilter = tex.magFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;
   tex.needsUpdate = true;
-  return { tex, bones: nb, anim: { fps: meta.fps, clips, stride: meta.stride, impact: meta.impact, impactAlt: meta.impactAlt, altUse: meta.altUse } };
+  // GLTFLoader sanitizes punctuation in bone names (forearm.L becomes forearmL).
+  const attachment = findScrapBulwark ? skel.bones.findIndex(b => b.name === 'forearmL' || b.name === 'forearm.L') : -1;
+  const evolutionArmor = evolutionArmorCard ? armorBindings(evolutionArmorCard, skel.bones) : undefined;
+  return { tex, bones: nb, ...(evolutionArmor && { evolutionArmor }), ...(attachment < 0 ? {} : { scrapBulwarkBone: attachment }), anim: { fps: meta.fps, clips, stride: meta.stride, impact: meta.impact, impactAlt: meta.impactAlt, altUse: meta.altUse } };
 }
 
 /** pack a rigged unit's clip rows (see skinClips.ts) into its instance's pose floats
@@ -492,7 +496,7 @@ export interface ScanInstances {
  *  p2 = armL.pz, armR.pz (or head.pz recoil), tail.rx, tail.ry
  *  p3 = team (0 blue / 1 red), rotor angle, wiggle phase, wiggle amount
  */
-export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number; /** rim light in team colour (blue / red) as on the cartoon troops; off = warm white (card pictures) */ teamRim?: boolean; /** glow feeds the battle bloom pass (off for card pictures: no bloom target there) */ bloom?: boolean; /** add the cartoon outline shell */ outline?: boolean }): ScanInstances {
+export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number; /** rim light in team colour (blue / red) as on the cartoon troops; off = warm white (card pictures) */ teamRim?: boolean; /** glow feeds the battle bloom pass (off for card pictures: no bloom target there) */ bloom?: boolean; /** add the cartoon outline shell */ outline?: boolean; stormwake?: boolean }): ScanInstances {
   const poseArr = new Float32Array(capacity * POSE_FLOATS);
   // four vec4 views of ONE per-instance buffer (built directly: the TSL helper drops the instancing flag for vec4)
   const buffer = new THREE.InstancedInterleavedBuffer(poseArr, POSE_FLOATS, 1);
@@ -636,7 +640,19 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     glowCol = teamCol.mul(glowMask.mul(wyrm ? 1.6 : 0.85));
   }
   // Update D look: brighter, more saturated colours (the glowing parts are already pure)
-  mat.colorNode = vec4(scan.pbr ? col : saturation(col, MODEL_SATURATION), 1);
+  let finish = scan.pbr ? col : saturation(col, MODEL_SATURATION);
+  if (opts.stormwake && wyrm && !scan.skin && !scan.teamMask) {
+    // The procedural Wyrm does not use the drone's rotor slot, so this bit
+    // needs no new instance buffer, geometry, or shader variant per troop.
+    const raw = TSL.positionGeometry, x = abs(raw.x);
+    const wing = is(3).add(is(4)).mul(smoothstep(.18,.30,x))
+      .mul(float(1).sub(smoothstep(.74,.815,x))).mul(smoothstep(.40,.51,raw.y));
+    const red = mix(vec3(.83,.045,.065),vec3(.92,.29,.025),alternateTeam);
+    const enamel = mix(vec3(.075,.41,.82),red,team);
+    const enamelLight = dot(finish,vec3(.2126,.7152,.0722)).mul(.67).add(.36);
+    finish = mix(finish,enamel.mul(enamelLight),wing.mul(g(p3,'y')).mul(.97));
+  }
+  mat.colorNode = vec4(finish, 1);
   // Ultra look (as on the cartoon troops): a rim light in team colour (cool blue / warm red) with a
   // crisp cartoon edge, so each side's troops pop off the arena; glowing parts glow in team colour
   const facing = normalView.dot(positionViewDirection).clamp(0, 1);

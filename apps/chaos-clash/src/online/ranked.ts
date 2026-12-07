@@ -2,10 +2,10 @@
 // (and how strong the bot is); afterwards the game uploads the player's own moves and the server
 // re-runs the match. Trophies on your own screen still change as always; only verified ones
 // count on the leaderboard. Results that couldn't be sent (offline) wait and are sent later.
-import { BOT_MATCH_VERSION, type BotMatchRecord, type Profile } from '@games/chaos-core';
+import { BOT_MATCH_VERSION, isEvolutionId, type EvolutionId, type BotMatchRecord, type Profile } from '@games/chaos-core';
 import { api, isError } from './account';
 
-export interface ServerMatch { match: string; seed: number; botTrophies: number }
+export interface ServerMatch { match: string; seed: number; botTrophies: number; evolution?: EvolutionId }
 export interface Verdict { verified: boolean; change: number; vtrophies: number; rank?: number | null; reason?: string }
 export interface TopEntry { rank: number; id: string; name: string; tag: string; trophies: number; level: number }
 export interface TopList { top: TopEntry[]; me: { rank: number | null; trophies: number } | null; total: number }
@@ -24,7 +24,9 @@ export async function startRanked(p: Profile, timeoutMs = 2500): Promise<ServerM
 
 export function makeRecord(m: ServerMatch, deck: BotMatchRecord['deck'], levels: BotMatchRecord['levels'], towerLevel: number, sim: { log: BotMatchRecord['commands']; result: { winner: BotMatchRecord['result']['winner']; stars: [number, number]; tick: number } | null }): BotMatchRecord | null {
   if (!sim.result) return null;
+  const evolution = isEvolutionId(m.evolution) && deck.includes(m.evolution) ? m.evolution : undefined;
   return {
+    ...(evolution ? {evolution} : {}),
     v: BOT_MATCH_VERSION, seed: m.seed, botTrophies: m.botTrophies, deck: deck.slice(), levels: { ...levels }, towerLevel,
     commands: sim.log.filter((c) => c.team === 0).map((c) => ({ ...c })),
     result: { winner: sim.result.winner, stars: [sim.result.stars[0], sim.result.stars[1]], tick: sim.result.tick },

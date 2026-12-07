@@ -9,7 +9,7 @@
 //    a played card leaves an empty slot until the next one slides in,
 //    full-width segmented elixir bar with the count on a drop and "Max: 10"
 // Input: drag a card onto the arena, or tap a card then tap the arena.
-import { CARDS, ENERGY_UNIT, MOD_BY_ID, RULES, TICK_RATE, type CardId, type Command, type ModDef, type SimEvent, type Simulation, type Team, type Seat, seatTeam } from '@games/chaos-core';
+import { CARDS, ENERGY_UNIT, EVOLUTIONS, MOD_BY_ID, RULES, TICK_RATE, type CardId, type Command, type ModDef, type SimEvent, type Simulation, type Team, type Seat, seatTeam } from '@games/chaos-core';
 import * as THREE from 'three/webgpu';
 import { modelKind } from '../models';
 import { hoverOf, unitHeight } from '../render/unitSize';
@@ -26,6 +26,8 @@ import { kitUrl, medal } from './kit';
 import { prefersLessMotion } from '../accessibility';
 import { aimedAbilityHint, formatOfferTime } from './battleHudState';
 import './battleHud.css';
+import './evolutionHud.css';
+import { evolutionMark } from './evolutionMark';
 
 const escHtml = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -585,9 +587,16 @@ export class Hud {
   }
 
   private elixirW = '';
+  private evolutionMarkKey = '';
   private setText(el: HTMLElement, t: string) { if (el.textContent !== t) el.textContent = t; }
 
   private updateHand(me: Simulation['players'][number], e: number, flying: Command[] = []) {
+    const meter=this.getSim().evolutionStatus(this.seat);
+    const evolution=meter?.equipped;
+    const charge=meter?.charge??0;
+    const evolutionKey=evolution?`${evolution}|${charge}`:'';
+    const evolutionChanged=evolutionKey!==this.evolutionMarkKey;
+    this.evolutionMarkKey=evolutionKey;
     const modKey = JSON.stringify(me.mods);
     const modsChanged = modKey !== this.modKey;
     this.modKey = modKey;
@@ -609,11 +618,23 @@ export class Hud {
         if (this.started) { this.slots[i].innerHTML = '<div class="cc-empty"></div>'; this.slotShown[i] = null; }
       }
       const due = this.clock >= this.slotReady[i];
-      if (due && (this.slotShown[i] !== c || modsChanged)) {
+      if (due && (this.slotShown[i] !== c || modsChanged || evolutionChanged && c===evolution)) {
         const fresh = this.slotShown[i] !== c && this.started;
         this.slotShown[i] = c;
         const d = cardEl(c, me.mods[c] ?? [], true);
         d.dataset.slot = String(i);
+        if (evolution===c) {
+          const look=EVOLUTIONS[evolution];
+          const ready=charge>=look.copies;
+          d.classList.add('cc-evolution-card');
+          d.classList.toggle('cc-evolution-ready',ready);
+          d.style.setProperty('--evo-color',look.colour);
+          const step=el('span','cc-evo-step');
+          step.append(evolutionMark(evolution),ready?'Ready':`${charge}/${look.copies}`);
+          step.setAttribute('aria-hidden','true');
+          d.appendChild(step);
+          d.setAttribute('aria-label',`${d.getAttribute('aria-label')??CARDS[c].name}, ${look.name} ${ready?'ready':`${charge} of ${look.copies}`}`);
+        }
         d.tabIndex = 0;
         if (fresh) { d.classList.add('drawn'); this.cb.sound('draw1'); }
         if (c === this.selected) d.classList.add('selected');

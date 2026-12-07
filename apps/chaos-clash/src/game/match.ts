@@ -2,7 +2,7 @@ import { cardBackArt } from '../ui/cosmetics';
 // One battle: owns the simulation, the bot, and the per-match renderers/HUD.
 // The simulation advances at a fixed 20 ticks/s; rendering interpolates
 // between ticks, so it looks smooth at any frame rate.
-import { Bot, BOT_PRESETS, CARDS, DT, MOD_BY_ID, Simulation, type BotSkill, type CardId, type MatchResult, type SimEvent, type Team , type Seat, seatTeam } from '@games/chaos-core';
+import { Bot, BOT_PRESETS, CARDS, DT, MOD_BY_ID, Simulation, type BotSkill, type CardId, type EvolutionId, type MatchResult, type SimEvent, type Team , type Seat, seatTeam } from '@games/chaos-core';
 import { audio, type VoiceId } from '../audio';
 import { FxRenderer } from '../render/fx';
 import { PlacementView } from '../render/placement';
@@ -20,6 +20,7 @@ import { BattleCoach } from '../ui/onboarding';
 export interface MatchOptions {
   deck: CardId[];
   botDeck: CardId[];
+  evolution?: EvolutionId;
   /** how good the computer opponent is (from the player's trophies; see botTiers.ts) */
   botSkill?: BotSkill;
   seed: number;
@@ -89,7 +90,7 @@ export class Match {
 
   constructor(private view: View, uiParent: HTMLElement, private opts: MatchOptions) {
     const online = opts.online;
-    this.sim = online ? online.lock.sim : new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels, tutorialPractice: !!opts.practice });
+    this.sim = online ? online.lock.sim : new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels, tutorialPractice: !!opts.practice, ...(opts.evolution ? { evolutions:[opts.evolution,null] } : {}) });
     this.me = online ? online.lock.you : ME;
     this.myTeam = seatTeam(this.me);
     const me = this.me;
@@ -100,6 +101,8 @@ export class Match {
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality, {
       quality: view.quality === 'high' ? 'high' : 'low',
+      evolutions:this.sim.players.some(p=>!!this.sim.evolutionStatus(p.seat)?.equipped),
+      frostBloom:this.sim.players.some(p=>this.sim.evolutionStatus(p.seat)?.equipped==='freezePulse'),
       worldsplitter: this.sim.players.some((p) => p.deck.includes('riftjawLeviathan')),
       warm: (mesh) => view.warmObject(mesh),
     });
@@ -306,6 +309,7 @@ export class Match {
         case 'expansionFx':
           if (ev.card !== 'riftjawLeviathan' || (ev.cue === 'impact' || ev.cue === 'erupt')) audio.unit(ev.card, 'ability');
           break;
+        case 'evolution': if(ev.phase==='deploy')audio.play('pick'); break;
         case 'spell': audio.spell(ev.card, ev.phase); break;
         case 'ability': audio.unit(ev.card, 'ability'); this.fx.ability(ev, this.sim); break;
         // Passive signatures only sound when the simulation reports the move. Do not invent gameplay events.

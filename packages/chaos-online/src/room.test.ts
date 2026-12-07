@@ -132,14 +132,14 @@ describe('bot teammate quick pings', () => {
 
 describe('moves', () => {
   it('negotiates new rules, accepts the selected IDs, and never resumes old in-progress matches',()=>{
-    expect(PROTOCOL_VERSION).toBe(5);
+    expect(PROTOCOL_VERSION).toBe(6);
     expect(cleanCommand({tick:8,type:'ability',card:'riftjawLeviathan',x:18.522,y:31.17})).toEqual({tick:8,type:'ability',card:'riftjawLeviathan',x:18.52,y:31.17});
     expect(cleanCommand({tick:9,type:'play',card:'floorIsLava',x:17,y:30})).not.toBeNull();
     expect(cleanCommand({tick:9,type:'play',card:'checkoutChaos',x:17,y:30})).toBeNull();
     const w=new World();w.start();
     const snapshot=w.room.snapshot();
     const io={send:()=>{},close:()=>{},rand32:()=>3,token:()=>''};
-    for (const protocol of [3, 4]) expect(RoomCore.restore({...snapshot, protocol},io).status).toBe('expired');
+    for (const protocol of [3, 4, 5]) expect(RoomCore.restore({...snapshot, protocol},io).status).toBe('expired');
     expect(RoomCore.restore(snapshot,io).match?.sim.hash()).toBe(w.room.match?.sim.hash());
   });
 

@@ -1,4 +1,4 @@
-import { decodeReplay, encodeReplay, MAX_MATCH_TICKS, REPLAY_VERSION, ReplayRunner, type Simulation, type SimOptions, type Team } from '@games/chaos-core';
+import { decodeReplay, encodeReplay, MAX_MATCH_TICKS, REPLAY_VERSION, ReplayRunner, supportedReplayVersion, type Simulation, type SimOptions, type Team } from '@games/chaos-core';
 
 export interface HistoryEntry { id: string; when: number; opponent: string; result: 'win' | 'loss' | 'draw'; source: 'local' | 'online'; verified: boolean; team: Team; replay?: string }
 const LIMIT = 20;
@@ -39,7 +39,7 @@ export function localReplay(sim: Simulation, options: SimOptions) {
 export function makeReplayRunner(text: string) {
   if (text.length > REPLAY_BYTES) throw Error('Replay is too large.');
   const replay=decodeReplay(text);
-  if (replay.v !== REPLAY_VERSION) throw Error('Recorded with a different game version.');
+  if (!supportedReplayVersion(replay)) throw Error('Recorded with a different game version.');
   if (!Number.isInteger(replay.ticks) || replay.ticks<1 || replay.ticks>MAX_MATCH_TICKS || replay.commands.length>16000)
     throw Error('Invalid replay timeline.');
   return new ReplayRunner(replay);

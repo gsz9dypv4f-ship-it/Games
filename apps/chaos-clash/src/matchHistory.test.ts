@@ -45,9 +45,18 @@ describe('replay adapter',()=>{
     expect(verdict?.ok).toBe(true);
     expect(runner.sim.hash()).toBe(sim.hash());
   });
+  it('continues to watch a v4 local history replay without an evolution slot',()=>{
+    const options:SimOptions={seed:91,decks:[deck,deck]};
+    const sim=new Simulation(options);
+    for(let i=0;i<80;i++)sim.step();
+    const v4=encodeReplay({v:4,options,commands:sim.log,checkpoints:[{tick:sim.tick,hash:sim.hash()}],result:sim.result,ticks:sim.tick});
+    const restored=makeReplayRunner(v4).run();
+    expect(restored?.ok).toBe(true);
+    expect(restored?.sim.hash()).toBe(sim.hash());
+  });
   it('rejects unsupported rules versions and invalid timeline sizes',()=>{
     const options:SimOptions={seed:1,decks:[deck,deck]};
-    expect(()=>makeReplayRunner(encodeReplay({v:REPLAY_VERSION-1,options,commands:[],checkpoints:[],result:null,ticks:20}))).toThrow(/version/i);
+    expect(()=>makeReplayRunner(encodeReplay({v:REPLAY_VERSION-2,options,commands:[],checkpoints:[],result:null,ticks:20}))).toThrow(/version/i);
     expect(()=>makeReplayRunner(encodeReplay({v:REPLAY_VERSION,options,commands:[],checkpoints:[],result:null,ticks:0}))).toThrow(/timeline/i);
   });
 });

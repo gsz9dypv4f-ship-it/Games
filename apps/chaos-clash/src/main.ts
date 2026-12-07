@@ -11,7 +11,7 @@ import './ui/publicQueue.css';
 import { openPublic2v2 } from './ui/publicQueuePanel';
 import { api, apiBase } from './online/account';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
-import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, equippedEmotes, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
+import { MOD_BY_ID, isEvolutionId, seatTeam, ARENAS, exportCode, importCode, COSMETICS, equippedEmotes, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
 import { tutorialPracticeRecord } from '@games/chaos-core';
 import { audio } from './audio';
@@ -383,10 +383,36 @@ async function main() {
     await panel.load();
   }
 
+  let lookingForEvolution=false, checkedEvolution=false;
+  async function checkEvolutions() {
+    if(lookingForEvolution||checkedEvolution)return;
+    const base=apiBase();
+    if(!base)return;
+    lookingForEvolution=true;
+    try{
+      const response=await fetch(base+'/health',{signal:AbortSignal.timeout(3500)});
+      if(!response.ok)return;
+      const relay=await response.json();
+      checkedEvolution=true;
+      if(relay.features?.evolutions===true)menus.enableEvolutions();
+    }catch{/* Offline: no unlock actions enter the deck UI. */}
+    finally{lookingForEvolution=false;}
+  }
+  async function openEvolutions(from:HTMLElement) {
+    const {EvolutionPanel}=await import('./ui/evolutionPanel');
+    if(match||online.screen!=='off'||!from.isConnected||from.closest('[aria-hidden=true]'))return;
+    const close=()=>{menus.closeSheet();if(from.isConnected)from.focus({preventScroll:true});};
+    const panel=new EvolutionPanel(profile,close);
+    menus.openSheet(panel.root,'Evolutions');
+    panel.root.querySelector<HTMLButtonElement>('.cc-evo-head button')?.focus({preventScroll:true});
+    await panel.load();
+  }
+
   const social = new Social(() => profile);
   const menus = new Menus(ui, settings, profile, {
     saveProfile: () => saveProfile(profile),
     startPractice: () => void startMatch(true),
+    evolutions:(from)=>void openEvolutions(from),
     // card info pages: the card's model turning (rendered between menu frames, no battle running)
     spin: (id) => (match ? Promise.resolve([]) : renderSpin(view.renderer, id)),
     click: () => { audio.play('click'); hapticTap(); },
@@ -556,11 +582,13 @@ async function main() {
     const deck = profile.deck.slice();
     const myLevels = Object.fromEntries(deck.map((c) => [c, cardLevel(profile, c)]));
     const lvl = towerLevel(profile);
+    const evo = isEvolutionId(ranked?.evolution) && deck.includes(ranked.evolution) ? ranked.evolution : undefined;
     const historyId = 'local:'+seed+':'+Date.now();
     const historyOwner = profile.account?.id;
     match = new Match(view, ui, {
       deck,
       botDeck: bot.deck,
+      evolution: evo,
       botSkill: bot.skill,
       seed,
       quality: worldQuality,
@@ -593,7 +621,7 @@ async function main() {
           id: historyId, when, opponent: bot.name,
           result: result.winner === null ? 'draw' : result.winner === ME ? 'win' : 'loss',
           source: 'local', verified: false, team: ME,
-          replay: localReplay(sim, { seed, decks: [deck,bot.deck], levels: [myLevels,bot.levels], towerLevels: [lvl,bot.playerLevel] }),
+          replay: localReplay(sim, { seed, decks: [deck,bot.deck], levels: [myLevels,bot.levels], towerLevels: [lvl,bot.playerLevel], ...(evo ? {evolutions:[evo,null]} : {}) }),
         });
         // results take over the screen: hide the in-match HUD
         if (match) match.hud.root.hidden = true;
@@ -656,7 +684,7 @@ async function main() {
     topAt = Date.now();
     void fetchTop(profile).then((t) => { if (t) { menus.top = t; saveProfile(profile); menus.refreshFriends(); } });
   };
-  menus.onTab = (t) => { if (t === 'friends') loadTop(); };
+  menus.onTab = (t) => { if (t === 'friends') loadTop(); if(t==='cards')void checkEvolutions(); };
   // after each sync: the server's numbers are on screen; say what it changed
   progressSync.onSynced = (info) => {
     if (info.status === 'local') return;

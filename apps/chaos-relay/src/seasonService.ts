@@ -11,6 +11,7 @@ export type SeasonProfileStore = {
   load(owner:string): Profile|null;
   /** Same Directory database as the ledger. Write the economy version in the active transaction. */
   save(owner:string,profile:Profile): boolean;
+  onClaim?(owner:string,season:number,milestone:number):void;
 };
 
 export function seasonRequest(
@@ -33,7 +34,9 @@ export function seasonRequest(
     // A rejected ledger transaction must not mutate a cached profile owned by its caller.
     const fresh=structuredClone(profile);
     grant=applySeasonPrize(fresh,target,milestone);
-    return !!grant && inventory.save(authenticatedOwner,fresh);
+    if (!grant || !inventory.save(authenticatedOwner,fresh)) return false;
+    inventory.onClaim?.(authenticatedOwner,target.id,milestone);
+    return true;
   });
   if (!claimed || !grant) {
     return {status:409,body:{error:'season_claim',message:'This milestone is locked, unavailable, or already claimed.'}};

@@ -11,6 +11,12 @@ import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 import { commitPose, makeScanInstances, packPose, packSkin, rexPlateGlow, type PlateGlow, type Scan, type ScanInstances } from './scans';
 import { sampleRexJaw } from './rexJaw';
+import { wearsScrapBulwark } from './skinAttachment';
+import { isAlternatePalette } from '../accessibility';
+import type { StormwakeCrest } from './stormwakeCrest';
+import type { BoundEvolutionArmor } from './boundEvolutionArmor';
+import { EVOLUTION_ARMOR, type ArmorCard } from './evolutionArmorSpecs';
+import type { ScrapBulwarkInstances } from './scrapBulwark';
 import { chooseClip, clipSeconds, stepBlend, type ClipBlend } from './skinClips';
 import { CARDS, inRiver, onBridge, TICK_RATE } from '@games/chaos-core';
 
@@ -50,6 +56,9 @@ const TOWER_TOP = { main: 3.6, side: 2.6 };
 
 interface PartMeshes { part: BuiltPart; lit: (THREE.InstancedMesh | null)[]; glow: (THREE.InstancedMesh | null)[]; outline: (THREE.InstancedMesh | null)[] }
 interface Visual {
+  scrapBulwark?: boolean;
+  evolutionArmor?: ArmorCard;
+  stormwake?: boolean;
   born: number; phase: number; move: number; attack: number; yaw: number; lastX: number; lastY: number; seed: number;
   /** smoothed turning speed (rad/s): flyers bank into turns */
   turn?: number;
@@ -187,6 +196,10 @@ export class UnitRenderer {
   /** scanned models in use (one InstancedMesh per unit type; code-built parts are skipped for these) */
   private scanned = new Map<UnitModelKind, { si: ScanInstances; scan: Scan; n: number }>();
 
+  private scrapBulwark: ScrapBulwarkInstances | null = null;
+  private readonly evolutionArmor = new Map<ArmorCard,BoundEvolutionArmor>();
+  private stormwakeCrest: StormwakeCrest | undefined;
+  private disposed = false;
   private skinResources: Array<THREE.Material | THREE.BufferGeometry> = [];
 
   /** skin: the player's cosmetic motif colours; null = classic
@@ -194,6 +207,34 @@ export class UnitRenderer {
   private readonly towerArt: ThemedTowerPack | null;
   constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null, towerTier?: TowerArtTier) {
     this.towerArt = ThemedTowerPack.forScene(scene, towerTier);
+    // A valid equipped slot opts into preparation, not visibility. The simulated deployment gates each draw.
+    if (scans?.get('scrapBot')?.skin?.scrapBulwarkBone != null
+      && sim.players.some(p => sim.evolutionStatus(p.seat)?.equipped === 'scrapBot')) {
+      void import('./scrapBulwark').then(({ ScrapBulwarkInstances }) => {
+        if (!this.disposed) this.scrapBulwark = new ScrapBulwarkInstances(scene);
+      }).catch(() => { /* asset is optional; retain stock renderer */ });
+    }
+    for(const card of Object.keys(EVOLUTION_ARMOR) as ArmorCard[]){
+      if(!scans?.get(card)?.skin?.evolutionArmor || !sim.players.some(p=>sim.evolutionStatus(p.seat)?.equipped===card))continue;
+      const spec=EVOLUTION_ARMOR[card];
+      void import('./boundEvolutionArmor').then(async mod=>{
+        if(this.disposed)return;
+        const asset=await mod.prepareEvolutionArmor(spec);
+        if(!asset)return;
+        if(this.disposed)mod.disposeEvolutionArmorAsset(asset);
+        else this.evolutionArmor.set(card,new mod.BoundEvolutionArmor(scene,asset,spec));
+      }).catch(()=>{/* retain the stock renderer on optional-asset failure */});
+    }
+    const stormwake = sim.players.some(p=>sim.evolutionStatus(p.seat)?.equipped==='stormWyrm');
+    const wyrmScan=stormwake?scans?.get('stormWyrm'):undefined;
+    if(wyrmScan&&wyrmScan.rig==='wyrm'&&!wyrmScan.skin){
+      void import('./stormwakeCrest').then(async mod=>{
+        if(this.disposed)return;
+        const crest=await mod.prepareStormwakeCrest(scene,wyrmScan,()=>this.disposed);
+        if(this.disposed)crest?.dispose();
+        else this.stormwakeCrest=crest;
+      }).catch(()=>{/* optional crest; painted wings still work */});
+    }
     const mats = makeMaterials();
     const skinTrim = skin ? (() => {
       const motif = parseInt(skin[0].slice(1), 16) % 3; // pennant, kite and shield silhouettes
@@ -219,7 +260,8 @@ export class UnitRenderer {
       const scan = scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind);
       if (scan) {
         // the cartoon outline on every tier (as the cartoon troops have; small units skip it on the low tier)
-        const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn, outline: detail === 'high' || !SMALL_UNITS.has(kind) });
+        const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn, outline: detail === 'high' || !SMALL_UNITS.has(kind), stormwake: kind==='stormWyrm'&&stormwake });
+        if(kind==='stormWyrm'&&stormwake)si.mesh.name='evolution-stormwake-body';
         if (si.mesh.castShadow) this.casters.push(si.mesh);
         scene.add(si.mesh);
         this.scanned.set(kind, { si, scan, n: 0 });
@@ -389,6 +431,9 @@ export class UnitRenderer {
   }
 
   update(sim: Simulation, alpha: number, time: number, dt: number, _camera: THREE.Camera) {
+    this.scrapBulwark?.begin();
+    this.stormwakeCrest?.begin();
+    for(const part of this.evolutionArmor.values())part.begin();
     const counts = this.counts;
     for (const c of counts.values()) { c[0] = 0; c[1] = 0; }
     let shadows = 0, rings = 0, auras = 0, myth = 0, sparks = 0;
@@ -505,6 +550,12 @@ export class UnitRenderer {
       const root = rootM.compose(base, tmpQ, tmpS.set(scale / land ** 0.5, scale * land, scale / land ** 0.5));
       (v.root ??= new THREE.Matrix4()).copy(root);
       v.kind = kind; v.team = colorOf(e.team); v.flying = e.flying;
+      v.stormwake = kind==='stormWyrm' && e.card===kind && e.evolved===kind && !e.clone
+        && sim.evolutionStatus(e.owner)?.equipped===kind;
+      v.evolutionArmor = (kind === 'woollyMammoth' || kind === 'cyberYeti' || kind === 'streetBrawler') && e.card === kind
+        && e.evolved === kind && !e.clone && sim.evolutionStatus(e.owner)?.equipped === kind ? kind : undefined;
+      v.scrapBulwark = kind === 'scrapBot' && e.evolved === 'scrapBot'
+        && wearsScrapBulwark(e.card, sim.evolutionStatus(e.owner)?.equipped ?? null, e.evolved, e.clone);
 
       // colour: hit flash / frozen / stunned / deploying
       tint.copy(WHITE);
@@ -639,6 +690,9 @@ export class UnitRenderer {
     }
     setCount(this.shadows, shadows, true); setCount(this.rings, rings, true); setCount(this.auras, auras, true); setCount(this.mythGlow, myth, true); setCount(this.mythSparks, sparks, true);
     setCount(this.barBg, bars, true); setCount(this.barFill, bars, true);
+    this.scrapBulwark?.end();
+    this.stormwakeCrest?.end();
+    for(const part of this.evolutionArmor.values())part.end(isAlternatePalette());
     for (const id of this.visuals.keys()) if (!seen.has(id)) this.visuals.delete(id);
   }
 
@@ -661,11 +715,12 @@ export class UnitRenderer {
     if (i === 0 && sc.si.outlineWidth) sc.si.outlineWidth.value = (OUTLINE_WIDTH * 1.2) / height;
     sc.si.mesh.setColorAt(i, tint);
     const rig = sc.scan.rig;
-    const rotor = rig === 'drone' ? time * 26 : 0;
+    const stormwake = kind==='stormWyrm' && !!v.stormwake;
+    const rotor = rig === 'drone' ? time * 26 : stormwake?1:0;
     const wiggle = rig === 'alien' ? v.phase * 2.2 + time * 9 : rig === 'goo' ? time * 4.5 + v.seed * 10 : 0;
     const amt = rig === 'alien' ? 0.35 + move : rig === 'goo' ? 0.55 + 0.45 * move : 0;
     packPose(sc.si.pose, i, this.poses, team, rotor, wiggle, amt);
-    void kind;
+    if(stormwake)this.stormwakeCrest?.write(world,this.poses,team,tint);
   }
 
   /** one rigged unit: plain root transform (the clip holds every body motion) + its clip rows */
@@ -695,6 +750,15 @@ export class UnitRenderer {
       sampleRexJaw(v.rexMouth ??= new THREE.Vector3(),
         skin.tex.image.data as Float32Array, skin.bones, jaw.bone, jaw.point, b.row, b.prevRow, kPrev)
         .applyMatrix4(rootScanM);
+    }
+    // Shared live and death clip path: exact same transform and pose values sent to the stock mesh.
+    if (v.scrapBulwark && skin.scrapBulwarkBone != null) {
+      this.scrapBulwark?.write(rootScanM, team, skin.tex.image.data as Float32Array,
+        skin.bones, skin.scrapBulwarkBone, b.row, b.prevRow, kPrev, tint);
+    }
+    if(v.evolutionArmor && skin.evolutionArmor?.card===v.evolutionArmor){
+      this.evolutionArmor.get(v.evolutionArmor)?.write(rootScanM,team,skin.tex.image.data as Float32Array,
+        skin.bones,skin.evolutionArmor.bones,b.row,b.prevRow,kPrev,tint);
     }
     let plate: PlateGlow | undefined;
     if (sc.si.plates) {
@@ -825,6 +889,13 @@ export class UnitRenderer {
   }
 
   dispose() {
+    this.disposed = true;
+    this.scrapBulwark?.dispose();
+    this.scrapBulwark = null;
+    this.stormwakeCrest?.dispose();
+    this.stormwakeCrest=undefined;
+    for(const part of this.evolutionArmor.values())part.dispose();
+    this.evolutionArmor.clear();
     for (const list of this.kinds.values()) for (const pm of list) for (const im of [...pm.lit, ...pm.glow, ...pm.outline]) if (im) this.scene.remove(im);
     for (const im of [this.shadows, this.rings, this.auras, this.barBg, this.barFill]) this.scene.remove(im);
     for (const t of this.towers.values()) { t.themed?.dispose(); this.scene.remove(t.group); }

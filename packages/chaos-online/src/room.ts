@@ -16,7 +16,7 @@ import { countQuestEvents, isEarnableEmote, isFreeEmote, type QuestBattleCounter
 // seat; the room runs those bots itself (their moves go out in the frames like anyone's),
 // and a player who leaves or drops is replaced by a bot until they come back.
 import {
-  ARENA, autoDraftPick, Bot, botSkillFor, CARDS, dist2, DRAFT_ROUNDS, draftPairs, eventDeck, eventRotation, EVENT_LEVEL, finishDraftRound, isChaosEventRules, laneOf, newEventDraft, type EventDraft, decodeReplay, deckProblem, makeBotOpponent, ReplayRunner, seatTeam, Simulation, TICK_RATE,
+  isEvolutionId, type EvolutionId, ARENA, autoDraftPick, Bot, botSkillFor, CARDS, dist2, DRAFT_ROUNDS, draftPairs, eventDeck, eventRotation, EVENT_LEVEL, finishDraftRound, isChaosEventRules, laneOf, newEventDraft, type EventDraft, decodeReplay, deckProblem, makeBotOpponent, REPLAY_VERSION, ReplayRunner, seatTeam, Simulation, TICK_RATE,
   type BotSkill, type BotState, type CardId, type Command, type Replay, type Seat, type SimOptions, type Team,
 } from '@games/chaos-core';
 import { LIMITS, TokenBucket } from './limits';
@@ -111,6 +111,7 @@ interface Player {
   deck: CardId[];
   levels: Partial<Record<CardId, number>>;
   towerLevel: number;
+  verifiedEvolution?: EvolutionId;
   connected: boolean;
   /** when the socket dropped (null = connected or never) */
   droppedAt: number | null;
@@ -152,7 +153,7 @@ interface MatchState {
   resultSent: boolean;
 }
 
-type SavedPlayer = Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLevel' | 'connected' | 'droppedAt' | 'left' | 'horizon' | 'rematch'> & { accountId?: string | null; verifiedEmotes?: string[] } & { human?: boolean; ai?: boolean; botSkill?: BotSkill | null; trophies?: number; botState?: BotState; pending?: Command[] };
+type SavedPlayer = Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLevel' | 'connected' | 'droppedAt' | 'left' | 'horizon' | 'rematch'> & { accountId?: string | null; verifiedEmotes?: string[]; verifiedEvolution?: EvolutionId } & { human?: boolean; ai?: boolean; botSkill?: BotSkill | null; trophies?: number; botState?: BotState; pending?: Command[] };
 
 /** what gets saved in Durable Object storage (enough to rebuild the room after a restart) */
 export type PublicPair = { id: string; owners: [string, string]; until: number };
@@ -227,7 +228,7 @@ export function cleanCommand(c: unknown): NetCommand | null {
   }
 }
 
-function newPlayer(h: Hello, deck: CardId[], token: string, verifiedEmotes: readonly string[] = []): Player {
+function newPlayer(h: Hello, deck: CardId[], token: string, verifiedEmotes: readonly string[] = [], verifiedEvolution?: EvolutionId): Player {
   return {
     human: true, bot: null, botSkill: null, trophies: isInt(h.trophies) ? Math.max(0, Math.min(100_000, h.trophies)) : 0,
     name: cleanName(h.name), token, deck, levels: cleanLevels(deck, h.levels),
@@ -237,6 +238,7 @@ function newPlayer(h: Hello, deck: CardId[], token: string, verifiedEmotes: read
     cmds: new TokenBucket(LIMITS.commands.capacity, LIMITS.commands.perSecond),
     emotes: new TokenBucket(LIMITS.emotes.capacity, LIMITS.emotes.perSecond),
     verifiedEmotes: verifiedEmotes.filter(isEarnableEmote),
+    verifiedEvolution: isEvolutionId(verifiedEvolution) && deck.includes(verifiedEvolution) ? verifiedEvolution : undefined,
     drops: 0, rematch: false,
     accountId: typeof h.accountId === 'string' && /^[0-9a-f]{32}$/.test(h.accountId) ? h.accountId : null,
   };
@@ -337,7 +339,7 @@ export class RoomCore {
   // ------------------------------------------------------------------ joining
 
   /** first message on a new socket: create / join / rejoin. Returns the player's team. */
-  hello(raw: unknown, now: number, verifiedEmotes: readonly string[] = []): { ok: true; team: Seat } | { ok: false; code: ErrorCode; message: string } {
+  hello(raw: unknown, now: number, verifiedEmotes: readonly string[] = [], verifiedEvolution?: EvolutionId): { ok: true; team: Seat } | { ok: false; code: ErrorCode; message: string } {
     this.now = now;
     const fail = (code: ErrorCode, message: string) => ({ ok: false as const, code, message });
     let h = raw as Hello;
@@ -406,7 +408,7 @@ export class RoomCore {
       if (seat !== 0 && seat !== 1) return fail('not_found', 'That pairing is not available.');
       const player = this.players[seat];
       if (player?.connected) return fail('taken', 'This seat is already connected.');
-      this.players[seat] = newPlayer(h, deck, this.io.token(), verifiedEmotes);
+      this.players[seat] = newPlayer(h, deck, this.io.token(), verifiedEmotes, verifiedEvolution);
       this.sendRoom(seat);
       this.lobby();
       this.dirty = true;
@@ -419,7 +421,7 @@ export class RoomCore {
       if (this.players[0]) return fail('taken', 'That room is already taken.');
       this.size = !this.event && h.size === 4 ? 4 : 2;
       this.players = Array(this.size).fill(null);
-      this.players[0] = newPlayer(h, deck, this.io.token(), verifiedEmotes);
+      this.players[0] = newPlayer(h, deck, this.io.token(), verifiedEmotes, verifiedEvolution);
       this.equal = !!this.event || h.equal !== false;
       this.sendRoom(0);
       if (this.size === 4) this.lobby();
@@ -439,7 +441,7 @@ export class RoomCore {
       const order: Seat[] = h.team === 1 ? [1, 3, 2] : h.team === 0 ? [2, 1, 3] : [2, 1, 3];
       const seat = order.find((s) => !this.players[s]);
       if (seat === undefined) return fail('full', 'That room already has four players.');
-      this.players[seat] = newPlayer(h, deck, this.io.token(), verifiedEmotes);
+      this.players[seat] = newPlayer(h, deck, this.io.token(), verifiedEmotes, verifiedEvolution);
       this.sendRoom(seat);
       this.lobby();
       this.dirty = true;
@@ -449,7 +451,7 @@ export class RoomCore {
     if (h.mode === 'join') {
       if (this.status === 'new' || !this.players[0]) return fail('not_found', 'No room with that code.');
       if (this.players[1] || this.status !== 'waiting') return fail('full', 'That room already has two players.');
-      this.players[1] = newPlayer(h, deck, this.io.token(), verifiedEmotes);
+      this.players[1] = newPlayer(h, deck, this.io.token(), verifiedEmotes, verifiedEvolution);
       this.sendRoom(1);
       this.beginMatch(now);
       return { ok: true, team: 1 };
@@ -571,6 +573,7 @@ export class RoomCore {
     const options: SimOptions = this.tournament?.options ?? {
       seed,
       decks: ps.map((p) => p.deck.slice()),
+      ...(!this.event && ps.some(p=>p.human && p.accountId && p.verifiedEvolution) ? {evolutions:ps.map(p=>p.human && p.accountId && p.verifiedEvolution && p.deck.includes(p.verifiedEvolution) ? p.verifiedEvolution : null)} : {}),
       levels: this.equal ? ps.map((p) => lv(p.deck)) : ps.map((p) => ({ ...p.levels })),
       towerLevels: this.equal ? [equalLevel, equalLevel] : [tower(0), tower(1)],
       ...(this.event ? {event:this.event.rules} : {}),
@@ -866,7 +869,7 @@ export class RoomCore {
     // compare with the moves in the order the sim applied them (sorted by tick, team, type), which is
     // what the phones record; m.log is in arrival order and differs when two moves share a tick (audit O2)
     const expectedCommands = m.sim.log;
-    const same = stable(r.options) === stable(m.options) && stable(r.commands) === stable(expectedCommands) && stable(r.result) === stable(m.sim.result);
+    const same = r.v === REPLAY_VERSION && stable(r.options) === stable(m.options) && stable(r.commands) === stable(expectedCommands) && stable(r.result) === stable(m.sim.result);
     if (!same) { m.verdicts[team] = 'mismatch'; return this.maybeFinish(this.now); }
     // then re-run the whole match from the replay (spread over work() calls)
     try { m.runners[team] = new ReplayRunner(r); } catch { m.verdicts[team] = 'mismatch'; return this.maybeFinish(this.now); }
@@ -973,7 +976,7 @@ export class RoomCore {
     const m = this.match;
     return {
       v: 1, protocol: PROTOCOL_VERSION, publicPair: this.publicPair, event: this.event, tournament: this.tournament, draft: this.draft, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
-      players: this.players.map((p) => p && { accountId: p.accountId, verifiedEmotes: p.verifiedEmotes.slice(), name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies, ...(this.tournament ? {botState: p.bot?.snapshot(), pending: p.pending.map(c => ({...c}))} : {}) }),
+      players: this.players.map((p) => p && { accountId: p.accountId, verifiedEmotes: p.verifiedEmotes.slice(), verifiedEvolution:p.verifiedEvolution, name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies, ...(this.tournament ? {botState: p.bot?.snapshot(), pending: p.pending.map(c => ({...c}))} : {}) }),
       match: m && { n: m.n, startedAt:m.startedAt, options: m.options, names: m.names, bots: m.bots, H: m.H, log: m.log, hashes: m.hashes, result: m.result, verdicts: m.verdicts, verifyDeadline: m.verifyDeadline, resultSent: m.resultSent },
     };
   }
@@ -984,7 +987,7 @@ export class RoomCore {
     r.publicPair = s.protocol === PROTOCOL_VERSION ? s.publicPair : undefined;
     Object.assign(r, { status: s.status, code: s.code, createdAt: s.createdAt, equal: s.equal, matchCount: s.matchCount, endedAt: s.endedAt, size: s.size ?? 2, event: s.event, tournament: s.tournament, draft: s.draft });
     r.players = s.players.map((p, i) => p && {
-      ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: s.code, name: p.name, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, trophies: p.trophies }, p.deck, p.token, p.verifiedEmotes),
+      ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: s.code, name: p.name, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, trophies: p.trophies }, p.deck, p.token, p.verifiedEmotes, p.verifiedEvolution),
       levels: p.levels, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, nextSeq: -1,
       accountId: p.accountId ?? null,
       human: p.human ?? true, botSkill: p.botSkill ?? null,
