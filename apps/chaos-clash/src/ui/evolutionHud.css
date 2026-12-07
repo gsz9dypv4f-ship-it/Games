@@ -1,0 +1,15 @@
+.cc-hud .cc-slot>.cc-evolution-card {
+  box-shadow:0 0 0 1px #251f5b,inset 0 0 0 2px color-mix(in srgb,var(--evo-color,#d699ff) 70%,#43317c);
+}
+.cc-hud .cc-slot>.cc-evolution-ready {
+  outline:2px solid var(--evo-color,#d699ff);
+  outline-offset:-1px;
+  box-shadow:0 0 0 2px #261945,0 0 9px color-mix(in srgb,var(--evo-color,#d699ff) 52%,transparent);
+}
+.cc-hud .cc-evo-step {
+  display:block;position:absolute;right:1px;top:1px;z-index:4;pointer-events:none;
+  color:#fff6d7;background:#34265b;border:1px solid #b481eb;border-radius:5px;
+  padding:1px 3px;font-size:clamp(.48rem,1.7vw,.65rem);line-height:1.05;font-weight:800;
+  text-shadow:none;white-space:nowrap;
+}
+.cc-hud .cc-evolution-ready .cc-evo-step {color:#271840;background:#f1d7ff;border-color:#ffe3a5;}

@@ -22,3 +22,5 @@ export * from './chaos';
 export * from './questJournal';
 export * from './events';
 export * from './seasonTrack';
+
+export * from './evolutionRules';

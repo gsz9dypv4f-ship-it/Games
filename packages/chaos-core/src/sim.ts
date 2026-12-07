@@ -92,7 +92,7 @@ export class Simulation {
     this.players = opts.decks.map((_, i) => mk(i as Seat));
     // Event decks and the onboarding drill deliberately do not use outside loadouts.
     this.evolutionSeats = this.players.map((player,i)=>{
-      const id=opts.evolutions?.[i];
+      const id=Array.isArray(opts.evolutions) && opts.evolutions.length===this.players.length ? opts.evolutions[i] : undefined;
       return emptyEvolutionMeter(!this.event && !opts.tutorialPractice && isEvolutionId(id) && player.deck.includes(id) ? id : undefined);
     });
     if (this.event?.id === 'allUnstoppable') for (const p of this.players) for (const c of p.deck) {
@@ -138,8 +138,9 @@ export class Simulation {
     return this.tick >= DOUBLE_START;
   }
 
-  evolutionStatus(seat: Seat): Readonly<EvolutionMeter> {
-    return {...this.evolutionSeats[seat]};
+  evolutionStatus(seat: Seat): Readonly<EvolutionMeter>|null {
+    const meter=this.evolutionSeats[seat];
+    return meter?.equipped?{...meter}:null;
   }
 
   /** 2 (1v1) or 4 (2v2) */

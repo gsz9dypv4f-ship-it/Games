@@ -306,6 +306,7 @@ export class Match {
         case 'expansionFx':
           if (ev.card !== 'riftjawLeviathan' || (ev.cue === 'impact' || ev.cue === 'erupt')) audio.unit(ev.card, 'ability');
           break;
+        case 'evolution': if(ev.phase==='deploy')audio.play('pick'); break;
         case 'spell': audio.spell(ev.card, ev.phase); break;
         case 'ability': audio.unit(ev.card, 'ability'); this.fx.ability(ev, this.sim); break;
         // Passive signatures only sound when the simulation reports the move. Do not invent gameplay events.

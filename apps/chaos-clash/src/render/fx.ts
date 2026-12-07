@@ -3,7 +3,7 @@ import { prefersLessMotion } from '../accessibility';
 // particles are one InstancedMesh per blend mode, bursts/meshes are reused.
 import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
-import { CARDS, TICK_RATE, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
+import { CARDS, EVOLUTIONS, TICK_RATE, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
 import { BattleFlipbooks } from './battleFlipbooks';
 import { MythicSignatures } from './mythicSignatures';
@@ -798,6 +798,16 @@ export class FxRenderer {
             if (!this.bigFx.emit('magic', p, 104)) this.add.emit(p, this.v.set(0, 0, 0), 0.7, 0.6, 2.4, '#ffffff', 0, 0, FRAME.swirl, 1, 9);
           }
           break;
+        case 'evolution': {
+          const look=EVOLUTIONS[ev.card], r=ev.radius||1.38, reduced=prefersLessMotion();
+          const point=toWorld(ev.x,ev.y,0.09);
+          this.burst('ring',point,look.colour,r*.52,r*1.28,.52,reduced?.58:.94);
+          if(!reduced) {
+            this.burst('swirl',toWorld(ev.x,ev.y,.16),'#eae1ff',r*.32,r,0.42,.70,4);
+            this.sparks(toWorld(ev.x,ev.y,.74),this.quality==='high'?8:4,look.colour,1.8,.23,.52);
+          }
+          break;
+        }
         case 'freeze': {
           const p = toWorld(ev.x, ev.y, 0.05);
           this.burst('disc', p, '#bdf2ff', ev.radius * 0.3, ev.radius, 1.0, 0.55);
