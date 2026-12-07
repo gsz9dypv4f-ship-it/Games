@@ -43,6 +43,7 @@ export interface Env {
   CREATES_PER_DEVICE?: string;
   CREATES_PER_IP?: string;
   JOINS_PER_DEVICE?: string;
+  JOINS_PER_IP?: string;
 }
 
 const VERSION = 1;
@@ -162,7 +163,11 @@ export default {
     if (action === 'join' || action === 'rejoin') {
       const code = normalizeRoomCode(decodeURIComponent(rawCode ?? ''));
       if (!code) return refuse('not_found', 'That is not a room code.');
-      if (action === 'join' && !(await allowed(env, `join:dev:${device}`, num(env.JOINS_PER_DEVICE, LIMITS.joinsPerDevice)))) {
+      // Share a generous fresh-join budget across devices on one network.
+      // Authenticated token reconnect uses its existing grace window, not this limit.
+      if (action === 'join' &&
+        (!(await allowed(env, `join:dev:${device}`, num(env.JOINS_PER_DEVICE, LIMITS.joinsPerDevice))) ||
+          !(await allowed(env, `join:ip:${ip}`, num(env.JOINS_PER_IP, LIMITS.joinsPerIp))))) {
         return refuse('rate_limited', 'Too many tries. Wait a few minutes.');
       }
       const stub = env.ROOM.get(env.ROOM.idFromName(code));
