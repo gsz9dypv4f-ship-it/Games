@@ -26,9 +26,10 @@ import { claimJournalLogin, claimJournalQuest, recordQuestBattle, refreshJournal
 // and live nudges ({type:'changed'} = re-fetch friends, {type:'invite', ...}). It uses the
 // hibernation API, so an idle connection costs nothing.
 import { DurableObject } from 'cloudflare:workers';
+import { reserved, transition, type QueueState } from './publicQueue';
 import {
   applyOp, CARDS, cleanName, ACHIEVEMENTS, TROPHY_ROAD, equippedEmotes, isEarnableEmote, newProfile, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
-  STARTER_DECK, TICK_RATE, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
+  STARTER_DECK, TICK_RATE, makeRoomCode, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
 } from '@games/chaos-core';
 
 export interface PublicStats { trophies: number; best: number; level: number; fav: string | null; wins: number }
@@ -93,6 +94,7 @@ export class Directory extends DurableObject {
   private sql: SqlStorage;
   /** a battle can't end sooner after the previous one than this share of its own length (0 = off, for fast test games) */
   private pace: number;
+  private queueRooms?: DurableObjectNamespace;
   private migrateBefore: number;
 
   constructor(ctx: DurableObjectState, env: unknown) {
@@ -102,6 +104,8 @@ export class Directory extends DurableObject {
     const mb = Number((env as Record<string, unknown> | undefined)?.MIGRATE_BEFORE);
     this.migrateBefore = Number.isFinite(mb) && mb > 0 ? mb : MIGRATE_CUTOVER;
     this.sql = ctx.storage.sql;
+    this.queueRooms = (env as { ROOM?: DurableObjectNamespace } | undefined)?.ROOM;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS public_queue (id INTEGER PRIMARY KEY, data TEXT NOT NULL)');
     this.sql.exec(`CREATE TABLE IF NOT EXISTS players (
       id TEXT PRIMARY KEY, keyhash TEXT NOT NULL, name TEXT, name_lc TEXT, tag TEXT, renamed_at INTEGER,
       created INTEGER NOT NULL, seen INTEGER NOT NULL,
@@ -192,6 +196,7 @@ export class Directory extends DurableObject {
       case 'friends': return ok(this.friendsOf(meRow.id));
       case 'friend': return this.friendOp(meRow, String(b.op ?? ''), typeof b.who === 'string' ? b.who : '', now);
       case 'invite': return this.invite(meRow, b, now);
+      case 'public-2v2': return this.public2v2(meRow.id, b, now);
       case 'match': return ok(this.newMatch(meRow, b, now));
       case 'result': return this.result(meRow, b, now);
       case 'quest-journal': return this.questJournal(meRow.id, b, now);
@@ -199,6 +204,61 @@ export class Directory extends DurableObject {
       case 'sync': return this.sync(meRow, b, now);
       default: return fail(404, 'not_found', 'Unknown action.');
     }
+  }
+
+  private loadPublicQueue(): QueueState {
+    const row = this.sql.exec<{ data: string }>('SELECT data FROM public_queue WHERE id = 1').toArray()[0];
+    return row ? JSON.parse(row.data) as QueueState : { members: [], pairs: [] };
+  }
+
+  private savePublicQueue(value: QueueState) {
+    this.sql.exec('INSERT INTO public_queue (id, data) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET data=excluded.data', JSON.stringify(value));
+  }
+
+  private async public2v2(owner: string, b: Body, now: number): Promise<ApiResult> {
+    const rooms = this.queueRooms;
+    if (!rooms) return fail(503, 'unavailable', 'Public 2v2 is unavailable.');
+    const action = b.op;
+    if (action !== 'enter' && action !== 'poll' && action !== 'cancel')
+      return fail(400, 'bad_request', 'Unknown search operation.');
+    const ticket = typeof b.ticket === 'string' ? b.ticket : '';
+    if (action !== 'enter' && !ID.test(ticket)) return fail(400, 'bad_request', 'Missing search ticket.');
+    if (action === 'enter' && !this.loadProgress(owner))
+      return fail(409, 'sync_first', 'Synchronize your progress before searching.');
+    const tokens = {
+      id: () => crypto.randomUUID().replace(/-/g, ''),
+      code: () => makeRoomCode(crypto.getRandomValues(new Uint32Array(1))[0]),
+      canPair: (a: string, b: string) => !this.sql.exec("SELECT 1 FROM links WHERE state = 'block' AND ((a = ? AND b = ?) OR (a = ? AND b = ?)) LIMIT 1", a,b,b,a).toArray().length,
+    };
+    const { turn, departing } = this.ctx.storage.transactionSync(() => {
+      const old = this.loadPublicQueue();
+      const member = old.members.find(m => m.id === ticket && m.owner === owner);
+      const departing = action === 'cancel' && member
+        ? old.pairs.find(p => p.id === member.pair && p.stage !== 'confirm')
+        : undefined;
+      const turn = transition(old, action === 'enter' ? { kind: action, owner } : { kind: action, owner, ticket }, now, tokens);
+      this.savePublicQueue(turn.state);
+      return { turn, departing };
+    });
+    if (departing) {
+      const room = rooms.get(rooms.idFromName(departing.code));
+      this.ctx.waitUntil(room.fetch('https://room/internal/public-2v2/cancel', {
+        method: 'POST', body: JSON.stringify({ id: departing.id, owner }),
+      }).then(() => undefined, () => undefined));
+    }
+    if (!turn.launch) return ok(turn.reply);
+    const launch = turn.launch;
+    const room = rooms.get(rooms.idFromName(launch.code));
+    const response = await room.fetch('https://room/internal/public-2v2/reserve', {
+      method: 'POST',
+      body: JSON.stringify({ code: launch.code, ticket: { id: launch.id, owners: launch.owners, until: launch.until } }),
+    }).catch(() => null);
+    this.ctx.storage.transactionSync(() => {
+      const state = reserved(this.loadPublicQueue(), launch, Date.now(),
+        response?.ok ? 'accepted' : response?.status === 409 ? 'collision' : 'retry', tokens.code);
+      this.savePublicQueue(state);
+    });
+    return ok(turn.reply); // Client polls again to receive only the committed code.
   }
 
   private account(id: string): Account {

@@ -102,7 +102,7 @@ export interface MatchStart {
 
 export interface EventRoomConfig { rules: ChaosEventRules; bot: boolean }
 export type ServerMsg =
-  | { type: 'room'; code: string; you: Seat; token: string; equal: boolean; names: Array<string | null>; expiresIn: number; event?: EventRoomConfig; size?: 2 | 4; seats?: SeatInfo[] }
+  | { type: 'room'; code: string; you: Seat; token: string; equal: boolean; names: Array<string | null>; expiresIn: number; event?: EventRoomConfig; size?: 2 | 4; seats?: SeatInfo[]; publicPair?: true }
   /** 2v2 lobby changed (someone joined / switched / left) */
   | { type: 'eventDraft'; rules: ChaosEventRules; round: number; total: number; ms: number; pair: DraftPair; picked: boolean; deck: CardId[] }
   | { type: 'lobby'; seats: SeatInfo[]; you: Seat }

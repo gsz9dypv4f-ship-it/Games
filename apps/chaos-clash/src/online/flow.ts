@@ -107,6 +107,20 @@ export class OnlineFlow {
     this.show('joining');
   }
 
+  joinPublic(code: string, release: () => void) {
+    if (!this.connect()) { release(); return; }
+    this.releasePairing = release;
+    this.code = code;
+    this.conn!.join(code);
+    this.show('joining');
+  }
+
+  private endPublicSearch() {
+    const release = this.releasePairing;
+    this.releasePairing = undefined;
+    release?.();
+  }
+
   /** 2v2: a quick ping to my teammate */
   teamPing(id: TeamPing) { this.conn?.send({ type: 'team', id }); }
 
@@ -136,7 +150,12 @@ export class OnlineFlow {
     return true;
   }
 
+  private publicPair = false;
+  private releasePairing?: () => void;
+
   private reset() {
+    this.endPublicSearch();
+    this.publicPair = false;
     this.conn?.leave();
     this.conn = null;
     this.historyOwner = undefined;
@@ -169,6 +188,7 @@ export class OnlineFlow {
     if (m.type === 'start' || m.type === 'resume') m.names = friendlyNames(m.names, m.you);
     switch (m.type) {
       case 'room':
+        this.publicPair = m.publicPair === true;
         this.code = m.code;
         this.mySeat = m.you;
         this.event=m.event;
@@ -195,9 +215,11 @@ export class OnlineFlow {
         this.ctx.sound('offer');
         break;
       case 'start':
+        this.releasePairing = undefined;
         this.beginCountdown(m, m.startIn);
         break;
       case 'resume': {
+        this.releasePairing = undefined;
         // reconnected (or reloaded): rebuild the match from the server's moves
         this.start = m;
         if (m.ended) { this.lock = LockstepClient.resume(m.match, m.options, m.you, (x) => this.conn?.send(x), m); this.result = { r: m.ended, verified: null, replays: null }; this.endBattle(); break; }
@@ -259,7 +281,9 @@ export class OnlineFlow {
         this.errorScreen(m.message, m.code);
         break;
       case 'closed':
-        if (m.reason === 'expired') this.errorScreen('Nobody joined within 10 minutes, so the room closed. Make a new one.', 'expired');
+        if (m.reason === 'expired') this.errorScreen(this.publicPair
+          ? 'That match could not start. Search for another player.'
+          : 'Nobody joined within 10 minutes, so the room closed. Make a new one.', 'expired');
         else if (m.reason === 'opponent_left') { this.opponentGone = true; if (this.screen === 'results') this.show('results'); else if(this.screen==='draft') this.errorScreen('Your friend left the draft. Create a new event room.','closed'); }
         break;
     }
@@ -349,6 +373,7 @@ export class OnlineFlow {
   // ------------------------------------------------------------------ screens
 
   private errorScreen(message: string, code: string) {
+    this.endPublicSearch();
     clearInterval(this.countdownTimer);
     if (this.match) { this.match = null; this.ctx.endBattle(); }
     this.screen = 'error';
@@ -421,6 +446,11 @@ export class OnlineFlow {
       return `<div class="seat ${q?.human ? (q.connected ? 'on' : 'off') : 'free'}${me ? ' me' : ''}" data-seat="${i}">${ICON.user}<b>${q?.human ? esc(q.name ?? '') : 'Bot'}</b><small>${me ? 'You' : q?.human ? (q.connected ? 'Ready' : 'Reconnecting') : 'Fills in at start'}</small></div>`;
     };
     card.classList.add('cc-lobby');
+    if (this.publicPair) {
+      card.innerHTML = '<h2>Public 2v2</h2><p role="status">Waiting for both players to connect. The match starts automatically.</p>';
+      card.append(this.button('Leave', 'red', () => this.leave(), 'Leave room'));
+      return;
+    }
     card.innerHTML = `<h2>2v2 Team Battle</h2><p>${host ? 'Start with bots now, or invite friends to either team.' : 'The host can start at any time. Bots fill the open seats.'}</p>
       <div class="cc-roomcode" data-room="${code}" aria-label="Room code ${code ? formatRoomCode(code).split('').join(' ') : 'loading'}">${(code ? formatRoomCode(code) : '······').split('').map((c) => (c === '-' ? '<i>-</i>' : `<b>${c}</b>`)).join('')}</div>
       <div class="teams"><div class="team blue"><span class="tl">Your team</span>${seatRow(seatTeam(this.mySeat) === 0 ? 0 : 1)}${seatRow(seatTeam(this.mySeat) === 0 ? 2 : 3)}</div>

@@ -49,7 +49,7 @@ export interface MenuCallbacks {
   spin?(id: CardId): Promise<string[]>;
   /** online 1v1 with a friend */
   chaosEvents?: EventsActions;
-  online?: { available(): boolean; create(equal: boolean): void; join(code: string): void; create2v2?(): void };
+  online?: { available(): boolean; create(equal: boolean): void; join(code: string): void; create2v2?(): void; public2v2?(): void };
 }
 
 const TABS = [
@@ -846,7 +846,7 @@ export class Menus {
     tr.setAttribute('aria-label', 'Play Battle vs Bot');
     list.appendChild(tr);
     const live = this.cb.online?.available() ?? false;
-    for (const [t, d] of [['1v1 Friends', 'Challenge a friend'], ['2v2 Team Battle', 'Play solo with bots or invite friends']]) {
+    for (const [t, d] of [['1v1 Friends', 'Challenge a friend'], ['2v2 Team Battle', 'Play solo with bots or invite friends'], ['Find a 2v2 match', 'Find an opponent. One bot teammate on each side.']]) {
       const one = t === '1v1 Friends';
       const b = el('div', 'cc-ticket purple soon');
       const tag = live ? '' : ` · ${soon(ONLINE_OFF_TEXT)}`;
@@ -858,7 +858,9 @@ export class Menus {
       const activate = () => {
         if (!one && !live) return;
         this.cb.click(); this.closeModes();
-        if (one) this.openDuel(); else this.cb.online?.create2v2?.();
+        if (one) this.openDuel();
+        else if (t === 'Find a 2v2 match') this.cb.online?.public2v2?.();
+        else this.cb.online?.create2v2?.();
       };
       b.addEventListener('click', activate);
       b.addEventListener('keydown', (e) => {
