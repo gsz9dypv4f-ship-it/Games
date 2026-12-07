@@ -146,8 +146,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
+        # feature switches the owner turned on for the live game with the release (2026-12-07):
+        # season pass, evolutions and card masteries (same settings as the preview server)
         run: |
-          npx wrangler deploy 2>&1 | tee deploy.log
+          npx wrangler deploy --var SEASON_START_UTC:2026-12-07 --var EVOLUTION_PREVIEW:1 --var CARD_MASTERY:1 2>&1 | tee deploy.log
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
           if [ -z "$url" ]; then
             # not printed: ask Cloudflare for the account's workers.dev subdomain

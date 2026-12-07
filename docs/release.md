@@ -113,11 +113,11 @@ the live game and never mix. The live relay keeps running `main`'s code.
 
 ## Feature switches on the live server
 
-Season pass, evolutions and masteries are **off on the live server** until their switches are set
-(they are off whenever the setting is missing). Releasing the code alone does not turn them on.
-The owner decides which to switch on; then they're added as `--var` settings on the live
-`wrangler deploy` line in `.github/workflows/deploy.yml` (or as Worker variables in Cloudflare)
-and checked on `/health`. Tournaments and public 2v2 are always on.
+The owner chose (2026-12-07) to switch the **season pass, evolutions and masteries ON** for the live
+game with the release. The live `wrangler deploy` line in `.github/workflows/deploy.yml` sets the same
+values as the preview server (`SEASON_START_UTC=2026-12-07`, `EVOLUTION_PREVIEW=1`, `CARD_MASTERY=1`),
+so they go on when the release reaches `main`. After release, `/health` on the live relay must show
+`seasonPass`, `evolutions` and `cardMastery` as `true`. Tournaments and public 2v2 are always on.
 
 ## Owner decisions (2026-12-07)
 
@@ -127,6 +127,9 @@ and checked on `/health`. Tournaments and public 2v2 are always on.
   the same way) rather than rolling back. The rollback plan below stays as the last resort.
 - Public 2v2 ships as it is.
 - Menus run at 60 frames a second, like battles.
+- Chest and shop rewards grow gently above Lab: arenas 1-5 unchanged, then a quarter step per arena
+  (`rewardArena` in `packages/chaos-core/src/economy.ts`). Arena-10 Gold: about 87 cards and
+  1,090 coins (was 132 cards and 1,680).
 
 ## Release checklist
 

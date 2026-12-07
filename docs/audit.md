@@ -408,6 +408,9 @@ always on. The preview's own test server has all three on.
   no cards but raise the top arena from 4 to 9, so a Gold chest at arena 10 gives about 132 cards and
   6.4x coins (it was 72 and 3.4x at Lab). Bots were capped at the old top tier; the economy wasn't.
   If that's not intended, cap the arena number used for rewards at the Lab.
+  **Resolved (owner, 2026-12-07):** gentle growth above Lab. `rewardArena` keeps full steps to Lab, then a
+  quarter step per arena, for every chest type and the shop gift and deal prices (server-side through
+  `grantChest`). Arena-10 Gold is now about 87 cards and 1,090 coins; arenas 1-5 are unchanged.
 - **P3 (#158, performance, for Astra):** tournament rooms save the whole room (including the growing
   move log) on every input message, about 20 a second; ordinary rooms save every 20 s.
 - **P4 (#159, storage, low):** season-pass receipts are never cleaned up (one row per battle, forever).
