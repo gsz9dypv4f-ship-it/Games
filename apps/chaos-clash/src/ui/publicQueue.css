@@ -1,0 +1,17 @@
+.cc-public-2v2 {
+  color: #f1f8ff;
+  inline-size: min(24rem, calc(100vw - 2rem));
+  padding: 1.3rem;
+  border: 1px solid #597ba8;
+  border-radius: 1.15rem;
+  background: linear-gradient(138deg,#284268,#182442 78%);
+  box-shadow: 0 .7rem 1.6rem #09142bb3;
+}
+.cc-public-2v2::backdrop { background: #070f23b8; }
+.cc-public-2v2 h2 { margin-block: 0 .6rem; }
+.cc-public-2v2 p { line-height: 1.45; }
+.cc-public-2v2 button {
+  min-block-size: 44px; border: 1px solid #769dcc; border-radius: .7rem; color: inherit;
+  background: #355581; font: inherit; padding-inline: .85rem;
+}
+.cc-public-2v2 button:focus-visible { outline: 2px solid #ffe5a2; outline-offset: 2px; }

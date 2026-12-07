@@ -15,7 +15,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { eventRotation, makeRoomCode, normalizeRoomCode, type Seat } from '@games/chaos-core';
 import { Directory } from './directory';
-import { DEFAULT_TIMINGS, LIMITS, PROTOCOL_VERSION, RoomCore, WindowLimiter, type ErrorCode, type OnlineResult, type RoomSnapshot, type RoomTimings, type ServerMsg } from '@games/chaos-online';
+import { DEFAULT_TIMINGS, LIMITS, PROTOCOL_VERSION, RoomCore, WindowLimiter, type ErrorCode, type OnlineResult, type PublicPair, type RoomSnapshot, type RoomTimings, type ServerMsg } from '@games/chaos-online';
 
 export interface Env {
   ROOM: DurableObjectNamespace<Room>;
@@ -23,6 +23,7 @@ export interface Env {
   DIR: DurableObjectNamespace<Directory>;
   /** name changes / friend requests per IP per 10 minutes (default 60) */
   API_PER_IP?: string;
+  SYNC_PER_IP?: string;
   /** optional overrides (tests use short timers): */
   ROOM_EXPIRE_MS?: string;
   RECONNECT_MS?: string;
@@ -79,7 +80,7 @@ function sameVersion(body: string): boolean {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    if (url.pathname === '/health' || url.pathname === '/') return json({ ok: true, service: 'chaos-clash-relay', version: VERSION });
+    if (url.pathname === '/health' || url.pathname === '/') return json({ ok: true, service: 'chaos-clash-relay', version: VERSION, features: { public2v2: true } });
     if (url.pathname === '/events' && req.method === 'GET') return json(eventRotation(Date.now()));
     if (url.pathname.startsWith('/api/')) {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
@@ -93,6 +94,12 @@ export default {
       const ip = req.headers.get('cf-connecting-ip') ?? 'local';
       // (only the calls that write are rate-limited: every check is one more Durable Object request)
       if (WRITES.has(url.pathname) && !(await allowed(env, `api:ip:${ip}`, num(env.API_PER_IP, 60)))) return json({ error: 'rate_limited', message: 'Too many requests. Wait a few minutes.' }, 429);
+      // sync re-runs up to 10 battles per call on the one shared Directory (audit S6): its own, more
+      // generous limit (a classroom of Chromebooks can share one address; a refused phone keeps its
+      // queue and tries again later, so nothing is lost)
+      if (url.pathname === '/api/sync' && !(await allowed(env, `sync:ip:${ip}`, num(env.SYNC_PER_IP, num(env.API_PER_IP, 60) * 4)))) return json({ error: 'rate_limited', message: 'Too many requests. Wait a few minutes.' }, 429);
+      if (url.pathname === '/api/public-2v2' && !(await allowed(env, `public-queue:${ip}`, 750)))
+        return json({ error: 'rate_limited', message: 'Too many searches. Try again shortly.' }, 429);
       const r = await env.DIR.get(env.DIR.idFromName('global')).fetch(`https://dir${url.pathname}`, { method: 'POST', body: text });
       return json(await r.json(), r.status);
     }
@@ -186,6 +193,19 @@ export class Room extends DurableObject<Env> {
 
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
+    if (req.method === 'POST' && url.pathname === '/internal/public-2v2/reserve') {
+      const body = await req.json().catch(() => null) as { code?: unknown; ticket?: PublicPair } | null;
+      const ok = body && typeof body.code === 'string' && body.ticket && this.room.reservePublicPair(body.code, body.ticket, Date.now());
+      await this.after();
+      return new Response(null, { status: ok ? 200 : 409 });
+    }
+    if (req.method === 'POST' && url.pathname === '/internal/public-2v2/cancel') {
+      const body = await req.json().catch(() => null) as { id?: unknown; owner?: unknown } | null;
+      const state = body && typeof body.id === 'string' && typeof body.owner === 'string'
+        ? this.room.cancelPublicPair(body.id, body.owner, Date.now()) : 'gone';
+      await this.after();
+      return json({ state });
+    }
     if (url.pathname === '/claim') {
       const now=Date.now(), selected=url.searchParams.get('event'), rules=eventRotation(now).rules;
       if(selected!==null && (selected!==rules.id || String(rules.rotation)!==url.searchParams.get('rotation'))) return new Response(null,{status:409});

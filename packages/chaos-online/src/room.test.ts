@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA, CARDS, makeRoomCode, ROOM_ALPHABET, type Team } from '@games/chaos-core';
 import { TokenBucket, WindowLimiter, LIMITS } from './limits';
-import { EQUAL_LEVEL, PROTOCOL_VERSION, type ServerMsg } from './protocol';
+import { EQUAL_LEVEL, PROTOCOL_VERSION, type MoveRequest, type ServerMsg } from './protocol';
 import { cleanCommand, DEFAULT_TIMINGS, RoomCore } from './room';
 import { DECK_A, DECK_B, hello, PERFECT, World } from './testkit';
 
@@ -98,6 +98,34 @@ describe('earned emote presentation', () => {
     expect(sent.filter(({ msg }) => msg.type === 'emote')).toEqual([
       { to: 1, msg: { type: 'emote', id: 'laugh', from: 0 } },
       { to: 0, msg: { type: 'emote', id: 'overload', from: 1 } },
+    ]);
+  });
+});
+
+describe('bot teammate quick pings', () => {
+  it('gives the connected ally one defense ping for accepted plays and never tells the enemy', () => {
+    const sent: Array<{ to: number; msg: ServerMsg }> = [];
+    const room = new RoomCore({
+      send: (to, msg) => sent.push({ to, msg }), close() {},
+      rand32: () => 17, token: () => 'test-room-token',
+    }, { ...DEFAULT_TIMINGS, countdownMs: 0 });
+    room.claim('ABCDEF', 0);
+    expect(room.hello(hello('create', DECK_A, { size: 4 }), 0)).toMatchObject({ ok: true, team: 0 });
+    expect(room.hello(hello('join', DECK_B, { team: 1 }), 0)).toMatchObject({ ok: true, team: 1 });
+    room.message(0, { type: 'begin' }, 0);
+    const m = room.match!;
+    m.sim.debugSpawn(1, 'raptorRider', 5.8, 13);
+    m.sim.setEnergy(2, 10);
+    m.sim.players[2].hand = ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm'];
+    expect(m.sim.canPlay(2, 'scrapBot', 8.5, 11)).toEqual({ ok: true });
+    room.players[2]!.bot!.think = (sim) => sim.tick < 2 ? [{
+      type: 'play', tick: sim.tick, team: 2, card: sim.tick ? 'laserDrone' : 'scrapBot', x: 8.5, y: 11,
+    }] : [];
+    room.players[3]!.bot!.think = () => [];
+    for (const seat of [0, 1] as const) room.message(seat, { type: 'in', m: m.n, seq: 0, h: 3 }, 1);
+    expect(m.log.filter((cmd) => cmd.team === 2 && cmd.type === 'play')).toHaveLength(2);
+    expect(sent.filter(({ msg }) => msg.type === 'team')).toEqual([
+      { to: 0, msg: { type: 'team', id: 'defend', from: 2 } },
     ]);
   });
 });
@@ -218,7 +246,7 @@ describe('a full match', () => {
     expect(kinds.has('play') && kinds.has('pickMod')).toBe(true);
   }, 60_000);
 
-  it('a changed replay is caught (verified = false)', () => {
+  it('a changed replay is caught and marks only its sender; the server\'s own result still stands (audit O1)', () => {
     const w = new World();
     // player 1's replay claims a different state at the 5-second checkpoint
     w.tamper = (team, data) => (team === 1 ? data.replace(/("k":\[\[100,")([0-9a-f]{8})/, (_, a) => `${a}deadbeef`) : data);
@@ -227,7 +255,8 @@ describe('a full match', () => {
     const r = w.phones[0].results[0];
     expect(r.replays[0]).toBe('ok');
     expect(r.replays[1]).toBe('mismatch');
-    expect(r.verified).toBe(false);
+    expect(r.verified).toBe(true);
+    expect(r.result.winner).toBe(w.room.match!.sim.result!.winner);
   }, 60_000);
 
   it('the server confirms the result even if nobody sends a replay', () => {
@@ -236,7 +265,47 @@ describe('a full match', () => {
     w.start();
     w.run(5 * MIN, () => w.phones.every((p) => p.results.length > 0));
     expect(w.phones[0].results[0].replays).toEqual(['missing', 'missing']);
-    expect(w.phones[0].results[0].verified).toBe(false);
+    expect(w.phones[0].results[0].verified).toBe(true);
+  }, 60_000);
+
+  it('two moves on the same tick: honest replays still match (audit O2)', () => {
+    const w = new World();
+    w.start();
+    // phone 0 sends a card and a chaos pick for the same tick, card first: the sim applies the pick first
+    let done = false;
+    w.run(4 * MIN, () => {
+      const c = w.phones[0].client;
+      const me = c?.sim.players[0];
+      if (done || !c || !me?.offer || c.inFlight().length) return done;
+      for (const card of me.hand) {
+        for (let y = 2; y < 30 && !done; y += 2) for (let x = 2; x < 18 && !done; x += 2) {
+          if (!c.sim.canPlay(0, card, x, y).ok) continue;
+          // one message, one tick (like the 2v2 room bot, which emits several moves per tick)
+          (c as unknown as { outbox: MoveRequest[] }).outbox.push({ type: 'play', card, x, y }, { type: 'pickMod', offerId: me.offer.id, choice: 0 });
+          c.flush();
+          done = true;
+        }
+        if (done) break;
+      }
+      return false;
+    });
+    expect(done).toBe(true);
+    w.run(5 * MIN, () => w.phones.every((p) => p.results.length > 0));
+    const m = w.room.match!;
+    // the room received them card-first, the sim applied them pick-first
+    expect(JSON.stringify(m.log)).not.toBe(JSON.stringify(m.sim.log));
+    expect(w.phones[0].results[0].replays).toEqual(['ok', 'ok']);
+  }, 60_000);
+
+  it('a state hash sent after the end can\'t void the finished match (audit O1)', () => {
+    const w = new World();
+    w.autoReplay = false;
+    w.start();
+    w.run(5 * MIN, () => w.room.status === 'ended');
+    w.toRoom(1, { type: 'hash', m: 1, tick: 100, hash: 'deadbeef' });
+    w.run(100);
+    expect(w.room.status).not.toBe('void');
+    expect(w.phones[0].voided || w.phones[1].voided).toBe(false);
   }, 60_000);
 
   it('online 1v1 trophies: a verified result between two known players is reported once; unverified or anonymous ones are not', () => {
@@ -249,13 +318,14 @@ describe('a full match', () => {
     expect(w.reports[0]).toMatchObject({ players: [A, B], winner: w.phones[0].results[0].result.winner, match: 1 });
     expect(w.reports[0].quest?.map(e => e.deploys)).toEqual([expect.any(Number), expect.any(Number)]);
     expect(w.reports[0].quest!.reduce((n, e) => n + e.deploys, 0)).toBeGreaterThan(0);
-    // a changed replay: not verified, nothing counted
+    // garbage replays from both players can't cancel the result: it's still counted, once (audit O1)
     const t = new World();
-    t.tamper = (team, data) => (team === 1 ? data.replace(/("k":\[\[100,")([0-9a-f]{8})/, (_, x) => `${x}deadbeef`) : data);
+    t.tamper = (_team, data) => data.replace(/("k":\[\[100,")([0-9a-f]{8})/, (_, x) => `${x}deadbeef`);
     t.start(true, [A, B]);
     t.run(5 * MIN, () => t.phones.every((p) => p.results.length > 0));
-    expect(t.phones[0].results[0].verified).toBe(false);
-    expect(t.reports).toHaveLength(0);
+    expect(t.phones[0].results[0].replays).toEqual(['mismatch', 'mismatch']);
+    expect(t.reports).toHaveLength(1);
+    expect(t.reports[0].winner).toBe(t.room.match!.sim.result!.winner);
     // a player without an account: a friendly battle, nothing reported
     const n = new World();
     n.start(true, [A, undefined]);

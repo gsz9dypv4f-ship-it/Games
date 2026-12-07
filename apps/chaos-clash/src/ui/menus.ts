@@ -49,7 +49,7 @@ export interface MenuCallbacks {
   spin?(id: CardId): Promise<string[]>;
   /** online 1v1 with a friend */
   chaosEvents?: EventsActions;
-  online?: { available(): boolean; create(equal: boolean): void; join(code: string): void; create2v2?(): void };
+  online?: { available(): boolean; create(equal: boolean): void; join(code: string): void; create2v2?(): void; public2v2?(): void };
 }
 
 const TABS = [
@@ -790,7 +790,7 @@ export class Menus {
     invite.innerHTML = `<div class="aw-invite-copy"><span aria-hidden="true">${ICON.swords}</span><div><h3>Play with a friend</h3><p>${live ? 'Private battles and invite links' : 'Online connection needed to start a room'}</p></div></div>`;
     const duel = button('Invite a friend', 'green aw-primary', () => { this.cb.click(); this.openDuel(); });
     invite.appendChild(duel);
-    const two = button('Team up in 2v2', 'small aw-quiet', () => { this.cb.click(); if (live) this.cb.online?.create2v2?.(); });
+    const two = button('2v2 Team Battle', 'small aw-quiet', () => { this.cb.click(); if (live) this.cb.online?.create2v2?.(); });
     two.disabled = !live;
     invite.appendChild(two);
     p.appendChild(invite);
@@ -846,14 +846,28 @@ export class Menus {
     tr.setAttribute('aria-label', 'Play Battle vs Bot');
     list.appendChild(tr);
     const live = this.cb.online?.available() ?? false;
-    for (const [t, d] of [['1v1 Friends', 'Challenge a friend'], ['2v2 Friends', 'Team up with a friend']]) {
+    for (const [t, d] of [['1v1 Friends', 'Challenge a friend'], ['2v2 Team Battle', 'Play solo with bots or invite friends'], ['Find a 2v2 match', 'Find an opponent. One bot teammate on each side.']]) {
       const one = t === '1v1 Friends';
       const b = el('div', 'cc-ticket purple soon');
       const tag = live ? '' : ` · ${soon(ONLINE_OFF_TEXT)}`;
       b.innerHTML = `<div class="main"><div class="t">${t}</div><div class="d">${d}${tag}</div></div><div class="stub">${ICON.friends}</div>`;
       b.setAttribute('aria-label', live ? t : `${t} (online not switched on yet)`);
       b.setAttribute('role', 'button');
-      b.addEventListener('click', () => { this.cb.click(); this.closeModes(); if (one) this.openDuel(); else if (live) this.cb.online?.create2v2?.(); });
+      b.tabIndex = one || live ? 0 : -1;
+      if (!one && !live) b.setAttribute('aria-disabled', 'true');
+      const activate = () => {
+        if (!one && !live) return;
+        this.cb.click(); this.closeModes();
+        if (one) this.openDuel();
+        else if (t === 'Find a 2v2 match') this.cb.online?.public2v2?.();
+        else this.cb.online?.create2v2?.();
+      };
+      b.addEventListener('click', activate);
+      b.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        activate();
+      });
       list.appendChild(b);
     }
     list.insertAdjacentHTML('beforeend', '<div class="cc-divider"><span>Competitive Modes</span></div>');

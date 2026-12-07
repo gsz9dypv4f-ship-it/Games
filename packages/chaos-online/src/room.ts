@@ -16,13 +16,13 @@ import { countQuestEvents, isEarnableEmote, isFreeEmote, type QuestBattleCounter
 // seat; the room runs those bots itself (their moves go out in the frames like anyone's),
 // and a player who leaves or drops is replaced by a bot until they come back.
 import {
-  autoDraftPick, Bot, botSkillFor, CARDS, DRAFT_ROUNDS, draftPairs, eventDeck, eventRotation, EVENT_LEVEL, finishDraftRound, isChaosEventRules, newEventDraft, type EventDraft, decodeReplay, deckProblem, makeBotOpponent, ReplayRunner, seatTeam, Simulation,
+  ARENA, autoDraftPick, Bot, botSkillFor, CARDS, dist2, DRAFT_ROUNDS, draftPairs, eventDeck, eventRotation, EVENT_LEVEL, finishDraftRound, isChaosEventRules, laneOf, newEventDraft, type EventDraft, decodeReplay, deckProblem, makeBotOpponent, ReplayRunner, seatTeam, Simulation, TICK_RATE,
   type BotSkill, type CardId, type Command, type Replay, type Seat, type SimOptions, type Team,
 } from '@games/chaos-core';
 import { LIMITS, TokenBucket } from './limits';
 import {
   EQUAL_LEVEL, HASH_EVERY, MAX_LEAD, PROTOCOL_VERSION,
-  TEAM_PINGS, type ClientMsg, type EventRoomConfig, type ErrorCode, type Hello, type MatchStart, type NetCommand, type NetResult, type ReplayVerdict, type SeatInfo, type ServerMsg,
+  TEAM_PINGS, type ClientMsg, type EventRoomConfig, type ErrorCode, type Hello, type MatchStart, type NetCommand, type NetResult, type ReplayVerdict, type SeatInfo, type ServerMsg, type TeamPing,
 } from './protocol';
 
 export interface RoomTimings {
@@ -130,7 +130,10 @@ interface MatchState {
 type SavedPlayer = Pick<Player, 'name' | 'token' | 'deck' | 'levels' | 'towerLevel' | 'connected' | 'droppedAt' | 'left' | 'horizon' | 'rematch'> & { accountId?: string | null; verifiedEmotes?: string[] } & { human?: boolean; ai?: boolean; botSkill?: BotSkill | null; trophies?: number };
 
 /** what gets saved in Durable Object storage (enough to rebuild the room after a restart) */
+export type PublicPair = { id: string; owners: [string, string]; until: number };
+
 export interface RoomSnapshot {
+  publicPair?: PublicPair;
   v: 1;
   /** Stored matches cannot safely continue across rules versions. */
   protocol?: number;
@@ -226,9 +229,12 @@ export class RoomCore {
   match: MatchState | null = null;
   event?: EventRoomConfig;
   draft?: EventDraft;
+  private publicPair?: PublicPair;
   private dirty = false;
   /** the time of the call being handled (time is always passed in) */
   private now = 0;
+  /** Cosmetic only. It is never part of a frame, snapshot, or replay. */
+  private botTactics: Array<{ match: number; tick: number } | undefined> = [];
 
   constructor(private io: RoomIO, readonly timings: RoomTimings = DEFAULT_TIMINGS) {}
 
@@ -248,6 +254,38 @@ export class RoomCore {
     return true;
   }
 
+  /** Internal relay only. Public clients cannot claim or choose the participants. */
+  reservePublicPair(code: string, reservation: PublicPair, now: number): boolean {
+    if (!/^[A-HJKMNP-Z2-9]{6}$/.test(code) || !reservation || !/^[a-f0-9]{32}$/.test(reservation.id)
+      || !Array.isArray(reservation.owners) || reservation.owners.length !== 2
+      || reservation.owners.some(o => typeof o !== 'string' || !/^[a-f0-9]{32}$/.test(o))
+      || reservation.owners[0] === reservation.owners[1]
+      || !Number.isSafeInteger(reservation.until) || reservation.until <= now || reservation.until > now + 50_000) return false;
+    if (this.publicPair?.id === reservation.id) {
+      return this.status === 'waiting' && this.code === code && this.publicPair.until === reservation.until &&
+        this.publicPair.owners.every((o, i) => o === reservation.owners[i]);
+    }
+    if (!this.claim(code, now)) return false;
+    this.publicPair = { ...reservation, owners: [...reservation.owners] };
+    this.size = 4;
+    this.equal = true;
+    this.players = [null, null, null, null];
+    return true;
+  }
+
+  cancelPublicPair(id: string, owner: string, now: number): 'cancelled' | 'started' | 'gone' {
+    if (this.publicPair?.id !== id || !this.publicPair.owners.includes(owner)) return 'gone';
+    if (this.status !== 'waiting') return this.match ? 'started' : 'gone';
+    this.expireWaitingRoom(now);
+    return 'cancelled';
+  }
+
+  private startPublicPair(now: number) {
+    if (this.publicPair && this.status === 'waiting' && now < this.publicPair.until &&
+      this.publicPair.owners.every((o, i) => this.players[i]?.human && this.players[i]?.connected && this.players[i]?.accountId === o))
+      this.startMatch(now);
+  }
+
   // ------------------------------------------------------------------ joining
 
   /** first message on a new socket: create / join / rejoin. Returns the player's team. */
@@ -258,6 +296,7 @@ export class RoomCore {
     if (!h || typeof h !== 'object' || h.type !== 'hello') return fail('bad_request', 'Expected hello.');
     if (h.v !== PROTOCOL_VERSION) return fail('version', 'Please reload the game: it was updated.');
     if (this.status === 'expired') return fail('expired', 'This room expired. Ask your friend for a new code.');
+    if (this.publicPair && this.status === 'waiting' && now >= this.publicPair.until) return fail('expired', 'That pairing expired. Search for another player.');
     if (this.status === 'closed') return fail('not_found', 'No room with that code.');
 
     if (h.mode === 'rejoin') {
@@ -274,6 +313,7 @@ export class RoomCore {
       }
       if (this.match && this.status !== 'drafting') this.sendResume(seat);
       if (this.status === 'drafting') this.sendDraft(seat, now);
+      this.startPublicPair(now);
       if (this.size === 2) {
         const o = this.players[other(seat as Team)];
         if (o?.connected) this.io.send(other(seat as Team), { type: 'peer', connected: true });
@@ -290,6 +330,20 @@ export class RoomCore {
     const validEventDeck=selected&&!selected.some(c=>CARDS[c].dev||CARDS[c].rarity==='god');
     const deck=this.event?(fixed||!validEventDeck?eventDeck(this.io.rand32()):selected):selected;
     if (!deck) return fail('bad_deck', 'Your deck has a card the server does not know. Pick 8 normal cards.');
+
+    if (this.publicPair) {
+      if (h.mode !== 'join' || this.status !== 'waiting' || h.code !== this.code) return fail('not_found', 'That pairing is not available.');
+      const seat = this.publicPair.owners.indexOf(h.accountId ?? '');
+      if (seat !== 0 && seat !== 1) return fail('not_found', 'That pairing is not available.');
+      const player = this.players[seat];
+      if (player?.connected) return fail('taken', 'This seat is already connected.');
+      this.players[seat] = newPlayer(h, deck, this.io.token(), verifiedEmotes);
+      this.sendRoom(seat);
+      this.lobby();
+      this.dirty = true;
+      this.startPublicPair(now);
+      return { ok: true, team: seat };
+    }
 
     if (h.mode === 'create') {
       if (this.status === 'new') return fail('not_found', 'No room with that code.');
@@ -339,7 +393,8 @@ export class RoomCore {
     this.io.send(seat, {
       type: 'room', code: this.code, you: seat, token: p.token, equal: this.equal,
       names: this.players.map((q) => (q?.human ? q.name : null)),
-      expiresIn: Math.max(0, this.createdAt + this.timings.expireMs - this.now),
+      expiresIn: Math.max(0, (this.publicPair?.until ?? this.createdAt + this.timings.expireMs) - this.now),
+      ...(this.publicPair ? { publicPair: true as const } : {}),
       ...(this.event ? { event: this.event } : {}),
       ...(this.size === 4 ? { size: 4 as const, seats: this.seatInfo() } : {}),
     });
@@ -505,7 +560,7 @@ export class RoomCore {
         return;
       }
       case 'begin': {
-        if (this.size === 4 && team === 0 && this.status === 'waiting') this.startMatch(now);
+        if (!this.publicPair && this.size === 4 && team === 0 && this.status === 'waiting') this.startMatch(now);
         return;
       }
       case 'draftPick': {
@@ -542,7 +597,8 @@ export class RoomCore {
         if (this.size === 4) {
           if (this.status === 'playing' && this.match) this.takeover(team);
           else if (this.status === 'waiting') {
-            if (team === 0) { this.status = 'closed'; for (const s of this.humans()) if (this.players[s]!.connected) this.io.send(s, { type: 'closed', reason: 'room_closed' }); }
+            if (this.publicPair) this.expireWaitingRoom(now);
+            else if (team === 0) { this.status = 'closed'; for (const s of this.humans()) if (this.players[s]!.connected) this.io.send(s, { type: 'closed', reason: 'room_closed' }); }
             else { this.players[team] = null; this.lobby(); }
           }
           this.io.close(team, 'left');
@@ -625,6 +681,7 @@ export class RoomCore {
           if (!ok) { p.drops++; continue; }
           sim.queue(c);
           sent.push(c);
+          if (p.bot && c.type === 'play') this.botTactic(m, team, c);
         }
       }
       sim.step();
@@ -640,9 +697,33 @@ export class RoomCore {
     if (m.sim.result) this.endMatch({ ...m.sim.result }, this.now);
   }
 
+  /** Tell the connected human teammate what the bot is doing, not the opponent.
+   * Use only existing quick pings for accepted unit plays, with a long cooldown. */
+  private botTactic(m: MatchState, seat: Seat, c: Extract<Command, { type: 'play' }>) {
+    if (this.size !== 4 || CARDS[c.card].kind !== 'unit') return;
+    const mate = (seat ^ 2) as Seat;
+    if (!this.players[mate]?.human || !this.players[mate]?.connected || this.players[mate]?.bot) return;
+    const last = this.botTactics[seat];
+    if (last?.match === m.n && m.sim.tick - last.tick < 20 * TICK_RATE) return;
+    const team = seatTeam(seat);
+    const fromHome = (y: number) => team === 0 ? y : ARENA.height - y;
+    const lane = laneOf(c.x);
+    const defend = fromHome(c.y) < 13 && m.sim.entities.some((e) =>
+      e.alive && e.kind === 'unit' && e.team !== team && fromHome(e.y) < 17 &&
+      laneOf(e.x) === lane && dist2(e.x, e.y, c.x, c.y) < 8 ** 2);
+    const push = fromHome(c.y) > 9 && m.sim.entities.some((e) =>
+      e.alive && e.kind === 'unit' && e.owner === mate && fromHome(e.y) > 17 &&
+      laneOf(e.x) === lane && Math.abs(e.y - c.y) < 14);
+    const id: TeamPing | undefined = defend ? 'defend' : push ? 'push' : undefined;
+    if (!id) return;
+    this.botTactics[seat] = { match: m.n, tick: m.sim.tick };
+    this.io.send(mate, { type: 'team', id, from: seat });
+  }
+
   private onHash(team: Seat, msg: Extract<ClientMsg, { type: 'hash' }>) {
     const m = this.match;
-    if (!m || msg.m !== m.n || !isInt(msg.tick) || typeof msg.hash !== 'string') return;
+    // only while playing: a hash sent after the end can't void a finished match (audit O1b)
+    if (!m || this.status !== 'playing' || msg.m !== m.n || !isInt(msg.tick) || typeof msg.hash !== 'string') return;
     const mine = m.hashes[msg.tick];
     if (mine === undefined || mine === msg.hash) return;
     // the two copies disagree: nobody can trust this match
@@ -679,8 +760,10 @@ export class RoomCore {
   private verified(): boolean {
     const m = this.match!;
     if(this.event) return !!m.result && m.result.reason!=='opponent left' && this.players.every((p,seat)=>!p?.human || m.verdicts[seat]==='ok');
-    if (m.result?.reason === 'opponent left') return true; // decided by the server itself
-    return m.verdicts.includes('ok') && !m.verdicts.includes('mismatch');
+    // The room ran every move itself (each one checked against the rules), so its own result is
+    // the result. A bad or missing replay only marks the player who sent it: the loser can't
+    // cancel a lost match by sending garbage (audit O1).
+    return !!m.result;
   }
 
   private sendResult() {
@@ -708,8 +791,9 @@ export class RoomCore {
       r = decodeReplay(msg.data);
     } catch { m.verdicts[team] = 'mismatch'; return this.maybeFinish(this.now); }
     // quick checks first: same match, same moves, same result as the server's own copy
-    // Events compare canonical applied commands for playback only; leave ordinary earned-result adjudication unchanged.
-    const expectedCommands = this.event ? m.sim.log : m.log;
+    // compare with the moves in the order the sim applied them (sorted by tick, team, type), which is
+    // what the phones record; m.log is in arrival order and differs when two moves share a tick (audit O2)
+    const expectedCommands = m.sim.log;
     const same = stable(r.options) === stable(m.options) && stable(r.commands) === stable(expectedCommands) && stable(r.result) === stable(m.sim.result);
     if (!same) { m.verdicts[team] = 'mismatch'; return this.maybeFinish(this.now); }
     // then re-run the whole match from the replay (spread over work() calls)
@@ -764,14 +848,22 @@ export class RoomCore {
     this.dirty = true;
   }
 
+  private expireWaitingRoom(now: number) {
+    this.status = 'expired';
+    this.endedAt = now;
+    for (const seat of this.humans()) if (this.players[seat]!.connected) {
+      this.players[seat]!.connected = false;
+      this.io.send(seat, { type: 'closed', reason: 'expired' });
+      this.io.close(seat, 'expired');
+    }
+    this.dirty = true;
+  }
+
   /** timers: room expiry, reconnect deadlines, the replay wait, clean-up. Returns false once the room can be deleted. */
   tick(now: number): boolean {
     this.now = now;
-    if (this.status === 'waiting' && now >= this.createdAt + this.timings.expireMs) {
-      this.status = 'expired';
-      this.endedAt = now;
-      for (const s of this.humans()) if (this.players[s]!.connected) { this.io.send(s, { type: 'closed', reason: 'expired' }); this.io.close(s, 'expired'); }
-      this.dirty = true;
+    if (this.status === 'waiting' && now >= (this.publicPair?.until ?? (this.createdAt + this.timings.expireMs))) {
+      this.expireWaitingRoom(now);
     }
     if (this.status === 'playing' && this.match && this.size === 2) {
       for (const t of [0, 1] as Team[]) {
@@ -793,7 +885,7 @@ export class RoomCore {
   /** when tick() should run next (null = nothing scheduled) */
   nextDeadline(now: number): number | null {
     const ds: number[] = [];
-    if (this.status === 'waiting') ds.push(this.createdAt + this.timings.expireMs);
+    if (this.status === 'waiting') ds.push(this.publicPair?.until ?? (this.createdAt + this.timings.expireMs));
     if (this.status === 'drafting' && this.draft) ds.push(this.draft.deadline);
     if (this.status === 'playing' && this.size === 2) for (const p of this.players) if (p && !p.connected && p.droppedAt !== null) ds.push(p.droppedAt + this.timings.reconnectMs);
     if (this.status === 'ended' && this.match && !this.match.resultSent) ds.push(this.match.runners.some(Boolean) ? now : this.match.verifyDeadline);
@@ -806,7 +898,7 @@ export class RoomCore {
   snapshot(): RoomSnapshot {
     const m = this.match;
     return {
-      v: 1, protocol: PROTOCOL_VERSION, event: this.event, draft: this.draft, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
+      v: 1, protocol: PROTOCOL_VERSION, publicPair: this.publicPair, event: this.event, draft: this.draft, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
       players: this.players.map((p) => p && { accountId: p.accountId, verifiedEmotes: p.verifiedEmotes.slice(), name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies }),
       match: m && { n: m.n, options: m.options, names: m.names, bots: m.bots, H: m.H, log: m.log, hashes: m.hashes, result: m.result, verdicts: m.verdicts, verifyDeadline: m.verifyDeadline, resultSent: m.resultSent },
     };
@@ -815,6 +907,7 @@ export class RoomCore {
   /** rebuild after the Durable Object restarted (the match is re-simulated from its moves) */
   static restore(s: RoomSnapshot, io: RoomIO, timings: RoomTimings = DEFAULT_TIMINGS): RoomCore {
     const r = new RoomCore(io, timings);
+    r.publicPair = s.protocol === PROTOCOL_VERSION ? s.publicPair : undefined;
     Object.assign(r, { status: s.status, code: s.code, createdAt: s.createdAt, equal: s.equal, matchCount: s.matchCount, endedAt: s.endedAt, size: s.size ?? 2, event: s.event, draft: s.draft });
     r.players = s.players.map((p, i) => p && {
       ...newPlayer({ type: 'hello', v: PROTOCOL_VERSION, mode: 'join', code: s.code, name: p.name, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, trophies: p.trophies }, p.deck, p.token, p.verifiedEmotes),
@@ -824,7 +917,7 @@ export class RoomCore {
       // (a bot's memory isn't saved: after a restart it starts thinking afresh from the current state)
       bot: p.ai ? new Bot(i as Seat, p.botSkill ?? 'average', (s.match?.options.seed ?? 1) ^ (i * 7919)) : null,
     });
-    if ((s.match || s.draft) && s.protocol !== PROTOCOL_VERSION) {
+    if ((s.match || s.draft || s.publicPair) && s.protocol !== PROTOCOL_VERSION) {
       r.status = 'expired';
       r.endedAt = s.endedAt ?? s.createdAt;
       r.players = r.players.map(p => p && { ...p, connected: false });

@@ -97,6 +97,89 @@ async function room2v2(n: number, teams: Array<0 | 1 | undefined> = [], accounts
 }
 
 describe('2v2 on the relay', () => {
+  it('public queue pairs two players only after both confirm, then verifies a no-reward match', async () => {
+    const hex = (k: number) => [...crypto.getRandomValues(new Uint8Array(k))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const accs = Array.from({length:2}, () => ({id:hex(16),key:hex(32)}));
+    const call = async (path: string, i: number, b: object) => {
+      const r = await fetch(`${relay.url}/api/${path}`, {method:'POST', body: JSON.stringify({...accs[i], cv: PROTOCOL_VERSION, ...b})});
+      expect(r.status).toBe(200);
+      return await r.json() as {state?:string; ticket?:string; code?:string; vtrophies?:number; progress?:{trophies:number}};
+    };
+    for (const [i] of accs.entries()) {
+      const p = newProfile(3);
+      p.tutorial = 'done'; p.trophies = p.bestTrophies = 1200;
+      for (const card of DECKS[i]) p.cards[card] ??= {level:1,count:0};
+      await call('sync', i, {ops:[], migrate:progressOf(p)});
+    }
+    const q = (i: number, op: string, ticket?: string) => call('public-2v2', i, {op, ticket});
+    const a = await q(0, 'enter');
+    expect(a.state).toBe('searching');
+    expect((await q(0, 'enter')).ticket).toBe(a.ticket);
+    const b = await q(1, 'enter');
+    expect(b.state).toBe('confirming');
+    expect((await q(1, 'poll', a.ticket)).state).toBe('expired');
+    expect((await q(0, 'poll', a.ticket)).code).toBeUndefined();
+    expect((await q(1, 'poll', b.ticket)).code).toBeUndefined();
+    const joined = await Promise.all([q(0, 'poll', a.ticket),q(1, 'poll', b.ticket)]);
+    expect(joined[0].code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
+    expect(joined[1].code).toBe(joined[0].code);
+    const code = joined[0].code!;
+    const ps = [new Phone('Ana',DECKS[0]),new Phone('Ben',DECKS[1])];
+    try {
+      await ps[1].open(`/ws/join/${code}`, {mode:'join', code, account:accs[1]});
+      expect((await ps[1].waitFor('room')).you).toBe(1);
+      await ps[0].open(`/ws/join/${code}`, {mode:'join', code, account:accs[0]});
+      const starts = await Promise.all(ps.map(p=>p.waitFor('start')));
+      expect(starts[0].bots).toEqual([false,false,true,true]);
+      expect(starts.map(m=>m.you)).toEqual([0,1]);
+      expect(starts[0].options.seed).toBe(starts[1].options.seed);
+      ps.forEach(p=>p.play());
+      const results = await Promise.all(ps.map(p=>p.waitFor('result',100_000)));
+      expect(results[0].replays).toEqual(['ok','ok','missing','missing']);
+      expect(results[0].verified).toBe(true);
+      expect(results[0].result).toEqual(results[1].result);
+      for (let i=0;i<2;i++) {
+        const after = await call('sync',i,{ops:[]});
+        expect(after.vtrophies).toBe(0);
+        expect(after.progress?.trophies).toBe(1200);
+        expect(ps[i].inbox.some(m=>m.type==='trophies')).toBe(false);
+      }
+    } finally { ps.forEach(p => p.close()); }
+  }, 125_000);
+
+  it('solo host can start with a bot teammate against two server bots', async () => {
+    const [host] = await room2v2(1);
+    try {
+      const lobby = await host.waitFor('lobby');
+      expect(lobby.seats.map((s) => s.human)).toEqual([true, false, false, false]);
+      host.send({ type: 'begin' });
+      const start = await host.waitFor('start');
+      expect(start.you).toBe(0);
+      expect(start.bots).toEqual([false, true, true, true]);
+      expect(start.options.decks).toHaveLength(4);
+      host.play();
+      await host.waitFor('frame');
+    } finally {
+      host.close();
+    }
+  }, 20_000);
+
+  it('two friends can take opposite teams with a bot partner each', async () => {
+    const [host, foe] = await room2v2(2, [undefined, 1]);
+    try {
+      expect([host.seat, foe.seat]).toEqual([0, 1]);
+      host.send({ type: 'begin' });
+      const [a, b] = await Promise.all([host.waitFor('start'), foe.waitFor('start')]);
+      expect(a.bots).toEqual([false, false, true, true]);
+      expect(b.bots).toEqual(a.bots);
+      expect([seatTeam(a.you), seatTeam(b.you)]).toEqual([0, 1]);
+      expect(b.options.seed).toBe(a.options.seed);
+    } finally {
+      host.close();
+      foe.close();
+    }
+  }, 20_000);
+
   it('four players: seats 0 + 2 vs 1 + 3, every phone in sync, all replays checked; 2v2 never changes trophies', async () => {
     // four known players (server progress at 1200 trophies)
     const hex = (k: number) => [...crypto.getRandomValues(new Uint8Array(k))].map((x) => x.toString(16).padStart(2, '0')).join('');
