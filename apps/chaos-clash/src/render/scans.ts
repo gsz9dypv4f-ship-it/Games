@@ -69,7 +69,7 @@ export interface Scan {
   tris: number;
   bytes: number;
   /** rigged: every clip sampled into a bone-matrix texture (3 texels per bone per frame) */
-  skin?: { tex: THREE.DataTexture; bones: number; anim: SkinAnim; scrapBulwarkBone?: number };
+  skin?: { tex: THREE.DataTexture; bones: number; anim: SkinAnim; scrapBulwarkBone?: number; mammothBindings?: { head: number; hull: number } };
   /** A normalized bind-space muzzle point and its GLB jaw bone index. */
   rexJawSocket?: { point: [number, number, number]; bone: number };
   rexTailTurn?: true;
@@ -109,7 +109,7 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
       if (!mesh) return;
       const mm = mesh as THREE.Mesh;
       const std = mm.material as THREE.MeshStandardMaterial;
-      const skin = m.anim && (mm as THREE.SkinnedMesh).isSkinnedMesh ? bakeSkin(g, mm as THREE.SkinnedMesh, m.anim, kind === 'reactorRex' && m.rexTailTurn === true, kind === 'scrapBot') : undefined;
+      const skin = m.anim && (mm as THREE.SkinnedMesh).isSkinnedMesh ? bakeSkin(g, mm as THREE.SkinnedMesh, m.anim, kind === 'reactorRex' && m.rexTailTurn === true, kind === 'scrapBot', kind === 'woollyMammoth') : undefined;
       const socketPoint = kind === 'reactorRex' && m.rexJawSocket === true && skin ? e.rig.mouth : undefined;
       const jaw = socketPoint?.length === 3 && socketPoint.every(Number.isFinite)
         ? (mm as THREE.SkinnedMesh).skeleton.bones.findIndex((b) => b.name.toLowerCase() === 'jaw') : -1;
@@ -156,7 +156,7 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
  *  row = clip frame, 3 texels per bone = the top three rows of (bone * boneInverse * bindMatrix),
  *  i.e. straight from the mesh's rest geometry to the posed model (1 tall, feet at 0, +Z front).
  *  One extra row repeats the last frame (the shader reads the frame after the current one). */
-export function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, mesh: THREE.SkinnedMesh, meta: NonNullable<ManifestEntry['anim']>, tailTurns = false, findScrapBulwark = false): Scan['skin'] {
+export function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, mesh: THREE.SkinnedMesh, meta: NonNullable<ManifestEntry['anim']>, tailTurns = false, findScrapBulwark = false, findMammothBindings = false): Scan['skin'] {
   const skel = mesh.skeleton;
   const nb = skel.bones.length;
   const clips: Record<string, ClipInfo> = {};
@@ -258,7 +258,10 @@ export function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.Animation
   tex.needsUpdate = true;
   // GLTFLoader sanitizes punctuation in bone names (forearm.L becomes forearmL).
   const attachment = findScrapBulwark ? skel.bones.findIndex(b => b.name === 'forearmL' || b.name === 'forearm.L') : -1;
-  return { tex, bones: nb, ...(attachment < 0 ? {} : { scrapBulwarkBone: attachment }), anim: { fps: meta.fps, clips, stride: meta.stride, impact: meta.impact, impactAlt: meta.impactAlt, altUse: meta.altUse } };
+  const head = findMammothBindings ? skel.bones.findIndex(b => b.name === 'head') : -1;
+  const hull = findMammothBindings ? skel.bones.findIndex(b => b.name === 'hull') : -1;
+  const mammothBindings = head >= 0 && hull >= 0 && head !== hull ? { head, hull } : undefined;
+  return { tex, bones: nb, ...(mammothBindings && { mammothBindings }), ...(attachment < 0 ? {} : { scrapBulwarkBone: attachment }), anim: { fps: meta.fps, clips, stride: meta.stride, impact: meta.impact, impactAlt: meta.impactAlt, altUse: meta.altUse } };
 }
 
 /** pack a rigged unit's clip rows (see skinClips.ts) into its instance's pose floats
