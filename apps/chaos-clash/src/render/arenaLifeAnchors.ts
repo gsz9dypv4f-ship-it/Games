@@ -5,7 +5,8 @@
 // Blender (x, y, z) → Three (x, z, -y). Offsets lift transparent shapes clear
 // of the baked face. No point controls collision, gameplay or team colour.
 export type ArenaLifeAnchorKind = 'neon' | 'steam' | 'pool' | 'indicator' | 'mote' | 'flag';
-export type ArenaLifeArenaId = 'neon' | 'junkyard' | 'alien' | 'lab';
+import type { BakedArenaId } from './arenaBakedAssets';
+export type ArenaLifeArenaId = BakedArenaId;
 
 export interface ArenaLifeAnchor {
   readonly kind: ArenaLifeAnchorKind;
@@ -87,5 +88,42 @@ export const ARENA_LIFE_ANCHORS: Record<ArenaLifeArenaId, readonly ArenaLifeAnch
     // Two subdued shoulder lights reinforce the existing recessed marker row.
     { kind: 'indicator', x: -11.85, y: 0.24, z: 28.98, width: 0.32, height: 0.18, color: '#e4ff89', phase: 0.60 },
     { kind: 'indicator', x: 11.85, y: 0.24, z: 28.98, width: 0.32, height: 0.18, color: '#e4ff89', phase: 0.16 },
+  ],
+
+  // Measured source anchors: paired relay beacons, Foundry vents, Citadel cloth
+  // pivots, Mesa battery lenses and Observatory corner balcony signals.
+  'glacier-relay': [
+    { kind: 'indicator', x: -3.64, y: 0.66, z: -27.8, width: 0.37, height: 0.18, color: '#ffd488', phase: 0.14 },
+    { kind: 'indicator', x: 3.64, y: 0.66, z: 27.8, width: 0.37, height: 0.18, color: '#ffd488', phase: 0.64 },
+    { kind: 'steam', x: -12.99, y: 3.43, z: -30.31, width: 0.48, height: 1.1, color: '#bce1e9', phase: 0.32 },
+    { kind: 'steam', x: 12.99, y: 3.43, z: 28.49, width: 0.48, height: 1.1, color: '#bce1e9', phase: 0.83 },
+  ],
+  'sunken-foundry': [
+    { kind: 'steam', x: -12.03, y: 3.69, z: -29.7, width: 0.86, height: 1.55, color: '#dde6da', phase: 0.17 },
+    { kind: 'steam', x: 12.03, y: 3.69, z: 29.7, width: 0.86, height: 1.55, color: '#dde6da', phase: 0.75 },
+    { kind: 'indicator', x: -9.58, y: 1.38, z: -28.78, width: 0.41, height: 0.24, color: '#baf3e3', phase: 0.43 },
+    { kind: 'indicator', x: 9.58, y: 1.38, z: 30.62, width: 0.41, height: 0.24, color: '#baf3e3', phase: 0.86 },
+  ],
+  'crownfall-citadel': [
+    { kind: 'flag', x: -14.68, y: 2.34, z: 7.0, width: 0.7, height: 0.8, color: '#a6d7e2', phase: 0.0, yaw: 0 },
+    { kind: 'flag', x: -14.68, y: 2.34, z: 20.6, width: 0.7, height: 0.8, color: '#a6d7e2', phase: 0.11, yaw: 0 },
+    { kind: 'flag', x: -14.68, y: 2.34, z: -7.0, width: 0.7, height: 0.8, color: '#f8cc81', phase: 0.22, yaw: 0 },
+    { kind: 'flag', x: -14.68, y: 2.34, z: -20.6, width: 0.7, height: 0.8, color: '#f8cc81', phase: 0.33, yaw: 0 },
+    { kind: 'flag', x: 14.68, y: 2.34, z: 7.0, width: 0.7, height: 0.8, color: '#a6d7e2', phase: 0.44, yaw: 3.14159 },
+    { kind: 'flag', x: 14.68, y: 2.34, z: 20.6, width: 0.7, height: 0.8, color: '#a6d7e2', phase: 0.55, yaw: 3.14159 },
+    { kind: 'flag', x: 14.68, y: 2.34, z: -7.0, width: 0.7, height: 0.8, color: '#f8cc81', phase: 0.66, yaw: 3.14159 },
+    { kind: 'flag', x: 14.68, y: 2.34, z: -20.6, width: 0.7, height: 0.8, color: '#f8cc81', phase: 0.77, yaw: 3.14159 },
+  ],
+  'thunder-mesa': [
+    { kind: 'indicator', x: -6.2, y: 1.0, z: 31.6, width: 0.48, height: 0.24, color: '#ffd6a3', phase: 0.14 },
+    { kind: 'indicator', x: 6.2, y: 1.0, z: 31.6, width: 0.48, height: 0.24, color: '#ffd6a3', phase: 0.32 },
+    { kind: 'indicator', x: -6.2, y: 1.0, z: -31.6, width: 0.48, height: 0.24, color: '#ffd6a3', phase: 0.5 },
+    { kind: 'indicator', x: 6.2, y: 1.0, z: -31.6, width: 0.48, height: 0.24, color: '#ffd6a3', phase: 0.68 },
+  ],
+  'celestial-observatory': [
+    { kind: 'indicator', x: -19.22, y: 1.31, z: 24.8, width: 0.48, height: 0.24, color: '#c9ceff', phase: 0.16 },
+    { kind: 'indicator', x: 19.22, y: 1.31, z: -24.8, width: 0.48, height: 0.24, color: '#c9ceff', phase: 0.47 },
+    { kind: 'indicator', x: -19.22, y: 1.31, z: -16.2, width: 0.48, height: 0.24, color: '#c9ceff', phase: 0.66 },
+    { kind: 'indicator', x: 19.22, y: 1.31, z: 16.2, width: 0.48, height: 0.24, color: '#c9ceff', phase: 0.9 },
   ],
 };

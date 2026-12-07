@@ -44,3 +44,10 @@
 .cc-root.cc-menu-world .cc-shead { border-bottom-color: rgba(255, 244, 215, 0.5); }
 
 @media (prefers-reduced-motion: reduce) { .cc-backdrop-art { transition: none; } }
+
+/* Frontier loading/cached-art fallbacks; do not flash solid blue. */
+.cc-backdrop[data-arena="glacier-relay"] { --menu-arena-fallback:radial-gradient(ellipse at 50% 40%,#75a9bd 0%,#204968 52%,#16263e 100%); }
+.cc-backdrop[data-arena="sunken-foundry"] { --menu-arena-fallback:radial-gradient(ellipse at 50% 40%,#7e9c79 0%,#264c4b 52%,#203c3f 100%); }
+.cc-backdrop[data-arena="crownfall-citadel"] { --menu-arena-fallback:radial-gradient(ellipse at 50% 40%,#ceaf88 0%,#324c68 52%,#714c4e 100%); }
+.cc-backdrop[data-arena="thunder-mesa"] { --menu-arena-fallback:radial-gradient(ellipse at 50% 40%,#a2737d 0%,#3c3d67 52%,#5b475d 100%); }
+.cc-backdrop[data-arena="celestial-observatory"] { --menu-arena-fallback:radial-gradient(ellipse at 50% 40%,#7d79a9 0%,#282857 52%,#201b38 100%); }

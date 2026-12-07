@@ -9,7 +9,7 @@ test('every earned milestone maps to a packaged road image', () => {
   for (const milestone of TROPHY_ROAD) {
     // Server-verified cosmetic milestones (added with earned cosmetics) have no painted road tile yet:
     // they must fall back to the code-drawn reward icon, never point at a missing file.
-    if ('verified' in milestone && milestone.verified) expect(rewardRoadArt(milestone.reward), `at ${milestone.trophies}`).toBeNull();
+    if (milestone.verified && milestone.reward.type === 'cosmetic') expect(rewardRoadArt(milestone.reward), `at ${milestone.trophies}`).toBeNull();
     else expect(existsInPublic(rewardRoadArt(milestone.reward)), `at ${milestone.trophies}`).toBe(true);
   }
 });

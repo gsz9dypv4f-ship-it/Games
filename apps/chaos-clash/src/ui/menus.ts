@@ -14,7 +14,7 @@ import {
   gemsToOpen, chestTimeText, journalReady, questDay, RARITY, setDeckCard,
   type BattleRewards, type CardId, type ChestKind, type MatchResult, type Profile, type Simulation, type Team,
 } from '@games/chaos-core';
-import { buy, claimAchievement, claimRoad, nowServer, openChest, startUnlock } from '../progressOps';
+import { buy, claimAchievement, nowServer, openChest, startUnlock } from '../progressOps';
 import { type Settings } from '../settings';
 import { astraHero } from './astraArt';
 import { buildQuests, buildRoad, chestSvg, flyCurrency, fmtTime, openChestSequence, setBadge, toast } from './economyUi';
@@ -516,25 +516,41 @@ export class Menus {
     const body = el('div', 'cc-roadbody');
     const head = el('div', 'cc-roadhead');
     head.append(close, el('h2', 'cc-modes-title', 'Trophy Road'));
-    const nextM = TROPHY_ROAD.find((m) => m.trophies > this.p.trophies);
-    const sum = el('div', 'cc-roadsum', `<span class="medal"><img src="${kitUrl('img/trophy.webp')}" alt=""></span><span class="you"><small>YOUR TROPHIES</small><b>${this.p.trophies.toLocaleString('en-GB')}</b></span>${nextM ? `<span class="nx"><small>NEXT MILESTONE</small><b>${nextM.trophies.toLocaleString('en-GB')} trophies</b><span>${(nextM.trophies - this.p.trophies).toLocaleString('en-GB')} to go</span></span>` : ''}`);
+    const nextM = TROPHY_ROAD.filter(m=>m.trophies>(m.verified?(this.p.account?.vtrophies??0):this.p.bestTrophies) && !this.p.road.claimed.includes(TROPHY_ROAD.indexOf(m)))
+      .sort((a,b)=>a.trophies-b.trophies)[0];
+    const needed=nextM?nextM.trophies-(nextM.verified?(this.p.account?.vtrophies??0):this.p.bestTrophies):0;
+    const sum = el('div', 'cc-roadsum', `<span class="medal"><img src="${kitUrl('img/trophy.webp')}" alt=""></span><span class="you"><small>YOUR TROPHIES</small><b>${this.p.trophies.toLocaleString('en-GB')}</b></span>${nextM ? `<span class="nx"><small>NEXT MILESTONE</small><b>${nextM.trophies.toLocaleString('en-GB')} trophies</b><span>${needed.toLocaleString('en-GB')}${nextM.verified?' verified':''} to go</span></span>` : ''}`);
     r.append(head, sum, el('div', 'cc-roadmile', '<span>Rewards and arenas</span><span>↑ Higher trophies</span>'), body);
-    const draw = () => buildRoad(body, this.p, (index, node) => {
-      const reward = claimRoad(this.p, index, nowServer());
-      if (!reward) return;
+    const draw = () => buildRoad(body, this.p, async (index, node) => {
+      const milestone=TROPHY_ROAD[index];
+      if(!milestone)return;
+      if(milestone.verified){
+        const button=node.querySelector<HTMLButtonElement>('button');
+        if(button){button.disabled=true;button.textContent='Checking…';}
+        const result=await progressSync.confirmRoadReward(index);
+        if(result!=='confirmed'){
+          if(result==='locked' && !r.hidden)toast(this.overlayParent,'The relay could not verify that reward yet.','bad');
+          if(result==='waiting' && !r.hidden)toast(this.overlayParent,'Waiting for the relay to confirm.','good');
+          if(!r.hidden)draw();
+          return;
+        }
+      }else if(!progressSync.act({t:'road',i:index}).ok){
+        return;
+      }
+      const reward=milestone.reward;
       this.save();
       node.classList.add('claiming');
       this.snd(reward.type === 'cosmetic' || reward.type === 'chest' ? 'win' : 'pick');
       setTimeout(() => {
+        if(r.hidden)return;
         if (reward.type === 'chest') {
-          // road chests open straight away (they were added to the profile by claimRoad)
           toast(this.overlayParent, `${CHESTS[reward.chest].name} opened: rewards added!`, 'good');
         } else if (reward.type === 'cosmetic') toast(this.overlayParent, `New cosmetic: ${COSMETICS.find((x) => x.id === reward.id)!.name}! Pick it in Settings.`, 'good');
         else if (reward.type === 'coins') toast(this.overlayParent, `+${reward.amount} coins`, 'good');
         else if (reward.type === 'gems') toast(this.overlayParent, `+${reward.amount} gems`, 'good');
         this.buildTopbar();
         draw();
-        if (reward.type === 'arena' && !r.hidden) openArenaUnlockArt(this.overlayParent, reward.arena, ARENAS[reward.arena].name, close);
+        if (reward.type === 'arena') openArenaUnlockArt(this.overlayParent, reward.arena, ARENAS[reward.arena].name, close);
       }, 420);
     }, progressSync.enabled ? (this.p.account?.vtrophies ?? 0) : undefined);
     draw();

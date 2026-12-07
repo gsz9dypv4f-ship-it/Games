@@ -10,9 +10,11 @@ import { Rng } from './rng';
 
 /** the tier for a trophy count and how far through its arena you are (0..1) */
 export function botTierAt(trophies: number): { tier: BotTier; index: number; t: number } {
-  const index = arenaIndex(Math.max(0, trophies));
+  // Frontier presentation/progression must not alter signed bot match
+  // reconstruction; higher trophies retain the final calibrated Lab opponent.
+  const index = Math.min(arenaIndex(Math.max(0, trophies)),BOT_TIERS.length-1);
   const from = ARENAS[index].trophies;
-  const to = ARENAS[index + 1]?.trophies ?? TOP_TROPHIES;
+  const to = index + 1 < BOT_TIERS.length ? ARENAS[index + 1].trophies : TOP_TROPHIES;
   const t = Math.max(0, Math.min(1, (trophies - from) / Math.max(1, to - from)));
   return { tier: BOT_TIERS[Math.min(index, BOT_TIERS.length - 1)], index, t };
 }
@@ -44,10 +46,10 @@ const isSwarm = (c: CardId) => (CARDS[c].unit?.count ?? 1) >= 3;
 const special = (c: CardId) => CARDS[c].rarity === 'mythic' || CARDS[c].rarity === 'god';
 
 /** Cards a bot may use at an arena: everything unlocked up to it. Mythic/GOD cards
- *  that aren't tied to an arena only appear in the last arena. */
+ *  that aren't tied to an arena start at the calibrated expert tier. */
 export function botCardPool(arena: number): CardId[] {
   const own = ARENAS.slice(0, arena + 1).flatMap((a) => a.cards).filter((c) => c in CARDS);
-  const loose = arena >= ARENAS.length - 1 ? CARD_IDS.filter((c) => special(c) && !ARENAS.some((a) => a.cards.includes(c))) : [];
+  const loose = arena >= BOT_TIERS.length - 1 ? CARD_IDS.filter((c) => special(c) && !ARENAS.some((a) => a.cards.includes(c))) : [];
   return Array.from(new Set([...own, ...loose]));
 }
 

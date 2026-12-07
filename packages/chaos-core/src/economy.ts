@@ -61,7 +61,7 @@ export const LOSS_XP = 4;
 // ------------------------------------------------------------------ arenas
 
 export interface ArenaDef {
-  id: 'sunny' | 'neon' | 'junkyard' | 'alien' | 'lab';
+  id: 'sunny' | 'neon' | 'junkyard' | 'alien' | 'lab' | 'glacier-relay' | 'sunken-foundry' | 'crownfall-citadel' | 'thunder-mesa' | 'celestial-observatory';
   name: string;
   /** trophies needed */
   trophies: number;
@@ -75,6 +75,11 @@ export const ARENAS: ArenaDef[] = [
   { id: 'junkyard', name: 'Junkyard', trophies: 1000, cards: ['gooMonster', 'teslaCoil', 'junkGolem', 'bubbleCannon', 'mechaShark', 'sabreTooth', 'woollyMammoth', 'skyHarpoon', 'snowballRoller', 'grudgeGorilla', 'boomerangBakery'] },
   { id: 'alien', name: 'Alien World', trophies: 2000, cards: ['portal', 'gravityWell', 'octoOverlord', 'stormWyrm', 'ravenQueen', 'timeWarp', 'thunderRhino', 'beehive', 'healingRain', 'mimicMuncher', 'wreckingDuchess'] },
   { id: 'lab', name: 'Lab', trophies: 3500, cards: ['mechTitan', 'meteorStrike', 'cyberYeti', 'voidColossus', 'phoenix', 'mirrorKnight', 'riftjawLeviathan'] },
+  { id: 'glacier-relay', name: 'Glacier Relay', trophies: 5300, cards: [] },
+  { id: 'sunken-foundry', name: 'Sunken Foundry', trophies: 7400, cards: [] },
+  { id: 'crownfall-citadel', name: 'Crownfall Citadel', trophies: 9800, cards: [] },
+  { id: 'thunder-mesa', name: 'Thunder Mesa', trophies: 12500, cards: [] },
+  { id: 'celestial-observatory', name: 'Celestial Observatory', trophies: 15500, cards: [] },
 ];
 /** the cards a new player owns (Commons + 2 Rares) */
 export const STARTER_CARDS: CardId[] = ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb'];
@@ -277,6 +282,20 @@ export const defaultCosmetics = (): PlayerCosmetics => ({
   owned: ['skin.classic', 'back.classic', 'badge.none'],
   towerSkin: 'skin.classic', cardBack: 'back.classic', badge: 'badge.none', arenaSkins: {}, emoteSlots: [],
 });
+/** Earned arena pennants. Armor remains faction-coloured. */
+export const FRONTIER_TOWER_SKINS: readonly Cosmetic[] = [
+  { id: 'skin.glacier-relay.aurora-pennant', kind: 'towerSkin', arena: 'glacier-relay', name: 'Aurora Pennant', colors: ['#8be8f9', '#5269aa'], verifiedTrophies: 5300 },
+  { id: 'skin.glacier-relay.relay-lantern', kind: 'towerSkin', arena: 'glacier-relay', name: 'Relay Lantern', colors: ['#ffc776', '#427fbd'], verifiedTrophies: 6200 },
+  { id: 'skin.sunken-foundry.tide-guard', kind: 'towerSkin', arena: 'sunken-foundry', name: 'Tide Guard', colors: ['#75e6be', '#57415a'], verifiedTrophies: 7400 },
+  { id: 'skin.sunken-foundry.brass-valve', kind: 'towerSkin', arena: 'sunken-foundry', name: 'Brass Valve', colors: ['#ffc567', '#4b8c7b'], verifiedTrophies: 8500 },
+  { id: 'skin.crownfall-citadel.court-pennant', kind: 'towerSkin', arena: 'crownfall-citadel', name: 'Court Pennant', colors: ['#ffcf65', '#624577'], verifiedTrophies: 9800 },
+  { id: 'skin.crownfall-citadel.aqueduct-order', kind: 'towerSkin', arena: 'crownfall-citadel', name: 'Aqueduct Order', colors: ['#9ae7f5', '#955446'], verifiedTrophies: 11100 },
+  { id: 'skin.thunder-mesa.storm-marshal', kind: 'towerSkin', arena: 'thunder-mesa', name: 'Storm Marshal', colors: ['#f7a374', '#593a76'], verifiedTrophies: 12500 },
+  { id: 'skin.thunder-mesa.copper-signal', kind: 'towerSkin', arena: 'thunder-mesa', name: 'Copper Signal', colors: ['#ffcb73', '#5c5cad'], verifiedTrophies: 14000 },
+  { id: 'skin.celestial-observatory.starlight-pennant', kind: 'towerSkin', arena: 'celestial-observatory', name: 'Starlight Pennant', colors: ['#bdaaff', '#364faf'], verifiedTrophies: 15500 },
+  { id: 'skin.celestial-observatory.golden-orbit', kind: 'towerSkin', arena: 'celestial-observatory', name: 'Golden Orbit', colors: ['#f8d687', '#5a4690'], verifiedTrophies: 17400 },
+];
+
 export const COSMETICS: Cosmetic[] = [
   { id: 'skin.classic', kind: 'towerSkin', name: 'Classic', colors: ['#2f9bff', '#ffffff'] },
   { id: 'skin.gold', kind: 'towerSkin', name: 'Gold Trim', colors: ['#ffcf3a', '#7a4a00'] },
@@ -313,6 +332,7 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'labboil', kind: 'emote', name: 'Lab Boil', colors: ['#78fcce', '#577cea'], seasonEdition: 3 },
   { id: 'yeticheer', kind: 'emote', name: 'Yeti Cheer', colors: ['#a1efff', '#3166bc'], verifiedTrophies: 90 },
   { id: 'overload', kind: 'emote', name: 'Overload', colors: ['#ffac51', '#db4f8c'], verifiedTrophies: 180, chestKinds: ['gold'], achievement: 'cosmeticOverload' },
+  ...FRONTIER_TOWER_SKINS,
 ];
 
 export const cosmeticById = (id: unknown): Cosmetic | undefined => typeof id === 'string' ? COSMETICS.find((c) => c.id === id) : undefined;
@@ -393,6 +413,12 @@ export const TROPHY_ROAD: Array<{ trophies: number; reward: RoadReward; verified
   // Append-only: existing claimed milestones store their numeric index.
   ...COSMETICS.filter((c) => c.verifiedTrophies !== undefined && !c.chestKinds && !c.achievement)
     .map((c): { trophies: number; reward: RoadReward; verified: true } => ({ trophies: c.verifiedTrophies!, reward: { type: 'cosmetic', id: c.id }, verified: true })),
+  // Arena milestones append after the existing numeric road claim indices.
+  { trophies: 5300, reward: { type: 'arena', arena: 5 }, verified: true },
+  { trophies: 7400, reward: { type: 'arena', arena: 6 }, verified: true },
+  { trophies: 9800, reward: { type: 'arena', arena: 7 }, verified: true },
+  { trophies: 12500, reward: { type: 'arena', arena: 8 }, verified: true },
+  { trophies: 15500, reward: { type: 'arena', arena: 9 }, verified: true },
 ];
 
 // ------------------------------------------------------------------ quests & achievements

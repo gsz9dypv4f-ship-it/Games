@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type CardId } from './balance';
 import { Bot, botController } from './bot';
-import { BOT_TIERS } from './botTiers';
+import { BOT_TIERS, TOP_TROPHIES } from './botTiers';
 import { botTierAt, botPlayerLevel, botSkillFor, buildBotDeck, makeBotOpponent } from './botSetup';
 import { ARENAS } from './economy';
 import { Rng } from './rng';
@@ -52,10 +52,10 @@ const GAMES = Number(process.env.ARENA_GAMES ?? 400);
 const pct = (r: Row) => (r.wins + r.losses ? (100 * r.wins) / (r.wins + r.losses) : 50);
 
 describe('arena bots: fair climbing', () => {
-  it('an average player wins about 45-60% against the bots in the middle of every arena', () => {
+  it('an average player wins about 45-60% against the bots in the middle of every calibrated bot tier', () => {
     const rows: Row[] = [];
-    for (let a = 0; a < ARENAS.length; a++) {
-      const from = ARENAS[a].trophies, to = ARENAS[a + 1]?.trophies ?? 5000;
+    for (let a = 0; a < BOT_TIERS.length; a++) {
+      const from = ARENAS[a].trophies, to = a+1<BOT_TIERS.length?ARENAS[a+1].trophies:TOP_TROPHIES;
       rows.push(run(a, Math.round((from + to) / 2), GAMES, 'middle'));
       rows.push(run(a, from, 80, 'start'));
       rows.push(run(a, to - 1, 80, 'end'));

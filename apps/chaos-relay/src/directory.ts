@@ -773,8 +773,11 @@ export class Directory extends DurableObject<Env> {
         // (which decides chest contents) is always the server's.
         // A save code or first-sync body is not proof that a cosmetic was earned.
         const m = migrateProgress({ ...raw, seed: serverSeed, cosmetics: undefined, questJournal: undefined }, serverSeed);
-        // Only future verified claims may restore phone-only legacy Trophy Road cosmetics.
-        m.profile.road.claimed = m.profile.road.claimed.filter((i) => TROPHY_ROAD[i]?.reward.type !== 'cosmetic');
+        // Verified milestones, including frontier unlocks, must be claimed with verified trophies on the relay.
+        m.profile.road.claimed = m.profile.road.claimed.filter((i)=>{
+          const milestone=TROPHY_ROAD[i];
+          return !!milestone && !milestone.verified && milestone.reward.type!=='cosmetic';
+        });
         for (const a of ACHIEVEMENTS) if (a.stat === 'verifiedTrophies') delete m.profile.achievements[a.id];
         p = m.profile; refreshJournal(p, now); cut = m.cut; migrated = true;
         const prog = progressOf(p);

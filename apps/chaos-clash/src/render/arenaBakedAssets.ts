@@ -2,9 +2,9 @@ import type { ArenaId } from './arenaThemes';
 import type { PropName } from './props';
 
 export type BakedArenaId = Exclude<ArenaId, 'sunny'>;
-export const BAKED_ARENA_IDS = ['neon', 'junkyard', 'alien', 'lab'] as const satisfies readonly BakedArenaId[];
+export const BAKED_ARENA_IDS = ['neon','junkyard','alien','lab','glacier-relay','sunken-foundry','crownfall-citadel','thunder-mesa','celestial-observatory'] as const satisfies readonly BakedArenaId[];
 export function isBakedArena(arena: ArenaId): arena is BakedArenaId {
-  return BAKED_ARENA_IDS.includes(arena as BakedArenaId);
+  return (BAKED_ARENA_IDS as readonly ArenaId[]).includes(arena);
 }
 
 export type ArenaBakeTier = 'low' | 'medium' | 'high';
