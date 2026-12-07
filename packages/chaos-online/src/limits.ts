@@ -40,5 +40,7 @@ export const LIMITS = {
   createsPerDevice: 10,
   createsPerIp: 30,
   joinsPerDevice: 40,
+  /** Shared networks need more headroom than a single device. */
+  joinsPerIp: 240,
   windowMs: 10 * 60_000,
 };
