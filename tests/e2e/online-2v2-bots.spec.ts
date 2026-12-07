@@ -1,8 +1,32 @@
 // 2v2 online against the local relay (helpers: online-2v2-lib.ts).
 import { expect, test, webkit, chromium, devices } from '@playwright/test';
-import { DECKS, finish, host2v2, inBattle, join, player, start2v2 } from './online-2v2-lib';
+import { DECKS, FAST, URL, finish, host2v2, inBattle, join, player, start2v2 } from './online-2v2-lib';
+import { waitForGame } from './readiness';
 
 test.beforeEach(() => { test.skip(test.info().project.name !== 'desktop', 'desktop project only (opens its own browsers)'); });
+
+test('Arena World: solo 2v2 fills both teams from Game Modes', { tag: '@online' }, async ({ browser }) => {
+  const p = await player(browser, { viewport: { width: 390, height: 845 }, deviceScaleFactor: 1 }, 'Ana', DECKS[0], 'medium');
+  try {
+    await p.page.goto(`${URL}?${FAST}`, { waitUntil: 'domcontentloaded' });
+    await waitForGame(p.page);
+    expect(await p.page.evaluate(() => window.__chaos!.quality())).toBe('medium');
+    await p.page.getByRole('button', { name: 'Game modes', exact: true }).click();
+    await p.page.getByRole('button', { name: '2v2 Team Battle', exact: true }).click();
+    const lobby = p.page.locator('.cc-lobby');
+    await expect(lobby.getByRole('heading', { name: '2v2 Team Battle' })).toBeVisible();
+    await expect(lobby.locator('.team.blue .seat.free')).toHaveCount(1);
+    await expect(lobby.locator('.team.red .seat.free')).toHaveCount(2);
+    await expect(lobby.getByRole('button', { name: 'Start 2v2 with 3 bots', exact: true })).toBeEnabled();
+    await p.page.screenshot({ path: 'screenshots/solo-2v2-lobby-iphone.png' });
+    await start2v2(p.page);
+    await inBattle(p.page);
+    expect(await p.page.evaluate(() => window.__chaos!.online!().start!.bots)).toEqual([false, true, true, true]);
+    expect(p.errors).toEqual([]);
+  } finally {
+    await p.close();
+  }
+});
 
 test('2v2: me + friend vs 2 bots', { tag: ['@online', '@smoke'] }, async () => {
   // a full match played in real time on software rendering: 3 minutes plus overtime (no draws: it goes on
