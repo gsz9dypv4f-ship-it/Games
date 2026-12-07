@@ -486,7 +486,7 @@ Octo Overlord, Junk Golem, Phoenix, Riftjaw Leviathan, The Grand Brass, Mech Tit
 - **Tests:** typecheck passes; unit tests 911 passed, 17 skipped as expected. Astra's browser suite: 101 passed.
 - **Verdict:** OK. Nothing to fix.
 - **Owner review:** keeping Phoenix, Thunder Rhino, Mirror Knight, Mech Titan and Riftjaw Leviathan.
-  - **Pending:** Astra is replacing Junk Golem and Octo Overlord again, and is fixing The Grand Brass card portrait, which has no frame. When those fixes land, audit them, check that the old Junk Golem and Octaminator credits are gone or replaced, and check that the Grand Brass portrait has its frame.
+  - **Resolved in #182:** see below.
 
 ### Batch 2: #181 (6 Epic and Legendary models)
 
@@ -522,3 +522,15 @@ Mimic Muncher and Cyber Yeti stay unchanged for a later pass.
 - **Tests:** typecheck passes; unit tests 912 passed, 17 skipped as expected.
   - Astra's browser suite: 90 passed, after one retry of an existing desktop leaderboard test that timed out on her machine and then passed. Watch for this one in CI.
 - **Verdict:** OK. Nothing to fix.
+
+### Batch 1 fixes: #182
+
+- **Junk Golem and Octo Overlord:** both are back to their exact pre-#180 versions.
+  - The model and portrait files are byte-identical to the commit before #180. Octo Overlord goes back to its code-built model, so its two GLB files are removed.
+  - Their two third-party credits (Octaminator, Rusty Scrap Robot) were removed from the ledger, which now lists 16 assets across 12 cards.
+  - The ability-clip hook now applies to Phoenix only.
+- **The Grand Brass portrait:** now has the proper Mythic frame and an opaque backdrop, matching the other Mythic cards (checked visually next to Phoenix).
+  - A new test checks that the frame and backdrop are present; the hero cut-out stays transparent.
+- **Tests:** the related unit tests passed (281). Astra's full local run: 913 unit tests passed, all 11 signed online tests passed, and 90 browser tests passed. One WebKit test needed its normal in-suite retry, and the WebKit login test also had to be re-run with fresh relay storage. Both were unchanged.
+- **Download:** smaller than batch 2, because two models returned to the older, lighter versions.
+- **Verdict:** OK.
