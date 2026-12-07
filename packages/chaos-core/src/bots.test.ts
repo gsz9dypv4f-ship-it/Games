@@ -1,5 +1,5 @@
-// 200 headless bot-vs-bot matches: no crashes, sane results, and a per-card
-// win-rate report (test-results/chaos-balance.md) to spot overpowered cards.
+// 400 headless bot-vs-bot matches: no crashes, sane results, and a per-card
+// win-rate report (test-results/chaos-balance.generated.md) to spot overpowered cards.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CARDS, CARD_IDS, EXPANSION_CARD_IDS, type CardId } from './balance';
@@ -74,7 +74,7 @@ describe('bot vs bot', () => {
       'A card far above 55% is probably too strong; far below 45% too weak (the bots also play some cards better than others).',
     ];
     mkdirSync('test-results', { recursive: true });
-    writeFileSync('test-results/chaos-balance.md', lines.join('\n') + '\n');
+    writeFileSync('test-results/chaos-balance.generated.md', lines.join('\n') + '\n');
     console.log(lines.join('\n'));
     // guard rails: no card absurdly dominant or useless, sides fair
     for (const r of rows) expect(r.rate).toBeGreaterThan(35), expect(r.rate).toBeLessThan(65);

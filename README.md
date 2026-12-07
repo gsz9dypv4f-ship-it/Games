@@ -87,7 +87,7 @@ Each has 3 chaos upgrades, its own sounds and effects, rendered card art, a card
 
 **Graphics settings:** High = up to 2x pixel density, sharper shadows, bloom and extra model detail. Low = up to 1.5x pixel density and simpler models. Both use anti-aliasing and never drop below 85% resolution.
 
-**Tweaking balance:** every card's numbers and all 87 chaos upgrades (3 per card) are in **`packages/chaos-core/src/balance.ts`**. Change a number, and the tests re-measure win rates over 400 bot-vs-bot matches (`test-results/chaos-balance.md`).
+**Tweaking balance:** every card's numbers and all 87 chaos upgrades (3 per card) are in **`packages/chaos-core/src/balance.ts`**. Change a number, and the tests re-measure win rates over 400 bot-vs-bot matches (`test-results/chaos-balance.generated.md`).
 
 **How it's built (and why online works):** the game rules (`packages/chaos-core`) are plain TypeScript with no graphics. They run at a fixed 20 steps per second with seeded random numbers, and every player action is a timestamped command. Same seed + same commands = exactly the same match (there's a test for that), so online matches only send commands: 1v1 Friends runs on a small Cloudflare relay (`apps/chaos-relay`, see `docs/online-switch-on.md`). The 3D view (`apps/chaos-clash`, three.js WebGPU renderer with WebGL2 fallback) just draws whatever the rules say.
 
