@@ -56,7 +56,7 @@ describe('replay adapter',()=>{
   });
   it('rejects unsupported rules versions and invalid timeline sizes',()=>{
     const options:SimOptions={seed:1,decks:[deck,deck]};
-    expect(()=>makeReplayRunner(encodeReplay({v:REPLAY_VERSION-2,options,commands:[],checkpoints:[],result:null,ticks:20}))).toThrow(/version/i);
+    expect(()=>makeReplayRunner(encodeReplay({v:3,options,commands:[],checkpoints:[],result:null,ticks:20}))).toThrow(/version/i);
     expect(()=>makeReplayRunner(encodeReplay({v:REPLAY_VERSION,options,commands:[],checkpoints:[],result:null,ticks:0}))).toThrow(/timeline/i);
   });
 });

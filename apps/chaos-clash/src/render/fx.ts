@@ -265,6 +265,10 @@ const breathMouthHeight = (u: Entity) => {
 };
 
 export class FxRenderer {
+  /** Dedicated renderers own these footprints, so the legacy generic
+   * bomb decal does not double up on the same accepted event. */
+  authoredMoonfall = false;
+  authoredMagmaMail = false;
   /** units trapped in a Bubble Cannon bubble: id -> seconds left */
   private bubbles = new Map<number, number>();
   private add: ParticleSystem;
@@ -652,12 +656,87 @@ export class FxRenderer {
     this.sparks(p, hd ? 6 : 3, primary, 3.8, 0.26, 0.36, 5);
   }
 
+  private frontierCue(ev: Extract<SimEvent,{type:'bumperworks-rebound'|'whistleworks-shot'|'sneakquake'|'lid-pop'|'momentum'|'zeppelin-charge'|'zeppelin-ward'}>) {
+    const reduce=prefersLessMotion(), hi=this.quality==='high'&&!reduce;
+    const floor=toWorld(ev.x,ev.y,.09), p=toWorld(ev.x,ev.y,.85);
+    if(ev.type==='lid-pop'){
+      this.burst('ring',floor,'#b0ffe0',.42,1.72,.32,.83);
+      if(!reduce) this.chunks(p,['#b7fff1','#476874','#f7ebad'],hi?6:3,3.5,.17);
+      return;
+    }
+    const side=TEAM_COLORS[colorOf(ev.team)];
+    const beam=(from:THREE.Vector3,to:THREE.Vector3,width:number,color:THREE.Color,life:number)=>{
+      if(this.beamList.length<14)this.beamList.push({a:from,b:to,age:0,life,color,width});
+    };
+    switch(ev.type){
+      case 'bumperworks-rebound': {
+        this.burst('ring',floor,'#ffe28a',.57,2.65,.36,.93);
+        this.burst('swirl',p,side,.8,1.8,.25,.95,reduce?0:7);
+        const out=toWorld(ev.tx,ev.ty,.45);
+        if(!reduce){
+          beam(p,out,.09,new THREE.Color('#ffd787'),.18);
+          this.sparks(out,hi?8:4,'#fff1ae',3,.19,.34,6);
+        }
+        break;
+      }
+      case 'whistleworks-shot': {
+        const finish=ev.phase==='finish', out=toWorld(ev.tx,ev.ty,1.2);
+        this.burst('ring',floor,finish?'#edfff9':side,.32,finish?2.42:1.38,.36,.85);
+        if(!reduce)for(let i=1;i<=(finish?4:2);i++){
+          const at=p.clone().lerp(out,i/(finish?4:2));
+          this.burst('swirl',at,finish?'#aaf8f6':'#ceeaff',.42,finish?1.49:1.0,.31,.68,5);
+        }
+        if(finish) this.burst('flash',out,'#dfedff',.46,1.35,.18,.71);
+        break;
+      }
+      case 'sneakquake': {
+        const out=toWorld(ev.tx,ev.ty,.09);
+        if(ev.phase==='windup'){
+          this.burst('ring',out,'#ffdb8e',1.36,1.62,reduce?.62:.51,.72);
+          if(!reduce)beam(floor,out,.08,new THREE.Color('#af956b'),.39);
+        }else{
+          this.burst('ring',out,'#ffcd79',.61,2.45,.39,.93);
+          if(!reduce)this.chunks(toWorld(ev.tx,ev.ty,.55),['#634f47','#c39260','#ffdd95'],hi?9:4,3.9,.26);
+        }
+        break;
+      }
+      case 'momentum': {
+        const gong=ev.card==='bellhopBehemoth', accent=gong?'#ffe0a0':'#a0fffd';
+        this.burst('ring',floor,accent,.38,ev.phase==='armed'?1.72:(ev.radius??1.65)*1.3,.38,.84);
+        if(ev.phase==='impact'&&!reduce){
+          this.burst('flash',p,accent,.50,gong?2.15:1.43,.21,.90);
+          this.sparks(p,hi?9:4,accent,3.5,.23,.35);
+        }
+        break;
+      }
+      case 'zeppelin-charge': {
+        const high=toWorld(ev.x,ev.y,1.92), target=toWorld(ev.tx,ev.ty,1.22);
+        beam(high,target,.26,side.clone().lerp(new THREE.Color('#ffffff'),.56),.20);
+        if(!reduce)beam(high,target,.08,new THREE.Color('#ffffff'),.16);
+        this.burst('flash',target,'#eaffff',.38,1.44,.21,.89);
+        if(ev.chain){
+          const hit=toWorld(ev.chain.x,ev.chain.y,1.22);
+          beam(target,hit,.15,new THREE.Color('#ecddff'),.17);
+          if(!reduce)this.sparks(hit,hi?6:3,'#f0e9ff',3,.19,.30);
+        }
+        break;
+      }
+      case 'zeppelin-ward':
+        this.burst('dome',p,side,.39,1.82,.36,.65);
+        this.burst('ring',floor,'#c6eeff',.52,1.74,.33,.71);
+        break;
+    }
+  }
+
   onEvents(events: SimEvent[], sim: Simulation, _myTeam: number) {
     let renderedFrost:SimEvent|undefined;
     for (let idx=0;idx<events.length;idx++) {
       const ev=events[idx]!;
       switch (ev.type) {
         case 'expansionFx': this.expansion(ev); break;
+        case 'bumperworks-rebound': case 'whistleworks-shot': case 'sneakquake':
+        case 'lid-pop': case 'momentum': case 'zeppelin-charge': case 'zeppelin-ward':
+          this.frontierCue(ev); break;
         case 'hit': {
           const e = sim.entity(ev.id) ?? sim.entities.find((x) => x.id === ev.id);
           const h = e?.kind === 'tower' ? (e.towerType === 'main' ? 3.2 : 2.6) : e?.flying ? 2.0 : 1.1;
@@ -671,6 +750,7 @@ export class FxRenderer {
           break;
         }
         case 'beam':
+          if(ev.signature==='zeppelin-charge')break;
           this.beamList.push({ a: toWorld(ev.x1, ev.y1, 1.6), b: toWorld(ev.x2, ev.y2, 0.9), age: 0, life: 0.24, color: new THREE.Color('#3fd8ff'), width: 0.28 });
           this.beamList.push({ a: toWorld(ev.x1, ev.y1, 1.6), b: toWorld(ev.x2, ev.y2, 0.9), age: 0, life: 0.2, color: new THREE.Color('#ffffff'), width: 0.07 });
           this.sparks(toWorld(ev.x2, ev.y2, 0.9), 4, '#9ff4ff', 3, 0.22, 0.3, 4);
@@ -1222,6 +1302,7 @@ export class FxRenderer {
     // Reactor Rex's plates fade back down after a breath (breathFx below keeps them lit while it lasts)
     for (const [id, v] of this.plateGlow) { if (v - dt * 0.7 <= 0) this.plateGlow.delete(id); else this.plateGlow.set(id, v - dt * 0.7); }
     for (const z of sim.zones) {
+      if ((this.authoredMoonfall&&z.kind==='moonfall')||(this.authoredMagmaMail&&(z.kind==='magmaMail'||z.kind==='magmaSeal')))continue;
       if (z.kind === 'storm' && z.card === 'stormWyrm' && !this.announcedStorms.has(z.id)) {
         // One landing accent per storm, not one for every periodic lightning tick.
         this.announcedStorms.add(z.id);

@@ -1,3 +1,4 @@
+import { NEXT_ARENA_CARDS } from './expansionNextCatalogue';
 import './godCards'; // registers the GOD cards (Reactor Rex) wherever the sim, chests or codes are used
 import type { QuestJournal } from './questJournal';
 // ╔══════════════════════════════════════════════════════════════════════╗
@@ -81,6 +82,7 @@ export const ARENAS: ArenaDef[] = [
   { id: 'thunder-mesa', name: 'Thunder Mesa', trophies: 12500, cards: [] },
   { id: 'celestial-observatory', name: 'Celestial Observatory', trophies: 15500, cards: [] },
 ];
+for (const [card, arena] of NEXT_ARENA_CARDS) ARENAS[arena]!.cards.push(card);
 /** the cards a new player owns (Commons + 2 Rares) */
 export const STARTER_CARDS: CardId[] = ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb'];
 /** the tutorial's first chest completes the deck with these two */

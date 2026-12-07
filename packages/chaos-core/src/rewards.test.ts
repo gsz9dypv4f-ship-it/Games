@@ -33,19 +33,24 @@ describe('chest rewards', () => {
     expect(boosted).toBeGreaterThan(base * 1.8);
   });
 
-  it('Reactor Rex: 0.5% from Chaos Chests, 0.1% from Legendary Chests, never anything else', () => {
+  it('Reactor Rex is a GOD card with its own published drop rates', () => {
     expect(SPECIAL_DROPS.find((s) => s.card === REX)?.chance).toEqual({ chaos: 0.005, legendary: 0.001 });
-    // Rex is a real GOD card now: it drops at its own rate
     expect(CARDS[REX].rarity).toBe('god');
-    const chaos = rexIn('chaos', 40_000) / 40_000;
-    expect(chaos).toBeGreaterThan(0.0035);
-    expect(chaos).toBeLessThan(0.0065);
-    const legendary = rexIn('legendary', 60_000) / 60_000;
-    expect(legendary).toBeGreaterThan(0.0005);
-    expect(legendary).toBeLessThan(0.0016);
-    for (const k of ['wooden', 'silver', 'gold'] as const) expect(rexIn(k, 3000)).toBe(0);
-    // Rex has its own chance: the general GOD roll never picks it
+    // Rex has its own chance: the general GOD roll never picks it.
     expect(CHESTS.chaos.godChance).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['chaos', 40_000, 0.0035, 0.0065],
+    ['legendary', 60_000, 0.0005, 0.0016],
+  ] as const)('Reactor Rex drops at the expected rate from %s chests', (kind, seeds, low, high) => {
+    const ratio = rexIn(kind, seeds) / seeds;
+    expect(ratio).toBeGreaterThan(low);
+    expect(ratio).toBeLessThan(high);
+  }, 45_000); // Up to 60,000 complete chest rolls on a shared CI runner.
+
+  it.each(['wooden', 'silver', 'gold'] as const)('Reactor Rex never drops from %s chests', (kind) => {
+    expect(rexIn(kind, 3000)).toBe(0);
   });
 
   it('Reactor Rex secret code is stored only as a salted hash and grants the card (saved until it arrives)', () => {

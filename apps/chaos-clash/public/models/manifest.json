@@ -2232,5 +2232,870 @@
   },
   "rexJawSocket": true,
   "rexTailTurn": true
+ },
+ "sneakquake": {
+  "name": "sneakquake",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1411408,
+  "sharedRig": true,
+  "high": {
+   "file": "sneakquake.high.glb",
+   "tris": 9698,
+   "bytes": 657448,
+   "bones": 11,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 19376,
+    "mask": 1024,
+    "maskBytes": 21198
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "sneakquake.low.glb",
+   "tris": 3982,
+   "bytes": 322400,
+   "bones": 11,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 6260,
+    "mask": 512,
+    "maskBytes": 5833
+   },
+   "rig": {}
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 29,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "death": {
+     "frames": 43,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 27,
+     "loop": false
+    },
+    "ability": {
+     "frames": 39,
+     "loop": false
+    }
+   },
+   "stride": 0.13,
+   "impact": 0.33,
+   "impactSource": "draft-to-be-verified"
+  },
+  "lazy": true
+ },
+ "bumperworks": {
+  "name": "bumperworks",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1126960,
+  "sharedRig": true,
+  "high": {
+   "file": "bumperworks.high.glb",
+   "tris": 8020,
+   "bytes": 784464,
+   "bones": 2,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 5238,
+    "mask": 1024,
+    "maskBytes": 21055
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "bumperworks.low.glb",
+   "tris": 3160,
+   "bytes": 342204,
+   "bones": 2,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 1964,
+    "mask": 512,
+    "maskBytes": 5921
+   },
+   "rig": {}
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "attack": {
+     "frames": 25,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 25,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 40,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.375,
+   "impactSource": "artist-frame-9"
+  },
+  "lazy": true
+ },
+ "whistleworks": {
+  "name": "whistleworks",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1498252,
+  "sharedRig": true,
+  "high": {
+   "file": "whistleworks.high.glb",
+   "tris": 9208,
+   "bytes": 312548,
+   "bones": 2,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 5238,
+    "mask": 1024,
+    "maskBytes": 21055
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "whistleworks.low.glb",
+   "tris": 4624,
+   "bytes": 177048,
+   "bones": 2,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 1964,
+    "mask": 512,
+    "maskBytes": 5921
+   },
+   "rig": {}
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "attack": {
+     "frames": 25,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 25,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 40,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.375,
+   "impactSource": "artist-frame-9"
+  },
+  "lazy": true
+ },
+ "bellhopBehemoth": {
+  "name": "bellhop-behemoth",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 393392,
+  "heightK": 1.56,
+  "high": {
+   "file": "bellhop-behemoth.high.glb",
+   "tris": 4040,
+   "bytes": 260348,
+   "rig": {},
+   "bones": 14,
+   "texture": {
+    "atlas": 1024,
+    "mask": 1024,
+    "atlasBytes": 32622,
+    "maskBytes": 2658
+   }
+  },
+  "low": {
+   "file": "bellhop-behemoth.low.glb",
+   "tris": 3620,
+   "bytes": 234308,
+   "rig": {},
+   "bones": 14,
+   "texture": {
+    "atlas": 512,
+    "mask": 512,
+    "atlasBytes": 18130,
+    "maskBytes": 1390
+   }
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 40,
+     "loop": false
+    },
+    "charge": {
+     "frames": 40,
+     "loop": false
+    },
+    "death": {
+     "frames": 55,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 40,
+     "loop": false
+    },
+    "hit": {
+     "frames": 21,
+     "loop": false
+    },
+    "idle": {
+     "frames": 55,
+     "loop": true
+    },
+    "walk": {
+     "frames": 41,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.5,
+   "impactSource": "Frame 13 in source at 24 fps, zero-based relative to frame 1"
+  },
+  "lazy": true
+ },
+ "mutinyMoon": {
+  "name": "Mutiny Moon",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "fly": {
+     "frames": 41,
+     "loop": true
+    },
+    "walk": {
+     "frames": 41,
+     "loop": true
+    },
+    "attack": {
+     "frames": 21,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 34,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 24,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.3333333333333333,
+   "impactAlt": 0.5
+  },
+  "high": {
+   "file": "mutiny-moon.high.glb",
+   "tris": 8240,
+   "bytes": 470008,
+   "rig": {},
+   "bones": 8
+  },
+  "low": {
+   "file": "mutiny-moon.low.glb",
+   "tris": 3840,
+   "bytes": 244828,
+   "rig": {},
+   "bones": 8
+  },
+  "lazy": true
+ },
+ "jetRinkCourier": {
+  "name": "Jet-Rink Courier",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 34,
+     "loop": false
+    },
+    "death": {
+     "frames": 55,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 23,
+     "loop": false
+    },
+    "idle": {
+     "frames": 56,
+     "loop": true
+    },
+    "walk": {
+     "frames": 39,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.48484848484848486
+  },
+  "high": {
+   "file": "jet-rink-courier.high.glb",
+   "tris": 5748,
+   "bytes": 683836,
+   "rig": {},
+   "bones": 15
+  },
+  "low": {
+   "file": "jet-rink-courier.low.glb",
+   "tris": 3939,
+   "bytes": 375984,
+   "rig": {},
+   "bones": 15
+  },
+  "lazy": true
+ },
+ "theGrandBrass": {
+  "name": "grand-brass",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1725944,
+  "heightK": 1.22,
+  "high": {
+   "file": "grand-brass.high.glb",
+   "tris": 11680,
+   "bytes": 291220,
+   "bones": 12,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 8118,
+    "mask": 512,
+    "maskBytes": 634
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "grand-brass.low.glb",
+   "tris": 5336,
+   "bytes": 171104,
+   "bones": 12,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 2976,
+    "mask": 256,
+    "maskBytes": 260
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 49,
+     "loop": true
+    },
+    "walk": {
+     "frames": 31,
+     "loop": true
+    },
+    "attack": {
+     "frames": 23,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 43,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 23,
+     "loop": false
+    },
+    "ability": {
+     "frames": 84,
+     "loop": false
+    }
+   },
+   "stride": 0.1333,
+   "impact": 0.3,
+   "impactSource": "readme"
+  },
+  "lazy": true
+ },
+ "zeppelinZapper": {
+  "name": "Zeppelin Zapper",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 38,
+     "loop": true
+    },
+    "fly": {
+     "frames": 38,
+     "loop": true
+    },
+    "attack": {
+     "frames": 26,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "death": {
+     "frames": 33,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 30,
+     "loop": false
+    },
+    "ability": {
+     "frames": 35,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.2666666667
+  },
+  "high": {
+   "file": "zeppelin-zapper.high.glb",
+   "tris": 3336,
+   "bytes": 138788,
+   "rig": {},
+   "bones": 7
+  },
+  "low": {
+   "file": "zeppelin-zapper.low.glb",
+   "tris": 2456,
+   "bytes": 95964,
+   "rig": {},
+   "bones": 7
+  },
+  "lazy": true
+ },
+ "lidLarcenistsLeftShield": {
+  "name": "lidLarcenistsLeftShield",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "lazy": true,
+  "noOutline": true,
+  "heightK": 1.32,
+  "high": {
+   "file": "lid-larcenist-left-high.glb",
+   "tris": 2178,
+   "bytes": 210916,
+   "rig": {},
+   "bones": 10
+  },
+  "low": {
+   "file": "lid-larcenist-left-low.glb",
+   "tris": 1094,
+   "bytes": 142040,
+   "rig": {},
+   "bones": 10
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 26,
+     "loop": true
+    },
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "shield_pop": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.34
+  }
+ },
+ "lidLarcenistsLeftSpent": {
+  "name": "lidLarcenistsLeftSpent",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "lazy": true,
+  "noOutline": true,
+  "heightK": 1.32,
+  "high": {
+   "file": "lid-larcenist-left-high-spent.glb",
+   "tris": 1802,
+   "bytes": 196144,
+   "rig": {},
+   "bones": 10
+  },
+  "low": {
+   "file": "lid-larcenist-left-low-spent.glb",
+   "tris": 918,
+   "bytes": 134964,
+   "rig": {},
+   "bones": 10
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 26,
+     "loop": true
+    },
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "shield_pop": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.34
+  }
+ },
+ "lidLarcenistsCenterShield": {
+  "name": "lidLarcenistsCenterShield",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "lazy": true,
+  "noOutline": true,
+  "heightK": 1.32,
+  "high": {
+   "file": "lid-larcenist-center-high.glb",
+   "tris": 2178,
+   "bytes": 210804,
+   "rig": {},
+   "bones": 10
+  },
+  "low": {
+   "file": "lid-larcenist-center-low.glb",
+   "tris": 1094,
+   "bytes": 141944,
+   "rig": {},
+   "bones": 10
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 26,
+     "loop": true
+    },
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "shield_pop": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.34
+  }
+ },
+ "lidLarcenistsCenterSpent": {
+  "name": "lidLarcenistsCenterSpent",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "lazy": true,
+  "noOutline": true,
+  "heightK": 1.32,
+  "high": {
+   "file": "lid-larcenist-center-high-spent.glb",
+   "tris": 1802,
+   "bytes": 196032,
+   "rig": {},
+   "bones": 10
+  },
+  "low": {
+   "file": "lid-larcenist-center-low-spent.glb",
+   "tris": 918,
+   "bytes": 134868,
+   "rig": {},
+   "bones": 10
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 26,
+     "loop": true
+    },
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "shield_pop": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.34
+  }
+ },
+ "lidLarcenistsRightShield": {
+  "name": "lidLarcenistsRightShield",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "lazy": true,
+  "noOutline": true,
+  "heightK": 1.32,
+  "high": {
+   "file": "lid-larcenist-right-high.glb",
+   "tris": 2178,
+   "bytes": 210864,
+   "rig": {},
+   "bones": 10
+  },
+  "low": {
+   "file": "lid-larcenist-right-low.glb",
+   "tris": 1094,
+   "bytes": 142056,
+   "rig": {},
+   "bones": 10
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 26,
+     "loop": true
+    },
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "shield_pop": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.34
+  }
+ },
+ "lidLarcenistsRightSpent": {
+  "name": "lidLarcenistsRightSpent",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "lazy": true,
+  "noOutline": true,
+  "heightK": 1.32,
+  "high": {
+   "file": "lid-larcenist-right-high-spent.glb",
+   "tris": 1802,
+   "bytes": 196092,
+   "rig": {},
+   "bones": 10
+  },
+  "low": {
+   "file": "lid-larcenist-right-low-spent.glb",
+   "tris": 918,
+   "bytes": 134980,
+   "rig": {},
+   "bones": 10
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 26,
+     "loop": true
+    },
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "shield_pop": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.34
+  }
  }
 }

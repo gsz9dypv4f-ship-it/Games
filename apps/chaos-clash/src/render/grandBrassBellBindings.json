@@ -1,0 +1,91 @@
+{
+  "model": "theGrandBrass",
+  "space": "normalized bind-space, as in packed splice",
+  "cueBeatToBell": [
+    "L",
+    "R",
+    "C"
+  ],
+  "variants": [
+    {
+      "lod": "high",
+      "bytes": 291220,
+      "sha256": "4c8e30645f614a8a343f02330293f672e6a884d438568694bd55fcc745aa96f5",
+      "triangles": 11680,
+      "team": 4938,
+      "protectedPixels": 9272,
+      "slots": [
+        {
+          "node": "FX_Bell_L",
+          "joint": "bell.L",
+          "index": 3,
+          "point": [
+            -0.3413918583801947,
+            0.6071732802129829,
+            0.3895074322070312
+          ]
+        },
+        {
+          "node": "FX_Bell_R",
+          "joint": "bell.R",
+          "index": 5,
+          "point": [
+            0.3413918583801947,
+            0.6071732802129829,
+            0.3895074322070312
+          ]
+        },
+        {
+          "node": "FX_Bell_C",
+          "joint": "bell.C",
+          "index": 4,
+          "point": [
+            0,
+            0.5682225379066949,
+            0.4582440141096567
+          ]
+        }
+      ]
+    },
+    {
+      "lod": "low",
+      "bytes": 171104,
+      "sha256": "c35c9546ec89e85455cab2bbd4bfb21f8920dd929f88b459fea1b933f5a5fbb2",
+      "triangles": 5336,
+      "team": 2254,
+      "protectedPixels": 4408,
+      "slots": [
+        {
+          "node": "FX_Bell_L",
+          "joint": "bell.L",
+          "index": 3,
+          "point": [
+            -0.3413918583801947,
+            0.6071732802129829,
+            0.3895074322070312
+          ]
+        },
+        {
+          "node": "FX_Bell_R",
+          "joint": "bell.R",
+          "index": 5,
+          "point": [
+            0.3413918583801947,
+            0.6071732802129829,
+            0.3895074322070312
+          ]
+        },
+        {
+          "node": "FX_Bell_C",
+          "joint": "bell.C",
+          "index": 4,
+          "point": [
+            0,
+            0.5682225379066949,
+            0.4582440141096567
+          ]
+        }
+      ]
+    }
+  ]
+}

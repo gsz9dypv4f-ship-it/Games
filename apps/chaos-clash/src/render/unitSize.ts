@@ -3,7 +3,7 @@
 // (Titan, Goo, Golem) are still clearly bigger: their circles are bigger.
 import * as THREE from 'three/webgpu';
 import { builtUnit, UNIT_MODELS, unitDef, type UnitModelKind } from '../models';
-import { scanStore, scansWanted, type Scan } from './scans';
+import { activeModelScan, type Scan } from './scans';
 import { troopDraw } from './materials';
 
 /** footprint diameter / collision diameter (a touch over 1: bases meet, bodies don't pile up) */
@@ -87,8 +87,7 @@ export function scanHeight(scan: Scan, radius: number): number {
 
 /** the scan used for a kind right now (null = the built-in model) */
 export function activeScan(kind: UnitModelKind): Scan | null {
-  if (!scansWanted()) return null;
-  return scanStore.scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind) ?? null;
+  return activeModelScan(kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind) ?? null;
 }
 
 /** how tall a unit stands in the world (health bars sit just above) */

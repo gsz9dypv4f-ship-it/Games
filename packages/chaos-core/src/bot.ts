@@ -2,7 +2,8 @@
 // commands through the same queue, pays the same energy, and only looks at
 // what a player could see (the board, its own hand/energy). It never reads the
 // opponent's hand, energy or next card.
-import { ARENA, dist2, laneOf, type Team } from './arena';
+import { ARENA, dist2, forward, laneOf, type Team } from './arena';
+import { checkoutTargets, predictStampAim } from './expansionNextRules';
 import { CARDS, MOD_BY_ID, type CardId } from './balance';
 import { Rng } from './rng';
 import { BOT_PRESETS, type BotSkill, type BotPreset } from './botTiers';
@@ -142,11 +143,13 @@ export class Bot {
         const busy = ef.kind === 'breath'
           // Atomic Breath only hunts troops: wait until some are close enough to burn
           ? sim.entities.some((u) => u.alive && u.owner === this.seat && u.card === card && sim.entities.some((e) => e.alive && e.team !== this.team && e.kind === 'unit' && dist2(e.x, e.y, u.x, u.y) <= ef.range * ef.range))
-          : sim.entities.some((e) => e.alive && e.owner === this.seat && e.card === card && e.targetId >= 0);
+          : ef.kind==='finale'
+            ? this.diveSpot(sim,card)!==null
+            : sim.entities.some((e) => e.alive && e.owner === this.seat && e.card === card && e.targetId >= 0);
         if (!busy) continue;
         if (this.roll(this.profile.ability)) {
           const k = CARDS[card].ability!.effect.kind;
-          const aim = k === 'dive' || k === 'blackhole' || k === 'worldsplitter' ? this.diveSpot(sim, card) : null;
+          const aim = k === 'dive' || k === 'blackhole' || k === 'worldsplitter' || k==='finale' ? this.diveSpot(sim, card) : null;
           out.push(aim ? { tick: at, team: this.seat, type: 'ability', card, x: aim.x, y: aim.y } : { tick: at, team: this.seat, type: 'ability', card });
           break;
         }
@@ -163,12 +166,14 @@ export class Bot {
   /** Tempest Dive / Black Hole: the most valuable enemy group within reach, else the weakest enemy tower within reach */
   private diveSpot(sim: Simulation, card: CardId): { x: number; y: number } | null {
     const ef = CARDS[card].ability!.effect;
-    if (ef.kind !== 'dive' && ef.kind !== 'blackhole' && ef.kind !== 'worldsplitter') return null;
+    if (ef.kind !== 'dive' && ef.kind !== 'blackhole' && ef.kind !== 'worldsplitter' && ef.kind!=='finale') return null;
     const me = sim.entities.find((e) => e.alive && e.owner === this.seat && e.card === card && e.variant === 'normal');
     if (!me) return null;
     const enemy = this.team === 0 ? 1 : 0;
-    const reach = (e: { x: number; y: number; flying?: boolean }) => !(ef.kind==='worldsplitter' && e.flying) && dist2(e.x, e.y, me.x, me.y) <= ef.range * ef.range;
-    const c = this.bestCluster(sim, sim.entities.filter((e) => e.alive && e.team === enemy && e.kind === 'unit' && reach(e)), ef.radius);
+    const range=ef.kind==='finale'?6.5:ef.range;
+    const radius=ef.kind==='finale'?2.15:ef.radius;
+    const reach = (e: { x: number; y: number; flying?: boolean }) => !(ef.kind==='worldsplitter' && e.flying) && dist2(e.x, e.y, me.x, me.y) <= range * range;
+    const c = this.bestCluster(sim, sim.entities.filter((e) => e.alive && e.team === enemy && e.kind === 'unit' && reach(e)), radius);
     if (c && c.value >= 4) return { x: c.x, y: c.y };
     const towers = sim.towers(enemy).filter(reach).sort((a, b) => a.hp - b.hp);
     return towers[0] ? { x: towers[0].x, y: towers[0].y } : c ? { x: c.x, y: c.y } : null;
@@ -210,6 +215,37 @@ export class Bot {
     const sk = this.profile;
     const smart = this.roll(sk.spells);
 
+    // Gather genuinely movable pressure;
+    // don't pay to move an enemy group no distance next to the river.
+    const checkout=smart?affordable.find(c=>String(c)==='checkoutChaos'):undefined;
+    if(checkout!==undefined) {
+      const ground=sim.entities.filter(e=>e.alive&&e.team===enemyTeam&&e.kind==='unit'&&!e.flying&&!e.hidden&&!e.diving&&!e.tunnelling&&this.home(e.y)<14.5);
+      let best:{x:number;y:number;score:number}|undefined;
+      for(const e of ground) {
+        const x=ARENA.bridges[laneOf(e.x)],y=e.y;
+        const moves=checkoutTargets(this.team,{x,y},ground);
+        const meaningful=moves.filter(m=>{const from=ground.find(e=>e.id===m.id)!;return this.home(m.y)-this.home(from.y)>.6;});
+        const score=meaningful.length+meaningful.reduce((n,a)=>n+worth(ground.find(e=>e.id===a.id)!)*.08,0);
+        if(meaningful.length>=2&&(!best||score>best.score))best={x,y,score};
+      }
+      if(best)return {card:checkout,x:best.x,y:best.y};
+    }
+    if (smart && affordable.includes('stampSlam')) {
+      const finish=sim.towers(enemyTeam).find(t=>t.hp<=58);
+      if(finish) {
+        const aimed=this.at(sim,'stampSlam',finish.x,finish.y-forward(this.team)*2.4);
+        if(aimed)return aimed;
+      }
+      const ground=sim.entities.filter(e=>e.alive&&e.team===enemyTeam&&e.kind==='unit'&&!e.flying&&!e.hidden&&!e.diving&&!e.tunnelling);
+      const marks=predictStampAim(this.team,ground.map(e=>({
+        id:e.id,x:e.x,y:e.y,vx:e.disabled||e.frozen||e.stunned?0:e.x-e.px,
+        vy:e.disabled||e.frozen||e.stunned?0:e.y-e.py,radius:e.radius,value:worth(e),hp:e.hp,
+      })),CARDS.stampSlam.spell!.radius,CARDS.stampSlam.spell!.damage,sim.cardEffects(this.seat,'stampSlam').stampRush);
+      if(marks&&marks.value>=2.8) {
+        const cast=this.at(sim,'stampSlam',marks.x,marks.y);
+        if(cast)return cast;
+      }
+    }
     // ---------- defend ----------
     const patient = this.roll(sk.patience);
     const threats = sim.entities.filter((e) => e.alive && e.team === enemyTeam && e.kind === 'unit' && this.home(e.y) < (patient ? 17 : 20));
@@ -227,6 +263,17 @@ export class Bot {
     }
 
     // ---------- spells on clumps / finishing towers ----------
+    if (smart && affordable.includes('magmaMail')) {
+      const spell=CARDS.magmaMail.spell!;
+      const finish=sim.towers(enemyTeam).find(t=>t.hp<=Math.round(spell.damage*spell.towerFactor));
+      if(finish)return {card:'magmaMail',x:finish.x,y:finish.y};
+      const ground=sim.entities.filter(e=>e.alive&&e.team===enemyTeam&&e.kind==='unit'&&!e.flying&&!e.hidden&&!e.diving&&!e.tunnelling);
+      const group=this.bestCluster(sim,ground,spell.radius*.88);
+      if(group&&group.value>=5.3) {
+        const travel=Math.round(spell.delay*20);
+        return this.at(sim,'magmaMail',group.x+group.vx*travel,group.y+group.vy*travel);
+      }
+    }
     if (smart && affordable.includes('plasmaBomb')) {
       const enemyTowers = sim.towers(enemyTeam);
       const low = enemyTowers.find((t) => t.hp <= CARDS.plasmaBomb.spell!.damage * CARDS.plasmaBomb.spell!.towerFactor);
@@ -263,7 +310,7 @@ export class Bot {
     const laneX = ARENA.bridges[lane];
     const mine = sim.entities.filter((e) => e.alive && e.team === this.team && e.kind === 'unit');
     const pushing = mine.filter((e) => this.home(e.y) > 11);
-    const isTank = (e: Entity) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler' || e.card === 'woollyMammoth' || e.card === 'thunderRhino' || e.card === 'mirrorKnight' || e.card === 'riftjawLeviathan' || e.card === 'grudgeGorilla' || e.card === 'wreckingDuchess' || e.card === ('reactorRex' as CardId);
+    const isTank = (e: Entity) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler' || e.card === 'woollyMammoth' || e.card === 'theGrandBrass' || e.card === 'bellhopBehemoth' || e.card === 'thunderRhino' || e.card === 'mirrorKnight' || e.card === 'riftjawLeviathan' || e.card === 'grudgeGorilla' || e.card === 'wreckingDuchess' || e.card === ('reactorRex' as CardId);
     const firstTank = pushing.find(isTank);
     const teammateTank = sim.players.length === 4 ? pushing.find((e) =>
       e.owner === (this.seat ^ 2) && isTank(e) && e.hp >= e.maxHp * 0.35 &&
@@ -272,7 +319,7 @@ export class Bot {
 
     // support a tank that's on its way
     if (tank && energy >= 3 && this.roll(sk.combo)) {
-      const support = this.pick(affordable, ['laserDrone', 'hacker', 'rocketKid', 'pinballPunk', 'mimicMuncher', 'alienSwarm', 'ratPack', 'scrapBot', 'streetBrawler']);
+      const support = this.pick(affordable, ['laserDrone', 'hacker', 'rocketKid', 'mutinyMoon', 'zeppelinZapper', 'pinballPunk', 'mimicMuncher', 'jetRinkCourier', 'lidLarcenists', 'alienSwarm', 'ratPack', 'scrapBot', 'streetBrawler']);
       if (support && energy >= CARDS[support].cost + (sk.combo >= 0.95 ? 0 : 1)) {
         return this.at(sim, support, tank.x + this.jit(), this.fromHome(Math.min(this.home(tank.y) - 1.8, 13.5)));
       }
@@ -305,10 +352,13 @@ export class Bot {
     // Reactor Rex (GOD, 9): the same, with a nearly full bar
     const REX = 'reactorRex' as CardId;
     if (me.hand.includes(REX) && energy < CARDS[REX].cost && !punishing) return null;
+    // The Brass tank gets support and space for Finale; it is not just the
+    // cheapest-card-at-cap fallback that is never deliberately deployed.
+    if (me.hand.includes('theGrandBrass') && !punishing && !tank && energy < 8.5) return null;
     // start a push from the back with a tank
-    const tankCard = this.pick(affordable.filter((c) => c !== 'voidColossus' || energy >= 8.5), [REX, 'riftjawLeviathan','voidColossus', 'mechTitan', 'wreckingDuchess', 'grudgeGorilla', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'mirrorKnight', 'snowballRoller', 'gooMonster', 'streetBrawler']);
+    const tankCard = this.pick(affordable.filter((c) => c !== 'voidColossus' || energy >= 8.5), [REX, 'theGrandBrass', 'riftjawLeviathan','voidColossus', 'mechTitan', 'bellhopBehemoth', 'wreckingDuchess', 'grudgeGorilla', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'mirrorKnight', 'snowballRoller', 'gooMonster', 'streetBrawler']);
     // (the big ones wait for a near-full bar so there's energy left to back them up)
-    const bigTank = tankCard === 'mechTitan' || tankCard === 'voidColossus' || tankCard==='riftjawLeviathan' || tankCard === REX;
+    const bigTank = tankCard === 'mechTitan' || tankCard === 'voidColossus' || tankCard==='riftjawLeviathan' || tankCard==='theGrandBrass' || tankCard === REX;
     if (tankCard && (tankCard !== 'mechTitan' || energy >= (sk.combo >= 0.95 ? 9 : 8))) {
       const backY = bigTank ? 1.6 : 4;
       return this.at(sim, tankCard, laneX + (lane === 0 ? 1.5 : -1.5) + this.jit(), this.fromHome(backY));
@@ -323,7 +373,7 @@ export class Bot {
     }
     // a punish with no tank: send the fastest threat in
     if (punishing) {
-      const fast = this.pick(affordable, ['raptorRider','pinballPunk','mimicMuncher', 'alienSwarm', 'ratPack', 'mushroomMob', 'scrapBot', 'streetBrawler', 'rocketKid']);
+      const fast = this.pick(affordable, ['raptorRider','sneakquake','jetRinkCourier','lidLarcenists','pinballPunk','mimicMuncher', 'alienSwarm', 'ratPack', 'mushroomMob', 'scrapBot', 'streetBrawler', 'rocketKid']);
       if (fast) return this.at(sim, fast, laneX + this.jit(), this.fromHome(13.5));
     }
     // Update F: situational cards shouldn't sit in hand forever: with a full bar, a Sky Harpoon
@@ -336,7 +386,7 @@ export class Bot {
     // leaking energy: play something cheap at the back
     if (energy >= 9.5 || this.roll(sk.waste * 2)) {
       // (a short-range Boom Box at the back would never be reached: it's kept for defence)
-      const any = affordable.filter((c) => CARDS[c].kind !== 'spell' && c !== 'boomBox' && c !== 'skyHarpoon').sort((a, b) => CARDS[a].cost - CARDS[b].cost)[0];
+      const any = affordable.filter((c) => CARDS[c].kind !== 'spell' && c !== 'boomBox' && c !== 'skyHarpoon' && String(c)!=='bumperworks' && String(c)!=='whistleworks').sort((a, b) => CARDS[a].cost - CARDS[b].cost)[0];
       if (any) return this.at(sim, any, laneX + this.jit(), this.fromHome(3 + this.rng.next() * 2));
     }
     return null;
@@ -426,12 +476,16 @@ export class Bot {
       let s = 0;
       if (air > 0) s += hitsAir ? air * 1.6 : -air;
       const ground = total - air;
+      if(String(c)==='whistleworks'&&air<=0)continue;
+      if(String(c)==='bumperworks'&&ground<=0)continue;
       if (ground > 0 && (u.targets !== 'air' || (c === 'skyHarpoon' && sim.cardEffects(this.seat, 'skyHarpoon').targetsGround))) {
         s += ground * 0.8;
         if (buildingHunters > 0 && (c === 'turret' || c === 'alienSwarm' || c === 'scrapBot')) s += buildingHunters * 0.9;
         if (swarm >= 3 && (u.count ?? 1) > 1) s -= 0.8; // swarms trade poorly with swarms
         if (swarm >= 3 && c === 'turret') s += 1;
       }
+      if(String(c)==='bumperworks'&&inLane.filter(e=>!e.flying&&e.range<=1&&e.radius<=.85).length>=2)s+=1.25;
+      if(String(c)==='whistleworks'&&inLane.filter(e=>e.flying).length>=2)s+=.9;
       s -= def.cost * 0.45;
       // a weaker bot misjudges which card is the right answer
       if (this.profile.counter < 1) s += (this.rng.next() - 0.5) * 2 * (1 - this.profile.counter) * 3;
@@ -443,6 +497,20 @@ export class Bot {
     if (!myTower) return null;
     // Boom Box: right in the attackers' path, a little in front of them (its waves are short-range)
     if (best === 'boomBox') return this.at(sim, best, front.x + this.jit() * 0.5, this.fromHome(Math.max(2.5, Math.min(this.home(front.y) - 2.5, 12))));
+    // A spring waits right in the incoming melee pocket, rather than
+    // waiting at the back or pulling a flying target it cannot attack.
+    if(String(best)==='bumperworks') {
+      const ground=inLane.find(e=>!e.flying&&e.range<=1)??inLane.find(e=>!e.flying);
+      if(!ground)return null;
+      const inward=ground.x<ARENA.mid ? .8 : -.8;
+      return this.at(sim,best,ground.x+inward+this.jit()*.33,this.fromHome(Math.max(2.5,Math.min(12.2,this.home(ground.y)-1.8))));
+    }
+    if(String(best)==='whistleworks') {
+      const flight=inLane.find(e=>e.flying);
+      if(!flight)return null;
+      const x=flight.x+(ARENA.mid-flight.x)*.30;
+      return this.at(sim,best,x+this.jit()*.4,this.fromHome(Math.max(3.5,Math.min(10.8,this.home(flight.y)-4))));
+    }
     if (best === 'skyHarpoon') return this.at(sim, best, (myTower.x + ARENA.mid) / 2 + this.jit(), this.fromHome(Math.min(this.home(front.y) - 4, 8)));
     if (best === 'turret' || best==='boomerangBakery') return this.at(sim, best, (myTower.x + ARENA.mid) / 2 + this.jit(), this.fromHome(Math.min(this.home(front.y) - 3, 9)));
     const yHome = Math.max(2, Math.min(this.home(front.y) - (CARDS[best].unit!.range > 2 ? 4 : 1.5), 13.5));

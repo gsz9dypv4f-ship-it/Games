@@ -30,7 +30,8 @@ import { View, type Quality } from './render/view';
 import { autoStartTier, tierBelow } from './render/tiers';
 import { toWorld, viewer, type World } from './render/coords';
 import { primeFootprintsWhenIdle } from './render/unitSize';
-import { loadScans, scanStore } from './render/scans';
+import { activeBattleScans, installBaseScans, loadScans, scanStore, scansWanted, warmFrontierScans } from './render/scans';
+import { FRONTIER_MODEL_IDS } from './models';
 import { OnlineFlow } from './online/flow';
 import { relayUrl } from './online/connection';
 import { identityAfterBattle, identityOnLaunch } from './ui/identity';
@@ -47,6 +48,7 @@ import { allArt, cardArt, clearCardArt, hasAllArt, setCardArt, setPaintedArt } f
 import { artKey, loadCachedArt, loadCachedIcons, saveCachedArt, saveCachedIcons } from './ui/artCache';
 import { loadPaintedArt, PAINTED } from './render/paintedArt';
 import { ASTRA_CARDS } from './ui/astraArt';
+import { loadRewardPictures } from './render/rewardPictures';
 import { renderCardArt } from './render/cardArt';
 import { initInstall, maybeShowInstallHint } from './ui/install';
 import { Menus } from './ui/menus';
@@ -257,6 +259,23 @@ async function main() {
   progress(0.5, 'Building the arena...');
   phone.appendChild(ui);
   let worldQuality = worldOf(quality());
+  let starting = false;
+  let match: Match | null = null;
+  let menuCanvasWork: Promise<unknown> | null = null;
+  const menuGraphicsBlocked = () => starting || !!match || inBattle;
+  // Background thumbnails can borrow the main renderer. Set the starting
+  // flag before waiting for the current borrower, and let no new one start.
+  async function drawInMenu<T>(task: () => Promise<T>): Promise<T> {
+    while (menuGraphicsBlocked() || menuCanvasWork) {
+      if (menuCanvasWork) await menuCanvasWork.catch(() => undefined);
+      else await new Promise<void>(resolve => setTimeout(resolve, 150));
+    }
+    const work = Promise.resolve().then(task);
+    menuCanvasWork = work;
+    try { return await work; }
+    finally { if (menuCanvasWork === work) menuCanvasWork = null; }
+  }
+
   // the battle arena is only needed once a battle starts: built right after the menu shows
   let world: World | null = null;
   let worldArena = '';
@@ -273,7 +292,7 @@ async function main() {
     const baked = arena === 'sunny' ? sunnyTexTier(tier) : arenaBakeTier(arena, tier);
     if (arena === 'sunny' && baked !== tier) {
       void loadSunnyBake(tier, view.renderer).then(() => {
-        if (!match && currentArena() === arena && view.quality === tier && sunnyTexTier(tier) === tier) ensureWorld();
+        if (!menuGraphicsBlocked() && currentArena() === arena && view.quality === tier && sunnyTexTier(tier) === tier) ensureWorld();
       });
     }
     const key = `${arena}|${viewer.team}|${propStore.arena ? 'props' : ''}|${baked ? `baked-${tier}-${baked}` : ''}`;
@@ -282,7 +301,7 @@ async function main() {
     if (arena !== 'sunny' && baked !== tier) {
       void loadArenaBake(arena, tier, view.renderer).then((loaded) => {
         // Never swap an arena part-way through a match or when a request completes for an old selection.
-        if (loaded && !match && currentArena() === arena && view.quality === tier) ensureWorld();
+        if (loaded && !menuGraphicsBlocked() && currentArena() === arena && view.quality === tier) ensureWorld();
       });
     }
     if (!world) { world = buildSunnyWorld(view.scene, worldQuality, view.renderer, arena, propStore.arena); worldArena = key; view.fitFog(); }
@@ -306,16 +325,15 @@ async function main() {
       setCardArt(cached.art);
       cachedScanArt = cached.scans;
     } else {
-      try { setCardArt(await renderPortraits(view.renderer)); } catch (err) { console.warn('main-renderer portraits failed', err); }
+      try { setCardArt(await drawInMenu(() => renderPortraits(view.renderer))); } catch (err) { console.warn('main-renderer portraits failed', err); }
       // fallback (separate small WebGL renderer, loaded only if needed)
-      if (!hasAllArt(CARD_IDS)) { try { setCardArt(renderCardArt()); } catch (err) { console.warn('card art failed', err); } }
+      if (!hasAllArt(CARD_IDS)) { try { setCardArt(await drawInMenu(async () => renderCardArt())); } catch (err) { console.warn('card art failed', err); } }
       if (hasAllArt(CARD_IDS)) void saveCachedArt({ key: artKey(artLevel()), scans: false, art: allArt() });
     }
     artReady = true;
     menus.refreshArt();
   };
 
-  let match: Match | null = null;
   const battleWarmup = document.createElement('div');
   battleWarmup.className = 'cc-battle-warmup';
   battleWarmup.hidden = true;
@@ -414,7 +432,11 @@ async function main() {
     startPractice: () => void startMatch(true),
     evolutions:(from)=>void openEvolutions(from),
     // card info pages: the card's model turning (rendered between menu frames, no battle running)
-    spin: (id) => (match ? Promise.resolve([]) : renderSpin(view.renderer, id)),
+    spin: async id => {
+      if(menuGraphicsBlocked())return [];
+      if(FRONTIER_MODEL_IDS.has(id))await warmFrontierScans(view.quality==='high'?'high':'low',[id],FRONTIER_MODEL_IDS);
+      return menuGraphicsBlocked()?[]:drawInMenu(() => renderSpin(view.renderer,id));
+    },
     mastery: (id) => match || online.screen!=='off' ? undefined :
       import('./online/cardMastery').then(({cardMasteryModel})=>cardMasteryModel(profile,id)),
     click: () => { audio.play('click'); hapticTap(); },
@@ -431,9 +453,9 @@ async function main() {
         // detailed <-> classic units: next battle uses them; redraw the card pictures now
         scanStore.enabled = s.models !== 'classic';
         const scansReady = scanStore.enabled && !scanStore.scans?.size
-          ? loadScans(worldQuality === 'high' ? 'high' : 'low').then((m) => { scanStore.scans = m; scanStore.level = worldQuality === 'high' ? 'high' : 'low'; }).catch(() => undefined)
+          ? loadScans(worldQuality === 'high' ? 'high' : 'low').then(m=>installBaseScans(worldQuality === 'high' ? 'high' : 'low',m)).catch(() => undefined)
           : Promise.resolve();
-        if (!allPainted) void scansReady.then(() => renderPortraits(view.renderer)).then((a) => { setCardArt(a); menus.refreshArt(); }).catch(() => undefined);
+        if (!allPainted) void scansReady.then(() => drawInMenu(() => renderPortraits(view.renderer))).then((a) => { setCardArt(a); menus.refreshArt(); }).catch(() => undefined);
       }
       if (s.music && s.sound) audio.startMusic();
       const q = quality();
@@ -485,6 +507,7 @@ async function main() {
       void progressSync.sync().then(() => { saveProfile(profile); loadTop(true); });
     },
     me: () => ({ name: profile.name, deck: profile.deck.slice(), levels: deckLevels(profile), towerLevel: towerLevel(profile), trophies: profile.trophies, account: profile.account ? { id: profile.account.id, key: profile.account.key } : undefined }),
+    prepareBattleArt: start => {void warmFrontierScans(view.quality==='high'?'high':'low',start.options.decks.flat(),FRONTIER_MODEL_IDS);},
     startBattle: (start: MatchStart, lock: LockstepClient, conn: Connection, onEnd: () => void) => {
       match?.dispose();
       // (2v2: seats 0 + 2 are one team, 1 + 3 the other; `you` is my seat)
@@ -536,13 +559,17 @@ async function main() {
   });
 
   const rng = new Rng((Date.now() ^ 0x9e3779b9) >>> 0);
-  let starting = false;
   async function startMatch(wantsPractice = false) {
     if (starting) return;
     starting = true;
+    const ownModels=profile.deck.filter(c=>FRONTIER_MODEL_IDS.has(c));
+    if(ownModels.length&&scansWanted()){
+      battleWarmup.hidden = false;
+      warmLabel.textContent = 'Preparing your troops…';
+    }
+    if (menuCanvasWork) await menuCanvasWork.catch(() => undefined);
     match?.dispose();
     match = null;
-    ensureWorld();
     // Prefer the lightweight baked scene even when the player taps as soon as
     // Home opens. The ongoing prefetch is shared; an asset fault can't gate play.
     const arena = currentArena();
@@ -558,8 +585,9 @@ async function main() {
         clearTimeout(timeout);
         menus.menu.removeAttribute('aria-busy');
       }
-      ensureWorld();
     }
+    // Build once, with the baked scene if ready, before requesting selected models.
+    ensureWorld();
     menus.show(null);
     // first battle (tutorial): a soft bot with level 1 cards; after that the bot's skill,
     // deck, card levels and towers all come from your trophies (see botTiers.ts)
@@ -568,7 +596,6 @@ async function main() {
     // the server picks the seed (and the bot's strength) so the result can count on the
     // leaderboard; without an answer the battle is simply unverified
     const ranked = tutorial ? null : await startRanked(profile);
-    starting = false;
     const seed = ranked?.seed ?? rng.nextU32();
     const practiceDone = () => {
       if (!match?.practiceComplete) return;
@@ -583,6 +610,14 @@ async function main() {
     const names: [string, string] = [profile.name, bot.name];
     // The tutorial changes the opponent and rewards, not the player’s saved loadout.
     const deck = profile.deck.slice();
+    const wanted=[...deck,...bot.deck].filter(c=>FRONTIER_MODEL_IDS.has(c));
+    if(wanted.length&&scansWanted()){
+      let timeout:ReturnType<typeof setTimeout>|undefined;
+      try {await Promise.race([warmFrontierScans(view.quality==='high'?'high':'low',wanted,FRONTIER_MODEL_IDS),new Promise<void>(ok=>{timeout=setTimeout(ok,wanted.includes('lidLarcenists') || wanted.length > 4 ? 5500 : 3800);})]);}
+      finally {clearTimeout(timeout);}
+    }
+    warmLabel.textContent = 'Getting the arena ready…';
+    starting = false;
     const myLevels = Object.fromEntries(deck.map((c) => [c, cardLevel(profile, c)]));
     const lvl = towerLevel(profile);
     const evo = isEvolutionId(ranked?.evolution) && deck.includes(ranked.evolution) ? ranked.evolution : undefined;
@@ -720,7 +755,7 @@ async function main() {
     const baked = arena === 'sunny' ? loadSunnyBake(view.quality, view.renderer) : loadArenaBake(arena, view.quality, view.renderer);
     return Promise.all([loadProps(ARENA_PROPS).then((p) => { propStore.arena = p; }), baked]).then(() => {});
   });
-  const scansOnce = once(() => (wantScans ? loadScans(scanLevel).then((m) => { scanStore.scans = m; scanStore.level = scanLevel; }) : Promise.resolve()));
+  const scansOnce = once(() => (wantScans ? loadScans(scanLevel).then(m=>installBaseScans(scanLevel,m)) : Promise.resolve()));
   const audioOnce = once(() => audio.prefetch());
   /** card pictures drawn from the scanned models (borrows the main canvas: only while no battle runs) */
   const portraitsOnce = once(async () => {
@@ -729,7 +764,7 @@ async function main() {
     while (match || !artReady) await new Promise((r) => setTimeout(r, match ? 2000 : 300));
     if (cachedScanArt) { scanStore.portraits = true; return; } // already drawn from these models last time
     try {
-      setCardArt(await renderPortraits(view.renderer)); scanStore.portraits = true; menus.refreshArt();
+      setCardArt(await drawInMenu(() => renderPortraits(view.renderer))); scanStore.portraits = true; menus.refreshArt();
       void saveCachedArt({ key: artKey(scanLevel), scans: true, art: allArt() });
     } catch (err) { console.warn('scan portraits failed', err); }
   });
@@ -739,7 +774,7 @@ async function main() {
     try {
       const key = artKey('icons');
       const cached = await loadCachedIcons<UiIcons>(key);
-      const i = cached ?? await renderUiIcons(view.renderer);
+      const i = cached ?? await loadRewardPictures() ?? await drawInMenu(() => renderUiIcons(view.renderer));
       if (!cached) void saveCachedIcons(key, i);
       useIcons3d(i); useChests3d(i.chest); if (!match) menus.refreshIcons();
     } catch (err) { console.warn('3D icons failed', err); }
@@ -752,7 +787,7 @@ async function main() {
     ['Downloading the sounds...', audioOnce],
     ['Painting the card pictures...', portraitsOnce],
     ['Polishing the icons...', iconsOnce],
-    ['Building the arena...', async () => { ensureWorld(); await view.warmUp(); }],
+    ['Building the arena...', () => drawInMenu(async () => { ensureWorld(); await view.warmUp(); })],
   ];
   if (preloadAll) {
     const t0 = performance.now();
@@ -784,13 +819,13 @@ async function main() {
   // anything not loaded yet (automated tests, or a very slow network) loads in the background,
   // one piece per idle moment
   const idle = (f: () => void, ms = 60) => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 800 }) : f()), ms);
-  idle(() => { void artOnce().then(() => idle(() => { if (!match) { ensureWorld(); } primeFootprintsWhenIdle(idle); })); });
+  idle(() => { void artOnce().then(() => idle(() => { if (!menuGraphicsBlocked()) ensureWorld(); primeFootprintsWhenIdle(idle); })); });
   idle(() => void iconsOnce(), 2500);
   // painted card pictures (assets-src/cards), if any were added
   if (Object.keys(PAINTED).length) void loadPaintedArt().then((p) => { setPaintedArt(p); menus.refreshArt(); });
   // the Tripo bridges and scenery (~0.8 MB): when they arrive, the arena is rebuilt with them
   // while the menu is up (a battle already running keeps its arena)
-  idle(() => { void propsOnce().then(() => { idle(() => { if (!match) ensureWorld(); }); }); }, 1500);
+  idle(() => { void propsOnce().then(() => { idle(() => { if (!menuGraphicsBlocked()) ensureWorld(); }); }); }, 1500);
   // the scanned 3D models: battles use them once ready, the code-built models until then
   if (wantScans) idle(() => { void portraitsOnce().catch((err) => console.warn('scanned models unavailable', err)); });
   idle(() => void audioOnce(), 3000);
@@ -800,8 +835,8 @@ async function main() {
   let benchInfo: StoredBackend | null = remembered;
   let benchRunning = false;
   const runBench = async () => {
-    if (forced || remembered || view.backend !== 'webgpu' || !(await webgpuAvailable())) return;
-    const busy = () => inBattle || document.hidden;
+    if (forced || remembered || menuGraphicsBlocked() || view.backend !== 'webgpu' || !(await webgpuAvailable()) || menuGraphicsBlocked()) return;
+    const busy = () => menuGraphicsBlocked() || document.hidden;
     const w = phone.clientWidth, h = phone.clientHeight, q = quality();
     benchRunning = true;
     view.leaveSlot();
@@ -882,10 +917,10 @@ async function main() {
         const p = (view.renderer as unknown as { _pipelines?: { caches: Map<unknown, unknown>; programs: { vertex: Map<unknown, unknown>; fragment: Map<unknown, unknown>; compute: Map<unknown, unknown> } } })._pipelines;
         return { pipelines: p?.caches.size ?? -1, programs: p ? p.programs.vertex.size + p.programs.fragment.size : -1 };
       },
-      scansReady: () => scanStore.scans?.size ?? 0,
+      scansReady: () => activeBattleScans()?.size ?? 0,
       scanPortraits: () => scanStore.portraits,
       // TEST HOOK: the artist's rigged models and their baked clips
-      scanSkins: () => Object.fromEntries([...(scanStore.scans ?? new Map()).entries()].filter(([, s]) => s.skin).map(([k, s]) => [k, { bones: s.skin!.bones, clips: Object.keys(s.skin!.anim.clips), rows: s.skin!.tex.image.height, heightK: s.heightK }])),
+      scanSkins: () => Object.fromEntries([...(activeBattleScans() ?? new Map()).entries()].filter(([, s]) => s.skin).map(([k, s]) => [k, { bones: s.skin!.bones, clips: Object.keys(s.skin!.anim.clips), rows: s.skin!.tex.image.height, heightK: s.heightK }])),
       cardArtOf: (id: string) => cardArt(id as never) ?? null,
       // TEST HOOK: where an arena point is on the page (to tap it like a player would)
       screenOf: (x: number, y: number) => {

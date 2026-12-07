@@ -11,6 +11,7 @@
 //   WebKit, so the swipe is sent as touch events through the page (checks nothing cancels it)
 //   and the area is then scrolled to its bottom.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { waitForCardArt } from './readiness';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 const RELAY = process.env.RELAY_URL ?? 'ws://127.0.0.1:8787';
@@ -79,9 +80,10 @@ async function boot(page: Page, extra = '') {
   await page.addInitScript(() => {
     if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 3600, coins: 9000, gems: 900, deck: ['stormWyrm', 'rocketKid', 'teslaCoil', 'meteorStrike', 'gravityWell', 'cyberYeti', 'ratPack', 'streetBrawler'] }));
   });
-  await page.goto(`${URL}?debug${extra}`);
-  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
-  await page.waitForTimeout(800);
+  // Match WebKit’s production asset loading before opening or reloading sheets.
+  const preload = page.context().browser()?.browserType().name() === 'webkit' ? '&preload' : '';
+  await page.goto(`${URL}?debug${extra}${preload}`);
+  await waitForCardArt(page);
 }
 const closeSheet = (page: Page) => page.evaluate(() => document.querySelectorAll('.cc-sheet').forEach((e) => e.setAttribute('hidden', '')));
 
@@ -168,9 +170,9 @@ test('every sheet and popup scrolls to its bottom on a small iPhone', { tag: '@s
 
   // results after a battle (a fresh load: straight back to the main menu)
   await page.reload();
-  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
-  await page.waitForTimeout(800);
+  await waitForCardArt(page);
   await page.getByRole('button', { name: 'Battle vs Bot' }).click();
+  await expect(page.locator('.cc-battle-warmup')).toBeHidden();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match', null, { timeout: 30_000 });
   // win for sure: the bot stops playing and the enemy towers hold fire, so nothing can stop the Rocket Kid
   // (with the bot still playing, its troops sometimes killed the Rocket Kid first and the battle never ended)

@@ -8,6 +8,8 @@ const manifest = JSON.parse(readFileSync(new URL('sfx.json', files), 'utf8')) as
   clips: Record<string, { o: number; d: number; rms: number }>;
   tracks: Record<string, { loopSeconds: number; bpm: number }>;
 };
+const frontal = JSON.parse(readFileSync(new URL('sfx-frontiers.json',files),'utf8')) as {clips: typeof manifest.clips};
+const frontierCards = new Set(Object.keys(frontal.clips).filter(k=>k.startsWith('card:')).map(k=>k.split(':')[1]));
 const steps = ['deploy', 'attack', 'hit', 'death', 'ability'];
 const upcoming = ['riftjawLeviathan','pinballPunk','grudgeGorilla','wreckingDuchess','mimicMuncher','boomerangBakery','floorIsLava','uTurnSiren'];
 const summon = ['miniBot','smallGoo','smallWyrm','raven','voidShard','phoenixEgg','bee'];
@@ -15,7 +17,7 @@ const drain = async () => { for (let i = 0; i < 24; i++) await Promise.resolve()
 
 describe('original audio source bank', () => {
   it('has five independent cues for each regular, announced, and summon voice', () => {
-    const required = new Set([...CARD_IDS.filter((c) => CARDS[c].rarity !== 'god'), ...upcoming, ...summon]);
+    const required = new Set([...CARD_IDS.filter((c) => CARDS[c].rarity !== 'god'&&!frontierCards.has(c)), ...upcoming, ...summon]);
     for (const card of required) {
       const offsets = steps.map((act) => {
         const clip = manifest.clips[`card:${card}:${act}`];
@@ -26,6 +28,24 @@ describe('original audio source bank', () => {
       expect(new Set(offsets).size).toBe(5);
     }
     expect(Object.keys(manifest.clips).filter((x) => x.startsWith('card:'))).toHaveLength(5 * required.size);
+  });
+
+  it('keeps every frontier voice unique and covers the independent Finale beats with a small companion bank',()=>{
+    expect(frontierCards.size).toBe(12);
+    expect(Object.keys(frontal.clips)).toHaveLength(69);
+    for(const card of frontierCards){
+      const def=CARD_IDS.find(id=>id===card);
+      expect(def).toBeTruthy();
+      const plays=CARDS[def!].kind==='spell'?['deploy','attack']:steps;
+      const windows=plays.map(action=>frontal.clips['card:'+card+':'+action]);
+      expect(windows.every(clip=>clip&&clip.d>0&&Number.isFinite(clip.rms))).toBe(true);
+      expect(new Set(windows.map(c=>c.o)).size).toBe(plays.length);
+    }
+    const names=['beat0','beat1','beat2','cancel'].map(key=>frontal.clips['cue:theGrandBrass:'+key]);
+    expect(new Set(names.map(c=>c.o)).size).toBe(4);
+    const windows=Object.values(frontal.clips).sort((a,b)=>a.o-b.o);
+    for(let i=1;i<windows.length;i++)expect(windows[i].o-(windows[i-1].o+windows[i-1].d)).toBeGreaterThan(.072);
+    expect(statSync(new URL('sfx-frontiers.mp3',files)).size).toBeLessThan(110000);
   });
 
   it('does not overlap one-shot windows, is smaller than the previous bank, and aligns all battle arrangements', () => {

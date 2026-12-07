@@ -1,3 +1,4 @@
+import { bumperTargets, checkoutBystander, checkoutHalfWidth, checkoutTargets, checkoutWindow, clippedBankStep, finaleWaves, jetRailLanding, jetSkateThreshold, sneakLanding, sneakQuakeShove, sneakQuakeTarget, stampSlamMarks } from './expansionNextRules';
 // Deterministic battle simulation. No rendering, no DOM, no clocks:
 // state only changes in step(), driven by timestamped commands.
 // Same seed + same commands = identical match, which is what online play needs.
@@ -364,7 +365,7 @@ export class Simulation {
     const evolved=meter.evolve?meter.state.equipped:undefined;
     if (evolved) this.events.push({type:'evolution',card:evolved,team,x,y,radius:0,phase:'deploy'});
     if (def.kind === 'spell') this.castSpell(team, card, x, y, fx, lv, 1, evolved);
-    else this.spawnCard(team, card, x, y, fx, mods, evolved);
+    else this.spawnCard(team, card, x, y, fx, mods, evolved, true);
     this.actor = -1;
   }
 
@@ -378,6 +379,8 @@ export class Simulation {
     if (!def?.ability || (def.rarity !== 'mythic' && def.rarity !== 'god')) return { ok: false, reason: 'no ability' };
     if (!p.deck.includes(card)) return { ok: false, reason: 'not in deck' };
     if (!this.entities.some((e) => e.alive && e.owner === seat && e.card === card && e.kind !== 'tower')) return { ok: false, reason: 'not on the field' };
+    if (def.ability.effect.kind==='finale' && !this.entities.some(e=>e.alive&&e.owner===seat&&e.card===card&&!e.disabled&&!e.frozen&&!e.stunned&&(e.finaleUntil??0)<=this.tick))
+      return {ok:false,reason:'caster interrupted'};
     if ((p.abilityReady[card] ?? 0) > this.tick) return { ok: false, reason: 'cooling down' };
     if (p.energy < (def.ability.cost ?? 2) * ENERGY_UNIT) return { ok: false, reason: 'not enough energy' };
     return { ok: true };
@@ -406,6 +409,25 @@ export class Simulation {
       else if (ef.kind === 'shield') u.shield += ef.amount;
       else if (ef.kind === 'rage') { u.boost = ticks(ef.seconds); u.boostSpeed = ef.speedMult; u.boostHit = ef.hitSpeedMult; }
       else if (ef.kind === 'worldsplitter') { if (u === own[0] && !u.riftMotion) this.beginRift(u, tx, ty, ef.range); }
+      else if (ef.kind==='finale') {
+        const caster=own.find(e=>!e.disabled&&!e.frozen&&!e.stunned&&(e.finaleUntil??0)<=this.tick);
+        if(u!==caster)continue;
+        const target=this.entity(u.targetId);
+        const aimX=typeof tx==='number'&&Number.isFinite(tx)?tx:target?.x??u.x;
+        const aimY=typeof ty==='number'&&Number.isFinite(ty)?ty:target?.y??(u.y+forward(team)*4);
+        const dx=aimX-u.x,dy=aimY-u.y,l=Math.sqrt(dx*dx+dy*dy);
+        const cx=l>0?dx/l:0,cy=l>0?dy/l:forward(team);
+        const level=levelMult(p.levels[card]??1);
+        const waves=finaleWaves(this.tick);
+        const style=this.cardEffects(seat,card);
+        u.finaleUntil=waves[waves.length-1]!.tick+(style.brassPickup?1:3);u.targetId=-1;
+        this.events.push({type:'finale',phase:'charge',team,id:u.id,x:u.x,y:u.y,tx:cx,ty:cy,beat:-1,reach:6.8,width:2.2,
+          ...(style.brassOvation?{troopWidth:2.6}:{})});
+        for(const [beat,w] of waves.entries())this.zones.push({id:this.nextId++,team,kind:'finale',card,owner:u.id,x:u.x,y:u.y,radius:w.range,
+          ticksLeft:w.tick-this.tick+1,amount:Math.round(w.damage*level),fx:{brassPickup:style.brassPickup,brassChair:style.brassChair},aimX:cx,aimY:cy,width:w.halfWidth,charge:w.interruptTicks,
+          towerFactor:ef.towerFactor,finaleBeat:beat,finaleTroopReach:beat===0&&style.brassMute?w.range+.35:undefined,
+          finaleTroopWidth:beat===2&&style.brassOvation?w.halfWidth+.4:undefined});
+      }
       else if (ef.kind === 'dive') {
         // aim: the tapped spot (within range), else its current target, else straight ahead
         const tgt = u.targetId >= 0 ? this.entity(u.targetId) : undefined;
@@ -524,11 +546,12 @@ export class Simulation {
     if (fx.split) e.splitsLeft = fx.splitGen ?? 1;
     if (fx.summonRef) e.summonTimer = ticks(1.5);
     if (fx.blinkEvery) e.blinkCd = deploy + ticks(fx.blinkEvery);
+    if(String(card)==='lidLarcenists'&&variant==='normal')e.lidReady=true;
     this.events.push({ type: 'spawn', id: e.id, card, team, x: e.x, y: e.y });
     return e;
   }
 
-  private spawnCard(team: Team, card: CardId, x: number, y: number, fx: ModEffect, mods: string[], evolved?:EvolutionId) {
+  private spawnCard(team: Team, card: CardId, x: number, y: number, fx: ModEffect, mods: string[], evolved?:EvolutionId, paid = false) {
     const s = CARDS[card].unit!;
     const count = (s.count ?? 1) + (fx.countAdd ?? 0);
     const group = this.nextGroup++;
@@ -563,6 +586,14 @@ export class Simulation {
         if (fx.deployAnywhere) k.tunnelling = true;
         this.chaos('clone', k.x, k.y, team, k.id);
       }
+    }
+    if(paid && String(card)==='lidLarcenists' && fx.lidParade) {
+      // Keep the original three positions. Never multiply the paid extra via clones or spawnRef.
+      const behind=clippedBankStep({x,y},0,-forward(team),1.12,s.radius,[]);
+      const extra=this.spawnUnit(team,card,'normal',s,behind.x,behind.y,
+        { ...fx, clones:0, leader:0, countAdd:0, lidSlide:false, lidScramble:false,
+          hpMult:(fx.hpMult??1)*.58, damageMult:(fx.damageMult??1)*.42 },mods,group,deploy);
+      extra.lidWeak=true;
     }
   }
 
@@ -719,6 +750,41 @@ export class Simulation {
     const radius = sp.radius * (fx.radiusMult ?? 1);
     this.events.push({ type: 'spell', card, team, x, y, radius, phase: 'cast' });
     if (card === 'floorIsLava' || card === 'uTurnSiren') { this.expansionSpell(team, card, x, y, sp.damage, fx); return; }
+    if (String(card) === 'checkoutChaos') {
+      const wait=checkoutWindow(ticks(sp.delay),fx.checkoutWarningCut);
+      if(y>ARENA.riverMin&&y<ARENA.riverMax)return;
+      const laneX=ARENA.bridges[x<ARENA.mid?0:1]!;
+      this.events.push({type:'next-spell-mark',card,team,x:laneX,y,radius:3.8,impactTick:this.tick+wait,laneHalfWidth:checkoutHalfWidth(fx.checkoutLaneAdd),beat:0});
+      this.zones.push({id:this.nextId++,team,kind:'bomb',card,x,y,radius,ticksLeft:wait+1,amount:0,fx});
+      return;
+    }
+    if (String(card) === 'stampSlam') {
+      const marks=stampSlamMarks(team,{x,y},this.tick,fx.stampRush);
+      const groundBonus=Math.round(Math.max(0,base.damage-105)*lv*power*(fx.damageMult??1));
+      for (const [beat,mark] of marks.entries()) {
+        const wide=radius+Math.max(0,Math.min(.18,fx.stampInkAdd??0))+(fx.stampFinal&&beat===2?.37:0);
+        this.events.push({type:'next-spell-mark',card,team,x:mark.x,y:mark.y,radius:wide,impactTick:mark.tick,beat});
+        this.zones.push({id:this.nextId++,team,kind:'bomb',card,x:mark.x,y:mark.y,radius:wide,ticksLeft:mark.tick-this.tick+1,
+          baseImpactRadius:Math.min(radius,1.02),stampArtBeat:beat,stampGroundBonus:groundBonus,amount:Math.round(mark.damage*lv*power*(fx.damageMult??1)),fx});
+      }
+      const last=marks[2];
+      if(fx.stampCarbon&&last&&!(last.y>ARENA.riverMin&&last.y<ARENA.riverMax)) {
+        const impactTick=last.tick+8;
+        this.events.push({type:'next-spell-mark',card,team,x:last.x,y:last.y,radius:.9,impactTick,beat:3});
+        this.zones.push({id:this.nextId++,team,kind:'stampCopy',card,x:last.x,y:last.y,radius:.9,ticksLeft:impactTick-this.tick+1,
+          amount:Math.round(26*lv*power),fx:{}});
+      }
+      return;
+    }
+    if(String(card)==='magmaMail') {
+      const fromY=clamp(y-forward(team)*9,.5,ARENA.height-.5);
+      const wait=fx.magmaPriority?Math.max(18,ticks(sp.delay)-3):Math.max(1,ticks(sp.delay));
+      const width=radius+(fx.magmaOversize?.42:0);
+      this.events.push({type:'magma-mail',phase:'route',team,x,y:fromY,tx:x,ty:y,radius:width,impactTick:this.tick+wait});
+      this.zones.push({id:this.nextId++,team,kind:'magmaMail',card,x,y,radius:width,ticksLeft:wait+1,amount:Math.round(sp.damage*(fx.damageMult??1)),
+        aimY:fromY,fx,towerFactor:sp.towerFactor,baseImpactRadius:radius});
+      return;
+    }
     // ---- Update E: spell upgrades ----
     if (power === 1) {
       // echoes: cast again later (spread around the spot when there are several)
@@ -818,6 +884,23 @@ export class Simulation {
 
   private damage(target: Entity, amount: number, fromTeam: Team, sourceCard: CardId | null, _fx: ModEffect) {
     if (!target.alive || amount <= 0) return;
+    if(target.lidReady && !target.clone && target.team!==fromTeam) {
+      target.lidReady=false;
+      const absorb=(target.lidWeak?29:74)+(target.fx.lidLatch?25:0);
+      amount=Math.max(0,amount-absorb);
+      this.events.push({type:'lid-pop',id:target.id,team:target.team,x:target.x,y:target.y});
+      if(target.fx.lidScramble&&!target.lidWeak&&!inRiver(target.y)){
+        const limit=1.65**2, bank=sideOf(target.y);
+        const enemy=this.entities.filter(e=>e.kind==='unit'&&this.groundEnemy(e,target.team)&&
+          e.radius<=.84&&!inRiver(e.y)&&sideOf(e.y)===bank&&dist2(e.x,e.y,target.x,target.y)<=limit)
+          .sort((a,b)=>dist2(a.x,a.y,target.x,target.y)-dist2(b.x,b.y,target.x,target.y)||a.id-b.id)[0];
+        if(enemy)enemy.slowed=Math.max(enemy.slowed,6);
+      }
+    }
+    if(amount>0&&fromTeam!==target.team&&(target.bellGuardUntil??-1)>this.tick){
+      target.bellGuardUntil=undefined;
+      amount=Math.max(0,amount-90);
+    }
     // Shatter: frozen targets take extra damage if the attacker's team has it
     if (target.frozen > 0) {
       const sh = this.cardEffects(fromTeam, 'freezePulse').shatter;
@@ -831,6 +914,21 @@ export class Simulation {
       const absorbed=Math.min(target.evolutionGuard!,amount);
       target.evolutionGuard!-=absorbed;
       amount-=absorbed;
+    }
+    const skate=target.momentum;
+    if(target.fx.jetLaces&&!target.jetLacesSpent&&target.team!==fromTeam&&!target.frozen&&!target.stunned&&!target.disabled&&
+      skate&&this.tick-skate.last<=3&&skate.distance>=jetSkateThreshold(target.fx.jetWax)){
+      amount=Math.max(0,amount-48);
+      target.jetLacesSpent=true;
+    }
+    const ward=target.zapWard;
+    if(ward){
+      if(this.tick>=ward.until)target.zapWard=undefined;
+      else if(target.team!==fromTeam){
+        const absorbed=Math.min(ward.hp,amount);
+        ward.hp-=absorbed;amount-=absorbed;
+        if(ward.hp===0)target.zapWard=undefined;
+      }
     }
     if (target.shield > 0) {
       const absorbed = Math.min(target.shield, amount);
@@ -1347,13 +1445,43 @@ export class Simulation {
       z.ticksLeft--;
       if (z.kind === 'bomb' && z.ticksLeft <= 0) {
         const card = z.card ?? 'plasmaBomb';
-        this.events.push({ type: 'spell', card, team: z.team, x: z.x, y: z.y, radius: z.radius, phase: 'impact' });
+        this.events.push({ type: 'spell', card, team: z.team, x: z.x, y: z.y, radius: z.radius, phase: 'impact', ...(z.stampArtBeat===1?{cue:'stamp1'}:z.stampArtBeat===2?{cue:'stamp2'}:{}) });
         const sp = CARDS[card].spell!;
+        if (String(card) === 'checkoutChaos') {
+          const eligible=this.entities.filter(e=>!e.diving&&!e.tunnelling);
+          const moves=checkoutTargets(z.team,z,eligible,{laneAdd:z.fx.checkoutLaneAdd,batch:z.fx.checkoutBatch});
+          if(z.fx.checkoutBump) {
+            const id=checkoutBystander(z.team,moves,eligible);
+            const target=id===undefined?undefined:this.entity(id);
+            if(target?.alive) {
+              this.events.push({type:'checkout-trolley',id:target.id,team:z.team,x:target.x,y:target.y});
+              this.damage(target,80,z.team,card,{});
+            }
+          }
+          for (const move of moves) {
+            const target=this.entity(move.id);
+            if (!target?.alive) continue;
+            const fromX=target.x,fromY=target.y;
+            target.x=target.px=move.x; target.y=target.py=move.y;
+            target.targetId=-1;
+            this.events.push({type:'teleport',id:target.id,fromX,fromY,x:target.x,y:target.y,team:target.team});
+          }
+          continue;
+        }
+        const stamp=String(card)==='stampSlam';
+        const baseRadius=z.baseImpactRadius??z.radius;
         for (const t of this.entities) {
           if (!t.alive || t.team === z.team) continue;
-          const r = z.radius + t.radius;
-          if (dist2(t.x, t.y, z.x, z.y) > r * r) continue;
-          this.damage(t, t.kind === 'tower' ? Math.round(z.amount * sp.towerFactor) : z.amount, z.team, card, z.fx);
+          const r = (t.kind==='tower' ? baseRadius : z.radius) + t.radius;
+          const d2=dist2(t.x,t.y,z.x,z.y);
+          if (d2 > r * r) continue;
+          // Upgrade-only extra rim cannot extend into another lane or across water.
+          if(stamp&&d2>(baseRadius+t.radius)**2&&
+            (laneOf(t.x)!==laneOf(z.x)||sideOf(t.y)!==sideOf(z.y)))continue;
+          const amount=t.kind==='tower' ? Math.round(z.amount*sp.towerFactor)
+            : stamp && t.flying ? Math.round(z.amount*.4)
+            : z.amount+(stamp&&t.kind==='unit'?(z.stampGroundBonus??0):0);
+          this.damage(t, amount, z.team, card, z.fx);
           if ((sp.stun || z.fx.stunAdd) && t.alive && t.kind === 'unit') t.stunned = Math.max(t.stunned, ticks((sp.stun ?? 0) + (z.fx.stunAdd ?? 0)));
           if (z.fx.shockwave && t.alive && t.kind === 'unit') this.push(t, t.x - z.x, t.y - z.y, z.fx.shockwave);
         }
@@ -1361,6 +1489,14 @@ export class Simulation {
           this.zones.push({ id: this.nextId++, team: z.team, kind: 'burn', x: z.x, y: z.y, radius: z.radius, ticksLeft: ticks(z.fx.burnSeconds), amount: Math.round((z.fx.burnDps ?? 60) / 4), fx: {} });
         }
         if (z.fx.zone && (z.power ?? 1) >= 1) this.chaosZone(z.fx.zone, z.team, z.x, z.y, z.radius * z.fx.zone.r, card);
+      } else if(z.kind==='stampCopy'&&z.ticksLeft<=0&&z.card) {
+        this.events.push({type:'spell',card:z.card,team:z.team,x:z.x,y:z.y,radius:z.radius,phase:'impact',cue:'afterprint'});
+        for(const t of this.entities) {
+          if(t.kind!=='unit'||t.team===z.team||!t.alive||t.flying||t.tunnelling||t.diving||
+             laneOf(t.x)!==laneOf(z.x)||sideOf(t.y)!==sideOf(z.y)||(t.y>ARENA.riverMin&&t.y<ARENA.riverMax)||
+             dist2(t.x,t.y,z.x,z.y)>(z.radius+t.radius)**2)continue;
+          this.damage(t,z.amount,z.team,z.card,{});
+        }
       } else if (z.kind === 'storm' && z.ticksLeft % 5 === 0) {
         // Tempest Dive's lightning storm: strikes 4 times a second, ground and air
         this.splash(z.team, z.x, z.y, z.radius, z.amount, 'stormWyrm', true, 0.35);
@@ -1407,6 +1543,107 @@ export class Simulation {
             if (z.fx.paintCharm && t.maxHp <= z.fx.paintCharm && t.charmTicks === undefined && z.ticksLeft % 10 === 0) this.charm(t, z.team, 2, null);
           }
         }
+      } else if (z.kind==='finale') {
+        const caster=z.owner===undefined?undefined:this.entity(z.owner);
+        const dx=z.aimX??0,dy=z.aimY??forward(z.team),width=z.width??1;
+        if (!caster?.alive || caster.disabled || caster.frozen || caster.stunned ||
+            (caster.finaleUntil??0)<=this.tick || dist2(caster.x,caster.y,z.x,z.y)>.65*.65) {
+          if(caster?.finaleUntil) {
+            caster.finaleUntil=undefined;
+            this.events.push({type:'finale',phase:'interrupt',team:z.team,id:caster.id,x:z.x,y:z.y,tx:dx,ty:dy,
+              beat:z.finaleBeat??0,reach:z.radius,width});
+          }
+          z.ticksLeft=0;continue;
+        }
+        if(z.ticksLeft<=0) {
+          this.events.push({type:'finale',phase:'wave',team:z.team,id:caster.id,x:z.x,y:z.y,tx:dx,ty:dy,
+            beat:z.finaleBeat??0,reach:z.radius,width,
+            ...(z.finaleTroopReach===undefined?{}:{troopReach:z.finaleTroopReach}),
+            ...(z.finaleTroopWidth===undefined?{}:{troopWidth:z.finaleTroopWidth})});
+          let chair:Entity|undefined,chairDistance=Infinity;
+          for(const t of this.entities) {
+            if(!t.alive||t.team===z.team||t.diving||t.tunnelling)continue;
+            const x=t.x-z.x,y=t.y-z.y;
+            const along=x*dx+y*dy,side=Math.abs(x*dy-y*dx);
+            const reach=t.kind==='unit'?z.finaleTroopReach??z.radius:z.radius;
+            const span=t.kind==='unit'?z.finaleTroopWidth??width:width;
+            if(along<0||along>reach+t.radius||side>span*clamp(along/z.radius,.38,1)+t.radius)continue;
+            this.damage(t,t.kind==='tower'?Math.round(z.amount*(z.towerFactor??0)):z.amount,z.team,z.card??null,{});
+            if(t.alive&&t.kind==='unit'&&z.charge){
+              t.stunned=Math.max(t.stunned,z.charge);
+              if(z.fx.brassChair){
+                const d=x*x+y*y;
+                if(d<chairDistance||(d===chairDistance&&t.id<(chair?.id??Infinity))){chair=t;chairDistance=d;}
+              }
+            }
+          }
+          if(chair)chair.stunned=Math.max(chair.stunned,(z.charge??0)+2);
+          if(z.fx.brassPickup&&z.finaleBeat===2)caster.cooldown=Math.min(caster.cooldown,8);
+        }
+      } else if (z.kind==='magmaMail') {
+        if(z.ticksLeft<=0) {
+          this.events.push({type:'magma-mail',phase:'impact',team:z.team,x:z.x,y:z.aimY??z.y,tx:z.x,ty:z.y,radius:z.radius});
+          const base=z.baseImpactRadius??z.radius;
+          for(const t of this.entities) {
+            if(!this.groundEnemy(t,z.team))continue;
+            const d=dist2(t.x,t.y,z.x,z.y),old=base+t.radius;
+            const radius=(t.kind==='unit'?z.radius:base)+t.radius;
+            if(d>radius*radius)continue;
+            const direct=d<=old*old*.37;
+            const power=direct?(z.fx.magmaReceipt&&t.kind==='unit'?1.11:1):.66;
+            this.damage(t,Math.round(z.amount*power*(t.kind==='tower'?(z.towerFactor??0):1)),z.team,z.card??null,z.fx);
+            if(t.alive&&t.kind==='unit')t.slowed=Math.max(t.slowed,ticks(1.15));
+          }
+          if(z.fx.magmaSeal&&!inRiver(z.y)){
+            // Not a second explosion: a 16-tick hot strip that can tag three
+            // small ground troops once; no propagation across water.
+            const from=z.aimY??z.y;
+            const y=sideOf(z.y)===0?Math.min(from,ARENA.riverMin):Math.max(from,ARENA.riverMax);
+            if(Math.abs(y-z.y)>.4){
+              this.events.push({type:'magma-seal',team:z.team,x:z.x,y,ty:z.y,halfWidth:.44,endTick:this.tick+16});
+              this.zones.push({id:this.nextId++,team:z.team,kind:'magmaSeal',card:z.card,
+                x:z.x,y:z.y,aimY:y,radius:.44,baseImpactRadius:z.radius,ticksLeft:17,amount:0,fx:{},touched:[]});
+            }
+          }
+        }
+      } else if (z.kind==='magmaSeal') {
+        if(z.ticksLeft<=0||!z.touched)continue;
+        const y=z.aimY??z.y;
+        for(const t of this.entities){
+          if(z.touched.length>=3)break;
+          if(t.kind!=='unit'||!this.groundEnemy(t,z.team)||t.radius>.82||z.touched.includes(t.id)||
+            sideOf(t.y)!==sideOf(z.y)||laneOf(t.x)!==laneOf(z.x)||inRiver(t.y)||
+            t.y<Math.min(y,z.y)||t.y>Math.max(y,z.y)||Math.abs(t.x-z.x)>z.radius+t.radius||
+            dist2(t.x,t.y,z.x,z.y)<=((z.baseImpactRadius??0)+t.radius)**2)continue;
+          z.touched.push(t.id);
+          t.slowed=Math.max(t.slowed,14);
+        }
+      } else if (z.kind==='moonfall') {
+        if(z.ticksLeft<=0) {
+          const base=z.baseImpactRadius??z.radius;
+          this.events.push({type:'moonfall',phase:'impact',team:z.team,id:z.owner??z.id,x:z.x,y:z.y,radius:z.radius});
+          const caster=z.owner===undefined?undefined:this.entity(z.owner);
+          if(caster?.alive&&caster.fx.moonRecover)caster.cooldown=Math.max(1,caster.cooldown-caster.fx.moonRecover);
+          const touched:number[]=[];
+          for (const t of this.entities) {
+            const radius=(t.kind==='unit'?z.radius:base)+t.radius;
+            if(!this.groundEnemy(t,z.team)||dist2(t.x,t.y,z.x,z.y)>radius**2)continue;
+            if(z.fx.moonEclipse)touched.push(t.id);
+            this.damage(t,t.kind==='tower'?Math.round(z.amount*(z.towerFactor??.27)):z.amount,z.team,z.card??null,{});
+          }
+          if(z.fx.moonEclipse){
+            this.zones.push({id:this.nextId++,team:z.team,kind:'moonEclipse',card:z.card,
+              x:z.x,y:z.y,radius:z.radius+.48,baseImpactRadius:z.radius,ticksLeft:8,amount:Math.round(z.amount*.30),fx:{},touched});
+          }
+        }
+      } else if ((z.kind==='moonChip'||z.kind==='moonEclipse')&&z.ticksLeft<=0&&z.card) {
+        const choices=this.entities.filter(t=>t.kind==='unit'&&this.groundEnemy(t,z.team)&&
+          sideOf(t.y)===sideOf(z.y)&&laneOf(t.x)===laneOf(z.x)&&!inRiver(t.y)&&!z.touched?.includes(t.id))
+          .map(t=>({t,d:dist2(t.x,t.y,z.x,z.y)}))
+          .filter(({t,d})=>d<=(z.radius+t.radius)**2&&(z.kind!=='moonEclipse'||d>((z.baseImpactRadius??0)+t.radius)**2))
+          .sort((a,b)=>a.d-b.d||a.t.id-b.t.id);
+        this.events.push({type:'spell',card:z.card,team:z.team,x:z.x,y:z.y,radius:z.radius,phase:'impact',cue:z.kind});
+        for(const {t} of choices.slice(0,z.kind==='moonChip'?1:2))this.damage(t,z.amount,z.team,z.card,{});
       } else if (z.kind === 'breath') {
         this.updateBreath(z);
       } else if (z.kind === 'blackhole') {
@@ -1527,14 +1764,61 @@ export class Simulation {
       if (e.boost > 0) e.boost--;
       if (e.hidden && e.hidden > 0 && --e.hidden === 0) this.events.push({ type: 'reveal', id: e.id });
       if (e.warped && e.warped > 0) e.warped--;
-      if (e.deployTicks > 0) { e.deployTicks--; if (e.deployTicks === 0 && e.tunnelling) this.emerge(e); continue; }
+      if(e.momentum&&(e.frozen||e.stunned||e.disabled))e.momentum=undefined;
+      if (e.deployTicks > 0) {
+        e.deployTicks--;
+        if (e.deployTicks === 0 && e.tunnelling) this.emerge(e);
+        if (e.deployTicks === 0 && e.lidReady && !e.clone) {
+          e.boost=13;e.boostSpeed=1.45;e.boostHit=1;
+          if(e.fx.lidSlide&&!e.lidWeak)e.lidSlideLeft=.75;
+        }
+        continue;
+      }
       this.chaosTick(e);
       if (!e.alive) continue;
       if (e.frenzyTicks && e.frenzyTicks > 0) e.frenzyTicks--;
       if (e.lifetime > 0 && --e.lifetime === 0) { if (e.variant === 'phoenixEgg') this.hatch(e); else this.kill(e, null); continue; }
       if (e.variant === 'phoenixEgg') continue; // an egg just sits there
+      if(e.zapWard&&this.tick>=e.zapWard.until)e.zapWard=undefined;
       if (e.diving) { this.updateDive(e); continue; }
       if (e.breathing && e.breathing > 0) { e.breathing--; continue; }
+      if((e.finaleUntil??0)>this.tick)continue;
+      if (e.sneakTravel) {
+        const f=e.sneakTravel;
+        if (this.tick<f.at)continue;
+        e.sneakTravel=undefined;e.tunnelling=false;e.targetId=-1;
+        const x=e.x,y=e.y;e.x=e.px=f.x;e.y=e.py=f.y;
+        this.events.push({type:'sneakquake',phase:'impact',team:e.team,id:e.id,x,y,tx:e.x,ty:e.y});
+        const nearby:Array<{t:Entity;d:number}>=[];
+        for(const t of this.entities) {
+          if(t.kind!=='unit'||!this.groundEnemy(t,e.team))continue;
+          const d=dist2(e.x,e.y,t.x,t.y);
+          const main=d<=(1.34+t.radius)**2;
+          if((e.fx.sneakShards||e.fx.sneakReverse)&&t.radius<=.82&&sideOf(t.y)===sideOf(e.y)&&laneOf(t.x)===laneOf(e.x)&&!inRiver(t.y)&&d<=(1.86+t.radius)**2)
+            nearby.push({t,d});
+          if(main)this.damage(t,Math.round(e.damage*1.15),e.team,e.card,{});
+        }
+        if(nearby.length)nearby.sort((a,b)=>a.d-b.d||a.t.id-b.t.id);
+        if(e.fx.sneakShards){
+          const extra=nearby.find(({t,d})=>t.alive&&d>(1.34+t.radius)**2);
+          if(extra){
+            this.damage(extra.t,Math.round(e.damage*.45),e.team,e.card,{});
+            this.chaos('blast',extra.t.x,extra.t.y,e.team,extra.t.id,.38);
+          }
+        }
+        if(e.fx.sneakReverse){
+          let shoved=0;
+          for(const {t,d} of nearby){
+            if(shoved>=2)break;
+            if(!t.alive||d>(1.34+t.radius)**2)continue;
+            const dest=sneakQuakeShove(e.team,e,t);
+            if(dest){t.x=t.px=dest.x;t.y=t.py=dest.y;t.targetId=-1;shoved++;this.events.push({type:'knock',id:t.id});}
+          }
+        }
+        if(e.fx.sneakTrench&&e.boost<=0){e.boost=10;e.boostSpeed=1.23;e.boostHit=1;}
+        e.cooldown=Math.max(e.cooldown,12);
+        continue;
+      }
       if (e.riftMotion) { this.updateRift(e); continue; }
       if (e.mimic && this.tick >= e.mimic.until) {
         const m=e.mimic;
@@ -1570,6 +1854,16 @@ export class Simulation {
       if (!target) { e.targetId = -1; continue; }
       if (target.id !== e.targetId) { e.targetId = target.id; e.cooldown = Math.max(e.cooldown, Math.floor(e.hitTicks / 2)); }
 
+      if(String(e.card)==='sneakquake'&&!e.sneakUsed&&target.kind==='unit'&&!target.flying&&!this.crossesGap(e,target)
+        &&dist2(e.x,e.y,target.x,target.y)<3.9**2) {
+        const back=sneakQuakeTarget(e.team,e,this.entities.filter(o=>!o.hidden&&!o.tunnelling&&!o.diving),e.fx.sneakCompass?.5:0);
+        const dest=back?sneakLanding(e.team,e,back,e.radius):null;
+        if(dest) {
+          e.sneakUsed=true;e.tunnelling=true;e.sneakTravel={...dest,at:this.tick+(e.fx.sneakTrench?14:15)};e.targetId=-1;
+          this.events.push({type:'sneakquake',phase:'windup',team:e.team,id:e.id,x:e.x,y:e.y,tx:dest.x,ty:dest.y});
+          continue;
+        }
+      }
       // Sabre-tooth: leaps onto the first enemy it sees
       if (e.fx.pounce && !e.pounced && target.kind === 'unit' && !this.inRange(e, target)) {
         const d = dist(e.x, e.y, target.x, target.y);
@@ -1682,11 +1976,109 @@ export class Simulation {
     if (e.hidden && e.hidden > 0) { e.hidden = 0; this.events.push({ type: 'reveal', id: e.id }); }
     this.events.push({ type: 'attack', id: e.id, target: t.id });
     let dmg = e.damage;
+    if(String(e.card)==='jetRinkCourier'&&e.momentum&&(e.momentum.armedUntil??0)>=this.tick&&t.kind==='unit'){
+      e.momentum=undefined;
+      const x=t.x,y=t.y;
+      const surge=e.fx.jetNoBrakes&&!e.jetNoBrakesSpent&&this.groundEnemy(t,e.team);
+      dmg=Math.round(dmg*(surge?1.58:1.42));
+      if(surge){
+        e.jetNoBrakesSpent=true;
+        const extra=this.entities.filter(o=>o!==t&&o.kind==='unit'&&this.groundEnemy(o,e.team)&&!inRiver(o.y)&&
+          sideOf(o.y)===sideOf(y)&&laneOf(o.x)===laneOf(x)&&dist2(o.x,o.y,x,y)<=(.95+o.radius)**2)
+          .sort((a,b)=>dist2(a.x,a.y,x,y)-dist2(b.x,b.y,x,y)||a.id-b.id)[0];
+        if(extra)this.damage(extra,Math.round(e.damage*.45),e.team,e.card,{});
+      }
+      const dest=e.fx.jetRail&&this.groundEnemy(t,e.team)?jetRailLanding(e.team,e,{x:e.dirX,y:e.dirY},t):null;
+      if(dest){t.x=t.px=dest.x;t.y=t.py=dest.y;t.targetId=-1;}
+      this.events.push({type:'momentum',phase:'impact',id:e.id,team:e.team,card:e.card!,x,y,
+        ...(surge?{radius:.95}:{}),...(dest?{skid:{id:t.id,...dest}}:{})});
+    }
+    if(String(e.card)==='bellhopBehemoth'&&e.momentum&&(e.momentum.armedUntil??0)>=this.tick){
+      e.momentum=undefined;
+      this.events.push({type:'momentum',phase:'impact',id:e.id,team:e.team,card:e.card!,x:e.x,y:e.y});
+      const dx=t.x-e.x,dy=t.y-e.y,d=Math.sqrt(dx*dx+dy*dy)||1;
+      const ux=dx/d,uy=dy/d;
+      const bank=sideOf(e.y);
+      const legalContact=!e.clone&&!e.slowed&&!inRiver(e.y)&&t.kind==='unit'&&
+        this.groundEnemy(t,e.team)&&!inRiver(t.y)&&sideOf(t.y)===bank&&ux*e.dirX+uy*e.dirY>=.5;
+      const extra=(e.fx.bellLobby||e.fx.bellGrand)&&legalContact?this.entities.filter(o=>{
+        if(!this.groundEnemy(o,e.team)||o.kind!=='unit'||inRiver(o.y)||sideOf(o.y)!==bank)return false;
+        const x=o.x-e.x,y=o.y-e.y,along=x*ux+y*uy;
+        return along>0&&along<=2.83&&Math.abs(x*uy-y*ux)<=along*.67;
+      }).sort((a,b)=>dist2(a.x,a.y,t.x,t.y)-dist2(b.x,b.y,t.x,t.y)||a.id-b.id):[];
+      if(e.fx.bellRoom&&legalContact&&!e.bellGuardOffered){e.bellGuardOffered=true;e.bellGuardUntil=this.tick+14;}
+      const interrupt=e.fx.bellLobby?extra.find(o=>o!==t&&dist2(o.x,o.y,t.x,t.y)<=1.55**2):undefined;
+      if(interrupt)interrupt.stunned=Math.max(interrupt.stunned,5);
+      const shoved=e.fx.bellGrand?extra.filter(o=>o.radius<=.84&&o.maxHp<=1650).slice(0,2):[];
+      for(const o of this.entities) {
+        if(o===t||!this.groundEnemy(o,e.team)||o.kind!=='unit')continue;
+        const x=o.x-e.x,y=o.y-e.y,along=x*ux+y*uy,across=Math.abs(x*uy-y*ux);
+        if(along<0||along>2.83+o.radius||across>along*.67+o.radius)continue;
+        this.damage(o,Math.round(dmg*.55),e.team,e.card,{});
+        // For Grand Check-In, the bounded displacement replaces (never stacks with) the ordinary shove.
+        if(o.alive&&o.radius<=.84&&!e.fx.bellGrand)this.push(o,x,y,.55);
+      }
+      for(const o of shoved){
+        if(!o.alive)continue;
+        const p=clippedBankStep(o,o.x-e.x,o.y-e.y,.87,o.radius,
+          this.entities.filter(v=>v!==o&&v.alive&&!v.flying&&!v.diving&&!v.tunnelling&&!v.hidden));
+        if(p!==o&&(p.x!==o.x||p.y!==o.y)){o.x=p.x;o.y=p.y;this.events.push({type:'knock',id:o.id});}
+      }
+    }
     // overtime pressure: towers shoot weaker and weaker (100% at first, then 2/factor)
     if (e.kind === 'tower' && this.overtime) dmg = Math.max(1, Math.round((dmg * 2) / this.overtimeTowerFactor));
     const targetIsBuilding = t.kind !== 'unit';
     if (targetIsBuilding && e.fx.buildingDamageMult) dmg = Math.round(dmg * e.fx.buildingDamageMult);
     if (!t.flying && e.fx.groundDamageMult) dmg = Math.round(dmg * e.fx.groundDamageMult);
+    if (String(e.card)==='whistleworks') {
+      e.shots=(e.shots??0)+1;
+      const choir=e.fx.whistleChoir===true;
+      const step=e.shots%(choir?4:3);
+      this.events.push({type:'whistleworks-shot',id:e.id,team:e.team,phase:step===0?'finish':step===2?'puff2':'puff1',x:e.x,y:e.y,tx:t.x,ty:t.y});
+      if (step!==0) {
+        if(e.fx.whistleFresh)e.cooldown=Math.max(1,e.cooldown-e.fx.whistleFresh);
+        if(t.flying)this.damage(t,Math.round(dmg*(choir?.70:.42)),e.team,e.card,{});
+        return;
+      }
+      const dx=t.x-e.x,dy=t.y-e.y,length=Math.sqrt(dx*dx+dy*dy)||1;
+      const reach=Math.min(e.range+t.radius, length+1.5);
+      const ux=dx/length,uy=dy/length;
+      this.events.push({type:'beam',x1:e.x,y1:e.y,x2:e.x+ux*reach,y2:e.y+uy*reach,team:e.team});
+      let echo:Entity|undefined;
+      let echoD=Infinity;
+      for (const enemy of this.entities) {
+        if(!enemy.alive||enemy.kind!=='unit'||enemy.team===e.team||!enemy.flying||enemy.diving||enemy.tunnelling)continue;
+        const rx=enemy.x-e.x,ry=enemy.y-e.y;
+        const ahead=rx*ux+ry*uy,side=Math.abs(rx*uy-ry*ux);
+        if(ahead<0||ahead>reach+enemy.radius||side>.4+ahead*.19+enemy.radius+Math.min(.15,e.fx.whistleWidthAdd??0))continue;
+        this.damage(enemy,Math.round(dmg*(choir?1.40:1.22)),e.team,e.card,{});
+        if(e.fx.whistleEcho&&enemy.alive&&enemy.id!==t.id&&(ahead<echoD||(ahead===echoD&&enemy.id<(echo?.id??Infinity)))){echo=enemy;echoD=ahead;}
+      }
+      if(echo){
+        this.events.push({type:'beam',x1:t.x,y1:t.y,x2:echo.x,y2:echo.y,team:e.team});
+        this.damage(echo,Math.round(dmg*.36),e.team,e.card,{});
+      }
+      return;
+    }
+    if(String(e.card)==='mutinyMoon') {
+      e.shots=(e.shots??0)+1;
+      if(e.shots%3===0) {
+        const radius=1.82+(e.fx.moonChart?.25:0);
+        this.zones.push({id:this.nextId++,team:e.team,kind:'moonfall',card:e.card??undefined,owner:e.id,x:t.x,y:t.y,
+          radius,ticksLeft:15,amount:Math.round(dmg*1.52),towerFactor:.27,fx:{moonEclipse:e.fx.moonEclipse},baseImpactRadius:1.82});
+        this.events.push({type:'moonfall',phase:'warning',team:e.team,id:e.id,x:t.x,y:t.y,radius});
+        if(e.fx.moonEclipse&&e.card){
+          this.events.push({type:'next-spell-mark',card:e.card,team:e.team,x:t.x,y:t.y,radius:radius+.48,impactTick:this.tick+22,beat:3});
+        }
+        return;
+      }
+      if(e.fx.moonRise&&e.card&&t.kind==='unit'&&this.groundEnemy(t,e.team)&&!inRiver(t.y)){
+        // Same marked pocket, never homes, one ground-only target per early beat.
+        this.zones.push({id:this.nextId++,team:e.team,kind:'moonChip',card:e.card,x:t.x,y:t.y,
+          radius:.88,ticksLeft:5,amount:Math.round(dmg*.24),fx:{}});
+        this.events.push({type:'next-spell-mark',card:e.card,team:e.team,x:t.x,y:t.y,radius:.88,impactTick:this.tick+5,beat:(e.shots%3)-1});
+      }
+    }
     // Nth-shot upgrades: every Nth attack is a big blast at the target
     if (e.fx.nthShot) {
       e.shots = (e.shots ?? 0) + 1;
@@ -1736,6 +2128,19 @@ export class Simulation {
       return;
     }
     if (e.card==='boomerangBakery') { this.launchBakery(e,t,dmg); return; }
+    if(String(e.card)==='zeppelinZapper') {
+      e.shots=(e.shots??0)+1;
+      if(e.shots%4===0) {
+        const cue:Extract<SimEvent,{type:'zeppelin-charge'}>={type:'zeppelin-charge',team:e.team,id:e.id,primaryId:t.id,x:e.x,y:e.y,tx:t.x,ty:t.y};
+        this.applyHit(e,t,dmg,{...e.fx,chainBounces:1,chainFactor:.43},e.card,e.team,cue);
+        if(cue.chain&&e.alive&&e.fx.zapKeel){
+          e.zapWard={hp:72,until:this.tick+25};
+          this.events.push({type:'zeppelin-ward',team:e.team,id:e.id,x:e.x,y:e.y,...e.zapWard});
+        }
+        this.events.push(cue,{type:'shot',from:e.id,to:t.id,kind:'laser',team:e.team});
+        return;
+      }
+    }
     if (e.card==='mimicMuncher') this.borrowMimic(e,t);
     if (e.card==='pinballPunk' && t.kind==='unit' && !e.pinball) e.pinball={at:this.tick+7,x:t.x,y:t.y,visited:[t.id],remaining:3+(e.fx.pinExtra??0),index:0,damage:dmg};
     // Ninja Frog: the tongue lashes out (melee-style, but from a distance)
@@ -1791,13 +2196,37 @@ export class Simulation {
   }
 
   /** Damage + on-hit effects (shared by melee and arriving projectiles). */
-  private applyHit(src: Entity | null, t: Entity, dmg: number, fx: ModEffect = src?.fx ?? {}, card: CardId | null = src?.card ?? null, team: Team = src?.team ?? 0) {
+  private applyHit(src: Entity | null, t: Entity, dmg: number, fx: ModEffect = src?.fx ?? {}, card: CardId | null = src?.card ?? null, team: Team = src?.team ?? 0, charge?: Extract<SimEvent,{type:'zeppelin-charge'}>) {
     if (!t.alive) return;
     if (src?.evolved && src.alive && src.team===team) this.evolvedStrike(src,t,dmg);
     const sx = src?.x ?? t.x, sy = src?.y ?? t.y;
     if (src) t.lastAttacker = src.id;
     const hpBefore = t.hp + t.shield;
     this.damage(t, dmg, team, card, fx);
+    if (src?.alive && src.team!==t.team && src.range<=1 && !src.fx.tongue &&
+        t.alive && String(t.card)==='bumperworks' && t.hp+t.shield<hpBefore && this.tick>=(t.bumperReadyAt??0)) {
+      const m=bumperTargets(t.team,t,src,this.entities.filter(e=>!e.tunnelling&&!e.diving),t.fx.bumperThrowAdd,t.fx.bumperExtra);
+      if(m) {
+        t.bumperReadyAt=this.tick+29-Math.min(10,t.fx.bumperRecover??0);
+        if(t.fx.bumperCushion&&!t.bumperCushioned){
+          t.bumperCushioned=true;
+          t.shield+=t.fx.bumperCushion;
+          this.chaos('reflect',t.x,t.y,t.team,t.id);
+        }
+        const fromX=src.x,fromY=src.y;
+        src.x=src.px=m.end.x;src.y=src.py=m.end.y;src.targetId=-1;
+        this.events.push({type:'teleport',id:src.id,fromX,fromY,x:src.x,y:src.y,team:src.team});
+        this.events.push({type:'bumperworks-rebound',id:t.id,bouncedId:src.id,team:t.team,x:t.x,y:t.y,tx:src.x,ty:src.y});
+        this.damage(src,Math.min(72,Math.round(t.damage*.34)),t.team,t.card,{});
+        const other=m.hit===undefined?undefined:this.entity(m.hit);
+        if(other?.alive) {
+          this.damage(other,Math.min(126,Math.round(t.damage*.94)),t.team,t.card,{});
+          this.chaos('blast',other.x,other.y,t.team,other.id,.9);
+        }
+        const extra=m.extra===undefined?undefined:this.entity(m.extra);
+        if(extra?.alive){this.damage(extra,Math.min(78,Math.round(t.damage*.48)),t.team,t.card,{});this.chaos('blast',extra.x,extra.y,t.team,extra.id,.59);}
+      }
+    }
     // ---- Update E: on-hit upgrades ----
     if (src && src.alive) {
       const dealt = Math.max(0, hpBefore - Math.max(0, t.hp) - t.shield);
@@ -1866,16 +2295,22 @@ export class Simulation {
       let from = t;
       const hit = new Set([t.id]);
       for (let i = 0; i < fx.chainBounces; i++) {
-        let next: Entity | null = null; let bestD = 3.0 * 3.0;
+        let next: Entity | null = null; let bestD = Infinity;
         for (const o of this.entities) {
           if (!o.alive || o.team === team || hit.has(o.id) || o.kind === 'tower') continue;
+          if(charge&&(o.hidden||o.tunnelling||o.diving||(o.riftMotion&&this.tick>=o.riftMotion.burrow)))continue;
+          const reach=charge&&fx.zapCable&&o.kind==='unit'?3.4:3;
           const d = dist2(o.x, o.y, from.x, from.y);
+          if(d>=reach**2)continue;
           if (d < bestD || (d === bestD && next && o.id < next.id)) { bestD = d; next = o; }
         }
         if (!next) break;
         hit.add(next.id);
-        this.events.push({ type: 'beam', x1: from.x, y1: from.y, x2: next.x, y2: next.y, team });
-        this.damage(next, Math.round(dmg * (fx.chainFactor ?? 0.6)), team, card, fx);
+        if(charge && i===0)charge.chain={id:next.id,x:next.x,y:next.y};
+        this.events.push({ type: 'beam', x1: from.x, y1: from.y, x2: next.x, y2: next.y, team, ...(charge ? {signature:'zeppelin-charge'} : {}) });
+        const zapTroop=!!charge&&next.kind==='unit';
+        this.damage(next, Math.round(dmg * (zapTroop&&fx.zapBlue?.65:fx.chainFactor??.6)), team, card, fx);
+        if(next.alive&&zapTroop&&fx.zapMast)next.stunned=Math.max(next.stunned,4);
         from = next;
       }
     }
@@ -1933,8 +2368,31 @@ export class Simulation {
     const stepLen = Math.min(speed, d);
     dx /= d; dy /= d;
     const wasRiver = inRiver(e.y);
+    if(String(e.card)==='jetRinkCourier'||String(e.card)==='bellhopBehemoth') {
+      const old=e.momentum;
+      const straight=e.dirX*dx+e.dirY*dy>=.88;
+      const recent=old&&this.tick-old.last<=3;
+      const armed=String(e.card)==='jetRinkCourier'&&recent&&!straight&&old!.distance>=jetSkateThreshold(e.fx.jetWax)&&
+        (old?.armedUntil??0)<this.tick;
+      // Measure the displacement after the preceding tick's collision solver, not attempted movement.
+      const advance=recent?clamp((e.x-old!.x)*e.dirX+(e.y-old!.y)*e.dirY,0,stepLen*1.12):0;
+      const distance=recent&&straight?Math.min(3.4,old!.distance+advance):0;
+      const stride=e.fx.bellStride?1.85:2.4;
+      const gong=String(e.card)==='bellhopBehemoth'&&distance>=stride&&(old?.distance??0)<stride&&(old?.armedUntil??0)<=this.tick;
+      const armedUntil=armed?this.tick+29:gong?this.tick+48:old?.armedUntil??0;
+      e.momentum={distance,last:this.tick,armedUntil,x:e.x,y:e.y};
+      if(armed||gong)
+        this.events.push({type:'momentum',phase:'armed',id:e.id,team:e.team,card:e.card!,x:e.x,y:e.y});
+    }
     e.x += dx * stepLen;
     e.y += dy * stepLen;
+    if((e.lidSlideLeft??0)>0 && e.boost>0 && !e.clone && !inRiver(e.y)&&!wasRiver && !crossing){
+      const before={x:e.x,y:e.y};
+      const p=clippedBankStep(before,dx,dy,Math.min(e.lidSlideLeft!,.075),e.radius,
+        this.entities.filter(v=>v!==e&&v.alive&&v.kind!=='unit'&&!v.flying));
+      const moved=dist(p.x,p.y,before.x,before.y);
+      e.x=p.x;e.y=p.y;e.lidSlideLeft=Math.max(0,e.lidSlideLeft!-moved);
+    }
     e.dirX = dx; e.dirY = dy;
     if (e.fx.leap && !wasRiver && inRiver(e.y) && !onBridge(e.x)) this.events.push({ type: 'leap', id: e.id });
     if (!e.fx.leap && !(e.riftMotion && this.tick >= e.riftMotion.burrow)) this.keepOutOfRiver(e);
@@ -2171,10 +2629,39 @@ export class Simulation {
     }
     for (const e of this.entities) {
       num(e.id); num(e.team); num(e.x); num(e.y); num(e.hp); num(e.shield); num(e.cooldown); num(e.targetId); num(e.alive ? 1 : 0);
+      if(String(e.card)==='bumperworks'){num(e.bumperReadyAt??0);num(e.bumperCushioned?1:0);}
+      if(String(e.card)==='whistleworks')num(e.shots??0);
+      if(String(e.card)==='theGrandBrass')num(e.finaleUntil??0);
+      if(String(e.card)==='jetRinkCourier'&&(e.jetLacesSpent||e.jetNoBrakesSpent)){
+        num(e.jetLacesSpent?1:0);num(e.jetNoBrakesSpent?1:0);
+      }
+      if(String(e.card)==='mutinyMoon')num(e.shots??0);
+      if(String(e.card)==='zeppelinZapper'){
+        num(e.shots??0);
+        if(e.zapWard){num(e.zapWard.hp);num(e.zapWard.until);}
+      }
+      if(String(e.card)==='lidLarcenists'){
+        num(e.lidReady?1:0);
+        if(e.fx.lidParade||e.fx.lidSlide){num(e.lidWeak?1:0);num(e.lidSlideLeft??0);}
+      }
+      if(e.fx.bellRoom){num(e.bellGuardOffered?1:0);num(e.bellGuardUntil??0);}
+      if(String(e.card)==='bellhopBehemoth'||String(e.card)==='jetRinkCourier'){
+        num(e.momentum?.distance??0);num(e.momentum?.last??0);num(e.momentum?.armedUntil??0);num(e.momentum?.x??0);num(e.momentum?.y??0);
+      }
+      if(String(e.card)==='sneakquake'){
+        num(e.sneakUsed?1:0);num(e.sneakTravel?.x??0);num(e.sneakTravel?.y??0);num(e.sneakTravel?.at??0);
+      }
       if (e.evolved) { num(e.evolutionSpent?1:0);num(e.evolutionGuard??0);num(e.evolutionGuardUntil??0); }
     }
     for (const p of this.projectiles) { num(p.id); num(p.x); num(p.y); num(p.ticksLeft); }
-    for (const z of this.zones) { num(z.id); num(z.ticksLeft); }
+    for (const z of this.zones) {
+      num(z.id); num(z.ticksLeft);
+      if(z.card==='stampSlam'&&z.stampArtBeat!==undefined){num(z.stampGroundBonus??0);num(z.baseImpactRadius??0);}
+      if(z.kind==='magmaSeal'||z.kind==='moonChip'||z.kind==='moonEclipse'){
+        num(z.team);num(z.x);num(z.y);num(z.radius);num(z.aimY??-1);num(z.amount);num(z.baseImpactRadius??0);
+        for(const id of z.touched??[])num(id);
+      }
+    }
     for (const e of this.entities) {
       if(e.riftMotion){num(e.riftMotion.burrow);num(e.riftMotion.end);num(e.riftMotion.tx);num(e.riftMotion.ty);for(const x of e.riftMotion.touched)num(x);}
       if(e.sirenTurn){num(e.sirenTurn.until);num(e.sirenTurn.dx);num(e.sirenTurn.dy);num(e.sirenTurn.pileup);}
