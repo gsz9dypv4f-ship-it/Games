@@ -97,6 +97,37 @@ it passes**.
 New for players in this release (beyond art and the version switch): public 2v2 matchmaking
 ("find a stranger", one server bot per team). It has no on/off switch and gives no trophies.
 
+## The preview's own test server (since 2026-12-07)
+
+The preview copy no longer talks to the live server. The deploy workflow (`relay-preview` job)
+deploys the **preview branch's** relay code under a separate name, `chaos-clash-relay-preview`,
+so it has its **own storage**: preview accounts, trophies, friends and progress are separate from
+the live game and never mix. The live relay keeps running `main`'s code.
+
+- The preview server switches on the new features: `SEASON_START_UTC=2026-12-07` (season pass),
+  `EVOLUTION_PREVIEW=1` (evolutions), `CARD_MASTERY=1` (masteries). Its `/health` lists them.
+- If the preview server fails to deploy, the live game is not affected (that job may fail on its own);
+  the preview copy is then built with online play switched off.
+- Every deploy from `main` also restarts the live relay, so an online match in progress at that
+  moment ends. Deploy at a quiet time.
+
+## Feature switches on the live server
+
+Season pass, evolutions and masteries are **off on the live server** until their switches are set
+(they are off whenever the setting is missing). Releasing the code alone does not turn them on.
+The owner decides which to switch on; then they're added as `--var` settings on the live
+`wrangler deploy` line in `.github/workflows/deploy.yml` (or as Worker variables in Cloudflare)
+and checked on `/health`. Tournaments and public 2v2 are always on.
+
+## Owner decisions (2026-12-07)
+
+- The full browser suite does not have to pass before the release PR; it runs as part of the
+  deploy from `main` (step 2.2 above), and nothing goes live if it fails.
+- If something is wrong after release: **fix forward** (a quick fix on the preview branch, released
+  the same way) rather than rolling back. The rollback plan below stays as the last resort.
+- Public 2v2 ships as it is.
+- Menus run at 60 frames a second, like battles.
+
 ## Release checklist
 
 Before:
