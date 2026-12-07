@@ -11,6 +11,7 @@ import { MYTHIC_SIGNATURES } from './mythicSignatureData';
 import { UnstoppableAura } from './unstoppableAura';
 import { WorldsplitterOverlay } from './worldsplitter';
 import { EvolutionFlare } from './evolutionFlare';
+import { FrostBloom } from './frostBloom';
 import { spellFlipbookSize } from './battleFlipbookData';
 import { DRAW_SCALE, unitHeight } from './unitSize';
 import { modelKind } from '../models';
@@ -270,6 +271,7 @@ export class FxRenderer {
   private smoke: ParticleSystem;
   private bigFx: BattleFlipbooks;
   private evoFlare?:EvolutionFlare;
+  private frostBloom?:FrostBloom;
   private signatures: MythicSignatures;
   private upgradeAura: UnstoppableAura;
   private effectTime = 0;
@@ -312,7 +314,7 @@ export class FxRenderer {
   private v = new THREE.Vector3();
 
   constructor(private scene: THREE.Scene, uiRoot: HTMLElement, private quality: 'low' | 'high',
-    flipbooks?: { quality: 'low' | 'high'; warm: (mesh: THREE.Object3D) => Promise<void>; worldsplitter?: boolean; evolutions?: boolean },
+    flipbooks?: { quality: 'low' | 'high'; warm: (mesh: THREE.Object3D) => Promise<void>; worldsplitter?: boolean; evolutions?: boolean; frostBloom?:boolean },
   ) {
     this.add = new ParticleSystem(scene, quality === 'high' ? 900 : 380, true, true);
     this.smoke = new ParticleSystem(scene, quality === 'high' ? 260 : 110, false, false);
@@ -320,6 +322,7 @@ export class FxRenderer {
     this.signatures = new MythicSignatures(scene, (flipbooks?.quality ?? quality) === 'low' ? 8 : 12, flipbooks?.warm);
     this.upgradeAura = new UnstoppableAura(scene);
     if (flipbooks?.evolutions)this.evoFlare=new EvolutionFlare(uiRoot);
+    if (flipbooks?.frostBloom)this.frostBloom=new FrostBloom(scene,flipbooks.warm);
     if (flipbooks?.worldsplitter) this.riftFx = new WorldsplitterOverlay(uiRoot, flipbooks.quality);
     const debrisMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.7 }), 220);
     debrisMesh.count = 0; debrisMesh.frustumCulled = false; debrisMesh.castShadow = quality === 'high'; debrisMesh.setColorAt(0, new THREE.Color());
@@ -355,7 +358,7 @@ export class FxRenderer {
   async battleAssetsReady() {
     let timeout = 0;
     try {
-      await Promise.race([Promise.all([this.bigFx.ready,this.evoFlare?.ready]), new Promise<void>((resolve) => { timeout = window.setTimeout(resolve, 4000); })]);
+      await Promise.race([Promise.all([this.bigFx.ready,this.evoFlare?.ready,this.frostBloom?.ready]), new Promise<void>((resolve) => { timeout = window.setTimeout(resolve, 4000); })]);
     } finally { window.clearTimeout(timeout); }
   }
 
@@ -650,7 +653,9 @@ export class FxRenderer {
   }
 
   onEvents(events: SimEvent[], sim: Simulation, _myTeam: number) {
-    for (const ev of events) {
+    let renderedFrost:SimEvent|undefined;
+    for (let idx=0;idx<events.length;idx++) {
+      const ev=events[idx]!;
       switch (ev.type) {
         case 'expansionFx': this.expansion(ev); break;
         case 'hit': {
@@ -802,6 +807,7 @@ export class FxRenderer {
           }
           break;
         case 'evolution': {
+          if(ev===renderedFrost)break; // the field's outline replaces the generic central flare
           const look=EVOLUTIONS[ev.card], r=ev.radius||1.38, reduced=prefersLessMotion();
           const point=toWorld(ev.x,ev.y,0.09);
           this.evoFlare?.emit(ev.card,toWorld(ev.x,ev.y,1));
@@ -813,6 +819,21 @@ export class FxRenderer {
           break;
         }
         case 'freeze': {
+          // Core emits the regular freeze immediately before the equipped evolution cue.
+          // Don't compound the stock white dome with a second bright center.
+          const next=events[idx+1];
+          if(this.frostBloom&&next?.type==='evolution'&&next.card==='freezePulse'&&
+            next.phase==='trigger'&&next.team===ev.team&&next.x===ev.x&&next.y===ev.y&&next.radius===ev.radius){
+            if(this.frostBloom.emit(ev.x,ev.y,ev.radius)){
+              renderedFrost=next;
+              break;
+            }
+            if(prefersLessMotion()){
+              this.burst('ring',toWorld(ev.x,ev.y,.09),'#87e6f5',ev.radius,ev.radius,.75,.57);
+              renderedFrost=next;
+              break;
+            }
+          }
           const p = toWorld(ev.x, ev.y, 0.05);
           this.burst('disc', p, '#bdf2ff', ev.radius * 0.3, ev.radius, 1.0, 0.55);
           this.burst('dome', toWorld(ev.x, ev.y, 0), '#5ac8ff', ev.radius * 0.3, ev.radius, 0.45, 0.22);
@@ -1065,6 +1086,7 @@ export class FxRenderer {
     this.frameNo++;
     this.bigFx.update(dt, camera, width, height);
     this.evoFlare?.update(dt,camera,width,height);
+    this.frostBloom?.update(dt);
     this.effectTime += Math.max(0, dt);
     if (!this.signatureDeckChecked) {
       this.signatureDeckChecked = true;
@@ -1352,6 +1374,7 @@ export class FxRenderer {
   dispose() {
     this.bigFx.dispose();
     this.evoFlare?.dispose();
+    this.frostBloom?.dispose();
     this.signatures.dispose();
     this.upgradeAura.dispose();
     this.announcedHoles.clear();

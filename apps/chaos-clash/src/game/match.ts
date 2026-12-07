@@ -102,6 +102,7 @@ export class Match {
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality, {
       quality: view.quality === 'high' ? 'high' : 'low',
       evolutions:this.sim.players.some(p=>!!this.sim.evolutionStatus(p.seat)?.equipped),
+      frostBloom:this.sim.players.some(p=>this.sim.evolutionStatus(p.seat)?.equipped==='freezePulse'),
       worldsplitter: this.sim.players.some((p) => p.deck.includes('riftjawLeviathan')),
       warm: (mesh) => view.warmObject(mesh),
     });
