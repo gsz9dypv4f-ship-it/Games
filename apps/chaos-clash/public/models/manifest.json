@@ -1010,73 +1010,74 @@
  },
  "junkGolem": {
   "name": "junk-golem",
-  "pipeline": "astra",
   "rig": "skinned",
-  "sharedRig": true,
-  "sourceBytes": 3652744,
+  "pipeline": "astra",
+  "sourceBytes": 2028452,
   "heightK": 1.528,
-  "anim": {
-   "clips": {
-    "idle": {
-     "frames": 61,
-     "loop": true
-    },
-    "walk": {
-     "frames": 49,
-     "loop": true
-    },
-    "attack": {
-     "frames": 40,
-     "loop": false
-    },
-    "attack_alt": {
-     "frames": 40,
-     "loop": false
-    },
-    "hit": {
-     "frames": 19,
-     "loop": false
-    },
-    "death": {
-     "frames": 47,
-     "loop": false
-    },
-    "deploy": {
-     "frames": 34,
-     "loop": false
-    },
-    "ability": {
-     "frames": 43,
-     "loop": false
-    }
-   },
-   "fps": 30,
-   "stride": 0.2,
-   "impact": 0.5,
-   "altUse": "alternate",
-   "impactAlt": 0.5
-  },
   "high": {
    "file": "junk-golem.high.glb",
-   "tris": 10400,
-   "bytes": 571236,
-   "bones": 20,
-   "rig": {},
+   "tris": 11112,
+   "bytes": 320936,
+   "bones": 18,
    "texture": {
     "atlas": 1024,
-    "atlasBytes": 138408
-   }
+    "atlasBytes": 27288,
+    "mask": 512,
+    "maskBytes": 618
+   },
+   "rig": {}
   },
   "low": {
    "file": "junk-golem.low.glb",
-   "tris": 5750,
-   "bytes": 338364,
-   "bones": 20,
-   "rig": {},
+   "tris": 5990,
+   "bytes": 231356,
+   "bones": 18,
    "texture": {
     "atlas": 512,
-    "atlasBytes": 24572
-   }
+    "atlasBytes": 10206,
+    "mask": 256,
+    "maskBytes": 244
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 28,
+     "loop": true
+    },
+    "attack": {
+     "frames": 36,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 35,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "death": {
+     "frames": 52,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 35,
+     "loop": false
+    }
+   },
+   "stride": 0.1769,
+   "impact": 0.4667,
+   "impactAlt": 0.5,
+   "altUse": "alternate",
+   "impactSource": "measured"
   }
  },
  "mechaShark": {
@@ -3166,72 +3167,6 @@
    "texture": {
     "atlas": 512,
     "atlasBytes": 28742
-   }
-  }
- },
- "octoOverlord": {
-  "name": "octo-overlord",
-  "pipeline": "astra",
-  "rig": "skinned",
-  "lazy": true,
-  "sharedRig": true,
-  "sourceBytes": 1919212,
-  "heightK": 1.04,
-  "anim": {
-   "clips": {
-    "idle": {
-     "frames": 61,
-     "loop": true
-    },
-    "walk": {
-     "frames": 49,
-     "loop": true
-    },
-    "attack": {
-     "frames": 31,
-     "loop": false
-    },
-    "hit": {
-     "frames": 13,
-     "loop": false
-    },
-    "death": {
-     "frames": 40,
-     "loop": false
-    },
-    "deploy": {
-     "frames": 24,
-     "loop": false
-    },
-    "ability": {
-     "frames": 31,
-     "loop": false
-    }
-   },
-   "fps": 30,
-   "stride": 0,
-   "impact": 0.4
-  },
-  "high": {
-   "file": "octo-overlord.high.glb",
-   "tris": 3176,
-   "bytes": 469972,
-   "bones": 24,
-   "rig": {},
-   "texture": {
-    "atlas": 1024,
-    "atlasBytes": 227428
-   }
-  },
-  "low": {
-   "file": "octo-overlord.low.glb",
-   "tris": 2222,
-   "bytes": 296252,
-   "bones": 24,
-   "rig": {},
-   "texture": {
-    "atlas": 512,
-    "atlasBytes": 83912
    }
   }
  }

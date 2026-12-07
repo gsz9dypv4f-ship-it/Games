@@ -495,7 +495,7 @@ export class UnitRenderer {
         const v = this.visuals.get(ev.id);
         if (v) v.zeppelinAt = time;
       }
-      if (ev.type === 'ability' && (ev.card === 'phoenix' || ev.card === 'octoOverlord' || ev.card === 'junkGolem')) {
+      if (ev.type === 'ability' && ev.card === 'phoenix') {
         for (const id of ev.ids) {
           const v = this.visuals.get(id);
           if (v) v.externalAbility = time;
