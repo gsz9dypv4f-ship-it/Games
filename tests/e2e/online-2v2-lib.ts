@@ -14,16 +14,16 @@ export const DECKS = [
 ];
 
 export type P = { page: Page; errors: string[]; close: () => Promise<void> };
-export async function player(browser: Browser, opts: Parameters<Browser['newContext']>[0], name: string, deck: string[]): Promise<P> {
+export async function player(browser: Browser, opts: Parameters<Browser['newContext']>[0], name: string, deck: string[], quality: 'low' | 'medium' = 'low'): Promise<P> {
   const ctx = await browser.newContext(opts);
   try {
     const page = await ctx.newPage();
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
     page.on('dialog', (d) => d.accept());
-    await page.addInitScript(([n, d]) => {
-      if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 1800, name: n, deck: d, quality: 'low' }));
-    }, [name, deck] as const);
+    await page.addInitScript(([n, d, q]) => {
+      if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 1800, name: n, deck: d, quality: q }));
+    }, [name, deck, quality] as const);
     return { page, errors, close: () => ctx.close() };
   } catch (err) {
     await ctx.close().catch(() => undefined);
@@ -41,12 +41,12 @@ export async function host2v2(page: Page, extra = '') {
   return test.step('Host: boot and receive 2v2 room code', async () => {
     await boot(page, extra);
     await page.getByRole('tab', { name: 'Social tab' }).click({ timeout: 30_000 });
-    const open = page.getByRole('button', { name: 'Team up in 2v2' });
+    const open = page.getByRole('button', { name: '2v2 Team Battle' });
     await expect(open).toBeVisible();
     await open.click({ timeout: 30_000 });
     const code = page.locator('.cc-online .cc-roomcode');
     await expect(code).toHaveAttribute('data-room', /^[A-HJKMNP-Z2-9]{6}$/, { timeout: 15_000 });
-    await expect(page.locator('.cc-online')).toContainText('2v2 room');
+    await expect(page.getByRole('heading', { name: '2v2 Team Battle' })).toBeVisible();
     return (await code.getAttribute('data-room'))!;
   });
 }

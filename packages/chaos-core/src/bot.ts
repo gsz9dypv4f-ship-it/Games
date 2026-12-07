@@ -20,6 +20,25 @@ function worth(e: Entity): number {
   return e.variant === 'normal' ? (def.cost / count) * (e.hp / e.maxHp * 0.6 + 0.4) : 0.6;
 }
 
+/** Four seats are 0+2 versus 1+3. Red sees the world rotated 180°;
+ * prefer alternate lanes when the threats truly are comparable. */
+export function pairedDefenseLane(seat: Seat, danger: readonly [number, number],
+  covering: readonly [number, number], critical: readonly [boolean, boolean]): 0 | 1 {
+  const preferred = ((seat >> 1) ^ seatTeam(seat)) as 0 | 1;
+  if (danger[0] <= 0 && danger[1] <= 0) return preferred;
+  if (danger[0] <= 0) return 1;
+  if (danger[1] <= 0) return 0;
+  if (critical[0] !== critical[1]) return critical[0] ? 0 : 1;
+  const score = (lane: 0 | 1) => {
+    // Do not abandon an active threat just because a teammate has one troop
+    // nearby. At most this nudges the assignment to the other lane.
+    const cover = critical[lane] ? 0 : Math.min(danger[lane] * 0.28, covering[lane] * 0.65);
+    return (danger[lane] - cover) * (lane === preferred ? 1.18 : 1);
+  };
+  const left = score(0), right = score(1);
+  return left === right ? preferred : right > left ? 1 : 0;
+}
+
 export class Bot {
   readonly profile: BotSkill;
   private rng: Rng;
@@ -221,7 +240,12 @@ export class Bot {
     const laneX = ARENA.bridges[lane];
     const mine = sim.entities.filter((e) => e.alive && e.team === this.team && e.kind === 'unit');
     const pushing = mine.filter((e) => this.home(e.y) > 11);
-    const tank = pushing.find((e) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler' || e.card === 'woollyMammoth' || e.card === 'thunderRhino' || e.card === 'mirrorKnight' || e.card==='riftjawLeviathan' || e.card==='grudgeGorilla' || e.card==='wreckingDuchess' || e.card === ('reactorRex' as CardId));
+    const isTank = (e: Entity) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler' || e.card === 'woollyMammoth' || e.card === 'thunderRhino' || e.card === 'mirrorKnight' || e.card === 'riftjawLeviathan' || e.card === 'grudgeGorilla' || e.card === 'wreckingDuchess' || e.card === ('reactorRex' as CardId);
+    const firstTank = pushing.find(isTank);
+    const teammateTank = sim.players.length === 4 ? pushing.find((e) =>
+      e.owner === (this.seat ^ 2) && isTank(e) && e.hp >= e.maxHp * 0.35 &&
+      (!firstTank || this.home(e.y) >= this.home(firstTank.y) - 2)) : undefined;
+    const tank = teammateTank ?? firstTank;
 
     // support a tank that's on its way
     if (tank && energy >= 3 && this.roll(sk.combo)) {
@@ -299,9 +323,20 @@ export class Bot {
     // where is the danger?
     // closer threats count more (urgency), so the right lane gets defended first
     const danger = (t: Entity) => worth(t) * (1 + Math.max(0, 12 - this.home(t.y)) / 6);
-    const byLane = [0, 0];
+    const byLane: [number, number] = [0, 0];
     for (const t of threats) byLane[laneOf(t.x)] += danger(t);
-    const lane = byLane[1] > byLane[0] ? 1 : 0;
+    let lane: 0 | 1 = byLane[1] > byLane[0] ? 1 : 0;
+    if (sim.players.length === 4 && byLane[0] > 0 && byLane[1] > 0) {
+      const critical: [boolean, boolean] = [false, false];
+      const covering: [number, number] = [0, 0];
+      for (const t of threats) if (this.home(t.y) < 8) critical[laneOf(t.x)] = true;
+      for (const e of sim.entities) if (e.alive && (e.kind === 'unit' || e.kind === 'building') &&
+        e.owner === (this.seat ^ 2) && !e.buildingsOnly &&
+        threats.some((t) => laneOf(t.x) === laneOf(e.x) && dist2(t.x, t.y, e.x, e.y) <= 6 ** 2)) {
+        covering[laneOf(e.x)] += worth(e);
+      }
+      lane = pairedDefenseLane(this.seat, byLane, covering, critical);
+    }
     const inLane = threats.filter((t) => laneOf(t.x) === lane);
     const total = inLane.reduce((a, t) => a + worth(t), 0);
     // is a tower already being hit? then any defence beats none

@@ -97,6 +97,39 @@ async function room2v2(n: number, teams: Array<0 | 1 | undefined> = [], accounts
 }
 
 describe('2v2 on the relay', () => {
+  it('solo host can start with a bot teammate against two server bots', async () => {
+    const [host] = await room2v2(1);
+    try {
+      const lobby = await host.waitFor('lobby');
+      expect(lobby.seats.map((s) => s.human)).toEqual([true, false, false, false]);
+      host.send({ type: 'begin' });
+      const start = await host.waitFor('start');
+      expect(start.you).toBe(0);
+      expect(start.bots).toEqual([false, true, true, true]);
+      expect(start.options.decks).toHaveLength(4);
+      host.play();
+      await host.waitFor('frame');
+    } finally {
+      host.close();
+    }
+  }, 20_000);
+
+  it('two friends can take opposite teams with a bot partner each', async () => {
+    const [host, foe] = await room2v2(2, [undefined, 1]);
+    try {
+      expect([host.seat, foe.seat]).toEqual([0, 1]);
+      host.send({ type: 'begin' });
+      const [a, b] = await Promise.all([host.waitFor('start'), foe.waitFor('start')]);
+      expect(a.bots).toEqual([false, false, true, true]);
+      expect(b.bots).toEqual(a.bots);
+      expect([seatTeam(a.you), seatTeam(b.you)]).toEqual([0, 1]);
+      expect(b.options.seed).toBe(a.options.seed);
+    } finally {
+      host.close();
+      foe.close();
+    }
+  }, 20_000);
+
   it('four players: seats 0 + 2 vs 1 + 3, every phone in sync, all replays checked; 2v2 never changes trophies', async () => {
     // four known players (server progress at 1200 trophies)
     const hex = (k: number) => [...crypto.getRandomValues(new Uint8Array(k))].map((x) => x.toString(16).padStart(2, '0')).join('');
