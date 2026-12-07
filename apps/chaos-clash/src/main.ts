@@ -7,6 +7,9 @@ import { mountMenuBackdrop } from './ui/menuBackdrop';
 import './ui/accessibility.css';
 import { applyAccessibility, hapticTap } from './accessibility';
 import './ui/battleWarmup.css';
+import './ui/publicQueue.css';
+import { openPublic2v2 } from './ui/publicQueuePanel';
+import { api, apiBase } from './online/account';
 import { detectCapabilities, Loop, UnsupportedError } from '@games/engine';
 import { MOD_BY_ID, seatTeam, ARENAS, exportCode, importCode, COSMETICS, equippedEmotes, towerSkinFor, summaryFromSim, hashCode, SECRET_CODES, type CodeReward, arenaIndex, Bot, CARD_IDS, cardLevel, deckLevels, makeBotOpponent, Rng, towerLevel, type BotPreset, type Profile } from '@games/chaos-core';
 import { loadProfile, saveProfile } from './profile';
@@ -389,6 +392,17 @@ async function main() {
       create: (equal: boolean) => online.create(equal),
       join: (code: string) => online.join(code),
       create2v2: () => online.create(true, undefined, 4),
+      public2v2: () => openPublic2v2(ui, async () => {
+        const base = apiBase();
+        if (!base) return false;
+        const reply = await fetch(`${base}/health`, { signal: AbortSignal.timeout(4000) });
+        if (!reply.ok) return false;
+        const health = await reply.json() as { features?: { public2v2?: boolean } };
+        return health.features?.public2v2 === true;
+      }, async (op, ticket) => {
+        if (op === 'enter') await progressSync.sync();
+        return api(profile, 'public-2v2', { op, ticket });
+      }, (code, release) => online.joinPublic(code, release)),
     },
     replaceProfile: (p: Profile) => { for (const k of Object.keys(profile)) delete (profile as unknown as Record<string, unknown>)[k]; Object.assign(profile, p); saveProfile(profile); progressSync.reset(); },
     sound: (n) => audio.play(n),
