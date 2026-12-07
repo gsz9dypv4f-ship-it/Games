@@ -328,7 +328,9 @@ async function main() {
     view.bottomInset = match ? match.hud.trayFraction() : 0.05;
     // the opponent / timer boxes may overlap the empty grass behind the enemy main tower
     // like the reference, the field runs up under the opponent name / timer (they float over the far fence)
-    view.topInset = match ? 0.006 : 0.05;
+    // ...but on short, wide screens (laptops, Chromebooks) the camera is limited by height and
+    // the enemy king's health bar would slide under those boxes, so keep it just below them.
+    view.topInset = match ? Math.max(0.006, match.hud.topFraction()) : 0.05;
     view.resize(phone.clientWidth, phone.clientHeight);
   };
   const warmBattle = (m: Match) => {
