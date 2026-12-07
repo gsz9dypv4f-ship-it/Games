@@ -16,7 +16,7 @@ const BANNERS:Record<ChaosEventId,string>={allUnstoppable,draftChaos,mirrorMatch
 const ART_COLOR:Record<ChaosEventId,string>={allUnstoppable:'#ffbe79',draftChaos:'#85d8ff',mirrorMatch:'#a5f3df',suddenDeath:'#ffa086',tripleElixir:'#e7b2ff'};
 type Rotation=ReturnType<typeof eventRotation>;
 type DraftPrompt=Extract<ServerMsg,{type:'eventDraft'}>;
-export interface EventsActions { create(rules:ChaosEventRules,bot:boolean):void; join(code:string):void; }
+export interface EventsActions { create(rules:ChaosEventRules,bot:boolean):void; join(code:string):void; tournaments?(from: HTMLElement):void; }
 const time = (ms:number) => {
   const seconds=Math.max(0,Math.ceil(ms/1000));
   const h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60,s=seconds%60;
@@ -85,6 +85,12 @@ export class ChaosEventsPanel {
       const link=el('button','aw-event-link',`<span class="aw-event-link-ico" aria-hidden="true">${kitIcon(icon)}</span><span><strong>${title}</strong><small>${sub}</small></span><span aria-hidden="true">${kitIcon('chevron')}</span>`);
       link.type='button'; link.onclick=()=>this.openJournal?.(streak);
       links.append(link);
+    }
+    if (this.cb.tournaments) {
+      const link=el('button','aw-event-link',`<span class="aw-event-link-ico" aria-hidden="true">${kitIcon('trophy')}</span><span><strong>Tournaments</strong><small>Free challenge runs and weekly Chaos</small></span><span aria-hidden="true">${kitIcon('chevron')}</span>`);
+      link.type='button';
+      link.onclick=()=>this.cb.tournaments?.(link);
+      links.prepend(link);
     }
     const form=page.querySelector<HTMLFormElement>('form')!, input=form.querySelector('input')!, submit=form.querySelector('button')!;
     input.disabled=!this.online;

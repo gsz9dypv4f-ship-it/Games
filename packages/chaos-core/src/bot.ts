@@ -39,6 +39,15 @@ export function pairedDefenseLane(seat: Seat, danger: readonly [number, number],
   return left === right ? preferred : right > left ? 1 : 0;
 }
 
+export interface BotState {
+  rng: number;
+  lastAct: number;
+  handledOffer: number;
+  abilityAt: number;
+  enemyEnergy: number;
+  enemyCommit: {lane: 0 | 1; energy: number; tick: number} | null;
+}
+
 export class Bot {
   readonly profile: BotSkill;
   private rng: Rng;
@@ -60,6 +69,20 @@ export class Bot {
     this.team = seatTeam(seat);
     this.profile = typeof skill === 'string' ? BOT_PRESETS[skill] : skill;
     this.rng = new Rng(seed ^ 0x5bd1e995);
+  }
+
+  snapshot(): BotState {
+    return {rng: this.rng.state, lastAct: this.lastAct, handledOffer: this.handledOffer, abilityAt: this.abilityAt,
+      enemyEnergy: this.enemyEnergy, enemyCommit: this.enemyCommit && {...this.enemyCommit}};
+  }
+
+  restore(state: BotState): void {
+    this.rng.restoreState(state.rng);
+    this.lastAct = state.lastAct;
+    this.handledOffer = state.handledOffer;
+    this.abilityAt = state.abilityAt;
+    this.enemyEnergy = state.enemyEnergy;
+    this.enemyCommit = state.enemyCommit && {...state.enemyCommit};
   }
 
   /** a skill check: true with probability `p` (no random draw when it's certain) */

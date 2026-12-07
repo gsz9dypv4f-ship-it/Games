@@ -25,6 +25,7 @@ export interface OnlineContext {
   toast(text: string): void;
   /** online 1v1: the server counted the battle (your new trophies) */
   onTrophies?(change: number, trophies: number): void;
+  onTournamentBack?(weekly: boolean, room?: string): void;
   onHistory?(owner: string, entry: HistoryEntry): void;
 }
 
@@ -57,6 +58,7 @@ export class OnlineFlow {
   private presentedWin?: MatchStart;
   private presentedTrophies?: MatchStart;
   private event?: EventRoomConfig;
+  private tournament = false;
   private draft?: Extract<ServerMsg,{type:'eventDraft'}>;
   private draftDeadline=0;
   private rematchWant: boolean[] = [false, false];
@@ -121,6 +123,14 @@ export class OnlineFlow {
     release?.();
   }
 
+  joinTournament(ticket: string) {
+    if (!this.connect()) return;
+    this.tournament = true;
+    this.code = ticket;
+    this.conn!.joinTournament(ticket);
+    this.show('joining');
+  }
+
   /** 2v2: a quick ping to my teammate */
   teamPing(id: TeamPing) { this.conn?.send({ type: 'team', id }); }
 
@@ -131,7 +141,8 @@ export class OnlineFlow {
     if (!s || !url || s.url !== url) return false;
     if (!this.connect()) return false;
     this.code = s.code;
-    this.conn!.rejoin(s.code, s.token);
+    this.tournament = s.tournament === true;
+    this.conn!.rejoin(s.code, s.token, this.tournament);
     this.show('joining');
     return true;
   }
@@ -163,6 +174,7 @@ export class OnlineFlow {
     this.start = null;
     this.result = null;
     this.event=undefined;this.draft=undefined;this.code='';
+    this.tournament = false;
     this.voided = false;
     this.rematchWant = [false, false];
     this.opponentGone = false;
@@ -415,7 +427,7 @@ export class OnlineFlow {
     } else if (screen === 'lobby') {
       this.drawLobby(card);
     } else if (screen === 'joining') {
-      card.innerHTML = `<h2>${this.event?.bot ? 'Finding your Bot' : `Joining ${this.code ? formatRoomCode(this.code) : ''}`}</h2><div class="cc-onl-wait"><span class="spin" aria-hidden="true"></span>Connecting...</div>`;
+      card.innerHTML = `<h2>${this.tournament ? 'Tournament round' : this.event?.bot ? 'Finding your Bot' : `Joining ${this.code ? formatRoomCode(this.code) : ''}`}</h2><div class="cc-onl-wait"><span class="spin" aria-hidden="true"></span>Connecting...</div>`;
       const row = el('div', 'cc-duelbtns');
       row.append(this.button('Cancel', 'red', () => this.leave(), 'Cancel'));
       card.appendChild(row);
@@ -500,7 +512,7 @@ export class OnlineFlow {
     const tro = this.trophies && this.start && this.trophies.match === this.start.match ? this.trophies.change : null;
     const event=this.start?.options.event;
     const eventNote = '<p class="note">Chaos Event · no rewards or trophy changes.</p>';
-    const note = event ? eventNote : two ? '<p class="note">2v2 battles don\'t change trophies.</p>'
+    const note = this.tournament ? '<p class="note">Tournament rounds do not change trophies. Check your run for the updated score.</p>' : event ? eventNote : two ? '<p class="note">2v2 battles don\'t change trophies.</p>'
       : tro !== null ? `<p class="note tro ${tro > 0 ? 'up' : tro < 0 ? 'down' : ''}">Trophies: <b>${tro > 0 ? '+' : ''}${tro}</b></p>`
         : this.voided ? '' : '<p class="note">Trophies change once the server confirms the result.</p>';
     card.innerHTML = `<h2>${title}</h2><p class="sub">${sub}</p>${lineup}${stars}${check}${note}`;
@@ -519,10 +531,15 @@ export class OnlineFlow {
     const re = this.button(label, 'green', () => this.conn?.send({ type: 'rematch' }), 'Rematch');
     re.disabled = wantMe || this.opponentGone || !this.conn || this.conn.state === 'closed';
     if (wantThem && !wantMe) re.classList.add('pulse');
-    if(!event)row.append(re);
-    row.append(this.button(event?'Back to Events':'Leave', 'blue', () => this.leave(), 'Leave'));
+    if(!event&&!this.tournament)row.append(re);
+    row.append(this.button(this.tournament?'Back to tournament':event?'Back to Events':'Leave', 'blue', () => {
+      const tournament = this.tournament;
+      const settledRoom = res?.verified === true ? this.code : undefined;
+      this.leave();
+      if (tournament) this.ctx.onTournamentBack?.(event != null, settledRoom);
+    }, this.tournament?'Back to tournament':'Leave'));
     card.appendChild(row);
-    if (!event && wantThem && !wantMe && !this.opponentGone) card.insertAdjacentHTML('beforeend', `<p class="note them-wants">${esc(them)} wants a rematch!</p>`);
+    if (!event && !this.tournament && wantThem && !wantMe && !this.opponentGone) card.insertAdjacentHTML('beforeend', `<p class="note them-wants">${esc(them)} wants a rematch!</p>`);
   }
 
   private async share(code: string) {

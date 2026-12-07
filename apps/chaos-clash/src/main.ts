@@ -50,6 +50,7 @@ import { ASTRA_CARDS } from './ui/astraArt';
 import { renderCardArt } from './render/cardArt';
 import { initInstall, maybeShowInstallHint } from './ui/install';
 import { Menus } from './ui/menus';
+import type { TournamentMode } from './ui/tournamentPanel';
 
 /** test / tooling hooks on window (automated browsers or ?debug only) */
 const TEST_HOOKS = navigator.webdriver === true || new URLSearchParams(location.search).has('debug');
@@ -353,6 +354,24 @@ async function main() {
   const unlock = () => { audio.unlock(); if (settings.music) audio.startMusic(); };
   window.addEventListener('pointerdown', unlock, { once: false, capture: true });
 
+  let tournamentMode: TournamentMode = 'regular';
+  async function openTournament(from?: HTMLElement, room?: string) {
+    const { TournamentPanel } = await import('./ui/tournamentPanel');
+    if (match || online.screen !== 'off' || (from && from.closest('[aria-hidden=true]'))) return;
+    const panel = new TournamentPanel(profile, {
+      play: (ticket) => { menus.closeSheet(); online.joinTournament(ticket.room); },
+      claim: async () => { await progressSync.sync(); saveProfile(profile); menus.refreshAll(); },
+      track: (mode) => { tournamentMode = mode; },
+    }, () => {
+      menus.closeSheet();
+      if (from?.isConnected) from.focus({ preventScroll: true });
+    }, tournamentMode, room);
+    menus.openSheet(panel.root, 'Tournaments');
+    panel.root.querySelector<HTMLButtonElement>('.cc-aw-tour-head button')?.focus({ preventScroll: true });
+    await panel.load();
+    saveProfile(profile);
+  }
+
   const social = new Social(() => profile);
   const menus = new Menus(ui, settings, profile, {
     saveProfile: () => saveProfile(profile),
@@ -388,7 +407,8 @@ async function main() {
       } else if (!match) ensureWorld(); // (the baked Sunny Park: Medium <-> High changes its textures and shadows)
     },
     start: () => void startMatch(),
-    chaosEvents: { create:(rules,bot)=>online.createEvent(rules,bot), join:(code)=>online.join(code) },
+    chaosEvents: { create:(rules,bot)=>online.createEvent(rules,bot), join:(code)=>online.join(code),
+      tournaments:(from)=>void openTournament(from) },
     online: {
       available: () => OnlineFlow.available(),
       create: (equal: boolean) => online.create(equal),
@@ -419,6 +439,7 @@ async function main() {
   const online = new OnlineFlow({
     parent: ui,
     onHistory: (owner, entry) => recordHistory(owner, entry),
+    onTournamentBack: (weekly, room) => { tournamentMode = weekly ? 'weekly' : 'regular'; menus.go('chaos'); void openTournament(undefined, room); },
     // a verified online 1v1 moved my trophies on the server: show it and pick up the new numbers
     onTrophies: (change) => {
       toast(ui, change ? `${change > 0 ? '+' : ''}${change} trophies` : 'Draw: trophies unchanged', change > 0 ? 'good' : undefined);
