@@ -11,6 +11,7 @@ import { Bot } from './bot';
 import { CARDS, deckProblem, type CardId } from './balance';
 import { MAX_MATCH_TICKS, Simulation, type Command, type SimOptions } from './sim';
 import type { Team } from './arena';
+import { EVENT_LEVEL, eventDeck, type ChaosEventRules } from './events';
 
 export const BOT_MATCH_VERSION = 3;
 
@@ -92,4 +93,14 @@ export function verifyBotMatch(r: BotMatchRecord): BotVerdict {
   const got = { winner: sim.result.winner, stars: sim.result.stars, tick: sim.result.tick };
   if (got.winner !== r.result.winner || got.stars[0] !== r.result.stars[0] || got.stars[1] !== r.result.stars[1] || got.tick !== r.result.tick) return { ok: false, reason: 'result differs' };
   return { ok: true, ...got };
+}
+
+/** Tournament options come from the relay's reserved ticket, never from a browser. */
+export function tournamentBotOptions(r: Pick<BotMatchRecord, 'seed' | 'botTrophies' | 'deck' | 'levels' | 'towerLevel'>, event?: ChaosEventRules) {
+  const {options, bot} = botMatchOptions(r);
+  if (!event) return {options, bot};
+  let decks: [CardId[], CardId[]] = [r.deck.slice(), eventDeck((r.seed ^ 0x239a96f1) >>> 0)];
+  if (event.id === 'mirrorMatch') decks = [eventDeck(r.seed), eventDeck(r.seed)];
+  const fixed = (d: CardId[]) => Object.fromEntries(d.map(c => [c, EVENT_LEVEL])) as Partial<Record<CardId, number>>;
+  return {options: {...options, decks, levels: [fixed(decks[0]), fixed(decks[1])], towerLevels: [EVENT_LEVEL, EVENT_LEVEL], event} satisfies SimOptions, bot};
 }

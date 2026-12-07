@@ -15,7 +15,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { eventRotation, makeRoomCode, normalizeRoomCode, type Seat } from '@games/chaos-core';
 import { Directory } from './directory';
-import { DEFAULT_TIMINGS, LIMITS, PROTOCOL_VERSION, RoomCore, WindowLimiter, type ErrorCode, type OnlineResult, type PublicPair, type RoomSnapshot, type RoomTimings, type ServerMsg } from '@games/chaos-online';
+import { DEFAULT_TIMINGS, LIMITS, PROTOCOL_VERSION, RoomCore, WindowLimiter, type ErrorCode, type OnlineResult, type PublicPair, type RoomSnapshot, type RoomTimings, type ServerMsg, type TournamentRoomConfig, type TournamentRoomResult } from '@games/chaos-online';
 
 export interface Env {
   ROOM: DurableObjectNamespace<Room>;
@@ -24,6 +24,8 @@ export interface Env {
   /** name changes / friend requests per IP per 10 minutes (default 60) */
   API_PER_IP?: string;
   SYNC_PER_IP?: string;
+  BATTLE_PACE?: string;
+  MIGRATE_BEFORE?: string;
   /** optional overrides (tests use short timers): */
   ROOM_EXPIRE_MS?: string;
   RECONNECT_MS?: string;
@@ -36,7 +38,7 @@ export interface Env {
 
 const VERSION = 1;
 /** API calls that change something (rate-limited per IP) */
-const WRITES = new Set(['/api/name', '/api/friend', '/api/invite', '/api/match', '/api/result']);
+const WRITES = new Set(['/api/name', '/api/friend', '/api/invite', '/api/match', '/api/result', '/api/tournament']);
 const MAX_MESSAGE = 300_000;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -80,7 +82,7 @@ function sameVersion(body: string): boolean {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    if (url.pathname === '/health' || url.pathname === '/') return json({ ok: true, service: 'chaos-clash-relay', version: VERSION, features: { public2v2: true } });
+    if (url.pathname === '/health' || url.pathname === '/') return json({ ok: true, service: 'chaos-clash-relay', version: VERSION, features: { public2v2: true, tournaments: true } });
     if (url.pathname === '/events' && req.method === 'GET') return json(eventRotation(Date.now()));
     if (url.pathname.startsWith('/api/')) {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
@@ -113,6 +115,15 @@ export default {
     const device = (url.searchParams.get('device') ?? '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 40) || 'unknown';
     const ip = req.headers.get('cf-connecting-ip') ?? 'local';
     const [, , action, rawCode] = url.pathname.split('/');
+
+    if (action === 'tournament' || (action === 'rejoin' && /^[0-9a-f]{24}$/.test(rawCode ?? ''))) {
+      if (!/^[0-9a-f]{24}$/.test(rawCode ?? '')) return refuse('not_found', 'That challenge was not found.');
+      if (!(await allowed(env, `join:dev:${device}`, num(env.JOINS_PER_DEVICE, LIMITS.joinsPerDevice)))) {
+        return refuse('rate_limited', 'Too many tries. Wait a few minutes.');
+      }
+      const stub = env.ROOM.get(env.ROOM.idFromName(`tournament:${rawCode}`));
+      return stub.fetch('https://room/ws', req);
+    }
 
     if (action === 'create') {
       const requested=url.searchParams.get('event'), active=eventRotation(Date.now()).rules;
@@ -167,7 +178,14 @@ export class Room extends DurableObject<Env> {
   private io = {
     send: (team: Seat, msg: ServerMsg) => {
       const text = JSON.stringify(msg);
-      if (this.helloBuffer) this.helloBuffer.push([team, text]);
+      if (this.helloBuffer) {
+        this.helloBuffer.push([team, text]);
+        if (this.room.tournament) return;
+      }
+      if (this.room.tournament) {
+        this.confirmedOutput.push([team, text]);
+        return;
+      }
       for (const ws of this.sockets(team)) { try { ws.send(text); } catch { /* closing */ } }
     },
     close: (team: Seat, reason: string) => {
@@ -206,6 +224,12 @@ export class Room extends DurableObject<Env> {
       await this.after();
       return json({ state });
     }
+    if (url.pathname === '/claim-tournament' && req.method === 'POST') {
+      const config = await req.json<TournamentRoomConfig>();
+      const ok = this.room.claimTournament(config, Date.now());
+      await this.after();
+      return new Response(null, {status: ok ? 200 : 409});
+    }
     if (url.pathname === '/claim') {
       const now=Date.now(), selected=url.searchParams.get('event'), rules=eventRotation(now).rules;
       if(selected!==null && (selected!==rules.id || String(rules.rotation)!==url.searchParams.get('rotation'))) return new Response(null,{status:409});
@@ -214,6 +238,7 @@ export class Room extends DurableObject<Env> {
       return new Response(null, { status: ok ? 200 : 409 });
     }
     if (url.pathname === '/ws') {
+      if (this.room.status === 'new') return refuse('not_found', 'That room was not prepared.');
       const pair = new WebSocketPair();
       this.ctx.acceptWebSocket(pair[1]);
       pair[1].serializeAttachment({ team: null } satisfies Attachment);
@@ -259,7 +284,10 @@ export class Room extends DurableObject<Env> {
         for (const old of this.sockets(r.team)) if (old !== ws) { try { old.close(4002, 'replaced'); } catch { /* gone */ } }
         ws.serializeAttachment({ team: r.team } satisfies Attachment);
         // the 'room' / 'resume' messages were sent before the seat was attached: resend them to this socket
-        this.flushHello(ws, r.team);
+        const welcome = this.helloBuffer;
+        this.helloBuffer = null;
+        if (this.room.tournament) await this.after();
+        this.flushHello(ws, r.team, welcome);
       }
     } else {
       this.room.message(att.team, msg, now);
@@ -272,8 +300,11 @@ export class Room extends DurableObject<Env> {
     // current deck can legitimately differ after reload; do not revalidate it.
     if (h.mode === 'rejoin') return { hello: { ...h, account: undefined }, verifiedEmotes: [] };
     const a = (h.account ?? {}) as { id?: unknown; key?: unknown };
+    // Tournament admission checks the account against the reserved deck rather than any deck
+    // selected after opening the round. RoomCore uses only the Directory's locked options.
+    const requestedDeck = this.room.tournament?.options.decks[0] ?? h.deck;
     try {
-      const r = await this.env.DIR.get(this.env.DIR.idFromName('global')).fetch('https://dir/internal/levels', { method: 'POST', body: JSON.stringify({ id: a.id, key: a.key, deck: h.deck }) });
+      const r = await this.env.DIR.get(this.env.DIR.idFromName('global')).fetch('https://dir/internal/levels', { method: 'POST', body: JSON.stringify({ id: a.id, key: a.key, deck: requestedDeck }) });
       const v = (await r.json()) as { levels: Record<string, number>; towerLevel: number; known: boolean; verifiedEmotes?: string[]; unowned?: string };
       // the id only goes in when the key checked out (online 1v1 trophies are tied to it)
       return { hello: { ...h, account: undefined, accountId: v.known ? a.id : undefined, levels: v.levels, towerLevel: v.towerLevel }, verifiedEmotes: v.known ? v.verifiedEmotes ?? [] : [], unowned: v.known ? v.unowned : undefined };
@@ -285,10 +316,9 @@ export class Room extends DurableObject<Env> {
   // RoomCore sends its welcome messages during hello(), before the socket has a team.
   // Buffer them per team for that moment and hand them to the new socket.
   private helloBuffer: Array<[Seat, string]> | null = null;
-  private flushHello(ws: WebSocket, team: Seat) {
-    const buf = this.helloBuffer ?? [];
-    this.helloBuffer = null;
-    for (const [t, text] of buf) if (t === team) ws.send(text);
+  private confirmedOutput: Array<[Seat, string]> = [];
+  private flushHello(ws: WebSocket, team: Seat, welcome: Array<[Seat, string]> | null) {
+    for (const [t, text] of welcome ?? []) if (t === team) ws.send(text);
   }
 
   async webSocketClose(ws: WebSocket) {
@@ -310,22 +340,71 @@ export class Room extends DurableObject<Env> {
 
   async alarm() {
     const alive = this.room.tick(Date.now());
-    if (!alive) {
+    if (!alive && !(await this.ctx.storage.get<TournamentRoomResult>('tournament-result'))) {
       for (const ws of this.ctx.getWebSockets()) { try { ws.close(4003, 'room closed'); } catch { /* gone */ } }
       await this.ctx.storage.deleteAlarm();
       await this.ctx.storage.deleteAll();
       return;
     }
     await this.after();
+    if (!alive && !(await this.ctx.storage.get<TournamentRoomResult>('tournament-result'))) {
+      await this.ctx.storage.deleteAlarm();
+      await this.ctx.storage.deleteAll();
+    }
   }
 
   /** save if something important changed, and set the next timer */
   private async after() {
-    if (this.room.takeDirty()) await this.ctx.storage.put('room', this.room.snapshot());
+    const changed = this.room.takeDirty();
+    const result = this.room.terminalTournamentResult();
+    if (this.room.tournament) {
+      // Persist the exact confirmed prefix, and terminal receipt if any, before desktop or
+      // phone sees it. Storage writes preserve queue order in this one object.
+      const out = this.confirmedOutput.splice(0);
+      if (changed) {
+        const snapshot = this.room.snapshot();
+        await this.ctx.storage.transaction(async tx => {
+          await tx.put('room', snapshot);
+          if (result && !(await tx.get('tournament-ack'))) await tx.put('tournament-result', result);
+        });
+      }
+      for (const [team, data] of out) for (const ws of this.sockets(team)) { try { ws.send(data); } catch { /* closing */ } }
+      const done = await this.ctx.storage.get<string>('tournament-ack');
+      const pending = done ? null : (await this.ctx.storage.get<TournamentRoomResult>('tournament-result')) ?? result;
+      if (pending) {
+        // Durable receipt was committed before dispatch; retry on network failure, and let
+        // the Directory acknowledge a duplicate after a lost ACK without granting twice.
+        try {
+          const response = await this.env.DIR.get(this.env.DIR.idFromName('global')).fetch('https://dir/internal/tournament-result',
+            {method: 'POST', body: JSON.stringify(pending)});
+          if (response.ok && (await response.json<{ack: boolean}>()).ack) {
+            await this.ctx.storage.transaction(async tx => {
+              await tx.put('tournament-ack', pending.ticket);
+              await tx.delete(['tournament-result', 'tournament-retries']);
+            });
+          } else {
+            await this.retryTournamentResult();
+            return;
+          }
+        } catch {
+          await this.retryTournamentResult();
+          return;
+        }
+      }
+    } else if (changed) {
+      await this.ctx.storage.put('room', this.room.snapshot());
+    }
     const next = this.room.nextDeadline(Date.now());
     if (next === null) await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(Math.max(next, Date.now() + 5));
   }
+
+  private async retryTournamentResult() {
+    const attempts = (await this.ctx.storage.get<number>('tournament-retries')) ?? 0;
+    await this.ctx.storage.put('tournament-retries', Math.min(8, attempts + 1));
+    await this.ctx.storage.setAlarm(Date.now() + Math.min(300_000, 2500 * (2 ** attempts)));
+  }
+
 }
 
 /** Rate limits per device and per IP (create / join attempts in a 10-minute window). */

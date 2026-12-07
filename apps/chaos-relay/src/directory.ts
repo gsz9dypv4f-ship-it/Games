@@ -27,6 +27,11 @@ import { claimJournalLogin, claimJournalQuest, recordQuestBattle, refreshJournal
 // hibernation API, so an idle connection costs nothing.
 import { DurableObject } from 'cloudflare:workers';
 import { reserved, transition, type QueueState } from './publicQueue';
+import { arenaIndex, deckProblem, grantChest, tournamentBotOptions } from '@games/chaos-core';
+import { bracket, MONDAY, pinnedRotation, type Mode, periodAt, WEEK } from './tournament-ledger';
+import { type Loadout, type Ticket, TournamentStore } from './tournament-store';
+import type {TournamentRoomConfig, TournamentRoomResult} from '@games/chaos-online';
+import type {Env} from './worker';
 import {
   applyOp, CARDS, cleanName, ACHIEVEMENTS, TROPHY_ROAD, equippedEmotes, isEarnableEmote, newProfile, recordMatchesProfile, migrateProgress, nameKey, nameProblem, parseFullName, profileFromProgress, progressOf, RENAME_EVERY_MS,
   STARTER_DECK, TICK_RATE, makeRoomCode, towerLevel, trophyChange, verifyBotMatch, type BotMatchRecord, type CardId, type Profile, type ServerProgress, type TimedOp,
@@ -94,22 +99,24 @@ interface PlayerRow { id: string; keyhash: string; name: string | null; name_lc:
 
 interface ProgressRow { id: string; data: string; ver: number; at: number; last_battle: number; seeds: string; migrated: number; [k: string]: SqlStorageValue }
 
-export class Directory extends DurableObject {
+export class Directory extends DurableObject<Env> {
   private sql: SqlStorage;
+  private tournament: TournamentStore;
   /** a battle can't end sooner after the previous one than this share of its own length (0 = off, for fast test games) */
   private pace: number;
   private queueRooms?: DurableObjectNamespace;
   private migrateBefore: number;
 
-  constructor(ctx: DurableObjectState, env: unknown) {
-    super(ctx, env as never);
-    const p = Number((env as Record<string, unknown> | undefined)?.BATTLE_PACE);
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    const p = Number(env.BATTLE_PACE);
     this.pace = Number.isFinite(p) && p >= 0 ? p : 0.9;
-    const mb = Number((env as Record<string, unknown> | undefined)?.MIGRATE_BEFORE);
+    const mb = Number(env.MIGRATE_BEFORE);
     this.migrateBefore = Number.isFinite(mb) && mb > 0 ? mb : MIGRATE_CUTOVER;
     this.sql = ctx.storage.sql;
-    this.queueRooms = (env as { ROOM?: DurableObjectNamespace } | undefined)?.ROOM;
+    this.queueRooms = env.ROOM;
     this.sql.exec('CREATE TABLE IF NOT EXISTS public_queue (id INTEGER PRIMARY KEY, data TEXT NOT NULL)');
+    this.tournament = new TournamentStore(ctx.storage);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS players (
       id TEXT PRIMARY KEY, keyhash TEXT NOT NULL, name TEXT, name_lc TEXT, tag TEXT, renamed_at INTEGER,
       created INTEGER NOT NULL, seen INTEGER NOT NULL,
@@ -149,6 +156,13 @@ export class Directory extends DurableObject {
     if (url.pathname === '/internal/online-result') {
       const b = (await req.json().catch(() => ({}))) as Body;
       return new Response(JSON.stringify(this.onlineResult(b, Date.now())), { headers: { 'content-type': 'application/json' } });
+    }
+    if (url.pathname === '/internal/tournament-result') {
+      const r = await req.json<TournamentRoomResult>();
+      const duplicate = this.tournament.receiptCounted(r.ticket);
+      const entry = duplicate ? null : this.tournament.settle(
+        {player: r.owner, entryPeriod: r.period, mode: r.mode, room: r.ticket, receiptId: r.ticket, result: r.result}, r.completedAt);
+      return Response.json({ack: duplicate || !!entry}, {status: duplicate || entry ? 200 : 409});
     }
     if (url.pathname === '/social') {
       const id = url.searchParams.get('id') ?? '';
@@ -204,6 +218,7 @@ export class Directory extends DurableObject {
       case 'public-2v2': return this.public2v2(meRow.id, b, now);
       case 'match': return ok(this.newMatch(meRow, b, now));
       case 'result': return this.result(meRow, b, now);
+      case 'tournament': return this.handleTournament(meRow, b, now);
       case 'quest-journal': return this.questJournal(meRow.id, b, now);
       case 'top': return ok(this.top(meRow.id));
       case 'sync': return this.sync(meRow, b, now);
@@ -546,6 +561,78 @@ export class Directory extends DurableObject {
     const row = this.sql.exec<ProgressRow>('SELECT * FROM progress WHERE id = ?', id).toArray()[0];
     if (!row) return null;
     try { return { p: profileFromProgress(JSON.parse(row.data) as ServerProgress), row }; } catch { return null; }
+  }
+
+  /**
+   * One free challenge of each kind per UTC week. No ladder, quest or ordinary battle credit.
+   * The relay locks loadout/rules and the authoritative Room alone settles the result.
+   */
+  private async handleTournament(me: PlayerRow, b: Body, now: number): Promise<ApiResult> {
+    const id = me.id;
+    const mode: Mode | null = b.mode === 'regular' || b.mode === 'weekly' ? b.mode : null;
+    if (!mode) return fail(400, 'bad_request', 'Unknown tournament.');
+    const period = periodAt(now);
+    const rotation = mode === 'weekly' ? pinnedRotation(now) : null;
+    const event = rotation ? { id: rotation.id, rotation: rotation.rotation, v: rotation.v } : undefined;
+    const window = { period, event, endsAt: MONDAY + (period + 1) * WEEK };
+    const cur = this.loadProgress(id);
+    if (!cur) return fail(409, 'sync_first', 'Sync your profile first.');
+    if (cur.p.tutorial !== 'done') return fail(409, 'tutorial', 'Finish the tutorial first.');
+    const expose = (entry: ReturnType<TournamentStore['get']>) => entry && ({
+      period: entry.period, mode: entry.mode, wins: entry.wins, losses: entry.losses, claimed: entry.claimed,
+    });
+    const exposeTicket = ({room, period, mode, issued, expires, event}: Ticket) => ({room, period, mode, issued, expires, event});
+    if (b.action === 'read') {
+      const state = this.tournament.read(id, mode, period, now);
+      const catchUp = state.earlier
+        .flatMap(e => bracket.filter(prize => e.wins >= prize.wins && !e.claimed.includes(prize.wins)).map(prize => ({period: e.period, tier: prize.wins, prize: prize.prize})));
+      return ok({...window, entry: expose(state.entry), active: state.active ? exposeTicket(state.active) : null, catchUp});
+    }
+    if (b.action === 'enter') return ok({...window, entry: expose(this.tournament.enter(id, mode, now))});
+    if (b.action === 'start') {
+      if (mode === 'weekly' && !event) return fail(409, 'tournament_unavailable', 'No weekly rule is available.');
+      const raw = b.deck;
+      if (!Array.isArray(raw) || !raw.every(c => typeof c === 'string' && Object.hasOwn(CARDS, c) && Object.hasOwn(cur.p.cards, c)) || deckProblem(raw)) {
+        return fail(400, 'tournament_deck', 'Choose a valid deck that you own.');
+      }
+      const deck = raw as CardId[];
+      const ticketId = [...crypto.getRandomValues(new Uint8Array(12))].map(n => n.toString(16).padStart(2, '0')).join('');
+      const loadout: Loadout = {
+        seed: crypto.getRandomValues(new Uint32Array(1))[0],
+        botTrophies: Math.max(cur.p.trophies, this.verifiedTrophies(id)),
+        deck: deck.slice(), levels: Object.fromEntries(deck.map(c => [c, cur.p.cards[c]!.level])),
+        towerLevel: towerLevel(cur.p),
+      };
+      const ticket = this.tournament.makeTicket(id, {room: ticketId, mode, period, issued: now, expires: now + 15 * 60_000, loadout, event}, now);
+      if (!ticket) return fail(409, 'tournament_closed', 'Enter an active challenge before playing.');
+      if (ticket.expires <= now) return fail(409, 'tournament_settling', 'The last round is still settling.');
+      const {options, bot} = tournamentBotOptions(ticket.loadout, ticket.event);
+      const cfg: TournamentRoomConfig = {ticket: ticket.room, owner: id, mode: ticket.mode, period: ticket.period,
+        expires: ticket.expires, options, opponent: {name: bot.name, skill: bot.skill}, pace: this.pace > 0};
+      try {
+        const room = this.env.ROOM.get(this.env.ROOM.idFromName(`tournament:${ticket.room}`));
+        const claim = await room.fetch('https://room/claim-tournament', {method: 'POST', body: JSON.stringify(cfg)});
+        if (claim.ok) {
+          this.tournament.markOpened(ticket.room);
+          return ok({ticket: exposeTicket(ticket)});
+        }
+      } catch { /* a retry opens the same reservation rather than another match */ }
+      return fail(503, 'tournament_room', 'Could not open the challenge. Try again to resume the same round.');
+    }
+    // Only the Room can settle a tournament. Browser replay payloads are never accepted here.
+    if (b.action === 'claim') {
+      if (typeof b.period !== 'number' || !Number.isSafeInteger(b.period) || b.period > period || b.period < period - 4 || typeof b.tier !== 'number') {
+        return fail(400, 'bad_request', 'Invalid challenge reward.');
+      }
+      let reward: ReturnType<typeof grantChest> | undefined;
+      const taken = this.tournament.take(id, mode, b.period, b.tier, kind => {
+        reward = grantChest(cur.p, kind, arenaIndex(cur.p.trophies));
+        this.sql.exec('UPDATE progress SET data=?, ver=? WHERE id=?', JSON.stringify(progressOf(cur.p)), cur.row.ver + 1, id);
+        return true;
+      });
+      return taken ? ok({entry: expose(taken.entry), reward}) : fail(409, 'tournament_reward', 'This reward is unavailable or was already claimed.');
+    }
+    return fail(400, 'bad_request', 'Unknown tournament action.');
   }
 
   private questJournal(id: string, b: Body, now: number): ApiResult {

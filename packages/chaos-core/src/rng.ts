@@ -31,6 +31,8 @@ export class Rng {
     }
     return arr;
   }
+  /** Resume a server-owned generator, including the valid uint32 state zero. */
+  restoreState(state: number): void { this.s = state >>> 0; }
   get state(): number {
     return this.s;
   }
