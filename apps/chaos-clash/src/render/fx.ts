@@ -517,6 +517,9 @@ export class FxRenderer {
   /** Reactor Rex: how lit its dorsal plates are (0..1, filling tail to neck) per unit id; the unit renderer reads it */
   readonly plateGlow = new Map<number, number>();
   rexBreathMouth?: (id: number) => THREE.Vector3 | undefined;
+  zeppelinMuzzle?: (id: number) => THREE.Vector3 | undefined;
+  private readonly zeppelinCues: Extract<SimEvent, {type:'zeppelin-charge'}>[] = [];
+
   private breathScorchAt = new Map<number, number>();
 
   /** Atomic Breath: plates light up bottom to top while it charges, then a blue plasma beam
@@ -710,7 +713,7 @@ export class FxRenderer {
         break;
       }
       case 'zeppelin-charge': {
-        const high=toWorld(ev.x,ev.y,1.92), target=toWorld(ev.tx,ev.ty,1.22);
+        const high=this.zeppelinMuzzle?.(ev.id)?.clone() ?? toWorld(ev.x,ev.y,1.92), target=toWorld(ev.tx,ev.ty,1.22);
         beam(high,target,.26,side.clone().lerp(new THREE.Color('#ffffff'),.56),.20);
         if(!reduce)beam(high,target,.08,new THREE.Color('#ffffff'),.16);
         this.burst('flash',target,'#eaffff',.38,1.44,.21,.89);
@@ -735,8 +738,13 @@ export class FxRenderer {
       switch (ev.type) {
         case 'expansionFx': this.expansion(ev); break;
         case 'bumperworks-rebound': case 'whistleworks-shot': case 'sneakquake':
-        case 'lid-pop': case 'momentum': case 'zeppelin-charge': case 'zeppelin-ward':
+        case 'lid-pop': case 'momentum': case 'zeppelin-ward':
           this.frontierCue(ev); break;
+        case 'zeppelin-charge':
+          // Resolve after UnitRenderer.update so the point matches this frame's skin pose.
+          if (this.zeppelinMuzzle && this.zeppelinCues.length < 16) this.zeppelinCues.push(ev);
+          else this.frontierCue(ev);
+          break;
         case 'hit': {
           const e = sim.entity(ev.id) ?? sim.entities.find((x) => x.id === ev.id);
           const h = e?.kind === 'tower' ? (e.towerType === 'main' ? 3.2 : 2.6) : e?.flying ? 2.0 : 1.1;
@@ -1164,6 +1172,8 @@ export class FxRenderer {
 
   // ---------------------------------------------------------------- per frame
   update(dt: number, sim: Simulation, alpha: number, camera: THREE.Camera, width: number, height: number) {
+    for (const cue of this.zeppelinCues) this.frontierCue(cue);
+    this.zeppelinCues.length = 0;
     const camQ = camera.quaternion;
     this.frameNo++;
     this.bigFx.update(dt, camera, width, height);

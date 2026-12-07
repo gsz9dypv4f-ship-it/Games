@@ -225,8 +225,10 @@ describe('procedural Blender models (GOD cards)', () => {
 const refreshed: Record<string, keyof typeof CLASS> = {
   octoOverlord:'giant', junkGolem:'giant', phoenix:'giant', riftjawLeviathan:'giant',
   theGrandBrass:'giant', mechTitan:'giant', thunderRhino:'medium', mirrorKnight:'troop',
+  wreckingDuchess:'medium', mutinyMoon:'medium', woollyMammoth:'giant', grudgeGorilla:'troop',
+  zeppelinZapper:'medium', bellhopBehemoth:'medium',
 };
-describe('licensed model refresh batch 1', () => {
+describe('licensed model refresh', () => {
   it('loads one skinned primitive per LOD, with the same named joints and combat clips', () => {
     const ids = new Set((JSON.parse(readFileSync(new URL('../models/model-credits.json', import.meta.url),'utf8')) as
       {cardId:string;kind:string}[]).filter(row => row.kind === 'model').map(row => row.cardId));
@@ -256,4 +258,24 @@ describe('licensed model refresh batch 1', () => {
       expect(joints[0],card).toEqual(joints[1]);
     }
   });
+});
+
+it('both Zeppelin LODs carry the actual discharge attachment under their emitter joint', () => {
+  const points: unknown[] = [];
+  for (const tier of ['high','low'] as const) {
+    const info = manifest.zeppelinZapper[tier];
+    const b = readFileSync(new URL(info.file,DIR));
+    const g = JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString()) as Glb & {
+      nodes: {name:string;children?:number[];translation?:number[]}[];
+    };
+    const marker = g.nodes.findIndex(n=>n.name==='FX_Discharge_Tip');
+    const emitter = g.nodes.findIndex(n=>n.name==='emitter');
+    expect(marker).toBeGreaterThanOrEqual(0);
+    expect(emitter).toBeGreaterThanOrEqual(0);
+    expect(g.skins[0].joints).toContain(emitter);
+    expect(g.nodes[emitter].children).toContain(marker);
+    expect(g.nodes[marker].translation?.every(Number.isFinite)).toBe(true);
+    points.push(g.nodes[marker].translation);
+  }
+  expect(points[0]).toEqual(points[1]);
 });

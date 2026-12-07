@@ -88,5 +88,95 @@
     "license": "CC0-1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "changes": "Adapted armour, sword and shield to the battle rig; retargeted the seven clips, added team colours, model portraits and two phone LODs."
+  },
+  {
+    "cardId": "woollyMammoth",
+    "assetTitle": "Woolly Mammoth",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/woolly-mammoth",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted the fur and ivory body to the existing mammoth rig and six combat clips, added forged team enamel saddles and phone LODs, refitted the existing Permafrost tusk attachments and rendered a new portrait."
+  },
+  {
+    "cardId": "zeppelinZapper",
+    "assetTitle": "Steampunk Airship",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/steampunk-airship",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Reshaped donor airframe, preserved brass cage texture, added team-painted panels, overhauled prop engines, added relay crown and animated discharge coil, created shared skin with eight in-place clips, packed two phone LODs and rendered card portrait."
+  },
+  {
+    "cardId": "mutinyMoon",
+    "assetTitle": "Moon 3D Models for Web, AR, and Animation (Moon Small GLB)",
+    "kind": "model",
+    "author": "NASA’s Goddard Space Flight Center / Scientific Visualization Studio",
+    "sourceUrl": "https://svs.gsfc.nasa.gov/14959/",
+    "license": "Public domain (NASA SVS)",
+    "licenseUrl": "https://science.nasa.gov/svs/svs-help/",
+    "changes": "Re-shaped and reduced the surveyed lunar geometry into the crescent hull and three flight moonlets; re-atlased the LRO texture. No NASA endorsement implied."
+  },
+  {
+    "cardId": "mutinyMoon",
+    "assetTitle": "Pirate Ship",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/pirate-ship",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Trimmed the galleon topside into the lunar hull, re-atlased the timbers and team-colour sails, reduced to two LODs, animated the flight rig and rendered the card portrait."
+  },
+  {
+    "cardId": "wreckingDuchess",
+    "assetTitle": "Excavator",
+    "kind": "model",
+    "author": "Tevy",
+    "sourceUrl": "https://tevy.dev/models/excavator",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Reduced and repainted the tracked chassis, deck and boom; added the open cab, ball and chain, six clips and a model portrait."
+  },
+  {
+    "cardId": "wreckingDuchess",
+    "assetTitle": "Cartoon Princess Character",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/cartoon-princess-character",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted the helmet, crown and costume for the Duchess pilot visible in the open cab."
+  },
+  {
+    "cardId": "grudgeGorilla",
+    "assetTitle": "Silverback Gorilla",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/silverback-gorilla",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Added a knuckle-walking skeleton, hand wraps and broad team-colour saddle; adapted active and reactive animations, LODs and portrait."
+  },
+  {
+    "cardId": "bellhopBehemoth",
+    "assetTitle": "Bellhop Character",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/bellhop-character",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted porter body, livery and staging to gameplay rig; seven clips, two compact LODs and portraits."
+  },
+  {
+    "cardId": "bellhopBehemoth",
+    "assetTitle": "Gong on Stand",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/gong-on-stand",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Extracted and mounted its gong disk; built and aligned the bell-striker animation."
   }
 ]
