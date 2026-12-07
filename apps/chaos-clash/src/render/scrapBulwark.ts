@@ -74,6 +74,8 @@ export class ScrapBulwarkInstances {
       return mesh;
     };
     this.meshes = [create(asset.maps[0]), create(asset.maps[isAlternatePalette() ? 2 : 1])];
+    this.meshes[0].name = 'evolution-scrap-bulwark-blue';
+    this.meshes[1].name = 'evolution-scrap-bulwark-rival';
   }
 
   begin() { this.counts[0] = this.counts[1] = 0; }

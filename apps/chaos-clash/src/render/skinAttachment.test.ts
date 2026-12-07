@@ -45,7 +45,7 @@ describe('Scrap Bot ornament', () => {
       sim.step();
       const e=sim.entities.findLast(e=>e.card===card&&e.owner===seat)!;
       expect(e).toBeDefined();
-      expect(wearsScrapBulwark(e.card,sim.evolutionStatus(e.owner).equipped,e.evolved,e.clone)).toBe(play===2);
+      expect(wearsScrapBulwark(e.card,sim.evolutionStatus(e.owner)?.equipped ?? null,e.evolved,e.clone)).toBe(play===2);
     }
     expect(wearsScrapBulwark('scrapBot',null,'scrapBot',false)).toBe(false);
     expect(wearsScrapBulwark('scrapBot','scrapBot','scrapBot',true)).toBe(false);

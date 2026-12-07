@@ -201,7 +201,7 @@ export class UnitRenderer {
     this.towerArt = ThemedTowerPack.forScene(scene, towerTier);
     // A valid equipped slot opts into preparation, not visibility. The simulated deployment gates each draw.
     if (scans?.get('scrapBot')?.skin?.scrapBulwarkBone != null
-      && sim.players.some(p => sim.evolutionStatus(p.seat).equipped === 'scrapBot')) {
+      && sim.players.some(p => sim.evolutionStatus(p.seat)?.equipped === 'scrapBot')) {
       void import('./scrapBulwark').then(({ ScrapBulwarkInstances }) => {
         if (!this.disposed) this.scrapBulwark = new ScrapBulwarkInstances(scene);
       }).catch(() => { /* asset is optional; retain stock renderer */ });
@@ -519,7 +519,7 @@ export class UnitRenderer {
       (v.root ??= new THREE.Matrix4()).copy(root);
       v.kind = kind; v.team = colorOf(e.team); v.flying = e.flying;
       v.scrapBulwark = kind === 'scrapBot' && e.evolved === 'scrapBot'
-        && wearsScrapBulwark(e.card, sim.evolutionStatus(e.owner).equipped, e.evolved, e.clone);
+        && wearsScrapBulwark(e.card, sim.evolutionStatus(e.owner)?.equipped ?? null, e.evolved, e.clone);
 
       // colour: hit flash / frozen / stunned / deploying
       tint.copy(WHITE);
