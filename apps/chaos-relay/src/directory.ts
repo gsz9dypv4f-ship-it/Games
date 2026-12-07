@@ -68,6 +68,10 @@ export const SYNC_MAX_BATTLES = 10;
 export const PAIR_RESULTS_PER_DAY = 3;
 export const EARLY_FORFEIT_TICKS = 60 * TICK_RATE;
 const DAY_MS = 24 * 3600_000;
+// A retired match may sync ordinary progress for seven days from issuance.
+// Its receipt is never a live ticket for quests, ranked, masteries, or the pass.
+const EVOLUTION_SYNC_TTL = 7 * DAY_MS;
+const EVOLUTION_SYNC_SWEEP = 256;
 /** how many recent battle seeds are remembered (the same battle can't count twice) */
 const SEEDS_KEPT = 200;
 /**
@@ -101,6 +105,8 @@ function sharedFavourite(stats: unknown): { fav: string | null } | null {
 }
 
 interface PlayerRow { id: string; keyhash: string; name: string | null; name_lc: string | null; tag: string | null; renamed_at: number | null; trophies: number; best: number; level: number; fav: string | null; wins: number; [k: string]: SqlStorageValue }
+
+type BotTicket = { player: string; seed: number; bot_trophies: number; created: number; evolution: string | null }
 
 interface ProgressRow { id: string; data: string; ver: number; at: number; last_battle: number; seeds: string; migrated: number; [k: string]: SqlStorageValue }
 
@@ -145,8 +151,13 @@ export class Directory extends DurableObject<Env> {
     this.sql.exec('CREATE TABLE IF NOT EXISTS quest_bot_receipts (player TEXT NOT NULL, seed INTEGER NOT NULL, PRIMARY KEY (player, seed))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS matches (id TEXT PRIMARY KEY, player TEXT NOT NULL, seed INTEGER NOT NULL, bot_trophies INTEGER NOT NULL, created INTEGER NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS matches_player ON matches (player)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS matches_created ON matches (created)');
     const matchCols = this.sql.exec<{name:string}>('PRAGMA table_info(matches)').toArray();
     if (!matchCols.some(c=>c.name==='evolution')) this.sql.exec('ALTER TABLE matches ADD COLUMN evolution TEXT');
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS evolution_sync_receipts (
+      id TEXT PRIMARY KEY NOT NULL, player TEXT NOT NULL, seed INTEGER NOT NULL, bot_trophies INTEGER NOT NULL,
+      created INTEGER NOT NULL, evolution TEXT NOT NULL)`);
+    this.sql.exec('CREATE INDEX IF NOT EXISTS evolution_sync_by_age ON evolution_sync_receipts (created, id)');
     // server-stored progress: the whole economy part of the profile as JSON, a version counter, the
     // time of the last change the server accepted, the end of the last battle and recent battle seeds
     // online 1v1 results already counted (a match counts once, however often it's reported)
@@ -501,16 +512,34 @@ export class Directory extends DurableObject<Env> {
 
   // ------------------------------------------------------------------ verified trophies + leaderboard
 
+  /** Preserve the server's original setup without keeping the ranked ticket live. */
+  private retireBotTicket(id: string, now: number) {
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec(`INSERT OR IGNORE INTO evolution_sync_receipts
+        SELECT id, player, seed, bot_trophies, created, evolution FROM matches
+        WHERE id = ? AND created >= ? AND evolution IS NOT NULL`, id, now - EVOLUTION_SYNC_TTL);
+      this.sql.exec('DELETE FROM matches WHERE id = ?', id);
+    });
+  }
+
   /** a bot battle is about to start: the server picks the seed (and how strong the bot is) */
   private newMatch(me: PlayerRow, b: Body, now: number) {
-    this.sql.exec('DELETE FROM matches WHERE created < ?', now - MATCH_TTL);
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec(`DELETE FROM evolution_sync_receipts WHERE id IN (
+        SELECT id FROM evolution_sync_receipts WHERE created < ? ORDER BY created, id LIMIT ?
+      )`, now - EVOLUTION_SYNC_TTL, EVOLUTION_SYNC_SWEEP);
+      this.sql.exec(`INSERT OR IGNORE INTO evolution_sync_receipts
+        SELECT id, player, seed, bot_trophies, created, evolution FROM matches
+        WHERE created >= ? AND created < ? AND evolution IS NOT NULL`, now - EVOLUTION_SYNC_TTL, now - MATCH_TTL);
+      this.sql.exec('DELETE FROM matches WHERE created < ?', now - MATCH_TTL);
+    });
     // a battle of yours that never reported back (closed mid-battle?) counts as lost once it is
     // too old to still be running; at most 3 can wait at a time (the oldest one is counted lost)
     let v = (me.vtrophies as number) ?? 0;
     const waiting = this.sql.exec<{ id: string; created: number }>('SELECT id, created FROM matches WHERE player = ? ORDER BY created DESC', me.id).toArray();
     for (const [i, w] of waiting.entries()) {
       if (i >= 2 || w.created < now - ABANDON_MS) {
-        this.sql.exec('DELETE FROM matches WHERE id = ?', w.id);
+        this.retireBotTicket(w.id, now);
         v = this.applyOutcome(me.id, v, 'loss', now);
       }
     }
@@ -535,7 +564,7 @@ export class Directory extends DurableObject<Env> {
 
   private result(me: PlayerRow, b: Body, now: number): ApiResult {
     const id = typeof b.match === 'string' ? b.match : '';
-    const m = this.sql.exec<{ id: string; player: string; seed: number; bot_trophies: number; created: number; evolution: string | null }>('SELECT * FROM matches WHERE id = ?', id).toArray()[0];
+    const m = this.sql.exec<BotTicket>('SELECT * FROM matches WHERE id = ?', id).toArray()[0];
     if (!m || m.player !== me.id) return fail(404, 'not_found', 'That battle is unknown or already counted.');
     // card levels are checked against the server's copy of your progress, so there must be one
     // (without it any deck at any level was accepted)
@@ -548,15 +577,16 @@ export class Directory extends DurableObject<Env> {
     if (b.forfeit !== true && rec && typeof rec === 'object' && Number.isInteger(rec.result?.tick) && now - m.created < (rec.result.tick / TICK_RATE) * 1000 * this.pace) {
       return ok({ verified: false, reason: 'too fast', vtrophies: before, change: 0 });
     }
-    this.sql.exec('DELETE FROM matches WHERE id = ?', id);
     // leaving a battle early = a loss (no need to check: it only costs the one who reports it)
     if (b.forfeit === true) {
+      this.sql.exec('DELETE FROM matches WHERE id = ?', id);
       const after = this.applyOutcome(me.id, before, 'loss', now);
       return ok({ verified: true, outcome: 'loss', vtrophies: after, change: after - before, rank: this.rankOf(me.id) });
     }
     // a battle that fails the check counts as lost, like one never reported: otherwise sending a
     // broken record after losing would dodge the loss (audit S4)
     const lost = (reason: string) => {
+      this.sql.exec('DELETE FROM matches WHERE id = ?', id);
       const after = this.applyOutcome(me.id, before, 'loss', now);
       return ok({ verified: false, reason, outcome: 'loss', vtrophies: after, change: after - before, rank: this.rankOf(me.id) });
     };
@@ -568,6 +598,8 @@ export class Directory extends DurableObject<Env> {
     let played:MasteryBattleCounts|undefined;
     const v = verifyBotMatch(rec,this.mastery?(proof)=>{played=proof;}:undefined);
     if (!v.ok) return lost(v.reason);
+    // /result settles ranked separately from the phone's ordinary progress sync.
+    this.retireBotTicket(id, now);
     const receipt=verifiedBotCrowns({id,player:me.id,created:m.created},v);
     if(receipt)this.season?.recordVerifiedBattle(receipt,now);
     if(played)this.mastery?.record({owner:me.id,match:id,source:'ranked-bot',standardCompleted:true,win:v.winner===0,plays:played});
@@ -797,6 +829,7 @@ export class Directory extends DurableObject<Env> {
     }
     const rejected: Array<{ i: number; reason: string }> = [];
     const chestAwards: ConfirmedShardAward[] = [];
+    const usedEvolutionReceipts: string[] = [];
     let applied = 0, battles = 0;
     for (const [i, raw] of ops.entries()) {
       if (!raw || typeof raw !== 'object' || typeof raw.t !== 'string') { rejected.push({ i, reason: 'bad op' }); applied++; continue; }
@@ -809,7 +842,13 @@ export class Directory extends DurableObject<Env> {
       const op = { ...raw, at: Math.max(at, Math.min(now, int(raw.at, 0, now))), tz } as TimedOp;
       const slot = op.t === 'open' ? int(op.slot, 0, 3) : -1;
       const chest = this.evolutions && slot >= 0 ? p.chests[slot]?.kind : undefined;
-      const why = this.opProblem(me, p, op, lastBattle, seeds);
+      const original = op.t === 'battle' && op.match
+        ? this.sql.exec<BotTicket>('SELECT * FROM matches WHERE id = ?', String(op.match)).toArray()[0]
+        : undefined;
+      const retired = !original && op.t === 'battle' && op.match
+        ? this.sql.exec<BotTicket>('SELECT * FROM evolution_sync_receipts WHERE id = ? AND created >= ?', String(op.match), now - EVOLUTION_SYNC_TTL).toArray()[0]
+        : undefined;
+      const why = this.opProblem(me, p, op, lastBattle, seeds, original ?? retired);
       const r = why ? { ok: false as const, reason: why } : applyOp(p, op, { verify: true, verifiedTrophies: this.verifiedTrophies(me.id), minBotTrophies: op.t === 'battle' && !op.match ? p.trophies : undefined,
         onVerifiedBattle: op.t === 'battle' ? (won, counters, crowns, played) => {
           // Offline battles still earn the ordinary economy. Timed quest progress needs a
@@ -836,7 +875,11 @@ export class Directory extends DurableObject<Env> {
         if (chest === 'legendary' || chest === 'chaos') {
           chestAwards.push({owner:me.id, source:'chest', tier:chest, receipt:`slots:${p.stats.chestsOpened ?? 0}`});
         }
-        if (op.t === 'battle') { lastBattle = op.at; seeds = [...seeds, op.record.seed].slice(-SEEDS_KEPT); }
+        if (op.t === 'battle') {
+          lastBattle = op.at;
+          seeds = [...seeds, op.record.seed].slice(-SEEDS_KEPT);
+          if (retired) usedEvolutionReceipts.push(String(op.match));
+        }
       }
       applied++;
     }
@@ -847,8 +890,9 @@ export class Directory extends DurableObject<Env> {
     const saveProgress = () => {
       this.sql.exec('UPDATE progress SET data = ?, ver = ?, at = ?, last_battle = ?, seeds = ?, tz = ?, tz_at = ? WHERE id = ?', JSON.stringify(prog), ver, at, lastBattle, JSON.stringify(seeds), tz, tzAt, me.id);
     };
-    if (this.evolutions && chestAwards.length) this.ctx.storage.transactionSync(() => {
+    if (chestAwards.length || usedEvolutionReceipts.length) this.ctx.storage.transactionSync(() => {
       saveProgress();
+      for (const id of usedEvolutionReceipts) this.sql.exec('DELETE FROM evolution_sync_receipts WHERE id = ? AND player = ?', id, me.id);
       for (const receipt of chestAwards) this.evolutions!.recordInPrizeTransaction(receipt);
     });
     else saveProgress();
@@ -858,7 +902,7 @@ export class Directory extends DurableObject<Env> {
   }
 
   /** checks only the server can make (time, replays of old battles, the bot the server picked) */
-  private opProblem(me: PlayerRow, p: Profile, op: TimedOp, lastBattle: number, seeds: number[]): string | null {
+  private opProblem(me: PlayerRow, p: Profile, op: TimedOp, lastBattle: number, seeds: number[], ticket: BotTicket | undefined): string | null {
     if (op.t === 'road') {
       if (!Number.isInteger(op.i) || op.i < 0) return 'unknown milestone';
       const m = TROPHY_ROAD[op.i];
@@ -874,7 +918,7 @@ export class Directory extends DurableObject<Env> {
     const ms = (r.result.tick / TICK_RATE) * 1000 * this.pace;
     if (lastBattle && op.at - lastBattle < ms) return 'too fast';
     if (op.match) {
-      const m = this.sql.exec<{ player: string; seed: number; bot_trophies: number; created: number; evolution: string | null }>('SELECT * FROM matches WHERE id = ?', String(op.match)).toArray()[0];
+      const m = ticket;
       if (m && (m.player !== me.id || m.seed !== r.seed || m.bot_trophies !== r.botTrophies)) return 'wrong battle';
       if (m && op.at - m.created < ms) return 'too fast';
       if (r.evolution !== this.lockedEvolution(m?.evolution,r)) return 'evolution differs from match ticket';
