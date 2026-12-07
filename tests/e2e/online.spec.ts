@@ -184,7 +184,9 @@ test('online 1v1: a dropped connection comes back and catches up; Rematch starts
   const second = await state(a);
   expect(second.seed).not.toBe(first.sa.seed);
   await a.getByRole('button', { name: 'Match options' }).click();
-  await a.getByRole('button', { name: /Leave/ }).click();
+  await a.getByRole('button', { name: 'Leave match' }).click();
+  // the battle HUD asks first ("It counts as a loss"), like chaos.spec
+  await a.getByRole('alertdialog', { name: 'Leave this match?' }).getByRole('button', { name: 'Leave', exact: true }).click();
   // Ana left mid-match: Ben wins
   await expect(b.locator('.cc-online h2')).toHaveText('You won!', { timeout: 30_000 });
   await expect(b.locator('.cc-online .sub')).toContainText('Ana left the match');
