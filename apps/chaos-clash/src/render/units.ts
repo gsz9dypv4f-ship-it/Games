@@ -99,6 +99,7 @@ interface Visual {
   /** charging last frame / when the last blow landed (the Thunder Rhino's charge clip) */
   wasCharging?: boolean; chargedBlow?: boolean;
   riftImpact?: number;
+  externalAbility?: number;
   /** Mouth on the actual rendered instance, only valid while breathing. */
   rexMouth?: THREE.Vector3;
   rexMouthLive?: boolean;
@@ -489,6 +490,12 @@ export class UnitRenderer {
         if(v&&ev.phase==='charge')v.grandBrass={time,x:ev.tx,y:ev.ty};
         if(v&&ev.phase==='interrupt')v.grandBrass=undefined;
       }
+      if (ev.type === 'ability' && (ev.card === 'phoenix' || ev.card === 'octoOverlord' || ev.card === 'junkGolem')) {
+        for (const id of ev.ids) {
+          const v = this.visuals.get(id);
+          if (v) v.externalAbility = time;
+        }
+      }
       if (ev.type === 'attack') {
         const v = this.visuals.get(ev.id);
         if (v) { v.attack = time; v.attacks = (v.attacks ?? 0) + 1; v.chargedBlow = !!v.wasCharging; }
@@ -660,7 +667,7 @@ export class UnitRenderer {
           const riftAnim = e.riftMotion
             ? Math.max(0, sim.tick + alpha - e.riftMotion.start) / TICK_RATE
             : v.riftImpact !== undefined && time - v.riftImpact < .35 ? 1.08 + (time - v.riftImpact) * 1.7 : null;
-          this.writeSkin(sc, root, v.scanH, v, time, ct, e.id, riftAnim !== null && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: riftAnim } : lid && popAge<=.52 && sc.scan.skin.anim.clips.shield_pop ? {clip:'shield_pop',t:Math.max(0,popAge)} : v.grandBrass&&sc.scan.skin.anim.clips.ability ? {clip:'ability',t:Math.max(0,time-v.grandBrass.time)} : v.moonfallWindup!==undefined && time-v.moonfallWindup<.55 && sc.scan.skin.anim.clips.attack_alt ? {clip:'attack_alt',t:Math.max(0,time-v.moonfallWindup)} : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
+          this.writeSkin(sc, root, v.scanH, v, time, ct, e.id, riftAnim !== null && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: riftAnim } : lid && popAge<=.52 && sc.scan.skin.anim.clips.shield_pop ? {clip:'shield_pop',t:Math.max(0,popAge)} : v.grandBrass&&sc.scan.skin.anim.clips.ability ? {clip:'ability',t:Math.max(0,time-v.grandBrass.time)} : v.moonfallWindup!==undefined && time-v.moonfallWindup<.55 && sc.scan.skin.anim.clips.attack_alt ? {clip:'attack_alt',t:Math.max(0,time-v.moonfallWindup)} : v.externalAbility !== undefined && sc.scan.skin.anim.clips.ability && time - v.externalAbility < clipSeconds(sc.scan.skin.anim, 'ability') ? {clip:'ability',t:Math.max(0,time-v.externalAbility)} : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
         } else this.writeScan(sc, kind, root, v.scanH, st.move, v, time, ct);
       }
       v.wasCharging = e.charging;

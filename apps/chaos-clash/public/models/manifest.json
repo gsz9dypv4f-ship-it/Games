@@ -222,31 +222,31 @@
   "name": "mech-titan",
   "rig": "skinned",
   "pipeline": "astra",
-  "sourceBytes": 909680,
+  "sourceBytes": 5978432,
   "heightK": 1.5519643193,
   "high": {
    "file": "mech-titan.high.glb",
-   "tris": 5432,
-   "bytes": 255220,
+   "tris": 8273,
+   "bytes": 722460,
    "bones": 16,
    "texture": {
     "atlas": 1024,
-    "atlasBytes": 14788,
-    "mask": 512,
-    "maskBytes": 602
+    "atlasBytes": 204302,
+    "mask": 256,
+    "maskBytes": 28110
    },
    "rig": {}
   },
   "low": {
    "file": "mech-titan.low.glb",
-   "tris": 3920,
-   "bytes": 201404,
+   "tris": 3281,
+   "bytes": 395092,
    "bones": 16,
    "texture": {
     "atlas": 512,
-    "atlasBytes": 6318,
-    "mask": 256,
-    "maskBytes": 230
+    "atlasBytes": 71144,
+    "mask": 128,
+    "maskBytes": 8726
    },
    "rig": {}
   },
@@ -1010,74 +1010,73 @@
  },
  "junkGolem": {
   "name": "junk-golem",
-  "rig": "skinned",
   "pipeline": "astra",
-  "sourceBytes": 2028452,
-  "heightK": 1.528,
-  "high": {
-   "file": "junk-golem.high.glb",
-   "tris": 11112,
-   "bytes": 320936,
-   "bones": 18,
-   "texture": {
-    "atlas": 1024,
-    "atlasBytes": 27288,
-    "mask": 512,
-    "maskBytes": 618
-   },
-   "rig": {}
-  },
-  "low": {
-   "file": "junk-golem.low.glb",
-   "tris": 5990,
-   "bytes": 231356,
-   "bones": 18,
-   "texture": {
-    "atlas": 512,
-    "atlasBytes": 10206,
-    "mask": 256,
-    "maskBytes": 244
-   },
-   "rig": {}
-  },
+  "rig": "skinned",
   "sharedRig": true,
+  "sourceBytes": 3652744,
+  "heightK": 1.528,
   "anim": {
-   "fps": 30,
    "clips": {
     "idle": {
-     "frames": 62,
+     "frames": 61,
      "loop": true
     },
     "walk": {
-     "frames": 28,
+     "frames": 49,
      "loop": true
     },
     "attack": {
-     "frames": 36,
+     "frames": 40,
      "loop": false
     },
     "attack_alt": {
-     "frames": 35,
+     "frames": 40,
      "loop": false
     },
     "hit": {
-     "frames": 18,
+     "frames": 19,
      "loop": false
     },
     "death": {
-     "frames": 52,
+     "frames": 47,
      "loop": false
     },
     "deploy": {
-     "frames": 35,
+     "frames": 34,
+     "loop": false
+    },
+    "ability": {
+     "frames": 43,
      "loop": false
     }
    },
-   "stride": 0.1769,
-   "impact": 0.4667,
-   "impactAlt": 0.5,
+   "fps": 30,
+   "stride": 0.2,
+   "impact": 0.5,
    "altUse": "alternate",
-   "impactSource": "measured"
+   "impactAlt": 0.5
+  },
+  "high": {
+   "file": "junk-golem.high.glb",
+   "tris": 10400,
+   "bytes": 571236,
+   "bones": 20,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 138408
+   }
+  },
+  "low": {
+   "file": "junk-golem.low.glb",
+   "tris": 5750,
+   "bytes": 338364,
+   "bones": 20,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 24572
+   }
   }
  },
  "mechaShark": {
@@ -1354,31 +1353,32 @@
   "name": "thunder-rhino",
   "rig": "skinned",
   "pipeline": "astra",
-  "sourceBytes": 2046984,
+  "sourceBytes": 2107028,
   "heightK": 0.99,
+  "noOutline": true,
   "high": {
    "file": "thunder-rhino.high.glb",
-   "tris": 12580,
-   "bytes": 342324,
+   "tris": 11883,
+   "bytes": 565784,
    "bones": 20,
    "texture": {
     "atlas": 1024,
-    "atlasBytes": 27104,
-    "mask": 512,
-    "maskBytes": 618
+    "atlasBytes": 205356,
+    "mask": 1024,
+    "maskBytes": 100
    },
    "rig": {}
   },
   "low": {
    "file": "thunder-rhino.low.glb",
-   "tris": 4980,
-   "bytes": 248224,
+   "tris": 4534,
+   "bytes": 254108,
    "bones": 20,
    "texture": {
     "atlas": 512,
-    "atlasBytes": 10378,
-    "mask": 256,
-    "maskBytes": 244
+    "atlasBytes": 34926,
+    "mask": 512,
+    "maskBytes": 64
    },
    "rig": {}
   },
@@ -1492,31 +1492,31 @@
   "name": "mirror-knight",
   "rig": "skinned",
   "pipeline": "astra",
-  "sourceBytes": 2277732,
+  "sourceBytes": 2044140,
   "heightK": 1.402,
   "high": {
    "file": "mirror-knight.high.glb",
-   "tris": 9869,
-   "bytes": 392420,
+   "tris": 7768,
+   "bytes": 404008,
    "bones": 22,
    "texture": {
     "atlas": 1024,
-    "atlasBytes": 27894,
-    "mask": 512,
-    "maskBytes": 618
+    "atlasBytes": 63862,
+    "mask": 256,
+    "maskBytes": 20760
    },
    "rig": {}
   },
   "low": {
    "file": "mirror-knight.low.glb",
-   "tris": 3898,
-   "bytes": 266380,
+   "tris": 3246,
+   "bytes": 228708,
    "bones": 22,
    "texture": {
     "atlas": 512,
-    "atlasBytes": 10462,
-    "mask": 256,
-    "maskBytes": 244
+    "atlasBytes": 24712,
+    "mask": 128,
+    "maskBytes": 7728
    },
    "rig": {}
   },
@@ -1692,58 +1692,31 @@
  },
  "riftjawLeviathan": {
   "name": "riftjaw-leviathan",
-  "rig": "skinned",
   "pipeline": "astra",
-  "sourceBytes": 1664256,
-  "heightK": 1.1,
-  "high": {
-   "file": "riftjaw-leviathan.high.glb",
-   "tris": 7214,
-   "bytes": 231400,
-   "bones": 20,
-   "texture": {
-    "atlas": 1024,
-    "atlasBytes": 22510,
-    "mask": 512,
-    "maskBytes": 576
-   },
-   "rig": {}
-  },
-  "low": {
-   "file": "riftjaw-leviathan.low.glb",
-   "tris": 3708,
-   "bytes": 171144,
-   "bones": 20,
-   "texture": {
-    "atlas": 512,
-    "atlasBytes": 6494,
-    "mask": 256,
-    "maskBytes": 202
-   },
-   "rig": {}
-  },
+  "rig": "skinned",
   "sharedRig": true,
+  "sourceBytes": 1669768,
+  "heightK": 1.29,
   "anim": {
-   "fps": 30,
    "clips": {
     "idle": {
      "frames": 67,
      "loop": true
     },
     "walk": {
-     "frames": 34,
+     "frames": 49,
      "loop": true
     },
     "attack": {
-     "frames": 42,
+     "frames": 40,
      "loop": false
     },
     "hit": {
-     "frames": 20,
+     "frames": 19,
      "loop": false
     },
     "death": {
-     "frames": 56,
+     "frames": 54,
      "loop": false
     },
     "deploy": {
@@ -1755,9 +1728,31 @@
      "loop": false
     }
    },
+   "fps": 30,
    "stride": 0,
-   "impact": 0.4,
-   "impactSource": "readme"
+   "impact": 0.43333333333333335
+  },
+  "high": {
+   "file": "riftjaw-leviathan.high.glb",
+   "tris": 9399,
+   "bytes": 362964,
+   "bones": 7,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 71796
+   }
+  },
+  "low": {
+   "file": "riftjaw-leviathan.low.glb",
+   "tris": 5150,
+   "bytes": 230076,
+   "bones": 7,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 32552
+   }
   }
  },
  "pinballPunk": {
@@ -2621,74 +2616,69 @@
  },
  "theGrandBrass": {
   "name": "grand-brass",
-  "rig": "skinned",
   "pipeline": "astra",
-  "sourceBytes": 1725944,
-  "heightK": 1.22,
-  "high": {
-   "file": "grand-brass.high.glb",
-   "tris": 11680,
-   "bytes": 291220,
-   "bones": 12,
-   "texture": {
-    "atlas": 1024,
-    "atlasBytes": 8118,
-    "mask": 512,
-    "maskBytes": 634
-   },
-   "rig": {}
-  },
-  "low": {
-   "file": "grand-brass.low.glb",
-   "tris": 5336,
-   "bytes": 171104,
-   "bones": 12,
-   "texture": {
-    "atlas": 512,
-    "atlasBytes": 2976,
-    "mask": 256,
-    "maskBytes": 260
-   },
-   "rig": {}
-  },
+  "rig": "skinned",
+  "lazy": true,
   "sharedRig": true,
+  "sourceBytes": 4482104,
+  "heightK": 1.22,
   "anim": {
-   "fps": 30,
    "clips": {
     "idle": {
      "frames": 49,
      "loop": true
     },
     "walk": {
-     "frames": 31,
+     "frames": 37,
      "loop": true
     },
     "attack": {
-     "frames": 23,
+     "frames": 25,
      "loop": false
     },
     "hit": {
-     "frames": 17,
+     "frames": 18,
      "loop": false
     },
     "death": {
-     "frames": 43,
+     "frames": 48,
      "loop": false
     },
     "deploy": {
-     "frames": 23,
+     "frames": 28,
      "loop": false
     },
     "ability": {
-     "frames": 84,
+     "frames": 85,
      "loop": false
     }
    },
+   "fps": 30,
    "stride": 0.1333,
-   "impact": 0.3,
-   "impactSource": "readme"
+   "impact": 0.3
   },
-  "lazy": true
+  "high": {
+   "file": "grand-brass.high.glb",
+   "tris": 14247,
+   "bytes": 537000,
+   "bones": 17,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 133344
+   }
+  },
+  "low": {
+   "file": "grand-brass.low.glb",
+   "tris": 5800,
+   "bytes": 293908,
+   "bones": 17,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 38242
+   }
+  }
  },
  "zeppelinZapper": {
   "name": "Zeppelin Zapper",
@@ -3096,6 +3086,138 @@
    },
    "stride": 0,
    "impact": 0.34
+  }
+ },
+ "phoenix": {
+  "name": "phoenix",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 1721264,
+  "heightK": 1.58,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 49,
+     "loop": true
+    },
+    "walk": {
+     "frames": 28,
+     "loop": true
+    },
+    "attack": {
+     "frames": 33,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "death": {
+     "frames": 48,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 33,
+     "loop": false
+    },
+    "ability": {
+     "frames": 49,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0,
+   "impact": 0.43333333333333335
+  },
+  "high": {
+   "file": "phoenix.high.glb",
+   "tris": 10300,
+   "bytes": 371080,
+   "bones": 8,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 65594
+   }
+  },
+  "low": {
+   "file": "phoenix.low.glb",
+   "tris": 5400,
+   "bytes": 232744,
+   "bones": 8,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 28742
+   }
+  }
+ },
+ "octoOverlord": {
+  "name": "octo-overlord",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 1919212,
+  "heightK": 1.04,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 49,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 40,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 24,
+     "loop": false
+    },
+    "ability": {
+     "frames": 31,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0,
+   "impact": 0.4
+  },
+  "high": {
+   "file": "octo-overlord.high.glb",
+   "tris": 3176,
+   "bytes": 469972,
+   "bones": 24,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 227428
+   }
+  },
+  "low": {
+   "file": "octo-overlord.low.glb",
+   "tris": 2222,
+   "bytes": 296252,
+   "bones": 24,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 83912
+   }
   }
  }
 }

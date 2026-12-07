@@ -1,0 +1,16 @@
+.cc-model-credits { overflow-wrap: anywhere; }
+.cc-model-credits p, .cc-model-credits h4 { margin: 0; }
+.cc-model-credits .cc-scard > .cc-btn { align-self: start; }
+.cc-model-credit-list { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.cc-model-credit-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.cc-model-credit-links a {
+  color: #234c71;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  text-decoration: underline;
+}
+:root[data-cc-text=large] .cc-model-credits .cc-snote { font-size: 16px; line-height: 1.35; }
+.cc-settings .cc-stabs[hidden] { display: none; }
+.cc-settings-credits-btn { align-self: start; min-height: 44px; }

@@ -15,6 +15,7 @@ import type { Menus } from './menus';
 import { openNameSheet } from './identity';
 import { hasName } from '../online/account';
 import { kitIcon } from './kit';
+import { MODEL_CREDITS_PANEL_ID, modelCreditsPane } from './modelCreditsPane';
 
 /** Keep Play and Save in their existing sheet, with a dedicated cosmetic collection pane. */
 export function openSettings(m: Menus) {
@@ -57,6 +58,30 @@ export function openSettings(m: Menus) {
   };
   const mark = (id: string) => { for (const t of tabs.children) t.setAttribute('aria-current', String((t as HTMLElement).dataset.sec === id)); };
   const showGeneral = () => { cosmeticPane.hidden = true; general.hidden = false; };
+  let creditsScroll = 0;
+  let credits: ReturnType<typeof modelCreditsPane> | undefined;
+  const closeCredits = () => {
+    if (!credits) return;
+    m.cb.click();
+    credits.pane.hidden = true;
+    tabs.hidden = general.hidden = false;
+    box.scrollTop = creditsScroll;
+    creditsButton.focus({ preventScroll: true });
+  };
+  const openCredits = () => {
+    m.cb.click();
+    creditsScroll = box.scrollTop;
+    if (!credits) {
+      credits = modelCreditsPane(closeCredits);
+      box.insertBefore(credits.pane, done);
+    }
+    tabs.hidden = general.hidden = true;
+    credits.pane.hidden = false;
+    box.scrollTop = 0;
+    credits.heading.focus({ preventScroll: true });
+  };
+  const creditsButton = button('Credits', 'small blue cc-settings-credits-btn', openCredits);
+  creditsButton.setAttribute('aria-controls', MODEL_CREDITS_PANEL_ID);
   const back = () => {
     showGeneral();
     box.scrollTop = generalScroll;
@@ -98,10 +123,12 @@ export function openSettings(m: Menus) {
   box.append(tabs, general, cosmeticPane);
   mark('play');
   box.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || cosmeticPane.hidden) return;
+    const creditsOpen = Boolean(credits && !credits.pane.hidden);
+    if (event.key !== 'Escape' || (cosmeticPane.hidden && !creditsOpen)) return;
     event.preventDefault();
     event.stopPropagation();
-    back();
+    if (creditsOpen) closeCredits();
+    else back();
   });
   box.addEventListener('scroll', () => {
     if (general.hidden) return;
@@ -179,6 +206,7 @@ export function openSettings(m: Menus) {
   note('Auto picks Low graphics on phones and older devices (simpler models, no glow, smoother).');
   seg('Units', [['scans', 'Scanned'], ['classic', 'Cartoon']], () => m.s.models, (v) => { m.s.models = v as Settings['models']; }, 'Unit look');
   note('Use scanned or cartoon models. Tower skins and card backs are in Cosmetics.');
+  into.appendChild(creditsButton);
   // battle emotes: pick 4 of 8
   const emo = section('emotes', kitIcon('spark'), 'Battle emotes', 'Choose reactions for the battle bubble.', cosmeticPane);
   emo.tabIndex = -1;
@@ -302,8 +330,8 @@ export function openSettings(m: Menus) {
     ir.appendChild(button('Show me how', 'small blue', () => { m.snd('click'); m.closeSheet(); showInstallGuide(m.overlayParent, (n) => m.snd(n)); }));
     ia.appendChild(ir);
   }
-  const row = el('div', 'cc-row cc-sdone');
-  row.appendChild(button('Done', 'sun', close));
-  box.appendChild(row);
+  const done = el('div', 'cc-row cc-sdone');
+  done.appendChild(button('Done', 'sun', close));
+  box.appendChild(done);
   m.openSheet(box, 'Settings');
 }

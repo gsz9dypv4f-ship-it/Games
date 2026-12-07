@@ -293,9 +293,12 @@ function readmeImpact(cfg) { return cfg.impact; }
 
 const manifestPath = join(OUT, 'manifest.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+const credits = JSON.parse(readFileSync(join(ROOT, 'apps/chaos-clash/src/models/model-credits.json'), 'utf8'));
+const external = new Set(credits.filter((c) => c.kind === 'model').map((c) => c.cardId));
+if (ONLY && external.has(ONLY)) throw new Error(`${ONLY} uses externally sourced runtime art; see MODEL-CREDITS.md`);
 const report = [];
 for (const [kind, cfg] of Object.entries(UNITS)) {
-  if (ONLY && kind !== ONLY) continue;
+  if (external.has(kind) || (ONLY && kind !== ONLY)) continue;
   const high = await packLevel(kind, cfg, 'high');
   const low = await packLevel(kind, cfg, 'low');
   // both levels must share the skeleton (the low model is the High tier's outline shell)
