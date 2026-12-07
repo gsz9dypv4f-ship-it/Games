@@ -58,7 +58,8 @@ test('only server-checked battles count on the leaderboard; it shows the top and
   // re-runs it, refuses it, and its copy (no win) comes back
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await battle(page, true);
-  await expect(page.locator('.cc-toast')).toContainText("couldn't be confirmed by the server", { timeout: 30_000 });
+  // (toasts stack: the first battle's "Leaderboard: ... (verified)" toast may still be showing)
+  await expect(page.locator('.cc-toast', { hasText: "couldn't be confirmed by the server" })).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => (window.__chaos!.syncInfo!() as { status: string }).status === 'synced', null, { timeout: 30_000 });
   const a2 = await account(page);
   expect(a2.local).toBe(a1.local);
