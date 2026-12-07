@@ -487,3 +487,38 @@ Octo Overlord, Junk Golem, Phoenix, Riftjaw Leviathan, The Grand Brass, Mech Tit
 - **Verdict:** OK. Nothing to fix.
 - **Owner review:** keeping Phoenix, Thunder Rhino, Mirror Knight, Mech Titan and Riftjaw Leviathan.
   - **Pending:** Astra is replacing Junk Golem and Octo Overlord again, and is fixing The Grand Brass card portrait, which has no frame. When those fixes land, audit them, check that the old Junk Golem and Octaminator credits are gone or replaced, and check that the Grand Brass portrait has its frame.
+
+### Batch 2: #181 (6 Epic and Legendary models)
+
+Wrecking Duchess, Mutiny Moon, Woolly Mammoth, Grudge Gorilla, Zeppelin Zapper, Bellhop Behemoth.
+Mimic Muncher and Cyber Yeti stay unchanged for a later pass.
+
+- **Licences:** all nine source assets are in the credits ledger and on the Credits screen.
+  - Mint models: CC0; checked on the Woolly Mammoth page, which says every model in that library is CC0.
+  - Excavator (tevy.dev): CC0; checked on its page.
+  - Moon (NASA Goddard SVS): NASA media; the page asks for credit to "NASA's Goddard Space Flight Center", and the ledger gives that credit.
+  - **Note (low):** NASA's general reuse guidelines were not checked. They forbid NASA logos and any suggestion of endorsement; the game uses neither.
+- **Budgets:** every file is within budget.
+  - Largest: Woolly Mammoth (Giant), 14,731 triangles high and 5,136 low.
+  - The two fliers fit the mount budget: Mutiny Moon 11,396 / 4,757 and Zeppelin Zapper 10,500 / 4,429.
+  - Textures at most 1024 high and 512 low.
+- **Speed (before → after):**
+
+  | Measure | Before | After |
+  |---|---|---|
+  | Battle draw calls, Chromium | 141–144 | 130–145 |
+  | Battle draw calls, WebKit | 44–59 | 50–56 |
+  | Script time per frame, Chromium | 9.3–10.2 ms | 9.6–9.7 ms |
+  | Memory | 202–242 MB | 202 MB |
+  | Menu load (Chromium 4G, local) | 3.0–3.1 s | 2.9 s |
+  | Menu frame rate | about 59 fps | about 59 fps |
+
+  No errors.
+- **Download:** 29.87 → 31.39 MB (+1.5 MB); models are 16.78 → 17.84 MB. Since the baseline, the total is up 3.4 MB (+12%) after two batches.
+- **Ability effects:** two effects now come from the models instead of fixed points.
+  - Zeppelin Zapper's fourth-shot flash now starts at a socket on the animated model (`FX_Discharge_Tip`), resolved after the unit pose for that frame.
+  - Mutiny Moon's moonlet detaches during Moonfall.
+  - The sim is unchanged; the 12 replays match in both browsers, per Astra.
+- **Tests:** typecheck passes; unit tests 912 passed, 17 skipped as expected.
+  - Astra's browser suite: 90 passed, after one retry of an existing desktop leaderboard test that timed out on her machine and then passed. Watch for this one in CI.
+- **Verdict:** OK. Nothing to fix.
