@@ -1,9 +1,17 @@
 // Arena looks. Every arena uses the same clean, readable layout as Sunny Park
 // (calm checkered field, clear lanes, a river with two bridges, props only
 // outside the play area); a theme only swaps colours and prop shapes.
+import type { ArenaDef } from '@games/chaos-core';
 import type { Dressing } from './props';
 
-export type ArenaId = 'sunny' | 'neon' | 'junkyard' | 'alien' | 'lab';
+export type ArenaId = ArenaDef['id'];
+export type BaseArenaId = 'sunny' | 'neon' | 'junkyard' | 'alien' | 'lab';
+const baseForFrontier = {
+  'glacier-relay':'lab', 'sunken-foundry':'junkyard', 'crownfall-citadel':'sunny',
+  'thunder-mesa':'junkyard', 'celestial-observatory':'lab',
+} as const satisfies Record<Exclude<ArenaId,BaseArenaId>,BaseArenaId>;
+export const proceduralBase = (id:ArenaId):BaseArenaId => Object.hasOwn(baseForFrontier,id)
+  ? baseForFrontier[id as keyof typeof baseForFrontier] : id as BaseArenaId;
 /** shapes used for the big props around the field (instead of trees) */
 export type TallProp = 'tree' | 'box' | 'tires' | 'crystal' | 'tank';
 export type SmallProp = 'bush' | 'box' | 'pod';
@@ -40,7 +48,7 @@ export interface ArenaTheme {
   dress: Dressing;
 }
 
-export const THEMES: Record<ArenaId, ArenaTheme> = {
+const bases: Record<BaseArenaId, ArenaTheme> = {
   sunny: {
     id: 'sunny', sky: '#9fdcff', fog: '#bfe8ff', hemi: ['#fff3dc', '#7a9a4e', 1.65], sun: ['#ffe6bf', 2.5],
     meadow: '#63b84b', meadowSpots: ['60,140,45', '150,210,90'], meadowBlades: ['40,120,40', '175,225,115'],
@@ -96,4 +104,37 @@ export const THEMES: Record<ArenaId, ArenaTheme> = {
     mushStem: '#cfe8ff', mushCap: '#7dff3a', lamp: '#2a3046', crate: '#9aa4b8', band: '#3a4256', barrel: '#ffd84a', cloud: null, birds: false,
     dress: { trees: 0, rocks: 0, lamps: 12, banners: 10, night: true },
   },
+};
+
+function frontier(id:Exclude<ArenaId,BaseArenaId>,look:Partial<ArenaTheme>):ArenaTheme {
+  return {...bases[proceduralBase(id)],...look,id};
+}
+export const THEMES: Record<ArenaId,ArenaTheme> = {
+  ...bases,
+  'glacier-relay':frontier('glacier-relay',{
+    sky:'#8cb8ca',fog:'#99bbce',hemi:['#e5f6ff','#647798',1.58],sun:['#f3fbff',2.48],
+    meadow:'#789eb1',checker:['#bed2d9','#adc6d1'],lane:'230,248,254',
+    water:['#5aacc5','#2d6f96'],waterEmissive:'#3e869e',waterGlow:.23,
+    curb:'#a0bed0',neon:'#81e9f6',
+  }),
+  'sunken-foundry':frontier('sunken-foundry',{
+    sky:'#385953',fog:'#526c61',hemi:['#fff2ce','#4d6a61',1.42],sun:['#f5dfba',2.25],
+    meadow:'#50695b',checker:['#97a68d','#879a87'],lane:'227,240,205',
+    water:['#468e91','#28696e'],waterEmissive:'#427d6d',waterGlow:.22,neon:'#95efd4',
+  }),
+  'crownfall-citadel':frontier('crownfall-citadel',{
+    sky:'#c3a58b',fog:'#bdab94',hemi:['#fff1df','#778695',1.62],sun:['#ffe7b8',2.4],
+    meadow:'#ac886a',checker:['#a8b7b8','#97a9ac'],lane:'225,245,241',
+    water:['#3f9ba6','#227481'],waterEmissive:'#367c83',waterGlow:.23,neon:'#ffe4a1',
+  }),
+  'thunder-mesa':frontier('thunder-mesa',{
+    sky:'#9d7a80',fog:'#aa8080',hemi:['#fff3e6','#666e93',1.56],sun:['#ffe0bf',2.35],
+    meadow:'#a16d5a',checker:['#9b9daa','#8c8e9e'],lane:'235,235,245',
+    water:['#657a9b','#374f73'],waterEmissive:'#4a638a',waterGlow:.21,neon:'#f3c872',
+  }),
+  'celestial-observatory':frontier('celestial-observatory',{
+    sky:'#383758',fog:'#494564',hemi:['#f2eaff','#505376',1.57],sun:['#f9f0ff',2.38],
+    meadow:'#535478',checker:['#a6a4c0','#9593b1'],lane:'230,236,255',
+    water:['#718bd9','#445c9a'],waterEmissive:'#4f6ac7',waterGlow:.27,neon:'#c8bdff',
+  }),
 };

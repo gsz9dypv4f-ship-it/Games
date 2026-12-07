@@ -20,7 +20,7 @@ const deferred = <T>() => {
 
 describe('arena bake contract', () => {
   it('covers only the four new runtime IDs; Sunny remains its own renderer', () => {
-    expect(BAKED_ARENA_IDS).toEqual(['neon', 'junkyard', 'alien', 'lab']);
+    expect(BAKED_ARENA_IDS).toEqual(['neon','junkyard','alien','lab','glacier-relay','sunken-foundry','crownfall-citadel','thunder-mesa','celestial-observatory']);
     expect(isBakedArena('sunny')).toBe(false);
     expect(isBakedArena('junkyard')).toBe(true);
   });

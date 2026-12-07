@@ -3,7 +3,7 @@
 // against bots on a plane), saved in a queue, and sent to the relay. The relay applies the
 // same changes with its own checks and sends back its copy, which replaces ours (changes it
 // hasn't seen yet are applied again on top). Rules: @games/chaos-core progress.ts.
-import { adoptProgress, applyOp, progressOf, type BattleSummary, type OpResult, type Profile, type ProgressOp, type ServerProgress, type TimedOp } from '@games/chaos-core';
+import { adoptProgress, applyOp, progressOf, TROPHY_ROAD, type BattleSummary, type OpResult, type Profile, type ProgressOp, type ServerProgress, type TimedOp } from '@games/chaos-core';
 import { api, apiBase, isError } from './account';
 import { reapplyPreviewUnlocks } from '../dev/previewUnlocks';
 
@@ -11,7 +11,7 @@ const KEY = 'chaos-clash.progress-sync';
 /** most changes kept while offline (a battle is a few KB) */
 const MAX_QUEUE = 400;
 
-interface Item { op: TimedOp; summary?: BattleSummary }
+interface Item { op: TimedOp; summary?: BattleSummary; authoritative?: true }
 interface State { ops: Item[]; synced: boolean; offset: number; ver: number }
 interface SyncReply { progress: ServerProgress; ver: number; applied: number; rejected: Array<{ i: number; reason: string }>; now: number; migrated: boolean; cut: string[]; vtrophies: number; rank: number | null }
 
@@ -70,6 +70,30 @@ export class ProgressSync {
     return r;
   }
 
+  /** Verified milestones never enter the local profile before the relay accepts them. */
+  async confirmRoadReward(index:number):Promise<'confirmed'|'waiting'|'locked'> {
+    const p=this.p, milestone=TROPHY_ROAD[index], gen=this.gen;
+    if(!p?.account || !milestone?.verified || !this.enabled || p.road.claimed.includes(index)
+      || (p.account.vtrophies??0)<milestone.trophies)return 'locked';
+    if(!this.state.synced){
+      await this.sync();
+      if(gen!==this.gen || !this.state.synced)return 'waiting';
+    }
+    if(!this.state.ops.some(it=>it.op.t==='road' && it.op.i===index)){
+      if(this.state.ops.length>=MAX_QUEUE)return 'waiting';
+      this.state.ops.push({op:{t:'road',i:index,at:this.now(),tz:new Date().getTimezoneOffset()},authoritative:true});
+      this.persist();
+    }
+    const result=await this.sync();
+    if(gen!==this.gen)return 'waiting';
+    if(p.road.claimed.includes(index))return 'confirmed';
+    if(!result || this.state.ops.some(it=>it.op.t==='road'&&it.op.i===index)){
+      this.soon(250);
+      return 'waiting';
+    }
+    return 'locked';
+  }
+
   /** a save code was loaded (maybe another player): start over with that player's server copy */
   reset() {
     this.state = { ops: [], synced: false, offset: this.state.offset, ver: 0 };
@@ -111,7 +135,7 @@ export class ProgressSync {
     adoptProgress(p, r.progress);
     reapplyPreviewUnlocks(p, deckBefore);
     if (p.account) { p.account.vtrophies = r.vtrophies; p.account.rank = r.rank; }
-    for (const x of rest) applyOp(p, x.op, { summary: x.summary, verifiedTrophies: r.vtrophies });
+    for (const x of rest) if(!x.authoritative)applyOp(p, x.op, { summary: x.summary, verifiedTrophies: r.vtrophies });
     this.state = { ...this.state, ops: rest, synced: true, ver: r.ver };
     this.lastSync = Date.now();
     this.persist();

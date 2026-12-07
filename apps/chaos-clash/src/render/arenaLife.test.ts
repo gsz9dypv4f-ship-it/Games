@@ -5,7 +5,9 @@ import { sceneryMotionAllowed } from './arenaLife';
 afterEach(() => vi.unstubAllGlobals());
 describe('baked arena ambient life', () => {
   it('keeps each arena in one small, bounded instanced draw', () => {
-    expect(Object.keys(ARENA_LIFE_ANCHORS).sort()).toEqual(['alien', 'junkyard', 'lab', 'neon']);
+    expect(Object.keys(ARENA_LIFE_ANCHORS).sort()).toEqual([
+      'alien','celestial-observatory','crownfall-citadel','glacier-relay','junkyard','lab','neon','sunken-foundry','thunder-mesa',
+    ]);
     for (const anchors of Object.values(ARENA_LIFE_ANCHORS)) {
       expect(anchors.length).toBeGreaterThan(2);
       expect(anchors.length).toBeLessThanOrEqual(16);

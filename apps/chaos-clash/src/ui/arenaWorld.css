@@ -9,6 +9,14 @@
 .cc-arena-world[data-arena=junkyard] { --aw-deep:#31271e; --aw-panel:#493528; --aw-edge:#987356; --aw-active:#f8c785; --aw-muted:#f2d8ac; --aw-on-active:#382416; }
 .cc-arena-world[data-arena=alien] { --aw-deep:#152d37; --aw-panel:#243c48; --aw-edge:#5f8a90; --aw-active:#a3efd6; --aw-muted:#c4eee3; --aw-on-active:#123630; }
 .cc-arena-world[data-arena=lab] { --aw-deep:#122d44; --aw-panel:#193e54; --aw-edge:#5b8aa2; --aw-active:#a8e7fc; --aw-muted:#d0ebf7; --aw-on-active:#15394c; }
+
+/* Frontier chrome follows the large painting, while the five actions stay fixed. */
+.cc-arena-world[data-arena=glacier-relay] { --aw-deep:#102c48; --aw-panel:#1a415c; --aw-edge:#7ab6ce; --aw-active:#abeeff; --aw-muted:#d5f5ff; --aw-on-active:#10304a; }
+.cc-arena-world[data-arena=sunken-foundry] { --aw-deep:#182f34; --aw-panel:#24494b; --aw-edge:#60978d; --aw-active:#a5f2db; --aw-muted:#d3efde; --aw-on-active:#163a35; }
+.cc-arena-world[data-arena=crownfall-citadel] { --aw-deep:#39212e; --aw-panel:#523140; --aw-edge:#b08372; --aw-active:#fce0a3; --aw-muted:#f3ddce; --aw-on-active:#472921; }
+.cc-arena-world[data-arena=thunder-mesa] { --aw-deep:#30263e; --aw-panel:#453850; --aw-edge:#a3869d; --aw-active:#ffd28a; --aw-muted:#f4ddbe; --aw-on-active:#493021; }
+.cc-arena-world[data-arena=celestial-observatory] { --aw-deep:#202247; --aw-panel:#343662; --aw-edge:#857fb6; --aw-active:#c6cbff; --aw-muted:#e0dcff; --aw-on-active:#281e56; }
+
 .cc-menu.cc-arena-world::after {
   content: ''; position: absolute; inset: 0; z-index:-1; pointer-events:none;
   background: linear-gradient(180deg, var(--aw-deep) 0%, transparent 30%, transparent 45%, var(--aw-deep) 88%);

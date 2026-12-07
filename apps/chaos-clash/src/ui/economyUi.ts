@@ -228,11 +228,11 @@ export function buildRoad(box: HTMLElement, p: Profile, claim: (index: number, n
   const top = Math.max(...TROPHY_ROAD.map((m) => m.trophies));
   // highest first (the road climbs up the screen)
   const nodes = TROPHY_ROAD.map((m, i) => ({ m, i })).sort((a, b) => b.m.trophies - a.m.trophies);
-  const nextIdx = [...nodes].reverse().find(({ m }) => m.trophies > p.trophies)?.i ?? -1;
+  const nextIdx = [...nodes].reverse().find(({m,i})=>!p.road.claimed.includes(i) && m.trophies>(m.verified?(verifiedTrophies??0):p.bestTrophies))?.i ?? -1;
   let hereDone = false;
   for (const { m, i } of nodes) {
-    const needsVerified = m.reward.type === 'cosmetic' && verifiedTrophies !== undefined;
-    const reached = (m.verified ? (verifiedTrophies ?? 0) : p.bestTrophies) >= m.trophies && (!needsVerified || verifiedTrophies >= m.trophies);
+    const needsVerified = m.verified===true;
+    const reached = (needsVerified ? (verifiedTrophies ?? 0) : p.bestTrophies) >= m.trophies;
     const claimed = p.road.claimed.includes(i);
     const r = rewardHtml(m.reward);
     const tile = rewardRoadArt(m.reward);

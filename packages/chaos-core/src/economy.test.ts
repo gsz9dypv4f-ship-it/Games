@@ -200,8 +200,8 @@ describe('chests', () => {
     const seen = new Set<string>();
     for (let s = 0; s < 200; s++) for (const st of rollChest('gold', 0, s).cards) seen.add(st.card);
     expect([...seen].some((c) => !ARENAS[0].cards.includes(c as CardId))).toBe(true);
-    const lastArena = new Set(ARENAS[ARENAS.length - 1].cards);
-    expect([...seen].some((c) => lastArena.has(c as CardId))).toBe(true);
+    const lab = new Set(ARENAS.find(a=>a.id==='lab')!.cards);
+    expect([...seen].some((c) => lab.has(c as CardId))).toBe(true);
     // Legendary chests always contain a legendary card once one is unlocked
     expect(rollChest('legendary', 4, 7).cards.some((c) => c.rarity === 'legendary')).toBe(true);
     expect(rollChest('silver', 1, 9)).toEqual(rollChest('silver', 1, 9)); // seeded

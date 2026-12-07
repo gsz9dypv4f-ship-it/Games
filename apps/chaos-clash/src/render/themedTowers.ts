@@ -156,7 +156,9 @@ export class ThemedTowerPack {
   static forScene(scene: THREE.Scene, tier?: TowerArtTier): ThemedTowerPack | null {
     if (!tier) return null;
     const context = contexts.get(scene);
-    return context ? new ThemedTowerPack(context.arena, tier, context.renderer) : null;
+    if (!context) return null;
+    const oneTier = context.arena==='glacier-relay' || context.arena==='sunken-foundry' || context.arena==='celestial-observatory';
+    return new ThemedTowerPack(context.arena,oneTier?'low':tier,context.renderer);
   }
   private texture(role: Role, team: 'blue' | 'red'): Promise<THREE.Texture | null> {
     const atlasRole = this.arena === 'alien' || this.arena === 'junkyard' ? role : 'shared';

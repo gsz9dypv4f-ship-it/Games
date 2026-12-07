@@ -91,6 +91,21 @@ describe('server-stored progress', () => {
     expect(anotherDevice.progress.chests[0]?.kind).toBe('wooden');
   });
 
+  it('accepts frontier marks only from verified trophy claims, never from migration', async () => {
+    const a=newPlayer(), profile=veteran();
+    const frontier=TROPHY_ROAD.findIndex(m=>m.verified && m.reward.type==='arena');
+    expect(frontier).toBeGreaterThan(0);
+    profile.trophies=profile.bestTrophies=TROPHY_ROAD[frontier]!.trophies;
+    profile.road.claimed.push(frontier);
+    const first=await api('sync',{...a,ops:[],migrate:progressOf(profile)});
+    expect(first.migrated).toBe(true);
+    expect(first.progress.road.claimed).not.toContain(frontier);
+    expect(first.vtrophies).toBe(0);
+    const claim=await api('sync',{...a,ops:[op({t:'road',i:frontier})]});
+    expect(claim.rejected).toEqual([{i:0,reason:'not ready'}]);
+    expect(claim.progress.road.claimed).not.toContain(frontier);
+  });
+
   it('keeps cosmetic unlocks and public badges authoritative across crafted migration and sync', async () => {
     const a = newPlayer(), p = veteran(), b = newPlayer();
     await api('name', { ...a, name: 'BadgeTester' });

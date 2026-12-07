@@ -1,9 +1,9 @@
-import type { RoadReward } from '@games/chaos-core';
+import { ARENAS, type RoadReward } from '@games/chaos-core';
 import { el } from './dom';
 import './roadArt.css';
 import './roadLayout.css';
 
-const arenas = ['sunny', 'neon', 'junkyard', 'alien', 'lab'] as const;
+const arenas = ARENAS.map(a=>a.id);
 const cosmetics = new Set(['back.bolt', 'back.circuit', 'back.lab', 'skin.gold', 'skin.neon', 'skin.alien']);
 const art = (path: string) => (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/') + 'trophy-road/' + path;
 
