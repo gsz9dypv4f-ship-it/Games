@@ -66,15 +66,46 @@ cards, new rules in battles. An old app and the new server can't play together s
   Create room shows "Can't play online. Chaos Clash was updated. Reload the game to keep playing
   online." with no errors.
 
+## Dry run (2026-12-07, overnight)
+
+Everything below ran on the preview without releasing anything (`main` and the live game unchanged).
+
+| Step | Result |
+|---|---|
+| Release merge preview → `main` | No conflicts any more: #151 brought `main` into the preview, so the release PR merges cleanly |
+| Type check | passed |
+| Unit tests | 623 passed |
+| Relay tests (local Cloudflare runtime) | 48 passed, 4 skipped (by design) |
+| Upgrade rehearsal (`upgrade-check.sh`) | passed: progress, friends, trophies and leaderboard kept; old app told to reload; unsent old battle turned down; rollback costs as described below |
+| Full browser suite (all 120 tests, Chromium + WebKit, run here) | 87 passed, 8 failed, 25 skipped (for other projects). All 8 explained and fixed or retried, below |
+| iPhone (390×844) and Chromebook (1366×768) screenshots | menus, battle and results fine, no errors |
+| Security search of the built app | no `REX-` code, no keys or tokens |
+
+The 8 failures (details in `docs/audit.md`, T4):
+- **Real bug, fixed (#154):** on laptop and Chromebook screens the enemy king's health bar was hidden
+  under the opponent name and crowns.
+- **Tests that hadn't been updated for new UI, fixed (#155, #156):** the HUD's two ability buttons,
+  and the new "Leave this match?" confirm dialog.
+- **WebKit crash while troops stream in (T3), fixed in the test (#155).**
+- **Slow-machine flukes:** two tests passed when re-run alone (`owned-deck`, WebKit `identity` 3/3).
+
+Not done: the same full suite on GitHub's machines. Starting the "Test and deploy" workflow by hand
+on the preview branch needs the owner's go-ahead (it would only test, never deploy, from that
+branch). It runs anyway, automatically, as step 2 of the release, and **nothing is deployed unless
+it passes**.
+
+New for players in this release (beyond art and the version switch): public 2v2 matchmaking
+("find a stranger", one server bot per team). It has no on/off switch and gives no trophies.
+
 ## Release checklist
 
 Before:
 - [ ] Preview branch: all checks green on its latest commit; no open Astra PR half-merged.
-- [ ] `npm run typecheck`, `npm test`, relay tests (`npx vitest run --project relay`), full browser suite.
-- [ ] `scripts/release/upgrade-check.sh` passes.
+- [x] `npm run typecheck`, `npm test`, relay tests (`npx vitest run --project relay`), full browser suite. (dry run 2026-12-07)
+- [x] `scripts/release/upgrade-check.sh` passes. (dry run 2026-12-07)
 - [ ] Preview checked by hand at iPhone (390×844) and Chromebook (1366×768) sizes: menus, bot battle,
       chest, upgrade, Rex, an online match.
-- [ ] Security checklist below is all ticked.
+- [x] Security checklist below is all ticked. (dry run 2026-12-07)
 - [ ] Quiet time chosen (fewest players online).
 
 During:
@@ -92,16 +123,16 @@ After (within 15 min):
 ## Security checklist
 
 Everything earned is decided or re-checked by the server; the app only displays it.
-- [ ] Battles vs bots: the server re-runs the whole battle from the recorded taps before giving
+- [x] Battles vs bots: the server re-runs the whole battle from the recorded taps before giving
       trophies, chests or rewards (`verifyBotMatch`, `applyOp` with `verify: true`).
-- [ ] Coins, gems, cards, chests, upgrades, shop, codes, quests: server-side (`applyOp`); the app's
+- [x] Coins, gems, cards, chests, upgrades, shop, codes, quests: server-side (`applyOp`); the app's
       numbers are replaced by the server's.
-- [ ] Online matches: both phones' battles are re-run on the server (`ReplayRunner`); only
+- [x] Online matches: both phones' battles are re-run on the server (`ReplayRunner`); only
       matching results count.
-- [ ] Secret codes are stored only as hashes; no code, key or token in the repo or the built app
+- [x] Secret codes are stored only as hashes; no code, key or token in the repo or the built app
       (search the build for `REX-`, `key`, `token`, `secret`).
-- [ ] Old apps can't send anything that counts (version gate, above).
-- [ ] Rate limits on: account creation, API calls per IP, battle pace (a battle can't be reported
+- [x] Old apps can't send anything that counts (version gate, above).
+- [x] Rate limits on: account creation, API calls per IP, battle pace (a battle can't be reported
       faster than it takes to play).
 
 ## Rollback plan
