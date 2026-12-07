@@ -93,13 +93,11 @@ async function sha256(s: string): Promise<string> {
 
 const int = (x: unknown, lo: number, hi: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(lo, Math.min(hi, Math.floor(x))) : lo);
 
-/** the stats a player shares on their profile (reported by the game; not used for rankings) */
-function cleanStats(s: unknown): PublicStats | null {
-  if (!s || typeof s !== 'object') return null;
-  const o = s as Record<string, unknown>;
-  const fav = typeof o.fav === 'string' && o.fav in CARDS ? o.fav : null;
-  const trophies = int(o.trophies, 0, 100_000);
-  return { trophies, best: Math.max(trophies, int(o.best, 0, 100_000)), level: int(o.level, 1, 14), fav, wins: int(o.wins, 0, 10_000_000) };
+/** A favourite is a personal display choice; progress counters are not. */
+function sharedFavourite(stats: unknown): { fav: string | null } | null {
+  if (!stats || typeof stats !== 'object') return null;
+  const fav = (stats as Record<string, unknown>).fav;
+  return { fav: typeof fav === 'string' && Object.hasOwn(CARDS, fav) ? fav : null };
 }
 
 interface PlayerRow { id: string; keyhash: string; name: string | null; name_lc: string | null; tag: string | null; renamed_at: number | null; trophies: number; best: number; level: number; fav: string | null; wins: number; [k: string]: SqlStorageValue }
@@ -218,10 +216,8 @@ export class Directory extends DurableObject<Env> {
     const meRow = me as PlayerRow;
     switch (action) {
       case 'me': {
-        const s = cleanStats(b.stats);
-        // once the server keeps the progress, the public numbers come from it (only the favourite card from the phone)
-        if (s && this.loadProgress(meRow.id)) this.sql.exec('UPDATE players SET fav = ? WHERE id = ?', s.fav, meRow.id);
-        else if (s) this.sql.exec('UPDATE players SET trophies = ?, best = ?, level = ?, fav = ?, wins = ? WHERE id = ?', s.trophies, s.best, s.level, s.fav, s.wins, meRow.id);
+        const preference = sharedFavourite(b.stats);
+        if (preference) this.sql.exec('UPDATE players SET fav = ? WHERE id = ?', preference.fav, meRow.id);
         return ok(this.account(meRow.id));
       }
       case 'name': { const r = this.rename(meRow, b.name, now); return 'error' in r ? { status: 409, body: r } : ok(r); }
@@ -351,8 +347,10 @@ export class Directory extends DurableObject<Env> {
   }
 
   private publicProfile(r: PlayerRow): PublicProfile {
-    const badge = this.loadProgress(r.id)?.p.cosmetics.badge;
-    return { id: r.id, name: r.name!, tag: r.tag!, trophies: r.trophies, best: r.best, level: r.level, fav: r.fav, wins: r.wins,
+    const progress = this.loadProgress(r.id)?.p;
+    const badge = progress?.cosmetics.badge;
+    return { id: r.id, name: r.name!, tag: r.tag!, fav: r.fav,
+      trophies: progress?.trophies ?? 0, best: progress?.bestTrophies ?? 0, level: progress?.level ?? 1, wins: progress?.stats.wins ?? 0,
       ...(badge && badge !== 'badge.none' ? { badge } : {}) };
   }
 
@@ -984,8 +982,15 @@ export class Directory extends DurableObject<Env> {
   }
 
   top(id: string) {
-    const rows = this.sql.exec<PlayerRow>('SELECT * FROM players WHERE name IS NOT NULL ORDER BY vtrophies DESC, vtime ASC LIMIT 100').toArray();
-    const list = rows.map((r, i) => ({ rank: i + 1, id: r.id, name: r.name!, tag: r.tag!, trophies: r.vtrophies as number, level: r.level }));
+    // Keep ranking entirely on verified trophies. Read the display level from the same
+    // server save as public profiles, including immediately after eligible save migration.
+    const rows = this.sql.exec<{ id: string; name: string; tag: string; vtrophies: number; level: number | null }>(`
+      SELECT p.id,p.name,p.tag,p.vtrophies,
+        CASE WHEN json_valid(s.data) THEN json_extract(s.data, '$.level') END AS level
+      FROM (SELECT id,name,tag,vtrophies,vtime FROM players WHERE name IS NOT NULL ORDER BY vtrophies DESC,vtime ASC LIMIT 100) p
+      LEFT JOIN progress s ON s.id=p.id ORDER BY p.vtrophies DESC,p.vtime ASC
+    `).toArray();
+    const list = rows.map((r, i) => ({ rank: i + 1, id: r.id, name: r.name, tag: r.tag, trophies: r.vtrophies, level: int(r.level, 1, 14) }));
     const me = this.sql.exec<PlayerRow>('SELECT * FROM players WHERE id = ?', id).toArray()[0];
     return { top: list, me: me ? { rank: this.rankOf(id), trophies: me.vtrophies as number } : null, total: this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM players WHERE name IS NOT NULL').one().n };
   }
