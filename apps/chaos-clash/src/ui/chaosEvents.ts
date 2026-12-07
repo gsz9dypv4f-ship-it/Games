@@ -16,7 +16,7 @@ const BANNERS:Record<ChaosEventId,string>={allUnstoppable,draftChaos,mirrorMatch
 const ART_COLOR:Record<ChaosEventId,string>={allUnstoppable:'#ffbe79',draftChaos:'#85d8ff',mirrorMatch:'#a5f3df',suddenDeath:'#ffa086',tripleElixir:'#e7b2ff'};
 type Rotation=ReturnType<typeof eventRotation>;
 type DraftPrompt=Extract<ServerMsg,{type:'eventDraft'}>;
-export interface EventsActions { create(rules:ChaosEventRules,bot:boolean):void; join(code:string):void; tournaments?(from: HTMLElement):void; }
+export interface EventsActions { create(rules:ChaosEventRules,bot:boolean):void; join(code:string):void; tournaments?(from: HTMLElement):void; seasonPass?(from: HTMLElement):void; }
 const time = (ms:number) => {
   const seconds=Math.max(0,Math.ceil(ms/1000));
   const h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60,s=seconds%60;
@@ -29,22 +29,23 @@ export class ChaosEventsPanel {
   private controller: AbortController | null = null;
   private online=false;
   private loading=false;
+  private seasonPassOpen=false;
   constructor(private readonly page: HTMLElement,private readonly cb: EventsActions,private readonly openJournal?: (streak:boolean)=>void) { this.render(); }
   refresh() {
     const url=relayUrl();
     this.controller?.abort();
-    if(!url){this.online=false;this.loading=false;this.render();return;}
+    if(!url){this.online=false;this.seasonPassOpen=false;this.loading=false;this.render();return;}
     const request=new AbortController();
     this.controller=request;
     this.loading=true;
     if(!this.online)this.render();
     void fetch(`${url.replace(/^ws/,'http')}/events`,{signal:request.signal}).then(async r=>{
       if(!r.ok)throw new Error('Event relay unavailable');
-      const v=await r.json() as Partial<Rotation>;
+      const v=await r.json() as Partial<Rotation> & { features?: {seasonPass?:boolean} };
       if(!isChaosEventRules(v.rules)||!Number.isFinite(v.serverNow)||!Number.isFinite(v.endsAt)||!EVENT_IDS.includes(v.next!))throw new Error('Invalid rotation');
       if(request.signal.aborted)return;
-      this.current=v as Rotation;this.readAt=performance.now();this.online=true;this.loading=false;this.render();
-    }).catch(()=>{if(!request.signal.aborted){this.online=false;this.loading=false;this.render();}});
+      this.current=v as Rotation;this.seasonPassOpen=v.features?.seasonPass===true;this.readAt=performance.now();this.online=true;this.loading=false;this.render();
+    }).catch(()=>{if(!request.signal.aborted){this.online=false;this.seasonPassOpen=false;this.loading=false;this.render();}});
   }
   tick() {
     if(!this.current || !this.online)return;
@@ -91,6 +92,10 @@ export class ChaosEventsPanel {
       link.type='button';
       link.onclick=()=>this.cb.tournaments?.(link);
       links.prepend(link);
+    }
+    if (this.seasonPassOpen && this.cb.seasonPass) {
+      const link=el('button','aw-event-link',`<span class="aw-event-link-ico" aria-hidden="true">${kitIcon('trophy')}</span><span><strong>Season Pass</strong><small>Earn crowns on the free track</small></span><span aria-hidden="true">${kitIcon('chevron')}</span>`);
+      link.type='button';link.onclick=()=>this.cb.seasonPass?.(link);links.prepend(link);
     }
     const form=page.querySelector<HTMLFormElement>('form')!, input=form.querySelector('input')!, submit=form.querySelector('button')!;
     input.disabled=!this.online;

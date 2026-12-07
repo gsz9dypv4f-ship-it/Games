@@ -71,6 +71,8 @@ export interface OnlineResult {
   /** the loser left (a forfeit), and how long the match had run: an early forfeit wins nothing */
   left?: boolean;
   ticks?: number;
+  startedAt?: number;
+  completedCrownScore?: [number, number];
 }
 
 export interface TournamentRoomConfig {
@@ -132,6 +134,7 @@ interface Player {
 }
 
 interface MatchState {
+  startedAt?:number;
   quest: QuestBattleCounters[];
   n: number;
   options: SimOptions;
@@ -170,7 +173,7 @@ export interface RoomSnapshot {
   endedAt: number | null;
   size?: 2 | 4;
   players: Array<null | SavedPlayer>;
-  match: null | { n: number; options: SimOptions; names: string[]; bots?: boolean[]; H: number; log: Command[]; hashes: Record<number, string>; result: NetResult | null; verdicts: ReplayVerdict[]; verifyDeadline: number; resultSent: boolean };
+  match: null | { n: number; startedAt?:number; options: SimOptions; names: string[]; bots?: boolean[]; H: number; log: Command[]; hashes: Record<number, string>; result: NetResult | null; verdicts: ReplayVerdict[]; verifyDeadline: number; resultSent: boolean };
 }
 
 const other = (t: Team): Team => (t === 0 ? 1 : 0);
@@ -574,7 +577,7 @@ export class RoomCore {
     };
     this.matchCount++;
     this.match = {
-      n: this.matchCount, options, names: ps.map((p) => p.name), bots: ps.map((p) => !p.human), H: -1, sim: new Simulation(options), log: [], hashes: {},
+      n: this.matchCount, startedAt:now, options, names: ps.map((p) => p.name), bots: ps.map((p) => !p.human), H: -1, sim: new Simulation(options), log: [], hashes: {},
       quest: ps.map(() => ({ deploys: 0, unstoppable: 0 })), result: null, verdicts: ps.map(() => 'missing' as ReplayVerdict), runners: ps.map(() => null), verifyDeadline: 0, resultSent: false,
     };
     for (const [i, p] of ps.entries()) {
@@ -847,7 +850,7 @@ export class RoomCore {
     if (this.size === 2 && this.verified() && m.result && a?.accountId && b?.accountId && a.accountId !== b.accountId) {
       this.io.report?.({ key: `${this.code}:${this.createdAt}:${m.n}`, players: [a.accountId, b.accountId], winner: m.result.winner as Team | null, match: m.n,
         left: m.result.reason === 'opponent left', ticks: m.result.tick,
-        ...(m.result.reason === 'opponent left' ? {} : { quest: [m.quest[0], m.quest[1]] }) });
+        ...(m.result.reason === 'opponent left' ? {} : { quest: [m.quest[0], m.quest[1]], startedAt:m.startedAt, completedCrownScore:[m.result.stars[0],m.result.stars[1]] }) });
     }
   }
 
@@ -971,7 +974,7 @@ export class RoomCore {
     return {
       v: 1, protocol: PROTOCOL_VERSION, publicPair: this.publicPair, event: this.event, tournament: this.tournament, draft: this.draft, status: this.status, code: this.code, createdAt: this.createdAt, equal: this.equal, matchCount: this.matchCount, endedAt: this.endedAt, size: this.size,
       players: this.players.map((p) => p && { accountId: p.accountId, verifiedEmotes: p.verifiedEmotes.slice(), name: p.name, token: p.token, deck: p.deck, levels: p.levels, towerLevel: p.towerLevel, connected: p.connected, droppedAt: p.droppedAt, left: p.left, horizon: p.horizon, rematch: p.rematch, human: p.human, ai: !!p.bot, botSkill: p.botSkill, trophies: p.trophies, ...(this.tournament ? {botState: p.bot?.snapshot(), pending: p.pending.map(c => ({...c}))} : {}) }),
-      match: m && { n: m.n, options: m.options, names: m.names, bots: m.bots, H: m.H, log: m.log, hashes: m.hashes, result: m.result, verdicts: m.verdicts, verifyDeadline: m.verifyDeadline, resultSent: m.resultSent },
+      match: m && { n: m.n, startedAt:m.startedAt, options: m.options, names: m.names, bots: m.bots, H: m.H, log: m.log, hashes: m.hashes, result: m.result, verdicts: m.verdicts, verifyDeadline: m.verifyDeadline, resultSent: m.resultSent },
     };
   }
 

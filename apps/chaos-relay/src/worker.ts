@@ -1,3 +1,4 @@
+import { configuredSeasonStart } from './seasonReceipts';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  CHAOS CLASH ONLINE RELAY (Cloudflare Worker + Durable Objects)       ║
 // ╚══════════════════════════════════════════════════════════════════════╝
@@ -26,6 +27,8 @@ export interface Env {
   SYNC_PER_IP?: string;
   BATTLE_PACE?: string;
   MIGRATE_BEFORE?: string;
+  /** One canonical launch date e.g. 2026-12-07. Unset keeps the free pass off. */
+  SEASON_START_UTC?: string;
   /** optional overrides (tests use short timers): */
   ROOM_EXPIRE_MS?: string;
   RECONNECT_MS?: string;
@@ -38,7 +41,7 @@ export interface Env {
 
 const VERSION = 1;
 /** API calls that change something (rate-limited per IP) */
-const WRITES = new Set(['/api/name', '/api/friend', '/api/invite', '/api/match', '/api/result', '/api/tournament']);
+const WRITES = new Set(['/api/name', '/api/friend', '/api/invite', '/api/match', '/api/result', '/api/tournament', '/api/season-pass']);
 const MAX_MESSAGE = 300_000;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -82,8 +85,15 @@ function sameVersion(body: string): boolean {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    if (url.pathname === '/health' || url.pathname === '/') return json({ ok: true, service: 'chaos-clash-relay', version: VERSION, features: { public2v2: true, tournaments: true } });
-    if (url.pathname === '/events' && req.method === 'GET') return json(eventRotation(Date.now()));
+    if (url.pathname === '/health' || url.pathname === '/') return json({ ok: true, service: 'chaos-clash-relay', version: VERSION, features: { public2v2: true, tournaments: true, seasonPass: configuredSeasonStart(env.SEASON_START_UTC) !== undefined } });
+    if (url.pathname === '/events' && req.method === 'GET') {
+      // Events owns the Season Pass entry. Advertise it in this existing request
+      // so the tab need not fetch a second capability endpoint before rendering.
+      return json({
+        ...eventRotation(Date.now()),
+        features: { seasonPass: configuredSeasonStart(env.SEASON_START_UTC) !== undefined },
+      });
+    }
     if (url.pathname.startsWith('/api/')) {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
       if (req.method !== 'POST') return json({ error: 'bad_request', message: 'Use POST.' }, 405);

@@ -10,8 +10,9 @@ const DECK_A: CardId[] = ['octoOverlord', 'mechTitan', 'rocketKid', 'meteorStrik
 const DECK_B: CardId[] = ['junkGolem', 'cyberYeti', 'gravityWell', 'gooMonster', 'turret', 'alienSwarm', 'plasmaBomb', 'raptorRider'];
 
 let relay: LocalRelay;
+const seasonEpoch = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 beforeAll(async () => {
-  relay = await startLocalRelay(8790, { ROOM_EXPIRE_MS: 2500, RECONNECT_MS: 2500, REPLAY_WAIT_MS: 4000, COUNTDOWN_MS: 100, CREATES_PER_DEVICE: 3, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, MIGRATE_BEFORE: 9e15 });
+  relay = await startLocalRelay(8790, { ROOM_EXPIRE_MS: 2500, RECONNECT_MS: 2500, REPLAY_WAIT_MS: 4000, COUNTDOWN_MS: 100, CREATES_PER_DEVICE: 3, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, MIGRATE_BEFORE: 9e15, SEASON_START_UTC: seasonEpoch });
 }, 120_000);
 afterAll(() => relay?.stop());
 
@@ -166,7 +167,7 @@ describe('relay on the local Cloudflare runtime', () => {
     a.close();
   }, 30_000);
 
-  it('online 1v1 counts for trophies: a verified win/loss moves both players\' server trophies and leaderboard trophies, once', async () => {
+  it('online 1v1 counts verified trophies and Season Pass crowns once for both players', async () => {
     const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
     const api = async (path: string, body: unknown) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify({ cv: PROTOCOL_VERSION, ...(body as object) }) })).json()) as Record<string, any>;
     const ids = [{ id: hex(16), key: hex(32) }, { id: hex(16), key: hex(32) }];
@@ -180,6 +181,9 @@ describe('relay on the local Cloudflare runtime', () => {
         Object.fromEntries(deck.map((card) => [card, expect.objectContaining({ level: 1 })])),
       ));
     }
+    for (const acc of ids) {
+      expect((await api('season-pass', { ...acc, action: 'read' })).current).toMatchObject({ crowns: 0, claimed: [] });
+    }
     const a = new Phone('Ana', DECK_A), b = new Phone('Ben', DECK_B);
     await a.open('/ws/create', { mode: 'create', account: ids[0] });
     const room = await a.waitFor('room');
@@ -188,6 +192,7 @@ describe('relay on the local Cloudflare runtime', () => {
     a.play(); b.play();
     const r = await a.waitFor('result', 60_000);
     expect(r.verified).toBe(true);
+    expect(r.result.stars.some(crowns => crowns > 0)).toBe(true);
     const [ta, tb] = await Promise.all([a.waitFor('trophies', 15_000), b.waitFor('trophies', 15_000)]);
     const w = r.result.winner;
     const want = (seat: number) => (w === null ? 0 : w === seat ? 30 : -20);
@@ -197,6 +202,9 @@ describe('relay on the local Cloudflare runtime', () => {
       const s = await api('sync', { ...acc, ops: [] });
       expect(s.progress.trophies).toBe(1200 + want(seat));
       expect(s.vtrophies).toBe(Math.max(0, want(seat)));
+      const crowns = r.result.stars[seat];
+      expect((await api('season-pass', { ...acc, action: 'read' })).current).toMatchObject({ crowns, claimed: [] });
+      expect((await api('season-pass', { ...acc, action: 'read' })).current).toMatchObject({ crowns });
     }
     a.close(); b.close();
   }, 90_000);
@@ -228,6 +236,9 @@ describe('relay on the local Cloudflare runtime', () => {
     }
     // the leaver loses each counted time; the "winner" gains nothing; the 4th time doesn't count
     expect(seen).toEqual([[1200, 1180], [1200, 1160], [1200, 1140], [1200, 1140]]);
+    for (const acc of ids) {
+      expect((await api('season-pass', { ...acc, action: 'read' })).current).toMatchObject({ crowns: 0, claimed: [] });
+    }
   }, 90_000);
 
   it('rate limits room creation per device', async () => {

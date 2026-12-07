@@ -260,6 +260,8 @@ export interface Cosmetic {
   verifiedTrophies?: number;
   chestKinds?: readonly ChestKind[];
   achievement?: string;
+  /** Edition-specific, server-verified Season Pass reward. */
+  seasonEdition?: number;
 }
 
 export interface CosmeticLoadout {
@@ -301,6 +303,14 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'badge.rival', kind: 'badge', name: 'Rising Rival', colors: ['#9abadf', '#2b5ab4'], verifiedTrophies: 40 },
   { id: 'badge.ace', kind: 'badge', name: 'Arena Ace', colors: ['#ffcb49', '#b0612f'], verifiedTrophies: 400, achievement: 'cosmeticAce' },
   { id: 'badge.chaos', kind: 'badge', name: 'Chaos Champion', colors: ['#ff88de', '#813bd4'], verifiedTrophies: 2000, achievement: 'cosmeticChaos' },
+  { id: 'skin.season.arcade-crown', kind: 'towerSkin', name: 'Arcade Crown', colors: ['#b654f6', '#ffe887'], seasonEdition: 0 },
+  { id: 'neonarcadesalute', kind: 'emote', name: 'Arcade Salute', colors: ['#67ecff', '#aa4cf2'], seasonEdition: 0 },
+  { id: 'skin.season.copper-shift', kind: 'towerSkin', name: 'Copper Shift', colors: ['#f99444', '#5af0c9'], seasonEdition: 1 },
+  { id: 'junkyardbonk', kind: 'emote', name: 'Scrap Bonk', colors: ['#f88c40', '#ffe080'], seasonEdition: 1 },
+  { id: 'skin.season.spore-night', kind: 'towerSkin', name: 'Spore Night', colors: ['#b85ef2', '#c4ff79'], seasonEdition: 2 },
+  { id: 'alienblinks', kind: 'emote', name: 'Alien Blinks', colors: ['#c2ff64', '#a368f4'], seasonEdition: 2 },
+  { id: 'skin.season.ionic-leak', kind: 'towerSkin', name: 'Ionic Leak', colors: ['#42e4e3', '#f7d36e'], seasonEdition: 3 },
+  { id: 'labboil', kind: 'emote', name: 'Lab Boil', colors: ['#78fcce', '#577cea'], seasonEdition: 3 },
   { id: 'yeticheer', kind: 'emote', name: 'Yeti Cheer', colors: ['#a1efff', '#3166bc'], verifiedTrophies: 90 },
   { id: 'overload', kind: 'emote', name: 'Overload', colors: ['#ffac51', '#db4f8c'], verifiedTrophies: 180, chestKinds: ['gold'], achievement: 'cosmeticOverload' },
 ];

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 112" role="img">
+ <defs>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff3a2"/><stop offset=".5" stop-color="#fbb951"/><stop offset="1" stop-color="#ea7492"/></linearGradient>
+  <linearGradient id="coat" x2=".7" y2="1"><stop stop-color="#c890ff"/><stop offset=".46" stop-color="#894cf0"/><stop offset="1" stop-color="#471f86"/></linearGradient>
+  <linearGradient id="water" x2="1" y2="1"><stop stop-color="#93fffd"/><stop offset=".6" stop-color="#1dcbe8"/><stop offset="1" stop-color="#5281df"/></linearGradient>
+ </defs>
+ <g fill="#60ecff" opacity=".35">
+  <path d="M0 64h41v3H0zm121-30h39v3h-39zm-5 55h61v3h-61zM6 83h20v2H6zM148 59h36v3h-36z"/>
+  <path d="M32 61h14v9H32zm121-27h15v5h-15zm9 20h12v11h-12zM12 42h24v4H12z"/>
+ </g>
+ <g transform="translate(47 8)" stroke="#191b56" stroke-width="5" stroke-linejoin="round">
+  <path d="M42 4 75 18 84 46 71 73 42 92 15 73 2 46 12 18Z" fill="#172450"/>
+  <path d="M42 4 75 18 84 46 71 73 42 92 15 73 2 46 12 18Z" fill="url(#coat)" transform="translate(0 -5)"/>
+  <path d="M42 14 65 24 73 43 62 66 42 81 22 66 11 43 19 24Z" fill="url(#water)" stroke-width="3"/>
+  <path d="M19 36l10 7 13-17 13 17 10-7-4 23H23Z" fill="url(#gold)" stroke-width="3"/>
+  <path d="M26 52h31M32 62h20M40 35l2-3 3 4" stroke="#fff6ca" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <path d="M16 24 32 16M47 12l14 7" stroke="#fff2fc" opacity=".58" stroke-width="2.3" stroke-linecap="round"/>
+ </g>
+ <g fill="#fff1b5" stroke="#542c7e" stroke-width="1.6" stroke-linejoin="round">
+  <path d="m146 13 4 7 8 3-8 3-4 8-3-8-8-3 8-3Z"/>
+  <path d="m33 29 2 4 5 2-5 2-2 5-2-5-5-2 5-2Z"/>
+  <path d="m143 73 3 7 7 2-7 3-3 7-2-7-7-3 7-2Z"/>
+ </g>
+</svg>

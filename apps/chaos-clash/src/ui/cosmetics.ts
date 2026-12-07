@@ -36,7 +36,7 @@ export function badgeArt(id: string | undefined): { icon: string; name: string }
 
 export function cosmeticsControls(m: Menus) {
   const block = el('div', 'cc-looks');
-  const subtitle = el('small', '', 'Win verified trophies to unlock looks. Tower trim never replaces team colours.');
+  const subtitle = el('small', '', 'Earn looks from Trophy Road and the Season Pass. Tower trim keeps team colours.');
   const tabs = el('label', 'cc-look-area', 'Tower arena');
   const arena = el('select');
   arena.setAttribute('aria-label', 'Tower arena');
@@ -72,7 +72,7 @@ export function cosmeticsControls(m: Menus) {
         const icon = el('span', 'cc-look-icon');
         icon.innerHTML = face(c);
         const trophies = c.verifiedTrophies?.toLocaleString('en-GB');
-        const unlock = c.chestKinds?.length ? `Open ${c.chestKinds.join(' or ')} chest at ${trophies} verified`
+        const unlock = c.seasonEdition !== undefined ? 'Season Pass exclusive' : c.chestKinds?.length ? `Open ${c.chestKinds.join(' or ')} chest at ${trophies} verified`
           : c.achievement ? `Achievement · ${trophies} verified`
             : trophies === undefined ? 'Trophy Road' : `Trophy Road · ${trophies} verified`;
         const hint = !earned ? unlock : current === c.id ? 'Equipped' : 'Equip';
