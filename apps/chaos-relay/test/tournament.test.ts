@@ -1,7 +1,7 @@
 // Exercise server-owned tournament rounds through the local Cloudflare Worker and real WebSockets.
 import {afterAll, beforeAll, expect, it} from 'vitest';
 import {LockstepClient, PROTOCOL_VERSION, type ClientMsg, type Hello, type MoveRequest, type ServerMsg} from '@games/chaos-online';
-import {Bot, BOT_PRESETS, newProfile, STARTER_DECK, type ChestReward, type ServerProgress} from '@games/chaos-core';
+import {ARENA, Bot, BOT_PRESETS, CARDS, newProfile, STARTER_DECK, type CardId, type ChestReward, type ServerProgress} from '@games/chaos-core';
 import type {Ticket} from '../src/tournament-store';
 import {startLocalRelay, type LocalRelay} from './local';
 
@@ -19,12 +19,12 @@ async function api(path: string, body: object) {
   const response = await fetch(`${relay.url}/api/${path}`, {method: 'POST', body: JSON.stringify({cv: PROTOCOL_VERSION, ...body})});
   return {status: response.status, body: await response.json() as Record<string, unknown>};
 }
-async function player(strong = false) {
+async function player(strong = false, deck = STARTER_DECK) {
   const a = user(), p = newProfile();
   p.tutorial = 'done';
   if (strong) p.level = 14;
-  for (const c of STARTER_DECK) p.cards[c] = {level: strong ? 10 : 1, count: 0};
-  p.deck = [...STARTER_DECK];
+  for (const c of deck) p.cards[c] = {level: strong ? 10 : 1, count: 0};
+  p.deck = [...deck];
   expect((await api('sync', {...a, migrate: p, ops: []})).status).toBe(200);
   return a;
 }
@@ -36,8 +36,9 @@ class Phone {
   bot?: Bot;
   timer?: ReturnType<typeof setInterval>;
   last = 0;
+  lastAttackAt = -Infinity;
   sent = false;
-  async open(account: User, room: string, token?: string) {
+  async open(account: User, room: string, token?: string, deck = STARTER_DECK) {
     const path = '/ws/' + (token ? 'rejoin' : 'tournament') + '/' + room;
     this.ws = new WebSocket(relay.url.replace('http', 'ws') + path + '?device=' + account.id);
     this.ws.onmessage = ev => {
@@ -53,10 +54,29 @@ class Phone {
     };
     await new Promise<void>((resolve, reject) => {this.ws.onopen = () => resolve(); this.ws.onerror = reject;});
     this.send({type: 'hello', mode: token ? 'rejoin' : 'create', token, v: PROTOCOL_VERSION, code: room,
-      name: 'Tester', deck: STARTER_DECK, levels: {}, towerLevel: 1, account} satisfies Hello);
+      name: 'Tester', deck, levels: {}, towerLevel: 1, account} satisfies Hello);
   }
   send(m: ClientMsg) { if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m)); }
-  play(fight = false) {
+  private pressure(): MoveRequest | undefined {
+    const sim = this.lock!.sim;
+    const towers = sim.entities.filter(e => e.alive && e.kind === 'tower' && e.team === 1);
+    const turret = sim.overtime ? towers.find(e => e.towerType === 'main') :
+      towers.filter(e => e.towerType === 'side').sort((a,b) => a.hp-b.hp || a.x-b.x)[0] ?? towers[0];
+    if (!turret) return;
+    const hand = sim.players[0].hand;
+    const chip = (card: CardId) => (CARDS[card].spell?.damage ?? 0) * (CARDS[card].spell?.towerFactor ?? 0);
+    for (const card of hand.filter(c => chip(c) >= 50).sort((a,b) => chip(b)-chip(a))) {
+      if (sim.canPlay(0, card, turret.x, turret.y).ok) return {type:'play', card, x:turret.x, y:turret.y};
+    }
+    // Mirror Match owns the actual deck. Cycle offensive units from whichever
+    // hand the server dealt, keeping pressure on the same lane as the spells.
+    const x = turret.x < ARENA.width / 2 ? ARENA.width / 5 : ARENA.width * 4 / 5;
+    const y = ARENA.riverMin - 2;
+    for (const card of hand) {
+      if (CARDS[card].kind === 'unit' && sim.canPlay(0, card, x, y).ok) return {type:'play', card, x, y};
+    }
+  }
+  play(fight = false, weeklyPressure = false) {
     this.timer = setInterval(() => {
       const lock = this.lock;
       if (!lock) return;
@@ -66,8 +86,10 @@ class Phone {
       }
       lock.delay = 12;
       let proposed: MoveRequest | undefined;
+      const canAttack = weeklyPressure && performance.now() - this.lastAttackAt >= 180;
       for (let i = 0; i < 12 && lock.canStep(); i++) {
-        if (fight) for (const {tick: _tick, team: _team, ...move} of this.bot!.think(lock.sim)) {
+        if (canAttack && !proposed) proposed = this.pressure();
+        if (fight && !weeklyPressure) for (const {tick: _tick, team: _team, ...move} of this.bot!.think(lock.sim)) {
           if (proposed || lock.sim.tick - this.last < 5) continue;
           this.last = lock.sim.tick;
           proposed = move as MoveRequest;
@@ -76,8 +98,10 @@ class Phone {
       }
       // Send at most one sequenced input per burst. The 12x simulation clock keeps the test
       // fast, but two or three inputs per 25 ms would exceed the real 60 messages/sec limit.
-      if (proposed) lock.issue(proposed);
-      else lock.flush();
+      if (proposed) {
+        if (weeklyPressure) this.lastAttackAt = performance.now();
+        lock.issue(proposed);
+      } else lock.flush();
     }, 25);
   }
   async until<T extends ServerMsg['type']>(type: T, ms = 25_000): Promise<Extract<ServerMsg, {type: T}>> {
@@ -88,7 +112,10 @@ class Phone {
       if (type !== 'error' && this.inbox.some(v => v.type === 'error')) break;
       await sleep(25);
     }
-    throw new Error(`${type} not received; tick ${this.lock?.sim.tick}; ${JSON.stringify(this.inbox.slice(-2))}`);
+    throw new Error(`${type} not received; tick ${this.lock?.sim.tick}; ${JSON.stringify({
+      event:this.lock?.sim.event?.id, terminal:this.lock?.sim.result, sentReplay:this.sent,
+      played:this.lock?.sim.log.filter(move=>move.team===0&&move.type==='play').length, tail:this.inbox.slice(-2),
+    })}`);
   }
   close() {clearInterval(this.timer); this.ws?.close();}
 }
@@ -137,21 +164,22 @@ it('uses one owner-only Room and resumes the accepted round from exactly the sam
 }, 30_000);
 
 it('locks the weekly rule and independently settles a complete simulated result with an accepted replay', async () => {
-  const a = await player(true), phone = new Phone(), t = calls(a, 'weekly');
+  const deck = STARTER_DECK.map(c => c === 'turret' ? 'meteorStrike' as const : c);
+  const a = await player(true, deck), phone = new Phone(), t = calls(a, 'weekly');
   const entered = await t('enter');
-  const ticket = (await t('start', {deck: STARTER_DECK})).body.ticket as PublicTicket;
+  const ticket = (await t('start', {deck})).body.ticket as PublicTicket;
   try {
-    await phone.open(a, ticket.room);
+    await phone.open(a, ticket.room, undefined, deck);
     const match = await phone.until('start');
     expect(match.options.event).toEqual(entered.body.event);
-    // Play the weekly match instead of idling. Some seeded bots trade no
-    // damage with an idle phone and can leave this end-to-end test in overtime.
-    phone.play(true);
-    // Live lockstep under software test runners may go through active overtime.
-    // This still requires an actual terminal frame and independently verified replay.
+    // Use a legal fixed attacking plan, paced below the relay's wall-clock
+    // command rate. A generic accelerated bot can mostly defend (or lose
+    // commands to the limiter), leaving a random weekly seed in long overtime.
+    phone.play(true, true);
     const result = await phone.until('result', 150_000);
     expect(result.verified).toBe(true);
     expect(result.replays).toEqual(['ok', 'missing']);
+    expect(phone.lock!.sim.log.some(move => move.team === 0 && move.type === 'play')).toBe(true);
     expect(phone.inbox.some(m => m.type === 'trophies')).toBe(false);
     expect((await readSettled(t, ticket.room)).body.entry).toMatchObject({
       losses: Number(result.result.winner === 1), wins: Number(result.result.winner === 0),
