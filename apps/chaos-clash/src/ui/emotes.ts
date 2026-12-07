@@ -32,6 +32,25 @@ export const EMOTES: Emote[] = [
     +ink('M15 23q3-4 6 0m6 0q3-4 6 0')
     +ink('M16 29h16q-2 6-8 6t-8-6Z','#28578b')
     +glint('M8 28l4 4M36 16l2 3')+ink('M42 8l2-4 2 5-4 3Z','#ffdb5f')) },
+  { id:'neonarcadesalute', text:'Arcade Salute!', anim:'wobble', svg:svg(
+    ink('M14 9 20 5h10l7 4 5 10v13l-6 7-12 4-12-4-6-7V19Z','#ad5cf3')
+    +ink('M11 19 16 14h17l5 5v11l-5 5H17l-6-5Z','#59e8ff')
+    +ink('M13 23h24l-2 7h-7l-3-4-3 4h-7Z','#16326f')
+    +glint('M15 17l3-2h7m-9 10h4m9 0h3')
+    +ink('M19 3v6m10-4 1 5 M21 37h8')
+    +ink('M42 5l2 4 5 1-4 3v5l-3-3h-4l2-4-2-3Z','#ffdc71')) },
+  { id:'junkyardbonk', text:'Scrap Bonk!', anim:'shake', svg:svg(
+    ink('M7 21l10-9h18l8 7-3 17-7 6H15l-7-7Z','#f39d51')+ink('M5 23h8v10H5Z M34 11h7v7h-7Z','#ffdf72')
+    +ink('M19 23h13v5H19Z','#314068')+eye(24,24)+ink('M19 34l8 2 7-3')+glint('M13 20l5-4h11')
+    +ink('M31 4l8-3-3 7Z','#fff38d')) },
+  { id:'alienblinks', text:'Alien Blinks!', anim:'pulse', svg:svg(
+    ink('M5 24q0-7 8-12l4-7 7 5 7-5 5 7q8 5 8 12 0 12-10 16H14Q5 35 5 24Z','#bcf26b')
+    +ink('M12 24q4-8 12-8t13 8q-4 8-13 8t-12-8Z','#955eff')+eye(24,24)+glint('M10 21l4-5m12-3h4')
+    +ink('M19 36q5 3 10 0')) },
+  { id:'labboil', text:'Lab Boil!', anim:'bounce', svg:svg(
+    ink('M18 6h12v8l11 15q4 10-9 13H16Q3 39 7 29l11-15Z','#74ecd1')+ink('M11 29q8-3 13 0t14 0l2 5-7 6H15l-7-6Z','#517ee6')
+    +ink('M17 4h14v5H17Z','#f4cf66')+eye(19,29)+eye(29,27)+ink('M21 34q3 4 7 0')
+    +glint('M15 26l7-10')+ink('M37 7l3-3 4 5-3 4-5-3Z','#92f4ff')) },
   { id:'overload', text:'Overload!', anim:'pulse', svg:svg(
     ink('M8 15l7-6 2-6 7 4 7-4 2 6 7 6 4 13-6 10-7 3-7 4-7-4-7-3-6-10Z','#ef6da9')
     +ink('M12 18l5-5h14l5 5v10l-4 6H16l-4-6Z','#ffb44e')

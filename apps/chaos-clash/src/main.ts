@@ -372,6 +372,17 @@ async function main() {
     saveProfile(profile);
   }
 
+  async function openSeasonPass(from:HTMLElement) {
+    const [{SeasonPanel},{seasonPassApi}]=await Promise.all([import('./ui/seasonPanel'),import('./online/seasonPass')]);
+    if (match || online.screen !== 'off' || from.closest('[aria-hidden=true]')) return;
+    const close=()=>{menus.closeSheet();if(from.isConnected)from.focus({preventScroll:true});};
+    const panel=new SeasonPanel(seasonPassApi(profile),()=>{
+      menus.closeSheet();menus.go('battle');
+    },close);
+    menus.openSheet(panel.root,'Season Pass');
+    await panel.load();
+  }
+
   const social = new Social(() => profile);
   const menus = new Menus(ui, settings, profile, {
     saveProfile: () => saveProfile(profile),
@@ -408,7 +419,7 @@ async function main() {
     },
     start: () => void startMatch(),
     chaosEvents: { create:(rules,bot)=>online.createEvent(rules,bot), join:(code)=>online.join(code),
-      tournaments:(from)=>void openTournament(from) },
+      tournaments:(from)=>void openTournament(from), seasonPass:(from)=>void openSeasonPass(from) },
     online: {
       available: () => OnlineFlow.available(),
       create: (equal: boolean) => online.create(equal),

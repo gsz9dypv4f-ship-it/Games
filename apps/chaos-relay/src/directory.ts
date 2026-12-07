@@ -1,3 +1,6 @@
+import { SeasonLedger } from './seasonLedger';
+import { seasonRequest } from './seasonService';
+import { configuredSeasonStart, verifiedBotCrowns, verifiedRoomCrowns } from './seasonReceipts';
 import { claimJournalLogin, claimJournalQuest, recordQuestBattle, refreshJournal, type QuestBattleCounters } from '@games/chaos-core';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  PLAYER DIRECTORY: names (name#tag) and public profiles               ║
@@ -102,6 +105,7 @@ interface ProgressRow { id: string; data: string; ver: number; at: number; last_
 export class Directory extends DurableObject<Env> {
   private sql: SqlStorage;
   private tournament: TournamentStore;
+  private season?: SeasonLedger;
   /** a battle can't end sooner after the previous one than this share of its own length (0 = off, for fast test games) */
   private pace: number;
   private queueRooms?: DurableObjectNamespace;
@@ -117,6 +121,8 @@ export class Directory extends DurableObject<Env> {
     this.queueRooms = env.ROOM;
     this.sql.exec('CREATE TABLE IF NOT EXISTS public_queue (id INTEGER PRIMARY KEY, data TEXT NOT NULL)');
     this.tournament = new TournamentStore(ctx.storage);
+    const epoch=configuredSeasonStart(env.SEASON_START_UTC);
+    if(epoch!==undefined)this.season=new SeasonLedger(ctx.storage,epoch);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS players (
       id TEXT PRIMARY KEY, keyhash TEXT NOT NULL, name TEXT, name_lc TEXT, tag TEXT, renamed_at INTEGER,
       created INTEGER NOT NULL, seen INTEGER NOT NULL,
@@ -219,6 +225,7 @@ export class Directory extends DurableObject<Env> {
       case 'match': return ok(this.newMatch(meRow, b, now));
       case 'result': return this.result(meRow, b, now);
       case 'tournament': return this.handleTournament(meRow, b, now);
+      case 'season-pass': return this.handleSeason(meRow.id,b,now);
       case 'quest-journal': return this.questJournal(meRow.id, b, now);
       case 'top': return ok(this.top(meRow.id));
       case 'sync': return this.sync(meRow, b, now);
@@ -537,6 +544,8 @@ export class Directory extends DurableObject<Env> {
     if (prog && Array.isArray(rec.deck) && (rec.deck.some((c) => (rec.levels?.[c] ?? 1) !== (prog.p.cards[c]?.level ?? 0)) || rec.towerLevel !== towerLevel(prog.p))) return lost('levels');
     const v = verifyBotMatch(rec);
     if (!v.ok) return lost(v.reason);
+    const receipt=verifiedBotCrowns({id,player:me.id,created:m.created},v);
+    if(receipt)this.season?.recordVerifiedBattle(receipt,now);
     const outcome = v.winner === 0 ? 'win' : v.winner === 1 ? 'loss' : 'draw';
     const after = this.applyOutcome(me.id, before, outcome, now);
     return ok({ verified: true, outcome, vtrophies: after, change: after - before, rank: this.rankOf(me.id) });
@@ -556,6 +565,20 @@ export class Directory extends DurableObject<Env> {
   }
 
   // ------------------------------------------------------------------ server-stored progress
+
+  private handleSeason(id:string, b:Body, now:number):ApiResult {
+    if(!this.season)return fail(404,'season_unavailable','The Season Pass is not open.');
+    return seasonRequest(this.season,{
+      load: owner=>this.loadProgress(owner)?.p??null,
+      save:(owner,profile)=>{
+        // SeasonLedger owns this transaction, including the claim stamp.
+        const exists=this.loadProgress(owner);
+        if(!exists)return false;
+        this.sql.exec('UPDATE progress SET data=?,ver=? WHERE id=?',JSON.stringify(progressOf(profile)),exists.row.ver+1,owner);
+        return true;
+      },
+    },id,b,now);
+  }
 
   private loadProgress(id: string): { p: Profile; row: ProgressRow } | null {
     const row = this.sql.exec<ProgressRow>('SELECT * FROM progress WHERE id = ?', id).toArray()[0];
@@ -695,14 +718,17 @@ export class Directory extends DurableObject<Env> {
       const op = { ...raw, at: Math.max(at, Math.min(now, int(raw.at, 0, now))), tz } as TimedOp;
       const why = this.opProblem(me, p, op, lastBattle, seeds);
       const r = why ? { ok: false as const, reason: why } : applyOp(p, op, { verify: true, verifiedTrophies: this.verifiedTrophies(me.id), minBotTrophies: op.t === 'battle' && !op.match ? p.trophies : undefined,
-        onVerifiedBattle: op.t === 'battle' ? (won, counters) => {
+        onVerifiedBattle: op.t === 'battle' ? (won, counters, crowns) => {
           // Offline battles still earn the ordinary economy. Timed quest progress needs a
           // live ticket issued by this relay; a valid player-selected replay is not enough.
           if (!op.match) return;
-          const ticket = this.sql.exec<{ player: string; seed: number; bot_trophies: number }>('SELECT player, seed, bot_trophies FROM matches WHERE id = ? AND created >= ?', String(op.match), now - MATCH_TTL).toArray()[0];
+          const ticket = this.sql.exec<{ player: string; seed: number; bot_trophies: number; created: number }>('SELECT player, seed, bot_trophies, created FROM matches WHERE id = ? AND created >= ?', String(op.match), now - MATCH_TTL).toArray()[0];
           if (!ticket || ticket.player !== me.id || ticket.seed !== op.record.seed || ticket.bot_trophies !== op.record.botTrophies) return;
           const inserted = this.sql.exec('INSERT OR IGNORE INTO quest_bot_receipts (player, seed) VALUES (?, ?) RETURNING seed', me.id, op.record.seed).toArray().length > 0;
           if (inserted) recordQuestBattle(p, now, won, false, counters);
+          // The callback runs only after deterministic verification; the live ticket
+          // binds the receipt to a server time, account, seed and difficulty.
+          this.season?.recordVerifiedBattle({owner:me.id,battle:String(op.match),startedAt:ticket.created,crowns,source:'ranked-bot'},now);
         } : undefined });
       if (op.t === 'battle' || op.t === 'quit') {
         this.leaderboardResult(me, op, r, now);
@@ -795,6 +821,11 @@ export class Directory extends DurableObject<Env> {
     if (this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM online_pairs WHERE pair = ?', pair).one().n >= PAIR_RESULTS_PER_DAY) return { counted: false, reason: 'same opponent too often' };
     this.sql.exec('INSERT INTO online_pairs (pair, at) VALUES (?, ?)', pair, now);
     const early = b.left === true && !(typeof b.ticks === 'number' && b.ticks >= EARLY_FORFEIT_TICKS);
+    if(this.season&&b.left!==true&&typeof b.startedAt==='number'&&Array.isArray(b.completedCrownScore)&&b.completedCrownScore.length===2) {
+      for(const receipt of verifiedRoomCrowns({roomResultKey:key,startedAt:b.startedAt,
+        players:[String(ids[0]),String(ids[1])],completedCrownScore:[b.completedCrownScore[0],b.completedCrownScore[1]]}))
+        this.season.recordVerifiedBattle(receipt,now);
+    }
     const out: Array<{ change: number; trophies: number }> = [];
     for (const [seat, id] of (ids as string[]).entries()) {
       const { p, row } = progs[seat]!;
