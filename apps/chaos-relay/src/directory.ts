@@ -175,10 +175,12 @@ export class Directory extends DurableObject<Env> {
     }
     if (url.pathname === '/internal/tournament-result') {
       const r = await req.json<TournamentRoomResult>();
+      const receipt = {player: r.owner, entryPeriod: r.period, mode: r.mode, room: r.ticket, receiptId: r.ticket, result: r.result};
       const duplicate = this.tournament.receiptCounted(r.ticket);
-      const entry = duplicate ? null : this.tournament.settle(
-        {player: r.owner, entryPeriod: r.period, mode: r.mode, room: r.ticket, receiptId: r.ticket, result: r.result}, r.completedAt);
-      return Response.json({ack: duplicate || !!entry}, {status: duplicate || entry ? 200 : 409});
+      const entry = duplicate ? null : this.tournament.settle(receipt, r.completedAt, Date.now());
+      // An expired attempt is terminal; acknowledge it so the Room clears its outbox, without applying the result.
+      const ack = duplicate || !!entry || this.tournament.receiptExpired(receipt);
+      return Response.json({ack}, {status: ack ? 200 : 409});
     }
     if (url.pathname === '/social') {
       const id = url.searchParams.get('id') ?? '';

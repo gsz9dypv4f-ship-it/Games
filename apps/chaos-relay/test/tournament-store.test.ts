@@ -36,8 +36,8 @@ it('consumes one receipt per ticket and atomically commits each earned chest', (
     const receipt = {player: 'A', entryPeriod: 0, mode: 'regular' as const, room: id, receiptId: id, result: 'win' as const};
     expect(store.makeTicket('A', ticket(id), MONDAY)).toEqual(ticket(id));
     expect(store.makeTicket('A', ticket('duplicate'), MONDAY)).toEqual(ticket(id));
-    expect(store.settle(receipt, MONDAY + 100)?.wins).toBe(i + 1);
-    expect(store.settle(receipt, MONDAY + 101)).toBeNull();
+    expect(store.settle(receipt, MONDAY + 100, MONDAY + 100)?.wins).toBe(i + 1);
+    expect(store.settle(receipt, MONDAY + 101, MONDAY + 101)).toBeNull();
   }
   expect(store.makeTicket('A', ticket('done'), MONDAY)).toBeNull();
   expect(store.read('A', 'regular', 1, MONDAY + WEEK).earlier).toMatchObject([{wins: 12, period: 0, claimed: []}]);
@@ -80,16 +80,49 @@ it('pins each supported rule to a canonical Daily Chaos rotation for the whole U
   expect(pinnedRotation(MONDAY + rules.length * WEEK)?.id).toBe(rules[0]);
 });
 
-it('keeps an opened round awaiting its actual Room result even after the provisional expiry', () => {
+it('accepts a trusted on-time result delivered just before its grace deadline', () => {
   const {store, ticket} = fixture();
   store.enter('A', 'regular', MONDAY);
   const t = ticket('delayed');
   store.makeTicket('A', t, MONDAY);
   store.markOpened(t.room);
-  const late = store.read('A', 'regular', 0, t.expires + RESULT_GRACE_MS + 1);
-  expect(late.active).toEqual(t);
-  expect(late.entry?.losses).toBe(0);
-  expect(store.settle({player: 'A', entryPeriod: 0, mode: 'regular', room: t.room, receiptId: t.room, result: 'win'}, t.expires - 1)?.wins).toBe(1);
+  const withinGrace = t.expires + RESULT_GRACE_MS - 1;
+  expect(store.read('A', 'regular', 0, withinGrace).active).toEqual(t);
+  const receipt = {player: 'A', entryPeriod: 0, mode: 'regular' as const, room: t.room, receiptId: t.room, result: 'win' as const};
+  expect(store.settle(receipt, t.expires + 1, withinGrace)).toBeNull();
+  expect(store.settle(receipt, t.expires, withinGrace)?.wins).toBe(1);
+  expect(store.read('A', 'regular', 0, withinGrace + 1)).toMatchObject({entry: {losses: 0}, active: null});
+});
+
+it('expires an opened round with no Room result exactly once and releases the slot', () => {
+  const {store, ticket} = fixture();
+  store.enter('A', 'regular', MONDAY);
+  const t = ticket('missing');
+  store.makeTicket('A', t, MONDAY);
+  store.markOpened(t.room);
+  const deadline = t.expires + RESULT_GRACE_MS;
+  expect(store.read('A', 'regular', 0, deadline - 1)).toMatchObject({entry: {losses: 0}, active: t});
+  expect(store.read('A', 'regular', 0, deadline)).toMatchObject({entry: {losses: 1}, active: null});
+  expect(store.read('A', 'regular', 0, deadline + 1)).toMatchObject({entry: {losses: 1}, active: null});
+  const next = ticket('next', deadline + 1);
+  expect(store.makeTicket('A', next, next.issued)).toEqual(next);
+});
+
+it('does not accept a late arrival at the cutoff even when no expiry read has run', () => {
+  const {store, ticket} = fixture();
+  store.enter('A', 'regular', MONDAY);
+  const t = ticket('late');
+  store.makeTicket('A', t, MONDAY);
+  store.markOpened(t.room);
+  const deadline = t.expires + RESULT_GRACE_MS;
+  const receipt = {player: 'A', entryPeriod: 0, mode: 'regular' as const, room: t.room, receiptId: t.room, result: 'win' as const};
+  expect(store.settle({...receipt, player: 'B'}, t.expires, deadline)).toBeNull();
+  expect(store.get('A', 'regular', 0)?.losses).toBe(0);
+  expect(store.settle(receipt, t.expires, deadline)).toBeNull();
+  expect(store.receiptCounted(t.room)).toBe(false);
+  expect(store.receiptExpired(receipt)).toBe(true);
+  expect(store.receiptExpired({...receipt, player: 'B'})).toBe(false);
+  expect(store.read('A', 'regular', 0, deadline + 1)).toMatchObject({entry: {wins: 0, losses: 1}, active: null});
 });
 
 it('upgrades a local prototype ticket table before opening and settling a Room', () => {
@@ -100,7 +133,7 @@ it('upgrades a local prototype ticket table before opening and settling a Room',
   expect(store.makeTicket('A', t, MONDAY)).toEqual(t);
   store.markOpened(t.room);
   expect(sql.exec<{room_open: number}>('SELECT room_open FROM tournament_tickets WHERE room=?', t.room).toArray()).toEqual([{room_open: 1}]);
-  expect(store.settle({player: 'A', entryPeriod: 0, mode: 'regular', room: t.room, receiptId: t.room, result: 'win'}, MONDAY + 1)?.wins).toBe(1);
+  expect(store.settle({player: 'A', entryPeriod: 0, mode: 'regular', room: t.room, receiptId: t.room, result: 'win'}, MONDAY + 1, MONDAY + 1)?.wins).toBe(1);
 });
 
 it('charges an opened-but-unjoined Room expiry once, then reserves the next round', () => {
@@ -110,8 +143,8 @@ it('charges an opened-but-unjoined Room expiry once, then reserves the next roun
   store.makeTicket('A', expired, MONDAY);
   store.markOpened(expired.room);
   const terminal = {room: expired.room, receiptId: expired.room, player: 'A', entryPeriod: 0, mode: 'regular' as const, result: 'loss' as const};
-  expect(store.settle(terminal, expired.expires)?.losses).toBe(1);
-  expect(store.settle(terminal, expired.expires)).toBeNull();
+  expect(store.settle(terminal, expired.expires, expired.expires)?.losses).toBe(1);
+  expect(store.settle(terminal, expired.expires, expired.expires)).toBeNull();
   const next = ticket('next', expired.expires + 1);
   expect(store.makeTicket('A', next, next.issued)).toEqual(next);
   expect(store.read('A', 'regular', 0, next.issued).entry?.losses).toBe(1);
