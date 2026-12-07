@@ -1,3 +1,4 @@
+import type { EvolutionId } from './evolutionRules';
 // Simulation constants, state shapes, commands and events (no logic).
 // Split out of sim.ts so the rules file is about how a match plays.
 import type { ChaosEventRules } from './events';
@@ -76,6 +77,11 @@ export interface Entity {
   alive: boolean;
   /** last moved direction (renderer facing) */
   dirX: number; dirY: number;
+  /** Present only on a real evolved deployment, never inherited by token/clone spawns. */
+  evolved?: EvolutionId;
+  evolutionSpent?: boolean;
+  evolutionGuard?: number;
+  evolutionGuardUntil?: number;
   /** ticks left of a Mythic "rage" ability (faster moves and attacks) */
   boost: number;
   boostSpeed: number;
@@ -288,6 +294,7 @@ export type SimEvent =
   /** (team = the seat whose move was refused) */
   | { type: 'rejected'; team: Seat; reason: string }
   | { type: 'ability'; team: Team; seat: Seat; card: CardId; ids: number[] }
+  | { type: 'evolution'; card: EvolutionId; team: Team; x: number; y: number; radius: number; phase: 'deploy'|'trigger' }
   | { type: 'doubleEnergy' }
   | { type: 'overtime' }
   | { type: 'end'; winner: Team | null; reason: string };
@@ -311,4 +318,6 @@ export interface SimOptions {
   towerLevels?: [number, number];
   /** Local solo practice only: earlier repeated offers after the player's first deployment. */
   tutorialPractice?: boolean;
+  /** In-production activation waits for server unlock validation and a replay/protocol bump. */
+  evolutions?: Array<EvolutionId|null>;
 }

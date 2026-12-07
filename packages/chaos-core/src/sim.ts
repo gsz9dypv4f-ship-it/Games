@@ -5,6 +5,7 @@ import './godCards'; // registers the GOD cards (Reactor Rex) wherever the sim, 
 import { ARENA, clamp, dist, dist2, forward, inRiver, laneOf, onBridge, sideOf, towerSpots, type Team } from './arena';
 import { CARDS, CHAOS_MID_SECONDS, CHAOS_ODDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type CardId, type ExpansionCardId, type ChaosAura, type ChaosZone, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
 import { Rng } from './rng';
+import { emptyEvolutionMeter, evolutionOnDeploy, isEvolutionId, type EvolutionId, type EvolutionMeter } from './evolutionRules';
 import { isChaosEventRules, type ChaosEventRules } from './events';
 
 export * from './simTypes';
@@ -42,6 +43,7 @@ export function mergeEffects(list: ModEffect[]): ModEffect {
 }
 
 export class Simulation {
+  private readonly evolutionSeats: EvolutionMeter[];
   readonly event?: ChaosEventRules;
   tick = 0;
   readonly rng: Rng;
@@ -88,6 +90,11 @@ export class Simulation {
     };
     if (opts.decks.length !== 2 && opts.decks.length !== 4) throw new Error('2 or 4 decks');
     this.players = opts.decks.map((_, i) => mk(i as Seat));
+    // Event decks and the onboarding drill deliberately do not use outside loadouts.
+    this.evolutionSeats = this.players.map((player,i)=>{
+      const id=opts.evolutions?.[i];
+      return emptyEvolutionMeter(!this.event && !opts.tutorialPractice && isEvolutionId(id) && player.deck.includes(id) ? id : undefined);
+    });
     if (this.event?.id === 'allUnstoppable') for (const p of this.players) for (const c of p.deck) {
       const m = CARDS[c].modifiers.find(up => up.rarity === 'unstoppable');
       if (m) this.grantMod(p.seat,m.id);
@@ -129,6 +136,10 @@ export class Simulation {
 
   get doubleEnergy(): boolean {
     return this.tick >= DOUBLE_START;
+  }
+
+  evolutionStatus(seat: Seat): Readonly<EvolutionMeter> {
+    return {...this.evolutionSeats[seat]};
   }
 
   /** 2 (1v1) or 4 (2v2) */
@@ -347,8 +358,12 @@ export class Simulation {
     const fx = lv === 1 ? base : { ...base, hpMult: (base.hpMult ?? 1) * lv, damageMult: (base.damageMult ?? 1) * lv };
     const mods = [...(p.mods[card] ?? [])];
     this.actor = seat;
-    if (def.kind === 'spell') this.castSpell(team, card, x, y, fx, lv);
-    else this.spawnCard(team, card, x, y, fx, mods);
+    const meter=evolutionOnDeploy(this.evolutionSeats[seat],card,true);
+    this.evolutionSeats[seat]=meter.state;
+    const evolved=meter.evolve?meter.state.equipped:undefined;
+    if (evolved) this.events.push({type:'evolution',card:evolved,team,x,y,radius:0,phase:'deploy'});
+    if (def.kind === 'spell') this.castSpell(team, card, x, y, fx, lv, 1, evolved);
+    else this.spawnCard(team, card, x, y, fx, mods, evolved);
     this.actor = -1;
   }
 
@@ -512,7 +527,7 @@ export class Simulation {
     return e;
   }
 
-  private spawnCard(team: Team, card: CardId, x: number, y: number, fx: ModEffect, mods: string[]) {
+  private spawnCard(team: Team, card: CardId, x: number, y: number, fx: ModEffect, mods: string[], evolved?:EvolutionId) {
     const s = CARDS[card].unit!;
     const count = (s.count ?? 1) + (fx.countAdd ?? 0);
     const group = this.nextGroup++;
@@ -528,8 +543,14 @@ export class Simulation {
     for (const [ox, oy] of offsets) {
       // Rat King: one of the group is a king
       const kfx = first && fx.leader ? { ...fx, hpMult: (fx.hpMult ?? 1) * fx.leader, damageMult: (fx.damageMult ?? 1) * 1.5, size: 1.6 } : fx;
+      const evolution = first ? evolved : undefined;
       first = false;
       const e = this.spawnUnit(team, card, 'normal', s, x + ox, y + oy * forward(team), kfx, mods, group, deploy);
+      if (evolution) e.evolved=evolution;
+      if (evolution==='scrapBot') {
+        e.evolutionGuard=Math.min(95,Math.round(e.maxHp*.22));
+        e.evolutionGuardUntil=this.tick+deploy+ticks(4);
+      }
       if (fx.deployAnywhere) e.tunnelling = true;
       // clones / holograms / twins arrive beside it
       for (let c = 0; c < (fx.clones ?? 0); c++) {
@@ -690,7 +711,7 @@ export class Simulation {
 
   // ------------------------------------------------------------------ spells
 
-  private castSpell(team: Team, card: CardId, x: number, y: number, fx: ModEffect, lv = 1, power = 1) {
+  private castSpell(team: Team, card: CardId, x: number, y: number, fx: ModEffect, lv = 1, power = 1, evolved?:EvolutionId) {
     const base = CARDS[card].spell!;
     // spell damage scales with the card level (1 at level 1); echoes / mirrors hit at a share (power)
     const sp = lv === 1 && power === 1 && !fx.delayAdd ? base : { ...base, damage: Math.round(base.damage * lv * power), delay: base.delay + (fx.delayAdd ?? 0) };
@@ -721,12 +742,14 @@ export class Simulation {
     } else if (card === 'freezePulse') {
       const secs = (sp.freeze ?? 3) + (fx.durationAdd ?? 0);
       this.events.push({ type: 'freeze', x, y, radius, team });
+      if (evolved==='freezePulse') this.events.push({type:'evolution',card:evolved,team,x,y,radius,phase:'trigger'});
       for (const e of this.entities) {
         if (!e.alive || e.team === team) continue;
         if (dist2(e.x, e.y, x, y) > (radius + e.radius) * (radius + e.radius)) continue;
         // Update D: everything caught freezes (troops, buildings and towers stop attacking)
         this.damage(e, e.kind === 'tower' ? Math.round(sp.damage * sp.towerFactor) : sp.damage, team, card, fx);
         e.frozen = Math.max(e.frozen, ticks(secs));
+        if (evolved==='freezePulse' && e.alive && e.kind==='unit') e.slowed=Math.max(e.slowed,e.frozen+ticks(1.35));
         if (fx.shockwave && e.alive && e.kind === 'unit') this.push(e, e.x - x, e.y - y, fx.shockwave);
         // Absolute Zero: frozen troops low on HP shatter
         if (fx.execute && e.alive && e.kind === 'unit' && e.hp < e.maxHp * fx.execute) { this.chaos('shatter', e.x, e.y, team, e.id); this.kill(e, card); }
@@ -803,6 +826,11 @@ export class Simulation {
     if (target.kind === 'tower' && this.overtime) amount *= this.overtimeTowerFactor;
     // ...and troops and buildings defending on their own half take more too, so pushes break through
     else if (this.overtime && sideOf(target.y) === target.team) amount = Math.round((amount * this.overtimeTowerFactor) / 2);
+    if ((target.evolutionGuard??0)>0 && this.tick<(target.evolutionGuardUntil??0)) {
+      const absorbed=Math.min(target.evolutionGuard!,amount);
+      target.evolutionGuard!-=absorbed;
+      amount-=absorbed;
+    }
     if (target.shield > 0) {
       const absorbed = Math.min(target.shield, amount);
       target.shield -= absorbed;
@@ -1617,8 +1645,18 @@ export class Simulation {
     e.x = e.diveX ?? e.x; e.y = e.diveY ?? e.y;
     e.px = e.x; e.py = e.y;
     this.events.push({ type: 'stomp', x: e.x, y: e.y, team: e.team });
+    const wake=e.evolved==='stormWyrm'&&!e.evolutionSpent;
+    const wakeRadius=ab.radius+0.65;
+    if (wake) {
+      e.evolutionSpent=true;
+      this.events.push({type:'evolution',card:'stormWyrm',team:e.team,x:e.x,y:e.y,radius:wakeRadius,phase:'trigger'});
+    }
     for (const o of this.entities) {
       if (!o.alive || o.team === e.team) continue;
+      if (wake && o.kind==='unit' && dist2(o.x,o.y,e.x,e.y)<=(wakeRadius+o.radius)**2) {
+        this.damage(o,Math.min(110,Math.round(72*level)),e.team,'stormWyrm',{});
+        if (!o.alive) continue;
+      }
       const r = ab.radius + o.radius;
       const d2 = dist2(o.x, o.y, e.x, e.y);
       if (d2 > r * r) continue;
@@ -1733,9 +1771,28 @@ export class Simulation {
     }
   }
 
+  private evolvedStrike(src:Entity,t:Entity,dmg:number) {
+    const card=src.evolved;
+    if (src.evolutionSpent || (card!=='streetBrawler' && card!=='cyberYeti' && card!=='woollyMammoth')) return;
+    src.evolutionSpent=true;
+    const radius=card==='woollyMammoth'?2.9:card==='cyberYeti'?1.95:1.55;
+    const x=card==='woollyMammoth'?src.x:t.x, y=card==='woollyMammoth'?src.y:t.y;
+    this.events.push({type:'evolution',card,team:src.team,x,y,radius,phase:'trigger'});
+    for (const enemy of this.entities) {
+      if (!enemy.alive || enemy.team===src.team || enemy.kind!=='unit' || enemy.flying || enemy.diving || enemy.tunnelling) continue;
+      if (dist2(enemy.x,enemy.y,x,y)>(radius+enemy.radius)**2) continue;
+      if (card==='streetBrawler') {
+        if (enemy!==t) this.damage(enemy,Math.min(105,Math.round(dmg*.43)),src.team,card,{});
+      } else {
+        enemy.slowed=Math.max(enemy.slowed,ticks(card==='woollyMammoth'?1.45:1.10));
+      }
+    }
+  }
+
   /** Damage + on-hit effects (shared by melee and arriving projectiles). */
   private applyHit(src: Entity | null, t: Entity, dmg: number, fx: ModEffect = src?.fx ?? {}, card: CardId | null = src?.card ?? null, team: Team = src?.team ?? 0) {
     if (!t.alive) return;
+    if (src?.evolved && src.alive && src.team===team) this.evolvedStrike(src,t,dmg);
     const sx = src?.x ?? t.x, sy = src?.y ?? t.y;
     if (src) t.lastAttacker = src.id;
     const hpBefore = t.hp + t.shield;
@@ -2105,9 +2162,15 @@ export class Simulation {
       num(p.energy); num(p.stars);
       for (const c of [...p.hand, ...p.queue]) for (let i = 0; i < c.length; i++) num(c.charCodeAt(i));
       for (const m of Object.values(p.mods).flat()) for (let i = 0; i < m.length; i++) num(m.charCodeAt(i));
+      const evo=this.evolutionSeats[p.seat];
+      if (evo.equipped) {
+        num(p.seat); num(evo.charge);
+        for (let i=0;i<evo.equipped.length;i++) num(evo.equipped.charCodeAt(i));
+      }
     }
     for (const e of this.entities) {
       num(e.id); num(e.team); num(e.x); num(e.y); num(e.hp); num(e.shield); num(e.cooldown); num(e.targetId); num(e.alive ? 1 : 0);
+      if (e.evolved) { num(e.evolutionSpent?1:0);num(e.evolutionGuard??0);num(e.evolutionGuardUntil??0); }
     }
     for (const p of this.projectiles) { num(p.id); num(p.x); num(p.y); num(p.ticksLeft); }
     for (const z of this.zones) { num(z.id); num(z.ticksLeft); }
