@@ -163,10 +163,67 @@ jobs:
           for i in 1 2 3 4 5 6; do curl -fsS "${{ steps.deploy.outputs.url }}/health" && exit 0; sleep 10; done
           echo "::error::The relay was deployed but does not answer yet."; exit 1
 
+  # A separate test server for the preview copy only: the preview branch's relay, deployed as its own
+  # Worker (chaos-clash-relay-preview) with its own storage, so the preview never talks to the live
+  # server (whose version can differ) and never touches live players' data. It can't stop the live
+  # game from deploying: if it fails, the preview copy simply ships with online switched off.
+  relay-preview:
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.checks.result == 'success' && (needs.e2e.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.quick && needs.e2e.result == 'skipped'))
+    needs: [checks, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Are the Cloudflare secrets set?
+        id: check
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then echo "on=true" >> "$GITHUB_OUTPUT"; else echo "on=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.check.outputs.on == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.preview_ref || 'claude/pensive-lamport-ot7tjm' }}
+      - if: steps.check.outputs.on == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.check.outputs.on == 'true'
+        run: npm ci
+      - name: Deploy the preview relay Worker to Cloudflare
+        if: steps.check.outputs.on == 'true'
+        id: deploy
+        working-directory: apps/chaos-relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          # its own Worker name = its own Durable Objects (rooms, players, leaderboard); the feature
+          # switches are on here so the preview can try the season pass, evolutions and masteries
+          npx wrangler deploy --name chaos-clash-relay-preview --var SEASON_START_UTC:2026-12-07 --var EVOLUTION_PREVIEW:1 --var CARD_MASTERY:1 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          if [ -z "$url" ]; then
+            sub=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).result?.subdomain??''))")
+            [ -n "$sub" ] && url="https://chaos-clash-relay-preview.$sub.workers.dev"
+          fi
+          if [ -z "$url" ]; then echo "::warning::Preview relay deployed, but its address wasn't found; the preview ships with online off."; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview relay: $url"
+      - name: Check the preview relay answers
+        if: steps.check.outputs.on == 'true'
+        run: |
+          for i in 1 2 3 4 5 6; do curl -fsS "${{ steps.deploy.outputs.url }}/health" && exit 0; sleep 10; done
+          echo "::warning::The preview relay does not answer yet."; exit 1
+
   deploy:
     # runs even when the relay was skipped or failed: the game then ships with online switched off
     if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.checks.result == 'success' && (needs.e2e.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.quick && needs.e2e.result == 'skipped'))
-    needs: [checks, e2e, relay]
+    needs: [checks, e2e, relay, relay-preview]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -202,7 +259,8 @@ jobs:
         env:
           PREVIEW_REF: ${{ inputs.preview_ref || 'claude/pensive-lamport-ot7tjm' }}
           BASE_PATH: /${{ github.event.repository.name }}/chaos-clash-preview/
-          VITE_RELAY_URL: ${{ needs.relay.outputs.url }}
+          # the preview's own test server (empty if it failed: the preview then has online off)
+          VITE_RELAY_URL: ${{ needs.relay-preview.outputs.url }}
           VITE_PREVIEW: '1'
         run: |
           git fetch --depth=1 origin "refs/heads/$PREVIEW_REF"
