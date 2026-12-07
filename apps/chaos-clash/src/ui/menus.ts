@@ -9,7 +9,7 @@ import { buildLeaderboardPanel } from './leaderboard';
 import type { TopList } from '../online/ranked';
 import type { Friend, Social } from '../online/social';
 import {
-  ARENAS, TROPHY_ROAD, arenaIndex, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, COSMETICS,
+  ARENAS, TROPHY_ROAD, arenaIndex, rewardArena, CARD_IDS, CARDS, cardProgress, CHESTS, chestState, claimables, COSMETICS,
   isBought, msToWeekEnd, shopItems, formatRoomCode, normalizeRoomCode,
   gemsToOpen, chestTimeText, journalReady, questDay, RARITY, setDeckCard,
   type BattleRewards, type CardId, type ChestKind, type MatchResult, type Profile, type Simulation, type Team,
@@ -452,8 +452,8 @@ export class Menus {
     if (st === 'ready') { this.openChestNow(i, false); return; }
     const def = CHESTS[c.kind];
     const box = el('div', 'box cc-chestsheet');
-    const cards = def.cards + def.cardsPerArena * c.arena;
-    box.innerHTML = `<div class="pic">${chestSvg(c.kind)}</div><h2>${def.name}</h2><div class="cc-subline">Arena ${c.arena + 1} · about ${cards} cards · ${Math.round(def.coins[0] * (1 + c.arena * 0.6))}-${Math.round(def.coins[1] * (1 + c.arena * 0.6))} coins</div>`;
+    const step = rewardArena(c.arena), cards = Math.round(def.cards + def.cardsPerArena * step);
+    box.innerHTML = `<div class="pic">${chestSvg(c.kind)}</div><h2>${def.name}</h2><div class="cc-subline">Arena ${c.arena + 1} · about ${cards} cards · ${Math.round(def.coins[0] * (1 + step * 0.6))}-${Math.round(def.coins[1] * (1 + step * 0.6))} coins</div>`;
     const row = el('div', 'cc-row cc-chest-actions');
     const gems = gemsToOpen(c, now);
     const unlocking = p.chests.some((o) => o && o !== c && o.unlockEnd !== null && now < o.unlockEnd);

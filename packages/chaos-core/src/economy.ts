@@ -89,6 +89,12 @@ export const STARTER_CARDS: CardId[] = ['scrapBot', 'alienSwarm', 'streetBrawler
 export const TUTORIAL_CARDS: CardId[] = ['freezePulse', 'raptorRider'];
 export const STARTER_DECK: CardId[] = [...STARTER_CARDS, ...TUTORIAL_CARDS];
 
+/** Arena used to scale rewards: full steps up to Lab (index 4), then a quarter step per arena,
+ *  so the frontier arenas grow gently (arena-10 Gold: ~87 cards, not 132). Owner decision 2026-12-07. */
+export const REWARD_FULL_STEPS = 4;
+export const REWARD_STEP_ABOVE_LAB = 0.25;
+export const rewardArena = (arena: number) =>
+  Math.min(arena, REWARD_FULL_STEPS) + Math.max(0, arena - REWARD_FULL_STEPS) * REWARD_STEP_ABOVE_LAB;
 export const arenaIndex = (trophies: number) => {
   let i = 0;
   for (let k = 0; k < ARENAS.length; k++) if (trophies >= ARENAS[k].trophies) i = k;
@@ -192,10 +198,11 @@ export function rollChest(kind: ChestKind, arena: number, seed: number, owned: R
   const d = CHESTS[kind];
   const rng = new Rng((seed ^ 0x51ed27) >>> 0);
   const between = ([a, b]: [number, number]) => a + rng.int(b - a + 1);
-  const arenaK = 1 + arena * 0.6;
+  const step = rewardArena(arena);
+  const arenaK = 1 + step * 0.6;
   const coins = Math.round(between(d.coins) * arenaK);
   const gems = between(d.gems);
-  let total = d.cards + d.cardsPerArena * arena;
+  let total = Math.round(d.cards + d.cardsPerArena * step);
   const pool = chestPool();
   const special = new Set(SPECIAL_DROPS.map((s) => s.card));
   const byRarity = (r: CardRarity) => pool.filter((c) => CARDS[c].rarity === r);

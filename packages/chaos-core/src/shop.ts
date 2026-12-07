@@ -9,7 +9,7 @@
 // - a weekly special offer
 // Everything is seeded by player + day, so a refresh shows the same deals.
 import { CARDS, type CardId, type CardRarity } from './balance';
-import { arenaIndex, dayNumber, grantCards, grantChest, type ChestKind, type ChestReward, type Profile } from './economy';
+import { arenaIndex, dayNumber, rewardArena, grantCards, grantChest, type ChestKind, type ChestReward, type Profile } from './economy';
 import { Rng } from './rng';
 
 export type ShopItem =
@@ -49,7 +49,7 @@ export function shopItems(p: Profile, now: number, tz = 0): ShopItem[] {
     return list.length ? list[rng.int(list.length)] : null;
   };
   const items: ShopItem[] = [];
-  items.push({ id: `gift:${day}`, kind: 'gift', reward: day % 4 === 3 ? { chest: 'wooden' } : { coins: Math.round(60 * (1 + arena * 0.5)) } });
+  items.push({ id: `gift:${day}`, kind: 'gift', reward: day % 4 === 3 ? { chest: 'wooden' } : { coins: Math.round(60 * (1 + rewardArena(arena) * 0.5)) } });
   const used = new Set<CardId>();
   // two card deals next to the free gift (like the reference layout): a common/rare one and a rarer one
   for (const [slot, rs] of [[0, ['common', 'rare']], [1, ['epic', 'rare', 'legendary']]] as Array<[number, CardRarity[]]>) {
@@ -58,7 +58,7 @@ export function shopItems(p: Profile, now: number, tz = 0): ShopItem[] {
     if (!c || used.has(c)) continue;
     used.add(c);
     const d = DEAL[CARDS[c].rarity];
-    items.push({ id: `card:${day}:${slot}`, kind: 'card', card: c, count: d.count, price: { coins: Math.round(d.coins * (1 + arena * 0.25)) } });
+    items.push({ id: `card:${day}:${slot}`, kind: 'card', card: c, count: d.count, price: { coins: Math.round(d.coins * (1 + rewardArena(arena) * 0.25)) } });
   }
   const week = weekNumber(now, tz);
   const o = OFFERS[week % OFFERS.length];
