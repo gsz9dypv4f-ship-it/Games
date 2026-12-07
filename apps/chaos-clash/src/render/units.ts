@@ -535,7 +535,7 @@ export class UnitRenderer {
       const root = rootM.compose(base, tmpQ, tmpS.set(scale / land ** 0.5, scale * land, scale / land ** 0.5));
       (v.root ??= new THREE.Matrix4()).copy(root);
       v.kind = kind; v.team = colorOf(e.team); v.flying = e.flying;
-      v.evolutionArmor = (kind === 'woollyMammoth' || kind === 'cyberYeti') && e.card === kind
+      v.evolutionArmor = (kind === 'woollyMammoth' || kind === 'cyberYeti' || kind === 'streetBrawler') && e.card === kind
         && e.evolved === kind && !e.clone && sim.evolutionStatus(e.owner)?.equipped === kind ? kind : undefined;
       v.scrapBulwark = kind === 'scrapBot' && e.evolved === 'scrapBot'
         && wearsScrapBulwark(e.card, sim.evolutionStatus(e.owner)?.equipped ?? null, e.evolved, e.clone);

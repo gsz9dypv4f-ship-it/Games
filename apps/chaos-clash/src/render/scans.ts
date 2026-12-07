@@ -110,7 +110,7 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
       if (!mesh) return;
       const mm = mesh as THREE.Mesh;
       const std = mm.material as THREE.MeshStandardMaterial;
-      const skin = m.anim && (mm as THREE.SkinnedMesh).isSkinnedMesh ? bakeSkin(g, mm as THREE.SkinnedMesh, m.anim, kind === 'reactorRex' && m.rexTailTurn === true, kind === 'scrapBot', kind === 'woollyMammoth' || kind === 'cyberYeti' ? kind : undefined) : undefined;
+      const skin = m.anim && (mm as THREE.SkinnedMesh).isSkinnedMesh ? bakeSkin(g, mm as THREE.SkinnedMesh, m.anim, kind === 'reactorRex' && m.rexTailTurn === true, kind === 'scrapBot', (kind === 'woollyMammoth' || kind === 'cyberYeti' || kind === 'streetBrawler') ? kind : undefined) : undefined;
       const socketPoint = kind === 'reactorRex' && m.rexJawSocket === true && skin ? e.rig.mouth : undefined;
       const jaw = socketPoint?.length === 3 && socketPoint.every(Number.isFinite)
         ? (mm as THREE.SkinnedMesh).skeleton.bones.findIndex((b) => b.name.toLowerCase() === 'jaw') : -1;
