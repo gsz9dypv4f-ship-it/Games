@@ -28,7 +28,7 @@ test('new cards, Mythic ability and emotes', async ({ page }) => {
   });
   await page.waitForTimeout(1500);
   // Mythic ability: the button appears once the Octo is on the field and works
-  await expect(page.locator('.cc-ability')).toBeHidden();
+  await expect(page.locator('.cc-ability:visible')).toHaveCount(0); // the HUD keeps two hidden ability buttons (Mythic + GOD)
   await page.evaluate(() => { const sim = window.__chaos!.match()!.sim; sim.debugSpawn(0, 'octoOverlord' as never, 14.5, 20.3); sim.setEnergy(0, 10); });
   const btn = page.getByRole('button', { name: /Ink Storm ability/ });
   await expect(btn).toBeVisible();
