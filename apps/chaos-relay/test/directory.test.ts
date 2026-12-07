@@ -30,9 +30,9 @@ describe('player directory', () => {
     expect(String(na.body.tag)).toMatch(/^\d{4}$/);
     expect(na.body.tag).not.toBe(nb.body.tag);
     // profiles by name#tag (any case, spaces round the #)
-    await api('me', { ...a, stats: { trophies: 1234, best: 1500, level: 7, fav: 'stormWyrm', wins: 42 } });
+    await api('me', { ...a, stats: { fav: 'stormWyrm' } });
     const p = await api('profile', { ...b, who: `MILO # ${na.body.tag}` });
-    expect(p.body).toMatchObject({ id: a.id, name: 'Milo', tag: na.body.tag, trophies: 1234, best: 1500, level: 7, fav: 'stormWyrm', wins: 42 });
+    expect(p.body).toMatchObject({ id: a.id, name: 'Milo', tag: na.body.tag, trophies: 0, best: 0, level: 1, fav: 'stormWyrm', wins: 0 });
     expect(p.body.key).toBeUndefined();
     expect((await api('profile', { ...b, who: 'Nobody#0000' })).status).toBe(404);
   });
@@ -238,16 +238,35 @@ describe('verified trophies + leaderboard', () => {
   }, 120_000);
 });
 
-describe('Update B decisions', () => {
-  it("a phone's own trophies never reach the leaderboard: everyone starts at 0, only server-checked battles count", async () => {
+describe('public progress', () => {
+  it('shows starter counters until a server save exists, then displays its progress without changing the verified rank', async () => {
     const a = await named('Hugo');
-    // the phone says 5000 trophies (an old save, or an edited one)
-    await api('me', { ...a, stats: { trophies: 5000, best: 6000, level: 12, fav: null, wins: 900 } });
-    const top = (await api('top', a)).body as { top: Array<{ id: string; trophies: number }>; me: { trophies: number } };
-    expect(top.me.trophies).toBe(0);
-    for (const e of top.top) if (e.id === a.id) expect(e.trophies).toBe(0);
-    // ... and the profile shows the phone's number as its own trophies, not as leaderboard trophies
-    const prof = (await api('profile', { ...a, who: a.full })).body as { trophies: number };
-    expect(prof.trophies).toBe(5000);
+    const saved = newProfile();
+    saved.trophies = 1234;
+    saved.bestTrophies = 1500;
+    saved.level = 7;
+    saved.stats.wins = 42;
+    // A returning phone can choose a favourite before its first sync.
+    await api('me', { ...a, stats: { fav: 'stormWyrm' } });
+    const read = () => api('profile', { ...a, who: a.full });
+    const top = async () => (await api('top', a)).body as { top: Array<{ id: string; trophies: number; level: number }>; me: { trophies: number } };
+    expect((await read()).body).toMatchObject({ trophies: 0, best: 0, level: 1, wins: 0, fav: 'stormWyrm' });
+    const before = await top();
+    expect(before.me.trophies).toBe(0);
+    expect(before.top.find(e => e.id === a.id)).toMatchObject({ trophies: 0, level: 1 });
+
+    // This local fixture uses the existing allowed legacy migration path.
+    const sync = await api('sync', { ...a, migrate: saved, ops: [] });
+    expect(sync.status).toBe(200);
+    expect(sync.body.migrated).toBe(true);
+    const progress = sync.body.progress as ServerProgress;
+    expect(progress.level).toBeGreaterThan(1);
+    expect((await read()).body).toMatchObject({
+      trophies: progress.trophies, best: progress.bestTrophies,
+      level: progress.level, wins: progress.stats.wins ?? 0, fav: 'stormWyrm',
+    });
+    const after = await top();
+    expect(after.me.trophies).toBe(0);
+    expect(after.top.find(e => e.id === a.id)).toMatchObject({ trophies: 0, level: progress.level });
   });
 });
