@@ -389,7 +389,7 @@ WebKit browsers here (no GPU: battle frame rates are not meaningful; the JS time
 |---|---|---|
 | First visit, menu ready (Chromium, 10 Mbit/s 4G) | 1.17 s, 1.0 MB | 1.07-1.09 s, 1.0 MB |
 | Second visit, menu ready (Chromium / WebKit) | 0.37 s / 0.31 s | 0.32-0.47 s / 0.26 s |
-| Home menu frames per second (Chromium / WebKit) | 60 / 58 | 30 / 30 (battery cap, #148) |
+| Home menu frames per second (Chromium / WebKit) | 60 / 58 | 60 (a 30 cap from #148 was undone at the owner's request; 120 Hz phones still capped at 60) |
 | Busy battle, JS per frame (Chromium) | 8.6 ms | 7.0-7.6 ms |
 | Sound engine while the game is hidden | running | asleep (#148) |
 | WebKit tap-Battle-at-once crash (tests) | about 3 runs in 5 | 0 in 5 test runs (#150, T3) |

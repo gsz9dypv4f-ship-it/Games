@@ -833,8 +833,9 @@ async function main() {
     adaptive: () => view.adaptive.level,
     units: () => match ? match.sim.entities.filter((e) => e.alive && e.kind !== 'tower').length : 0,
   }); });
-  // frame-rate caps (battery and heat): battles never above 60 (120 Hz phones), menus at 30
-  const BATTLE_FPS = 60, MENU_FPS = 30;
+  // frame-rate caps (battery and heat): never above 60, even on 120 Hz phones
+  // (menus were at 30 for a night; the owner chose smooth 60 there too)
+  const BATTLE_FPS = 60, MENU_FPS = 60;
   const loop = new Loop((dt, time) => {
     // warmUp draws its own deliberately primed frames; don't submit a
     // competing live render or run the simulation while it does so.
