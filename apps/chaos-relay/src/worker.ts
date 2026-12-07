@@ -18,6 +18,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { eventRotation, makeRoomCode, normalizeRoomCode, isEvolutionId, type EvolutionId, type Seat } from '@games/chaos-core';
 import { Directory } from './directory';
 import { DEFAULT_TIMINGS, LIMITS, PROTOCOL_VERSION, RoomCore, WindowLimiter, type ErrorCode, type OnlineResult, type PublicPair, type RoomSnapshot, type RoomTimings, type ServerMsg, type TournamentRoomConfig, type TournamentRoomResult } from '@games/chaos-online';
+import { checksDeckOwnership } from './tournament-admission';
 
 export interface Env {
   ROOM: DurableObjectNamespace<Room>;
@@ -322,7 +323,7 @@ export class Room extends DurableObject<Env> {
       const r = await this.env.DIR.get(this.env.DIR.idFromName('global')).fetch('https://dir/internal/levels', { method: 'POST', body: JSON.stringify({ id: a.id, key: a.key, deck: requestedDeck }) });
       const v = (await r.json()) as { levels: Record<string, number>; towerLevel: number; known: boolean; verifiedEmotes?: string[]; verifiedEvolution?: unknown; masteryStars?: MasteryStarLoadout; unowned?: string };
       // the id only goes in when the key checked out (online 1v1 trophies are tied to it)
-      return { hello: { ...h, account: undefined, accountId: v.known ? a.id : undefined, levels: v.levels, towerLevel: v.towerLevel }, verifiedEmotes: v.known ? v.verifiedEmotes ?? [] : [], verifiedEvolution: v.known && isEvolutionId(v.verifiedEvolution) ? v.verifiedEvolution : undefined, masteryStars: v.known ? v.masteryStars : undefined, unowned: v.known ? v.unowned : undefined };
+      return { hello: { ...h, account: undefined, accountId: v.known ? a.id : undefined, levels: v.levels, towerLevel: v.towerLevel }, verifiedEmotes: v.known ? v.verifiedEmotes ?? [] : [], verifiedEvolution: v.known && isEvolutionId(v.verifiedEvolution) ? v.verifiedEvolution : undefined, masteryStars: v.known ? v.masteryStars : undefined, unowned: v.known && checksDeckOwnership(this.room.tournament) ? v.unowned : undefined };
     } catch {
       return { hello: { ...h, account: undefined, accountId: undefined, levels: {}, towerLevel: 1 }, verifiedEmotes: [] };
     }
