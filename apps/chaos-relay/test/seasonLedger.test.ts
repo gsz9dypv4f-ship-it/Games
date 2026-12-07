@@ -40,6 +40,40 @@ it('assigns a battle crossing reset to the old season and never changes the new 
   expect(season.recordVerifiedBattle({...room('Ana'),battle:'too-old'},now+SEASON_LENGTH)).toBeNull();
 });
 
+it('prunes only receipts outside catch-up, retains earned progress, and does not reopen the period after a clock correction', () => {
+  const {season, sql, storage}=fixture();
+  const current=SEASON_START+2*SEASON_LENGTH+100;
+  const one={...room('Ana'),battle:'previous',startedAt:current-SEASON_LENGTH};
+  const two={...room('Ana'),battle:'current',startedAt:current};
+  expect(season.recordVerifiedBattle(room('Ana'),SEASON_START+100)?.crowns).toBe(2);
+  expect(season.recordVerifiedBattle(one,current-SEASON_LENGTH)?.crowns).toBe(2);
+  expect(season.recordVerifiedBattle(two,current)?.crowns).toBe(2);
+  expect(sql.exec('SELECT season,battle FROM season_receipts ORDER BY season').toArray()).toEqual([
+    {season:1,battle:'previous'}, {season:2,battle:'current'},
+  ]);
+  expect(season.read('Ana',current)).toMatchObject({current:{crowns:2},previous:{crowns:2}});
+  expect(season.read('Ana',SEASON_START+100)?.current.crowns).toBe(2);
+  expect(season.recordVerifiedBattle(one,current)).toBeNull();
+  expect(season.recordVerifiedBattle(two,current)).toBeNull();
+  const restarted = new SeasonLedger(storage);
+  expect(restarted.recordVerifiedBattle(room('Ana'),SEASON_START+100)).toBeNull();
+});
+
+it('bounds a backlog sweep and throttles further pruning without losing current receipts', () => {
+  const {season,sql}=fixture(), now=SEASON_START+2*SEASON_LENGTH+100;
+  for (let n=0;n<300;n++) sql.exec(
+    'INSERT INTO season_receipts(owner,source,battle,season) VALUES(?,?,?,?)', 'Ana','ranked-room','old-'+n,0);
+  const current = (battle: string) => ({...room('Ana'),battle,startedAt:now});
+  const remaining = () => sql.exec<{ n: number }>('SELECT count(*) AS n FROM season_receipts WHERE season=0').toArray()[0].n;
+  expect(season.recordVerifiedBattle(current('first'),now)?.crowns).toBe(2);
+  expect(remaining()).toBe(44);
+  expect(season.recordVerifiedBattle(current('second'),now+1)?.crowns).toBe(4);
+  expect(remaining()).toBe(44);
+  expect(season.recordVerifiedBattle(current('third'),now+15*60_000)?.crowns).toBe(6);
+  expect(remaining()).toBe(0);
+  expect(season.recordVerifiedBattle(current('first'),now+15*60_001)).toBeNull();
+});
+
 it('atomically grants once; insufficient crowns and rejected inventory writes stay unchanged', () => {
   const {season,sql}=fixture(), now=SEASON_START+SEASON_LENGTH;
   const grant=(s:string)=>{sql.exec('INSERT INTO season_prizes VALUES (?)',s); return true;};

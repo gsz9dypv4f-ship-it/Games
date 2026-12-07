@@ -18,6 +18,8 @@ export type RankedCrownReceipt = {
   readonly crowns: number;
 };
 const rejected = Symbol('season award did not commit');
+const RECEIPT_PRUNE_INTERVAL = 15 * 60_000;
+const RECEIPT_PRUNE_BATCH = 256;
 
 export class SeasonLedger {
   private readonly launchUtc: number;
@@ -29,6 +31,8 @@ export class SeasonLedger {
     this.storage.sql.exec('CREATE TABLE IF NOT EXISTS season_progress (owner TEXT NOT NULL, season INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(owner,season))');
     this.storage.sql.exec('CREATE TABLE IF NOT EXISTS season_receipts (owner TEXT NOT NULL, source TEXT NOT NULL, battle TEXT NOT NULL, season INTEGER NOT NULL, PRIMARY KEY(owner,source,battle))');
     this.storage.sql.exec('CREATE INDEX IF NOT EXISTS season_receipt_window ON season_receipts(season)');
+    this.storage.sql.exec('CREATE TABLE IF NOT EXISTS season_receipt_retention (singleton INTEGER PRIMARY KEY CHECK(singleton=1), floor INTEGER NOT NULL, next_prune INTEGER NOT NULL)');
+    this.storage.sql.exec('INSERT OR IGNORE INTO season_receipt_retention(singleton,floor,next_prune) VALUES(1,0,0)');
   }
 
   private get(owner: string, id: number): SeasonProgress {
@@ -50,6 +54,21 @@ export class SeasonLedger {
         !receipt.owner || !receipt.battle || !Number.isInteger(receipt.crowns) || receipt.crowns < 0 || receipt.crowns > 3 ||
         (receipt.source !== 'ranked-room' && receipt.source !== 'ranked-bot')) return null;
     return this.storage.transactionSync(() => {
+      const retention = this.storage.sql.exec<{floor: number; next_prune: number}>(
+        'SELECT floor,next_prune FROM season_receipt_retention WHERE singleton=1'
+      ).toArray()[0];
+      const floor = Math.max(retention.floor, current.id - SEASON_CATCH_UP);
+      // Keep this floor even after dedupe rows disappear. A clock correction must not
+      // make a season with pruned receipts eligible for new crown credit again.
+      if (battle.id < floor) return null;
+      if (floor > 0 && (floor > retention.floor || serverNow >= retention.next_prune)) {
+        this.storage.sql.exec(
+          'DELETE FROM season_receipts WHERE rowid IN (SELECT rowid FROM season_receipts WHERE season < ? ORDER BY season LIMIT ?)',
+          floor, RECEIPT_PRUNE_BATCH
+        );
+        this.storage.sql.exec('UPDATE season_receipt_retention SET floor=?,next_prune=? WHERE singleton=1',
+          floor, Math.max(retention.next_prune, serverNow + RECEIPT_PRUNE_INTERVAL));
+      }
       const {owner,source,battle:id,crowns} = receipt;
       if (this.storage.sql.exec('SELECT 1 FROM season_receipts WHERE owner=? AND source=? AND battle=?', owner, source, id).toArray().length) return null;
       const progress = this.get(owner,battle.id);
