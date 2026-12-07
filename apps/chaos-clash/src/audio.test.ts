@@ -170,4 +170,20 @@ describe('battle sound and phase mixing', () => {
     expect(loops.slice(0, 3).every((n) => n.stop.mock.calls.length === 1)).toBe(true);
     expect(fetch).toHaveBeenCalledTimes(6);
   });
+
+  it('sleeps while the game is hidden and wakes when it comes back', () => {
+    let onVis: (() => void) | undefined;
+    const doc = { hidden: false, addEventListener: (k: string, f: () => void) => { if (k === 'visibilitychange') onVis = f; } };
+    vi.stubGlobal('document', doc);
+    const e = new AudioEngine();
+    e.unlock();
+    e.unlock(); // a second tap must not add a second listener
+    const c = Ctx.last as unknown as { state: string; suspend: () => Promise<void>; resume: () => Promise<void> };
+    c.suspend = vi.fn(async () => { c.state = 'suspended'; });
+    c.resume = vi.fn(async () => { c.state = 'running'; });
+    doc.hidden = true; onVis!();
+    expect(c.suspend).toHaveBeenCalledTimes(1);
+    doc.hidden = false; onVis!();
+    expect(c.resume).toHaveBeenCalled();
+  });
 });
