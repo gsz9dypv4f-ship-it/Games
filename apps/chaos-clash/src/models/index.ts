@@ -3,9 +3,10 @@ import { isAlternatePalette } from '../accessibility';
 import type { CardId, Entity } from '@games/chaos-core';
 import { buildParts, Kit, type BuiltPart, type Detail, type ModelDef } from './kit';
 import { mainTowerParts, sideTowerParts } from './towers';
-import { UNIT_MODELS, type UnitModelKind } from './units';
+import { FRONTIER_UNIT_MODELS, UNIT_MODELS, type UnitModelKind } from './units';
 
 export { UNIT_MODELS, type UnitModelKind };
+export const FRONTIER_MODEL_IDS: ReadonlySet<string> = new Set(Object.keys(FRONTIER_UNIT_MODELS));
 
 /** Units are drawn bigger than their collision size so they read well on a
  *  phone (about 1.6x the Phase 2 size). Tuned per model so big units (Titan,
@@ -35,6 +36,9 @@ export const CARD_MODEL: Partial<Record<CardId, UnitModelKind>> = {
   riftjawLeviathan: 'riftjawLeviathan', pinballPunk: 'pinballPunk', grudgeGorilla: 'grudgeGorilla', wreckingDuchess: 'wreckingDuchess',
   mimicMuncher: 'mimicMuncher', boomerangBakery: 'boomerangBakery',
   mushroomMob: 'mushroomMob', skyHarpoon: 'skyHarpoon', mirrorKnight: 'mirrorKnight', snowballRoller: 'snowballRoller', lanternGhost: 'lanternGhost', beehive: 'beehive',
+  sneakquake:'sneakquake', bumperworks:'bumperworks',whistleworks:'whistleworks',lidLarcenists:'lidLarcenists',
+  bellhopBehemoth:'bellhopBehemoth',mutinyMoon:'mutinyMoon',jetRinkCourier:'jetRinkCourier',
+  zeppelinZapper:'zeppelinZapper',theGrandBrass:'theGrandBrass',
   // the GOD card (registered by chaos-core's godCards.ts, outside the static CardId union)
   ['reactorRex' as CardId]: 'reactorRex',
 };

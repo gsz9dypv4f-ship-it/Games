@@ -6,14 +6,17 @@ import * as THREE from 'three/webgpu';
 import { MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { C, ease, type AnimState, type BuiltPart, type Detail, type PartPose } from '../models/kit';
 import { makeMaterials, OUTLINE_WIDTH } from './materials';
-import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, type UnitModelKind } from '../models';
+import { builtTower, builtUnit, modelKind, unitDef, FRONTIER_MODEL_IDS, UNIT_MODELS, type UnitModelKind } from '../models';
 import { hoverOf, primeFootprint, RING_SCALE, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto, viewer } from './coords';
-import { commitPose, makeScanInstances, packPose, packSkin, rexPlateGlow, type PlateGlow, type Scan, type ScanInstances } from './scans';
+import { lidScanKey, commitPose, makeScanInstances, packPose, packSkin, setMoonletDetached, rexPlateGlow, type PlateGlow, type Scan, type ScanInstances } from './scans';
 import { MASTERY_MAX_PIPS, masteryPipGeometry, masteryUnitRank } from './masteryPips';
 import { sampleRexJaw } from './rexJaw';
-import { wearsScrapBulwark } from './skinAttachment';
+import { sampleSkinAttachment, wearsScrapBulwark } from './skinAttachment';
+import { BrassBellPose,type BrassBindSocket } from './brassBellPose';
+import type { BrassBell } from './grandBrassFinale';
+import brassBindings from './grandBrassBellBindings.json';
 import { isAlternatePalette } from '../accessibility';
 import type { StormwakeCrest } from './stormwakeCrest';
 import type { BoundEvolutionArmor } from './boundEvolutionArmor';
@@ -31,7 +34,7 @@ const RARITY_COLOR = { rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('
 const RANK = { rare: 1, epic: 2, legendary: 3, unstoppable: 4 } as const;
 /** clones / holograms / decoys look ghostly blue */
 const GHOST = new THREE.Color(0.55, 0.85, 1.6);
-const SMALL_UNITS = new Set<UnitModelKind>(['alienSwarm', 'miniBot', 'laserDrone', 'ratPack']);
+const SMALL_UNITS = new Set<UnitModelKind>(['alienSwarm', 'miniBot', 'laserDrone', 'ratPack','lidLarcenists']);
 /** Ultra: Mythics wear a glowing aura and rising sparks in their own colour */
 const MYTHIC_AURA: Partial<Record<UnitModelKind, THREE.Color>> = {
   octoOverlord: new THREE.Color('#d06bff'), junkGolem: new THREE.Color('#ffa034'), stormWyrm: new THREE.Color('#62dcff'),
@@ -57,7 +60,18 @@ function softDisc(inner = 0.0, power = 1.6): THREE.Texture | null {
 const TOWER_TOP = { main: 3.6, side: 2.6 };
 
 interface PartMeshes { part: BuiltPart; lit: (THREE.InstancedMesh | null)[]; glow: (THREE.InstancedMesh | null)[]; outline: (THREE.InstancedMesh | null)[] }
+const brassPose=new BrassBellPose(sampleSkinAttachment);
+const brassSockets=brassBindings.variants.map(v=>({bytes:v.bytes,file:'grand-brass.'+v.lod+'.glb',
+  sockets:v.slots.map(s=>({index:s.index,point:s.point as [number,number,number]} satisfies BrassBindSocket)),
+}));
 interface Visual {
+  lidKey?:string;
+  grandBrass?: {time:number;x:number;y:number};
+  brassBells?:[THREE.Vector3,THREE.Vector3,THREE.Vector3];
+  brassBellsCurrent?:boolean;
+  moonletPoint?: THREE.Vector3;
+  moonletCurrent?: boolean;
+  moonfallWindup?: number;
   scrapBulwark?: boolean;
   evolutionArmor?: ArmorCard;
   stormwake?: boolean;
@@ -195,6 +209,7 @@ export class UnitRenderer {
   private state: AnimState = { age: 0, phase: 0, move: 0, attack: 99, time: 0, seed: 0, deploy: 1, special: false };
   /** titan footsteps etc. report here; the FX layer turns them into shake */
   onStomp: ((x: number, y: number) => void) | null = null;
+  moonletDetached: ((id:number)=>boolean) | null = null;
 
   /** scanned models in use (one InstancedMesh per unit type; code-built parts are skipped for these) */
   private scanned = new Map<UnitModelKind, { si: ScanInstances; scan: Scan; n: number }>();
@@ -263,6 +278,7 @@ export class UnitRenderer {
       return { cloth, pin, pole, paint, trim, lowlight };
     })() : null;
     for (const kind of Object.keys(UNIT_MODELS) as UnitModelKind[]) {
+      if(FRONTIER_MODEL_IDS.has(kind)&&!sim.players.some(p=>p.deck.some(card=>card===kind)))continue;
       const max = kind === 'alienSwarm' || kind === 'miniBot' ? 90 : kind === 'smallGoo' ? 30 : 40;
       const list: PartMeshes[] = [];
       // the split-off small goo blobs use the Goo Monster scan too
@@ -271,6 +287,7 @@ export class UnitRenderer {
         // the cartoon outline on every tier (as the cartoon troops have; small units skip it on the low tier)
         const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn, outline: detail === 'high' || !SMALL_UNITS.has(kind), stormwake: kind==='stormWyrm'&&stormwake });
         if(kind==='stormWyrm'&&stormwake)si.mesh.name='evolution-stormwake-body';
+        if(FRONTIER_MODEL_IDS.has(kind))si.mesh.name="frontier-unit-"+kind;
         if (si.mesh.castShadow) this.casters.push(si.mesh);
         scene.add(si.mesh);
         const draw={si,scan,n:0};
@@ -294,6 +311,19 @@ export class UnitRenderer {
       }
       this.kinds.set(kind, list);
       this.counts.set(kind, [0, 0]);
+    }
+    // Three authored siblings and their shield-spent meshes share one rig each.
+    // Only allocate their instancing pools when someone actually selected this card.
+    if(sim.players.some(p=>p.deck.includes('lidLarcenists'))){
+      for(let sibling=0;sibling<3;sibling++)for(const spent of [false,true]){
+        const key=lidScanKey(sibling,spent),scan=scans?.get(key);
+        if(!scan?.skin)continue;
+        const si=makeScanInstances(scan,30,{outline:false,shadows:false});
+        si.mesh.name='frontier-unit-'+key;
+        scene.add(si.mesh);
+        const draw={si,scan,n:0};
+        this.lidScans.set(key,draw);this.scanDrawOrder.push(draw);
+      }
     }
     const scrap=this.scanned.get('scrapBot')?.scan;
     if(scrap?.skin&&masteryStars?.some(stars=>masteryStar(stars.scrapBot))){
@@ -413,6 +443,8 @@ export class UnitRenderer {
 
   /** meshes that cast real shadows; in a crowded fight only the cheap blob shadows are drawn */
   private casters: THREE.Object3D[] = [];
+  private readonly lidScans = new Map<string,{si:ScanInstances;scan:Scan;n:number}>();
+  private readonly lidPops = new Map<number,number>();
   private crowded = false;
   static readonly SHADOW_UNITS = 16;
 
@@ -443,13 +475,19 @@ export class UnitRenderer {
         if (v?.root && v.kind && this.dying.length < 40) {
           const pose: Record<string, PartPose> = {};
           for (const n in v.pose ?? {}) pose[n] = { ...v.pose![n] };
-          const skin = this.scanned.get(v.kind)?.scan.skin;
+          const skin = ((v.lidKey?this.lidScans.get(v.lidKey):undefined)??this.scanned.get(v.kind))?.scan.skin;
           this.dying.push({ v, t: time, pose, dir: v.seed < 0.5 ? 1 : -1, dur: skin?.anim.clips.death ? clipSeconds(skin.anim, 'death') + SKIN_SINK : DEATH_SECONDS });
         }
       }
       if (ev.type === 'expansionFx' && ev.card === 'riftjawLeviathan' && ev.cue === 'impact' && !ev.step && ev.id !== undefined) {
         const v = this.visuals.get(ev.id);
         if (v) v.riftImpact = time;
+      }
+      if(ev.type==='lid-pop')this.lidPops.set(ev.id,time);
+      if(ev.type==='finale'){
+        const v=this.visuals.get(ev.id);
+        if(v&&ev.phase==='charge')v.grandBrass={time,x:ev.tx,y:ev.ty};
+        if(v&&ev.phase==='interrupt')v.grandBrass=undefined;
       }
       if (ev.type === 'attack') {
         const v = this.visuals.get(ev.id);
@@ -466,6 +504,7 @@ export class UnitRenderer {
     for(const part of this.evolutionArmor.values())part.begin();
     const counts = this.counts;
     for (const c of counts.values()) { c[0] = 0; c[1] = 0; }
+    for(const [id,since] of this.lidPops)if(time-since>1)this.lidPops.delete(id);
     let shadows = 0, rings = 0, auras = 0, myth = 0, sparks = 0, marks = 0;
     const bars = 0;
     const seen = this.seen;
@@ -502,6 +541,10 @@ export class UnitRenderer {
       let wantYaw = Math.atan2(e.dirX, -e.dirY);
       const target = e.targetId >= 0 ? sim.entity(e.targetId) : undefined;
       if (target && (v.move < 0.3 || e.kind === 'building')) wantYaw = Math.atan2(target.x - x, -(target.y - y));
+      v.brassBellsCurrent=false;
+      v.moonletCurrent=false;
+      if(v.grandBrass&&time-v.grandBrass.time>2.78)v.grandBrass=undefined;
+      if(v.grandBrass)wantYaw=Math.atan2(v.grandBrass.x,-v.grandBrass.y);
       // Face the existing canonical aim only on the exact uploaded scan. Never change sim directions.
       const breath = scanned?.scan.rexJawSocket && e.breathing
         ? sim.zones.find((z) => z.kind === 'breath' && z.owner === e.id) : undefined;
@@ -602,7 +645,12 @@ export class UnitRenderer {
       const ct = colorOf(e.team);
       const rank = masteryUnitRank(e,this.masteryStars);
       v.starRank = e.card==='scrapBot'?rank:undefined;
-      const sc = this.pickMasteryScan(kind,v.starRank);
+      const popAt=kind==='lidLarcenists'?this.lidPops.get(e.id):undefined;
+      const popAge=popAt===undefined?Infinity:time-popAt;
+      if(popAt!==undefined&&popAge>.52)this.lidPops.delete(e.id);
+      v.lidKey=kind==='lidLarcenists'?lidScanKey(e.id,!e.lidReady&&popAge>.52):undefined;
+      const lid=v.lidKey?this.lidScans.get(v.lidKey):undefined;
+      const sc = lid??this.pickMasteryScan(kind,v.starRank);
       if (sc) {
         v.scanH = scanHeight(sc.scan, e.radius) / scale;
         if (sc.scan.skin) {
@@ -612,7 +660,7 @@ export class UnitRenderer {
           const riftAnim = e.riftMotion
             ? Math.max(0, sim.tick + alpha - e.riftMotion.start) / TICK_RATE
             : v.riftImpact !== undefined && time - v.riftImpact < .35 ? 1.08 + (time - v.riftImpact) * 1.7 : null;
-          this.writeSkin(sc, root, v.scanH, v, time, ct, e.id, riftAnim !== null && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: riftAnim } : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
+          this.writeSkin(sc, root, v.scanH, v, time, ct, e.id, riftAnim !== null && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: riftAnim } : lid && popAge<=.52 && sc.scan.skin.anim.clips.shield_pop ? {clip:'shield_pop',t:Math.max(0,popAge)} : v.grandBrass&&sc.scan.skin.anim.clips.ability ? {clip:'ability',t:Math.max(0,time-v.grandBrass.time)} : v.moonfallWindup!==undefined && time-v.moonfallWindup<.55 && sc.scan.skin.anim.clips.attack_alt ? {clip:'attack_alt',t:Math.max(0,time-v.moonfallWindup)} : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
         } else this.writeScan(sc, kind, root, v.scanH, st.move, v, time, ct);
       }
       v.wasCharging = e.charging;
@@ -674,7 +722,7 @@ export class UnitRenderer {
       const k = (time - d.t) / d.dur;
       if (k >= 1 || k < 0) { this.dying.splice(i, 1); continue; }
       const v = d.v, kind = v.kind!, ct = v.team!;
-      const sk = this.pickMasteryScan(kind,v.starRank);
+      const sk = (v.lidKey?this.lidScans.get(v.lidKey):undefined)??this.pickMasteryScan(kind,v.starRank);
       if (sk?.scan.skin && d.dur !== DEATH_SECONDS) {
         // keyframed death: the clip plays out where it fell, then the body sinks away
         const since = time - d.t, sink = Math.max(0, since - (d.dur - SKIN_SINK)) / SKIN_SINK;
@@ -777,6 +825,22 @@ export class UnitRenderer {
     return (kind==='scrapBot'&&rank?this.starScans.get(rank):undefined)??this.scanned.get(kind);
   }
 
+  brassBell(id:number,bell:BrassBell,out:THREE.Vector3){
+    const v=this.visuals.get(id);
+    if(!v?.brassBellsCurrent||!v.brassBells)return false;
+    out.copy(v.brassBells[bell]);return true;
+  }
+
+  moonletTip(id:number) {
+    const v=this.visuals.get(id);
+    return v?.moonletCurrent ? v.moonletPoint : undefined;
+  }
+
+  noteMoonfallWindup(id:number, time:number) {
+    const v=this.visuals.get(id);
+    if(v)v.moonfallWindup=time;
+  }
+
   private writeSkin(sc: { si: ScanInstances; scan: Scan; n: number }, root: THREE.Matrix4, height: number, v: Visual, time: number, team: 0 | 1, id: number, pick: { clip: string; t: number }) {
     const i = sc.n;
     if (i >= sc.si.max) return;
@@ -795,6 +859,12 @@ export class UnitRenderer {
         skin.tex.image.data as Float32Array, skin.bones, jaw.bone, jaw.point, b.row, b.prevRow, kPrev)
         .applyMatrix4(rootScanM);
     }
+    const moon=sc.scan.moonletSocket;
+    if(id>0&&moon){
+      sampleRexJaw(v.moonletPoint??=new THREE.Vector3(),skin.tex.image.data as Float32Array,
+        skin.bones,moon.bone,moon.point,b.row,b.prevRow,kPrev).applyMatrix4(rootScanM);
+      v.moonletCurrent=true;
+    }
     // Shared live and death clip path: exact same transform and pose values sent to the stock mesh.
     if (v.scrapBulwark && skin.scrapBulwarkBone != null) {
       this.scrapBulwark?.write(rootScanM, team, skin.tex.image.data as Float32Array,
@@ -804,12 +874,21 @@ export class UnitRenderer {
       this.evolutionArmor.get(v.evolutionArmor)?.write(rootScanM,team,skin.tex.image.data as Float32Array,
         skin.bones,skin.evolutionArmor.bones,b.row,b.prevRow,kPrev,tint);
     }
+    if(id>0&&v.grandBrass&&sc.scan.kind==='theGrandBrass'){
+      const bindings=brassSockets.find(b0=>b0.file===sc.scan.sourceFile&&b0.bytes===sc.scan.bytes);
+      if(bindings?.sockets.length===3){
+        const positions=v.brassBells??=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+        const pose={rootScanM,data:skin.tex.image.data as Float32Array,bones:skin.bones,row:b.row,previous:b.prevRow,previousWeight:kPrev};
+        v.brassBellsCurrent=bindings.sockets.every((socket,j)=>brassPose.project(positions[j]!,socket,pose));
+      }
+    }
     let plate: PlateGlow | undefined;
     if (sc.si.plates) {
       const set = rexPlateGlow.get(id), fx = this.plateGlow?.get(id) ?? 0;
       plate = set && set.charge >= fx ? set : fx > 0 ? { charge: fx, intensity: 1 } : undefined;
     }
     packSkin(sc.si.pose, i, b.row, b.prevRow, kPrev, team, plate);
+    if(id>0&&moon&&this.moonletDetached?.(id))setMoonletDetached(sc.si.pose,i);
   }
 
   private updateTower(e: Entity, sim: Simulation, time: number, dt: number) {

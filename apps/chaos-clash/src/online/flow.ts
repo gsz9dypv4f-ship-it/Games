@@ -16,6 +16,7 @@ export interface OnlineContext {
   parent: HTMLElement;
   me(): Me;
   /** build the battle (main.ts owns the renderer / HUD wiring) */
+  prepareBattleArt?(start:MatchStart):void;
   startBattle(start: MatchStart, lock: LockstepClient, conn: Connection, onEnd: () => void): Match;
   /** tear the battle down (back to the menu screens underneath) */
   endBattle(): void;
@@ -338,6 +339,7 @@ export class OnlineFlow {
   // ------------------------------------------------------------------ the match
 
   private beginCountdown(start: MatchStart, ms: number) {
+    this.ctx.prepareBattleArt?.(start);
     this.start = start;
     this.result = null;
     this.voided = false;

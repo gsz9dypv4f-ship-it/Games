@@ -1,0 +1,2624 @@
+[
+  {
+    "mode": "vanilla",
+    "replay": {
+      "v": 5,
+      "options": {
+        "seed": 41084,
+        "decks": [
+          [
+            "scrapBot",
+            "alienSwarm",
+            "streetBrawler",
+            "laserDrone",
+            "turret",
+            "plasmaBomb",
+            "freezePulse",
+            "raptorRider"
+          ],
+          [
+            "scrapBot",
+            "alienSwarm",
+            "streetBrawler",
+            "laserDrone",
+            "turret",
+            "plasmaBomb",
+            "freezePulse",
+            "raptorRider"
+          ]
+        ]
+      },
+      "commands": [
+        {
+          "tick": 178,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 21.10056895543821,
+          "y": 6.5
+        },
+        {
+          "tick": 256,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 5.812193884002045,
+          "y": 43.959042024449445
+        },
+        {
+          "tick": 346,
+          "team": 0,
+          "type": "play",
+          "card": "raptorRider",
+          "x": 22.75996447703801,
+          "y": 21.9375
+        },
+        {
+          "tick": 370,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 5.97742451489903,
+          "y": 45.61841695656767
+        },
+        {
+          "tick": 400,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 21.684765777015127,
+          "y": 45.5
+        },
+        {
+          "tick": 402,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 22.73671845839104,
+          "y": 15.61836896037828
+        },
+        {
+          "tick": 430,
+          "team": 1,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 23.2,
+          "y": 35.2
+        },
+        {
+          "tick": 458,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 22.470072803367703,
+          "y": 19.094293943987275
+        },
+        {
+          "tick": 626,
+          "team": 0,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 5.83090965110783,
+          "y": 22.081263699453025
+        },
+        {
+          "tick": 676,
+          "team": 1,
+          "type": "play",
+          "card": "raptorRider",
+          "x": 23.392870230413973,
+          "y": 30.0625
+        },
+        {
+          "tick": 794,
+          "team": 0,
+          "type": "play",
+          "card": "turret",
+          "x": 18.476120101939888,
+          "y": 10.050000000000002
+        },
+        {
+          "tick": 796,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 22.034409445875145,
+          "y": 38.292474585040964
+        },
+        {
+          "tick": 904,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 21.41002192781691,
+          "y": 46.22974528050826
+        },
+        {
+          "tick": 924,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 2,
+          "choice": 0
+        },
+        {
+          "tick": 930,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 1,
+          "choice": 0
+        },
+        {
+          "tick": 1242,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 22.17083794143982,
+          "y": 6.5
+        },
+        {
+          "tick": 1294,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 21.703658144152723,
+          "y": 45.5
+        },
+        {
+          "tick": 1410,
+          "team": 0,
+          "type": "play",
+          "card": "raptorRider",
+          "x": 22.59154847161844,
+          "y": 21.9375
+        },
+        {
+          "tick": 1492,
+          "team": 1,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 23.2,
+          "y": 34.825
+        },
+        {
+          "tick": 1494,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 23.273296247835326,
+          "y": 16.64328142605401
+        },
+        {
+          "tick": 1498,
+          "team": 1,
+          "type": "play",
+          "card": "turret",
+          "x": 18.787300236313605,
+          "y": 37.45
+        },
+        {
+          "tick": 1578,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 22.97595122868243,
+          "y": 21.858034415383024
+        },
+        {
+          "tick": 1630,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 21.562376536398187,
+          "y": 30.784999748085152
+        },
+        {
+          "tick": 1634,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 20.71490132795006,
+          "y": 21.9375
+        },
+        {
+          "tick": 1744,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 20.70602458366457,
+          "y": 36.9132860834557
+        },
+        {
+          "tick": 1824,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 4,
+          "choice": 0
+        },
+        {
+          "tick": 1830,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 3,
+          "choice": 2
+        },
+        {
+          "tick": 1998,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 8.066150427795947,
+          "y": 3.816907503234688
+        },
+        {
+          "tick": 2134,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 21.754460707935504,
+          "y": 45.5
+        },
+        {
+          "tick": 2250,
+          "team": 0,
+          "type": "play",
+          "card": "raptorRider",
+          "x": 23.864072370994837,
+          "y": 21.9375
+        },
+        {
+          "tick": 2260,
+          "team": 1,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 24.51407237099484,
+          "y": 21.7375
+        },
+        {
+          "tick": 2264,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 6.784623143601951,
+          "y": 15.531703353392572
+        },
+        {
+          "tick": 2332,
+          "team": 1,
+          "type": "play",
+          "card": "turret",
+          "x": 18.948398923990318,
+          "y": 37.375
+        },
+        {
+          "tick": 2418,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 21.64538335059392,
+          "y": 21.9375
+        },
+        {
+          "tick": 2440,
+          "team": 1,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 22.625837737358086,
+          "y": 33.6518480068464
+        },
+        {
+          "tick": 2446,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 21.402662184193563,
+          "y": 21.9375
+        },
+        {
+          "tick": 2524,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 8.063691640228297,
+          "y": 42.17380849342133
+        },
+        {
+          "tick": 2544,
+          "team": 0,
+          "type": "play",
+          "card": "turret",
+          "x": 19.410353701887654,
+          "y": 14.625
+        },
+        {
+          "tick": 2578,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 7.715337617892352,
+          "y": 40.85121503496425
+        },
+        {
+          "tick": 2614,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 21.576916729523948,
+          "y": 21.9375
+        },
+        {
+          "tick": 2662,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 8.13997548360037,
+          "y": 41.85121502584929
+        },
+        {
+          "tick": 2698,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 21.236926863120864,
+          "y": 15.47458841123534
+        },
+        {
+          "tick": 2724,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 6,
+          "choice": 0
+        },
+        {
+          "tick": 2730,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 5,
+          "choice": 0
+        },
+        {
+          "tick": 2810,
+          "team": 0,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 6.325792224682197,
+          "y": 26.651955220505
+        },
+        {
+          "tick": 2818,
+          "team": 1,
+          "type": "play",
+          "card": "raptorRider",
+          "x": 23.267048348602838,
+          "y": 30.0625
+        },
+        {
+          "tick": 2860,
+          "team": 1,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 6.3961595071391315,
+          "y": 34.03915766559052
+        },
+        {
+          "tick": 2866,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 22.039097798635225,
+          "y": 21.9375
+        },
+        {
+          "tick": 2944,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 5.757317671380809,
+          "y": 30.0625
+        },
+        {
+          "tick": 2950,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 18.487668408470178,
+          "y": 13.565760373303105
+        },
+        {
+          "tick": 3028,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 5.665531097572136,
+          "y": 30.0625
+        },
+        {
+          "tick": 3034,
+          "team": 0,
+          "type": "play",
+          "card": "turret",
+          "x": 9.873241471638904,
+          "y": 11.188361284151721
+        },
+        {
+          "tick": 3082,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 5.884105022324868,
+          "y": 30.0625
+        },
+        {
+          "tick": 3118,
+          "team": 0,
+          "type": "play",
+          "card": "freezePulse",
+          "x": 5.517882098084309,
+          "y": 12.030416802905773
+        },
+        {
+          "tick": 3166,
+          "team": 1,
+          "type": "play",
+          "card": "turret",
+          "x": 18.795303807849997,
+          "y": 41.300872788969215
+        },
+        {
+          "tick": 3202,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 7.536105102104626,
+          "y": 6.0915489241293495
+        },
+        {
+          "tick": 3250,
+          "team": 1,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 20.063275205364643,
+          "y": 43.22011517188754
+        },
+        {
+          "tick": 3258,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 7.305532437749256,
+          "y": 11.378266937662593
+        },
+        {
+          "tick": 3334,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 6.140731200431952,
+          "y": 30.0625
+        },
+        {
+          "tick": 3384,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 8.54914176557213,
+          "y": 6.388574255281128
+        },
+        {
+          "tick": 3468,
+          "team": 0,
+          "type": "play",
+          "card": "turret",
+          "x": 19.102185356756674,
+          "y": 14.625
+        },
+        {
+          "tick": 3478,
+          "team": 1,
+          "type": "play",
+          "card": "raptorRider",
+          "x": 5.604794528521597,
+          "y": 30.0625
+        },
+        {
+          "tick": 3510,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 21.253509657638908,
+          "y": 15.341422574140394
+        },
+        {
+          "tick": 3586,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 7.384601879236288,
+          "y": 45.5
+        },
+        {
+          "tick": 3594,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 9.821311368993628,
+          "y": 9.276379984255001
+        },
+        {
+          "tick": 3624,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 8,
+          "choice": 1
+        },
+        {
+          "tick": 3630,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 7,
+          "choice": 2
+        },
+        {
+          "tick": 3650,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 8.534842222084551,
+          "y": 10.154916937953853
+        },
+        {
+          "tick": 3670,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 23.24489153670147,
+          "y": 30.0625
+        },
+        {
+          "tick": 3762,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 22.88090755357407,
+          "y": 21.9375
+        },
+        {
+          "tick": 3790,
+          "team": 1,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 23.01748241279274,
+          "y": 30.0625
+        },
+        {
+          "tick": 3796,
+          "team": 1,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 6.352480989444086,
+          "y": 31.9446597975965
+        },
+        {
+          "tick": 3818,
+          "team": 0,
+          "type": "play",
+          "card": "turret",
+          "x": 17.384427686268463,
+          "y": 14.625
+        },
+        {
+          "tick": 3868,
+          "team": 1,
+          "type": "play",
+          "card": "turret",
+          "x": 14.580525380559266,
+          "y": 37.375
+        },
+        {
+          "tick": 3930,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 20.73436061432585,
+          "y": 6.200253160379361
+        },
+        {
+          "tick": 3952,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 16.60337997335357,
+          "y": 39.342404240461825
+        },
+        {
+          "tick": 4006,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 15.375615278377841,
+          "y": 42.256513095447175
+        },
+        {
+          "tick": 4070,
+          "team": 0,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 5.8,
+          "y": 41.8
+        },
+        {
+          "tick": 4090,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 8.056996078920747,
+          "y": 46.98332242680353
+        },
+        {
+          "tick": 4210,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 23.351921563210745,
+          "y": 18.763298054221313
+        },
+        {
+          "tick": 4224,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 22.726854086043755,
+          "y": 19.63062856827646
+        },
+        {
+          "tick": 4234,
+          "team": 1,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 22.81614943992475,
+          "y": 19.506724209125725
+        },
+        {
+          "tick": 4266,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 23.307468280907877,
+          "y": 21.9375
+        }
+      ],
+      "checkpoints": [
+        {
+          "tick": 100,
+          "hash": "1d13fc61"
+        },
+        {
+          "tick": 200,
+          "hash": "d8423e4f"
+        },
+        {
+          "tick": 300,
+          "hash": "850befc1"
+        },
+        {
+          "tick": 400,
+          "hash": "4b29838c"
+        },
+        {
+          "tick": 500,
+          "hash": "9af6c439"
+        },
+        {
+          "tick": 600,
+          "hash": "ad964960"
+        },
+        {
+          "tick": 700,
+          "hash": "725b9e3f"
+        },
+        {
+          "tick": 800,
+          "hash": "8bcc360b"
+        },
+        {
+          "tick": 900,
+          "hash": "8d0c493c"
+        },
+        {
+          "tick": 1000,
+          "hash": "324b053e"
+        },
+        {
+          "tick": 1100,
+          "hash": "37f9581a"
+        },
+        {
+          "tick": 1200,
+          "hash": "ed192df6"
+        },
+        {
+          "tick": 1300,
+          "hash": "300bb7f3"
+        },
+        {
+          "tick": 1400,
+          "hash": "345e098e"
+        },
+        {
+          "tick": 1500,
+          "hash": "d6f97ac5"
+        },
+        {
+          "tick": 1600,
+          "hash": "45fe3f90"
+        },
+        {
+          "tick": 1700,
+          "hash": "ef946240"
+        },
+        {
+          "tick": 1800,
+          "hash": "108dc647"
+        },
+        {
+          "tick": 1900,
+          "hash": "978aa079"
+        },
+        {
+          "tick": 2000,
+          "hash": "ae65c645"
+        },
+        {
+          "tick": 2100,
+          "hash": "8222524a"
+        },
+        {
+          "tick": 2200,
+          "hash": "ba9a17e2"
+        },
+        {
+          "tick": 2300,
+          "hash": "82c0e5ea"
+        },
+        {
+          "tick": 2400,
+          "hash": "b91e1cb9"
+        },
+        {
+          "tick": 2500,
+          "hash": "be8fa4d8"
+        },
+        {
+          "tick": 2600,
+          "hash": "00ae340b"
+        },
+        {
+          "tick": 2700,
+          "hash": "e9fbc130"
+        },
+        {
+          "tick": 2800,
+          "hash": "ff53edf0"
+        },
+        {
+          "tick": 2900,
+          "hash": "def86403"
+        },
+        {
+          "tick": 3000,
+          "hash": "8aaff4d1"
+        },
+        {
+          "tick": 3100,
+          "hash": "53a5b970"
+        },
+        {
+          "tick": 3200,
+          "hash": "95ebe271"
+        },
+        {
+          "tick": 3300,
+          "hash": "a547e837"
+        },
+        {
+          "tick": 3400,
+          "hash": "de523b97"
+        },
+        {
+          "tick": 3500,
+          "hash": "ec649e9c"
+        },
+        {
+          "tick": 3600,
+          "hash": "c3251444"
+        },
+        {
+          "tick": 3700,
+          "hash": "52291078"
+        },
+        {
+          "tick": 3800,
+          "hash": "9bf2b769"
+        },
+        {
+          "tick": 3900,
+          "hash": "f5fe3e39"
+        },
+        {
+          "tick": 4000,
+          "hash": "11e0691c"
+        },
+        {
+          "tick": 4100,
+          "hash": "a96283a7"
+        },
+        {
+          "tick": 4200,
+          "hash": "5113100a"
+        },
+        {
+          "tick": 4300,
+          "hash": "69f41ca6"
+        },
+        {
+          "tick": 4321,
+          "hash": "fa30d9aa"
+        }
+      ],
+      "result": {
+        "winner": 0,
+        "reason": "main tower",
+        "stars": [
+          3,
+          0
+        ],
+        "tick": 4320
+      },
+      "ticks": 4321
+    }
+  },
+  {
+    "mode": "evolution",
+    "replay": {
+      "v": 5,
+      "options": {
+        "seed": 41085,
+        "decks": [
+          [
+            "scrapBot",
+            "alienSwarm",
+            "streetBrawler",
+            "laserDrone",
+            "turret",
+            "plasmaBomb",
+            "freezePulse",
+            "raptorRider"
+          ],
+          [
+            "scrapBot",
+            "alienSwarm",
+            "streetBrawler",
+            "laserDrone",
+            "turret",
+            "plasmaBomb",
+            "freezePulse",
+            "raptorRider"
+          ]
+        ],
+        "evolutions": [
+          "scrapBot",
+          null
+        ]
+      },
+      "commands": [
+        {
+          "tick": 118,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 7.4182410832261665,
+          "y": 45.5
+        },
+        {
+          "tick": 178,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 21.10056895543821,
+          "y": 6.5
+        },
+        {
+          "tick": 286,
+          "team": 1,
+          "type": "play",
+          "card": "raptorRider",
+          "x": 23.4416591856163,
+          "y": 30.0625
+        },
+        {
+          "tick": 318,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 21.997733933132697,
+          "y": 21.9375
+        },
+        {
+          "tick": 328,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 6.694736691372385,
+          "y": 37.028892967976276
+        },
+        {
+          "tick": 332,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 22.577301887614894,
+          "y": 21.9375
+        },
+        {
+          "tick": 374,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 22.017377862614186,
+          "y": 14.280371690558644
+        },
+        {
+          "tick": 454,
+          "team": 1,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 5.634986353500951,
+          "y": 30.0625
+        },
+        {
+          "tick": 514,
+          "team": 0,
+          "type": "play",
+          "card": "turret",
+          "x": 10.243093921709805,
+          "y": 14.625
+        },
+        {
+          "tick": 598,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 21.931338203586638,
+          "y": 36.887499999999974
+        },
+        {
+          "tick": 682,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 9.245598996137232,
+          "y": 12.431133375017888
+        },
+        {
+          "tick": 736,
+          "team": 1,
+          "type": "play",
+          "card": "freezePulse",
+          "x": 23.10382097480133,
+          "y": 40.23843769801615
+        },
+        {
+          "tick": 850,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 23.38603944832631,
+          "y": 21.9375
+        },
+        {
+          "tick": 904,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 21.089864027071343,
+          "y": 41.866248103090456
+        },
+        {
+          "tick": 924,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 2,
+          "choice": 1
+        },
+        {
+          "tick": 930,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 1,
+          "choice": 0
+        },
+        {
+          "tick": 1018,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 6.2350697767455125,
+          "y": 21.9375
+        },
+        {
+          "tick": 1072,
+          "team": 1,
+          "type": "play",
+          "card": "turret",
+          "x": 10.134765777015128,
+          "y": 37.375
+        },
+        {
+          "tick": 1240,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 22.65228378314772,
+          "y": 34.53365023211274
+        },
+        {
+          "tick": 1298,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 22.299780389766372,
+          "y": 21.873967256185015
+        },
+        {
+          "tick": 1354,
+          "team": 0,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 22.968996086892215,
+          "y": 25.30214828895732
+        },
+        {
+          "tick": 1550,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 13.99260349967517,
+          "y": 8.087737233610824
+        },
+        {
+          "tick": 1558,
+          "team": 1,
+          "type": "play",
+          "card": "raptorRider",
+          "x": 23.007682533049955,
+          "y": 30.0625
+        },
+        {
+          "tick": 1634,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 21.68120746936649,
+          "y": 20.362500000000004
+        },
+        {
+          "tick": 1744,
+          "team": 1,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 23.11260178165976,
+          "y": 30.0625
+        },
+        {
+          "tick": 1802,
+          "team": 0,
+          "type": "play",
+          "card": "turret",
+          "x": 18.231868612766267,
+          "y": 7.800000000000001
+        },
+        {
+          "tick": 1824,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 4,
+          "choice": 0
+        },
+        {
+          "tick": 1830,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 3,
+          "choice": 1
+        },
+        {
+          "tick": 1924,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 21.58546203984879,
+          "y": 45.5
+        },
+        {
+          "tick": 1970,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 21.002574157974017,
+          "y": 9.640226735078647
+        },
+        {
+          "tick": 1972,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 7.2514499274133914,
+          "y": 33.49223789761702
+        },
+        {
+          "tick": 2080,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 8.417131033393604,
+          "y": 40.41704938854424
+        },
+        {
+          "tick": 2166,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 20.975688699098605,
+          "y": 21.9375
+        },
+        {
+          "tick": 2410,
+          "team": 1,
+          "type": "play",
+          "card": "raptorRider",
+          "x": 23.072320007300004,
+          "y": 30.0625
+        },
+        {
+          "tick": 2432,
+          "team": 0,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 23.072320007300004,
+          "y": 30.0625
+        },
+        {
+          "tick": 2446,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 22.43645824104123,
+          "y": 21.9375
+        },
+        {
+          "tick": 2494,
+          "team": 1,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 23.180412933044135,
+          "y": 30.0625
+        },
+        {
+          "tick": 2530,
+          "team": 0,
+          "type": "play",
+          "card": "turret",
+          "x": 18.76032455423847,
+          "y": 9.721495410308048
+        },
+        {
+          "tick": 2548,
+          "team": 1,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 23.2,
+          "y": 10.2
+        },
+        {
+          "tick": 2628,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 18.002091811969876,
+          "y": 13.272904920042492
+        },
+        {
+          "tick": 2692,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 21.57271746189799,
+          "y": 45.5
+        },
+        {
+          "tick": 2724,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 6,
+          "choice": 0
+        },
+        {
+          "tick": 2730,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 5,
+          "choice": 0
+        },
+        {
+          "tick": 2800,
+          "team": 1,
+          "type": "play",
+          "card": "turret",
+          "x": 14.335755372419953,
+          "y": 37.375
+        },
+        {
+          "tick": 2806,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 19.84378286912761,
+          "y": 34.19644851171114
+        },
+        {
+          "tick": 2810,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 21.70904585905373,
+          "y": 6.5
+        },
+        {
+          "tick": 2852,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 18.547109198290855,
+          "y": 13.474525922094472
+        },
+        {
+          "tick": 2944,
+          "team": 1,
+          "type": "play",
+          "card": "raptorRider",
+          "x": 23.214939584769308,
+          "y": 30.0625
+        },
+        {
+          "tick": 2964,
+          "team": 0,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 23.214939584769308,
+          "y": 30.0625
+        },
+        {
+          "tick": 2968,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 21.972848627426195,
+          "y": 36.33440152074006
+        },
+        {
+          "tick": 2978,
+          "team": 0,
+          "type": "play",
+          "card": "turret",
+          "x": 14.139704423956573,
+          "y": 14.625
+        },
+        {
+          "tick": 3048,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 17.76692942161869,
+          "y": 16.953015045333807
+        },
+        {
+          "tick": 3052,
+          "team": 1,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 23.0598822457446,
+          "y": 31.19624035048925
+        },
+        {
+          "tick": 3146,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 3.4188938192091882,
+          "y": 8.833969434082974
+        },
+        {
+          "tick": 3196,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 21.937660930724814,
+          "y": 45.5
+        },
+        {
+          "tick": 3230,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 22.184995752915448,
+          "y": 20.186048746635198
+        },
+        {
+          "tick": 3314,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 22.073148268411437,
+          "y": 21.9375
+        },
+        {
+          "tick": 3322,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 23.28533265069127,
+          "y": 30.0625
+        },
+        {
+          "tick": 3358,
+          "team": 1,
+          "type": "play",
+          "card": "turret",
+          "x": 14.363184688263573,
+          "y": 39.375
+        },
+        {
+          "tick": 3364,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 21.61413405359643,
+          "y": 37.35446328032525
+        },
+        {
+          "tick": 3398,
+          "team": 0,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 22.03952831476657,
+          "y": 36.23139522492457
+        },
+        {
+          "tick": 3466,
+          "team": 1,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 20.948556170117207,
+          "y": 38.43767139237087
+        },
+        {
+          "tick": 3496,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 22.222268429194052,
+          "y": 21.9375
+        },
+        {
+          "tick": 3566,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 19.95966456727967,
+          "y": 21.9375
+        },
+        {
+          "tick": 3568,
+          "team": 1,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 18.761660181991616,
+          "y": 37.320166155697294
+        },
+        {
+          "tick": 3616,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 7.080773919637031,
+          "y": 38.96927117807736
+        },
+        {
+          "tick": 3624,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 8,
+          "choice": 0
+        },
+        {
+          "tick": 3630,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 7,
+          "choice": 1
+        },
+        {
+          "tick": 3650,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 6.676549088546571,
+          "y": 21.9375
+        },
+        {
+          "tick": 3700,
+          "team": 1,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 18.5675109439386,
+          "y": 38.058258853445174
+        },
+        {
+          "tick": 3734,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 6.828144423456651,
+          "y": 21.9375
+        },
+        {
+          "tick": 3784,
+          "team": 1,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 7.636573237015378,
+          "y": 38.73997268070741
+        },
+        {
+          "tick": 3868,
+          "team": 1,
+          "type": "play",
+          "card": "turret",
+          "x": 10.095303807849996,
+          "y": 41.16561531890894
+        },
+        {
+          "tick": 3888,
+          "team": 0,
+          "type": "play",
+          "card": "raptorRider",
+          "x": 22.81672458737157,
+          "y": 21.9375
+        },
+        {
+          "tick": 3902,
+          "team": 0,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 19.504871846790202,
+          "y": 21.9375
+        },
+        {
+          "tick": 3976,
+          "team": 1,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 17.718418008001503,
+          "y": 34.301418211383066
+        },
+        {
+          "tick": 4070,
+          "team": 0,
+          "type": "play",
+          "card": "streetBrawler",
+          "x": 7.600729252723977,
+          "y": 6.5
+        },
+        {
+          "tick": 4144,
+          "team": 1,
+          "type": "play",
+          "card": "raptorRider",
+          "x": 23.39176481955219,
+          "y": 30.0625
+        },
+        {
+          "tick": 4168,
+          "team": 0,
+          "type": "play",
+          "card": "plasmaBomb",
+          "x": 23.39176481955219,
+          "y": 30.0625
+        },
+        {
+          "tick": 4210,
+          "team": 0,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 11.289153170539066,
+          "y": 10.307475082401652
+        },
+        {
+          "tick": 4210,
+          "team": 1,
+          "type": "play",
+          "card": "scrapBot",
+          "x": 16.27137377849033,
+          "y": 44.34799847724163
+        },
+        {
+          "tick": 4228,
+          "team": 1,
+          "type": "play",
+          "card": "alienSwarm",
+          "x": 16.006304652779896,
+          "y": 45.43511633418211
+        },
+        {
+          "tick": 4294,
+          "team": 0,
+          "type": "play",
+          "card": "laserDrone",
+          "x": 7.088550635372114,
+          "y": 15.741378659436203
+        }
+      ],
+      "checkpoints": [
+        {
+          "tick": 100,
+          "hash": "3e15f0cb"
+        },
+        {
+          "tick": 200,
+          "hash": "2a07134a"
+        },
+        {
+          "tick": 300,
+          "hash": "02bd4007"
+        },
+        {
+          "tick": 400,
+          "hash": "e20826f2"
+        },
+        {
+          "tick": 500,
+          "hash": "38bbd26c"
+        },
+        {
+          "tick": 600,
+          "hash": "deaba734"
+        },
+        {
+          "tick": 700,
+          "hash": "113a5e30"
+        },
+        {
+          "tick": 800,
+          "hash": "8c5ea9d0"
+        },
+        {
+          "tick": 900,
+          "hash": "17bf7f9a"
+        },
+        {
+          "tick": 1000,
+          "hash": "1aac4261"
+        },
+        {
+          "tick": 1100,
+          "hash": "bb15f703"
+        },
+        {
+          "tick": 1200,
+          "hash": "8e896ddc"
+        },
+        {
+          "tick": 1300,
+          "hash": "5e35ba47"
+        },
+        {
+          "tick": 1400,
+          "hash": "665c4373"
+        },
+        {
+          "tick": 1500,
+          "hash": "71c9e04b"
+        },
+        {
+          "tick": 1600,
+          "hash": "8e0acaaf"
+        },
+        {
+          "tick": 1700,
+          "hash": "6991f909"
+        },
+        {
+          "tick": 1800,
+          "hash": "acb2deae"
+        },
+        {
+          "tick": 1900,
+          "hash": "1ec4b6c9"
+        },
+        {
+          "tick": 2000,
+          "hash": "37a5af3d"
+        },
+        {
+          "tick": 2100,
+          "hash": "ce43fbb4"
+        },
+        {
+          "tick": 2200,
+          "hash": "e9d00500"
+        },
+        {
+          "tick": 2300,
+          "hash": "86090c9e"
+        },
+        {
+          "tick": 2400,
+          "hash": "13762819"
+        },
+        {
+          "tick": 2500,
+          "hash": "0b1d340a"
+        },
+        {
+          "tick": 2600,
+          "hash": "6c1c5886"
+        },
+        {
+          "tick": 2700,
+          "hash": "8b901c19"
+        },
+        {
+          "tick": 2800,
+          "hash": "de649864"
+        },
+        {
+          "tick": 2900,
+          "hash": "9a803814"
+        },
+        {
+          "tick": 3000,
+          "hash": "217392df"
+        },
+        {
+          "tick": 3100,
+          "hash": "cd72233f"
+        },
+        {
+          "tick": 3200,
+          "hash": "642b72b3"
+        },
+        {
+          "tick": 3300,
+          "hash": "30deafa8"
+        },
+        {
+          "tick": 3400,
+          "hash": "19be8cde"
+        },
+        {
+          "tick": 3500,
+          "hash": "a755d207"
+        },
+        {
+          "tick": 3600,
+          "hash": "2945f377"
+        },
+        {
+          "tick": 3700,
+          "hash": "62ddf47d"
+        },
+        {
+          "tick": 3800,
+          "hash": "4e45b46c"
+        },
+        {
+          "tick": 3900,
+          "hash": "96beea0b"
+        },
+        {
+          "tick": 4000,
+          "hash": "0ceeda5c"
+        },
+        {
+          "tick": 4100,
+          "hash": "0c332bbc"
+        },
+        {
+          "tick": 4200,
+          "hash": "29a8d06f"
+        },
+        {
+          "tick": 4300,
+          "hash": "b7e766be"
+        },
+        {
+          "tick": 4300,
+          "hash": "b7e766be"
+        }
+      ],
+      "result": {
+        "winner": 0,
+        "reason": "main tower",
+        "stars": [
+          3,
+          1
+        ],
+        "tick": 4299
+      },
+      "ticks": 4300
+    }
+  },
+  {
+    "mode": "mirror",
+    "replay": {
+      "v": 5,
+      "options": {
+        "seed": 41086,
+        "decks": [
+          [
+            "timeWarp",
+            "teslaCoil",
+            "hacker",
+            "pogoBot",
+            "ninjaFrog",
+            "mechaShark",
+            "skyHarpoon",
+            "mirrorKnight"
+          ],
+          [
+            "timeWarp",
+            "teslaCoil",
+            "hacker",
+            "pogoBot",
+            "ninjaFrog",
+            "mechaShark",
+            "skyHarpoon",
+            "mirrorKnight"
+          ]
+        ],
+        "event": {
+          "id": "mirrorMatch",
+          "rotation": 2,
+          "v": 1
+        },
+        "towerLevels": [
+          5,
+          5
+        ]
+      },
+      "commands": [
+        {
+          "tick": 256,
+          "team": 1,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 5.812193884002045,
+          "y": 44.25
+        },
+        {
+          "tick": 262,
+          "team": 0,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 23.539843528950588,
+          "y": 7.75
+        },
+        {
+          "tick": 304,
+          "team": 0,
+          "type": "play",
+          "card": "mechaShark",
+          "x": 5.8,
+          "y": 39.199999999999996
+        },
+        {
+          "tick": 310,
+          "team": 1,
+          "type": "play",
+          "card": "teslaCoil",
+          "x": 7.1354795466363425,
+          "y": 45.699999999999996
+        },
+        {
+          "tick": 340,
+          "team": 1,
+          "type": "play",
+          "card": "hacker",
+          "x": 7.008465813724324,
+          "y": 47.699999999999996
+        },
+        {
+          "tick": 508,
+          "team": 1,
+          "type": "play",
+          "card": "ninjaFrog",
+          "x": 7.807906145667657,
+          "y": 41.637499999999996
+        },
+        {
+          "tick": 654,
+          "team": 0,
+          "type": "play",
+          "card": "hacker",
+          "x": 7.121508291048729,
+          "y": 21.9375
+        },
+        {
+          "tick": 682,
+          "team": 0,
+          "type": "play",
+          "card": "ninjaFrog",
+          "x": 6.788971384466268,
+          "y": 21.9375
+        },
+        {
+          "tick": 790,
+          "team": 1,
+          "type": "play",
+          "card": "mirrorKnight",
+          "x": 21.61260178165976,
+          "y": 45.5
+        },
+        {
+          "tick": 878,
+          "team": 0,
+          "type": "play",
+          "card": "mirrorKnight",
+          "x": 7.0862074693664905,
+          "y": 6.5
+        },
+        {
+          "tick": 924,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 2,
+          "choice": 1
+        },
+        {
+          "tick": 930,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 1,
+          "choice": 1
+        },
+        {
+          "tick": 958,
+          "team": 1,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 10.26056563560851,
+          "y": 45.163952894525494
+        },
+        {
+          "tick": 1060,
+          "team": 0,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 18.751054193452003,
+          "y": 13
+        },
+        {
+          "tick": 1214,
+          "team": 0,
+          "type": "play",
+          "card": "pogoBot",
+          "x": 6.26038121804595,
+          "y": 13.587139472540002
+        },
+        {
+          "tick": 1306,
+          "team": 1,
+          "type": "play",
+          "card": "teslaCoil",
+          "x": 7.659282204707928,
+          "y": 37.510448201833626
+        },
+        {
+          "tick": 1408,
+          "team": 1,
+          "type": "play",
+          "card": "hacker",
+          "x": 7.849529130445595,
+          "y": 40.502852368949924
+        },
+        {
+          "tick": 1410,
+          "team": 0,
+          "type": "play",
+          "card": "teslaCoil",
+          "x": 19.927998347826158,
+          "y": 8.025803808464758
+        },
+        {
+          "tick": 1662,
+          "team": 0,
+          "type": "play",
+          "card": "hacker",
+          "x": 18.547109198290855,
+          "y": 11.474525922094472
+        },
+        {
+          "tick": 1802,
+          "team": 0,
+          "type": "play",
+          "card": "ninjaFrog",
+          "x": 6.802038895264268,
+          "y": 21.9375
+        },
+        {
+          "tick": 1824,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 4,
+          "choice": 1
+        },
+        {
+          "tick": 1830,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 3,
+          "choice": 1
+        },
+        {
+          "tick": 1936,
+          "team": 1,
+          "type": "play",
+          "card": "pogoBot",
+          "x": 23.340133757842704,
+          "y": 46.10020846826956
+        },
+        {
+          "tick": 1966,
+          "team": 1,
+          "type": "play",
+          "card": "mirrorKnight",
+          "x": 7.134679011721164,
+          "y": 45.5
+        },
+        {
+          "tick": 2032,
+          "team": 1,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 19.085882841516288,
+          "y": 39
+        },
+        {
+          "tick": 2082,
+          "team": 0,
+          "type": "play",
+          "card": "mirrorKnight",
+          "x": 7.081080443551763,
+          "y": 6.5
+        },
+        {
+          "tick": 2188,
+          "team": 1,
+          "type": "play",
+          "card": "ninjaFrog",
+          "x": 21.882687915352335,
+          "y": 35.162729851119025
+        },
+        {
+          "tick": 2264,
+          "team": 0,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 19.51407237099484,
+          "y": 13
+        },
+        {
+          "tick": 2410,
+          "team": 1,
+          "type": "play",
+          "card": "hacker",
+          "x": 6.206726660182044,
+          "y": 30.0625
+        },
+        {
+          "tick": 2460,
+          "team": 0,
+          "type": "play",
+          "card": "teslaCoil",
+          "x": 6.992194331929602,
+          "y": 16.944039051986707
+        },
+        {
+          "tick": 2558,
+          "team": 0,
+          "type": "play",
+          "card": "hacker",
+          "x": 6.7830516904725915,
+          "y": 20.154331725186072
+        },
+        {
+          "tick": 2642,
+          "team": 0,
+          "type": "play",
+          "card": "ninjaFrog",
+          "x": 7.316236799899023,
+          "y": 21.9375
+        },
+        {
+          "tick": 2674,
+          "team": 1,
+          "type": "play",
+          "card": "pogoBot",
+          "x": 23.22496558811981,
+          "y": 45.69185292441398
+        },
+        {
+          "tick": 2680,
+          "team": 1,
+          "type": "play",
+          "card": "mirrorKnight",
+          "x": 7.462985314847901,
+          "y": 45.5
+        },
+        {
+          "tick": 2724,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 6,
+          "choice": 0
+        },
+        {
+          "tick": 2730,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 5,
+          "choice": 0
+        },
+        {
+          "tick": 2776,
+          "team": 1,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 10.215715602017008,
+          "y": 39
+        },
+        {
+          "tick": 2800,
+          "team": 1,
+          "type": "play",
+          "card": "ninjaFrog",
+          "x": 7.280656960062004,
+          "y": 35.59012252082291
+        },
+        {
+          "tick": 2838,
+          "team": 0,
+          "type": "play",
+          "card": "mirrorKnight",
+          "x": 6.765765486331657,
+          "y": 6.5
+        },
+        {
+          "tick": 2908,
+          "team": 0,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 10.016009732242674,
+          "y": 13
+        },
+        {
+          "tick": 2914,
+          "team": 1,
+          "type": "play",
+          "card": "hacker",
+          "x": 6.614829031290937,
+          "y": 36.22631191250515
+        },
+        {
+          "tick": 2978,
+          "team": 0,
+          "type": "play",
+          "card": "teslaCoil",
+          "x": 7.039426267114011,
+          "y": 18.55750510021048
+        },
+        {
+          "tick": 3090,
+          "team": 0,
+          "type": "play",
+          "card": "hacker",
+          "x": 8.082933166345406,
+          "y": 16.24220399890482
+        },
+        {
+          "tick": 3178,
+          "team": 1,
+          "type": "play",
+          "card": "pogoBot",
+          "x": 23.00257696926128,
+          "y": 46.97194795194082
+        },
+        {
+          "tick": 3184,
+          "team": 1,
+          "type": "play",
+          "card": "mirrorKnight",
+          "x": 21.52002032699529,
+          "y": 45.5
+        },
+        {
+          "tick": 3188,
+          "team": 0,
+          "type": "play",
+          "card": "ninjaFrog",
+          "x": 7.6689560142717905,
+          "y": 21.9375
+        },
+        {
+          "tick": 3262,
+          "team": 1,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 10.37737807861995,
+          "y": 41
+        },
+        {
+          "tick": 3304,
+          "team": 1,
+          "type": "play",
+          "card": "ninjaFrog",
+          "x": 7.069136947087041,
+          "y": 30.747006792325536
+        },
+        {
+          "tick": 3328,
+          "team": 0,
+          "type": "play",
+          "card": "mechaShark",
+          "x": 5.8,
+          "y": 39.199999999999996
+        },
+        {
+          "tick": 3364,
+          "team": 1,
+          "type": "play",
+          "card": "timeWarp",
+          "x": 5.940582211370426,
+          "y": 29.089635754633196
+        },
+        {
+          "tick": 3426,
+          "team": 0,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 18.606910720793532,
+          "y": 13
+        },
+        {
+          "tick": 3472,
+          "team": 1,
+          "type": "play",
+          "card": "teslaCoil",
+          "x": 7.320595440473407,
+          "y": 45.699999999999996
+        },
+        {
+          "tick": 3510,
+          "team": 0,
+          "type": "play",
+          "card": "teslaCoil",
+          "x": 20.92199453244116,
+          "y": 18.440763378686096
+        },
+        {
+          "tick": 3586,
+          "team": 1,
+          "type": "play",
+          "card": "hacker",
+          "x": 9.906255872471387,
+          "y": 43.03770417284993
+        },
+        {
+          "tick": 3608,
+          "team": 0,
+          "type": "play",
+          "card": "pogoBot",
+          "x": 7.022325046593323,
+          "y": 16.58530750940554
+        },
+        {
+          "tick": 3624,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 8,
+          "choice": 0
+        },
+        {
+          "tick": 3630,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 7,
+          "choice": 1
+        },
+        {
+          "tick": 3670,
+          "team": 1,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 10.395293174055405,
+          "y": 42.71944176074266
+        },
+        {
+          "tick": 3754,
+          "team": 1,
+          "type": "play",
+          "card": "ninjaFrog",
+          "x": 7.2575777473879155,
+          "y": 30.0625
+        },
+        {
+          "tick": 3776,
+          "team": 0,
+          "type": "play",
+          "card": "ninjaFrog",
+          "x": 8.250026618788759,
+          "y": 21.9375
+        },
+        {
+          "tick": 3838,
+          "team": 1,
+          "type": "play",
+          "card": "timeWarp",
+          "x": 8.956212900175956,
+          "y": 36.382023962379634
+        },
+        {
+          "tick": 3874,
+          "team": 0,
+          "type": "play",
+          "card": "mirrorKnight",
+          "x": 7.7460067248903215,
+          "y": 6.5
+        },
+        {
+          "tick": 3952,
+          "team": 1,
+          "type": "play",
+          "card": "mirrorKnight",
+          "x": 21.819609397952444,
+          "y": 45.5
+        },
+        {
+          "tick": 4084,
+          "team": 0,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 6.283958623604849,
+          "y": 7.75
+        },
+        {
+          "tick": 4112,
+          "team": 0,
+          "type": "play",
+          "card": "hacker",
+          "x": 6.995468079180335,
+          "y": 16.398060847362547
+        },
+        {
+          "tick": 4126,
+          "team": 0,
+          "type": "play",
+          "card": "teslaCoil",
+          "x": 9.154644600814208,
+          "y": 14.198027835402172
+        },
+        {
+          "tick": 4168,
+          "team": 1,
+          "type": "play",
+          "card": "hacker",
+          "x": 22.278477913040806,
+          "y": 36.98339243445321
+        },
+        {
+          "tick": 4210,
+          "team": 0,
+          "type": "play",
+          "card": "ninjaFrog",
+          "x": 21.1862384740591,
+          "y": 21.9375
+        },
+        {
+          "tick": 4270,
+          "team": 1,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 14.361914912005886,
+          "y": 39
+        },
+        {
+          "tick": 4276,
+          "team": 1,
+          "type": "play",
+          "card": "ninjaFrog",
+          "x": 8.142979220200738,
+          "y": 32.05206483653103
+        },
+        {
+          "tick": 4342,
+          "team": 1,
+          "type": "play",
+          "card": "teslaCoil",
+          "x": 9.226034948970334,
+          "y": 38.898592976223455
+        },
+        {
+          "tick": 4350,
+          "team": 0,
+          "type": "play",
+          "card": "mechaShark",
+          "x": 23.2,
+          "y": 39.199999999999996
+        },
+        {
+          "tick": 4448,
+          "team": 0,
+          "type": "play",
+          "card": "skyHarpoon",
+          "x": 18.810398936318236,
+          "y": 9.934258260525425
+        },
+        {
+          "tick": 4480,
+          "team": 1,
+          "type": "play",
+          "card": "mechaShark",
+          "x": 23.2,
+          "y": 12.799999999999999
+        },
+        {
+          "tick": 4490,
+          "team": 0,
+          "type": "play",
+          "card": "timeWarp",
+          "x": 23.197870073203777,
+          "y": 13.80925871760573
+        },
+        {
+          "tick": 4524,
+          "team": 1,
+          "type": "pickMod",
+          "offerId": 10,
+          "choice": 2
+        },
+        {
+          "tick": 4530,
+          "team": 0,
+          "type": "pickMod",
+          "offerId": 9,
+          "choice": 1
+        },
+        {
+          "tick": 4594,
+          "team": 1,
+          "type": "play",
+          "card": "hacker",
+          "x": 17.271736345749307,
+          "y": 48.75
+        },
+        {
+          "tick": 4602,
+          "team": 0,
+          "type": "play",
+          "card": "hacker",
+          "x": 20.55134968859849,
+          "y": 5.087663662464686
+        }
+      ],
+      "checkpoints": [
+        {
+          "tick": 100,
+          "hash": "3eefe39b"
+        },
+        {
+          "tick": 200,
+          "hash": "256807ab"
+        },
+        {
+          "tick": 300,
+          "hash": "e8d376e3"
+        },
+        {
+          "tick": 400,
+          "hash": "1688f02f"
+        },
+        {
+          "tick": 500,
+          "hash": "5bd0782d"
+        },
+        {
+          "tick": 600,
+          "hash": "3b9a6fdd"
+        },
+        {
+          "tick": 700,
+          "hash": "76e07ff8"
+        },
+        {
+          "tick": 800,
+          "hash": "b3f3e36d"
+        },
+        {
+          "tick": 900,
+          "hash": "ecc6e552"
+        },
+        {
+          "tick": 1000,
+          "hash": "831e7f36"
+        },
+        {
+          "tick": 1100,
+          "hash": "0fddb3d8"
+        },
+        {
+          "tick": 1200,
+          "hash": "675ea881"
+        },
+        {
+          "tick": 1300,
+          "hash": "b45098f3"
+        },
+        {
+          "tick": 1400,
+          "hash": "04a8e72b"
+        },
+        {
+          "tick": 1500,
+          "hash": "ca89650a"
+        },
+        {
+          "tick": 1600,
+          "hash": "61a002e0"
+        },
+        {
+          "tick": 1700,
+          "hash": "914a1d6c"
+        },
+        {
+          "tick": 1800,
+          "hash": "d7fd4b39"
+        },
+        {
+          "tick": 1900,
+          "hash": "80e22436"
+        },
+        {
+          "tick": 2000,
+          "hash": "bfb068e7"
+        },
+        {
+          "tick": 2100,
+          "hash": "b071a983"
+        },
+        {
+          "tick": 2200,
+          "hash": "3f8ae0f7"
+        },
+        {
+          "tick": 2300,
+          "hash": "2cc3214e"
+        },
+        {
+          "tick": 2400,
+          "hash": "2bb38490"
+        },
+        {
+          "tick": 2500,
+          "hash": "125b11c4"
+        },
+        {
+          "tick": 2600,
+          "hash": "4a16ed02"
+        },
+        {
+          "tick": 2700,
+          "hash": "52c8eacc"
+        },
+        {
+          "tick": 2800,
+          "hash": "ae14fddf"
+        },
+        {
+          "tick": 2900,
+          "hash": "d4cedb89"
+        },
+        {
+          "tick": 3000,
+          "hash": "bdf69f07"
+        },
+        {
+          "tick": 3100,
+          "hash": "afe7f1eb"
+        },
+        {
+          "tick": 3200,
+          "hash": "330d7bef"
+        },
+        {
+          "tick": 3300,
+          "hash": "c3ccf785"
+        },
+        {
+          "tick": 3400,
+          "hash": "6bd038b5"
+        },
+        {
+          "tick": 3500,
+          "hash": "b68c2475"
+        },
+        {
+          "tick": 3600,
+          "hash": "0138afab"
+        },
+        {
+          "tick": 3700,
+          "hash": "79ce5cf4"
+        },
+        {
+          "tick": 3800,
+          "hash": "13dea016"
+        },
+        {
+          "tick": 3900,
+          "hash": "fb052504"
+        },
+        {
+          "tick": 4000,
+          "hash": "1129f728"
+        },
+        {
+          "tick": 4100,
+          "hash": "dfaa1142"
+        },
+        {
+          "tick": 4200,
+          "hash": "3f9433fa"
+        },
+        {
+          "tick": 4300,
+          "hash": "02372cfc"
+        },
+        {
+          "tick": 4400,
+          "hash": "1ce3174e"
+        },
+        {
+          "tick": 4500,
+          "hash": "aeab9dee"
+        },
+        {
+          "tick": 4600,
+          "hash": "a8e25a06"
+        },
+        {
+          "tick": 4668,
+          "hash": "98792e2d"
+        }
+      ],
+      "result": {
+        "winner": 0,
+        "reason": "main tower",
+        "stars": [
+          3,
+          1
+        ],
+        "tick": 4667
+      },
+      "ticks": 4668
+    }
+  }
+]

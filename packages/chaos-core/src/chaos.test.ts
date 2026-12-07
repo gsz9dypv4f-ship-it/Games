@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_MODS, CARD_IDS, CARDS, CHAOS_ODDS, MOD_BY_ID, type CardId } from './balance';
 import { CHAOS, TIERS } from './chaos';
+import { NEXT_CARD_IDS } from './expansionNextCatalogue';
+import { nextExpansionUpgrades } from './expansionNextChaos';
 import { Bot, botController } from './bot';
 import { DOUBLE_START, MATCH_TICKS, MOD_INTERVAL, Simulation, ticks, type Entity } from './sim';
 import { Rng } from './rng';
@@ -26,13 +28,15 @@ const runUntil = (s: Simulation, n: number, f: () => boolean) => { for (let i = 
 const mine = (s: Simulation, card: CardId) => s.entities.filter((e) => e.alive && e.team === 0 && e.card === card);
 
 describe('the chaos upgrade set', () => {
-  it('every card (except the secret GOD cards) has exactly 4 upgrades, one of each tier: 212 in all', () => {
-    expect(ALL.length).toBe(53);
+  it('every card (except the secret GOD cards) has exactly 4 upgrades, one of each tier: 260 in all', () => {
+    expect(ALL.length).toBe(65);
     for (const c of ALL) {
       expect(CARDS[c].modifiers.map((m) => m.rarity), c).toEqual([...TIERS]);
-      expect(CHAOS[c]!.length).toBe(4);
+      const frontier = NEXT_CARD_IDS.find((id) => id === c);
+      if (frontier) expect(CARDS[c].modifiers.map((m) => m.id)).toEqual(nextExpansionUpgrades(frontier).map((m) => m.id));
+      else expect(CHAOS[c], c).toHaveLength(4);
     }
-    expect(ALL_MODS.filter((m) => ALL.includes(m.card)).length).toBe(212);
+    expect(ALL_MODS.filter((m) => ALL.includes(m.card)).length).toBe(260);
   });
 
   it('no old "common" tier, every upgrade has a name, an icon and a short description, and no plain stat bump', () => {
@@ -46,7 +50,7 @@ describe('the chaos upgrade set', () => {
     }
   });
 
-  it('every one of the 212 upgrades runs in a real fight, the same way every time', () => {
+  it('every one of the 260 upgrades runs in a real fight, the same way every time', () => {
     const fight = (id: string) => {
       const m = MOD_BY_ID[id];
       const s = sim(m.card, 11);

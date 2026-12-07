@@ -6,14 +6,18 @@
 // Re-running the simulation with the same inputs gives the identical match,
 // on any device. Checkpoint hashes every CHECKPOINT ticks let a viewer (or an
 // online peer / server) spot the exact moment two copies stop agreeing.
+import { NEXT_CARD_IDS } from './expansionNextCatalogue';
 import { MAX_MATCH_TICKS, Simulation, type Command, type MatchResult, type SimOptions } from './sim';
 
 // bump whenever card stats or rules change how a recorded match plays out (v2: balance pass after the no-draw rule)
-export const REPLAY_VERSION = 5;
+export const REPLAY_VERSION = 6;
 
-/** v4 records remain locally watchable because no-slot simulations preserve their original hashes. */
+/** Older records contain fixed decks and commands. Expansion cards require v6. */
 export function supportedReplayVersion(replay: Pick<Replay,'v'|'options'>): boolean {
-  return replay.v === REPLAY_VERSION || (replay.v === 4 && replay.options.evolutions === undefined);
+  if (replay.v === REPLAY_VERSION) return true;
+  if (replay.v !== 5 && !(replay.v === 4 && replay.options.evolutions === undefined)) return false;
+  const decks = replay.options?.decks;
+  return Array.isArray(decks) && decks.every(deck=>Array.isArray(deck)&&deck.every(card=>!NEXT_CARD_IDS.some(id=>id===card)));
 }
 export const CHECKPOINT = 100; // ticks (5 s)
 

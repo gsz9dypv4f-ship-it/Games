@@ -1,6 +1,7 @@
 // The 1v1 Friends screen when no online server is built in: everything is there,
 // and it says "Online not switched on yet" instead of breaking.
 import { expect, test } from '@playwright/test';
+import { waitForGame } from './readiness';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 
@@ -9,11 +10,11 @@ test('1v1 Friends: room code screen, join-code checking, invite link', { tag: '@
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 500 })); });
-  await page.goto(URL);
-  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
+  const preload = page.context().browser()?.browserType().name() === 'webkit';
+  await page.goto(preload ? `${URL}?preload` : URL);
+  await waitForGame(page);
   // from the Friends tab
   await page.getByRole('tab', { name: 'Social tab' }).click();
-  await page.waitForTimeout(700);
   await page.getByRole('button', { name: 'Invite a friend' }).click();
   const dlg = page.getByRole('dialog', { name: '1v1 Friends' });
   await expect(dlg).toBeVisible();
@@ -36,13 +37,14 @@ test('1v1 Friends: room code screen, join-code checking, invite link', { tag: '@
   await expect(dlg).toBeHidden();
   // from Game Modes
   await page.getByRole('tab', { name: 'Battle tab' }).click();
-  await page.waitForTimeout(900);
   await page.getByRole('button', { name: 'Game modes' }).click();
   await page.getByRole('button', { name: '1v1 Friends (online not switched on yet)' }).click();
   await expect(dlg).toBeVisible();
   // an invite link opens the screen with the code filled in
-  await page.goto(`${URL}?room=KX7P2Q`);
-  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
+  // Visit the real invite link without aborting old same-origin assets at nav.
+  if (preload) await page.waitForLoadState('networkidle');
+  await page.goto(`${URL}?room=KX7P2Q${preload ? '&preload' : ''}`);
+  await waitForGame(page);
   await expect(page.getByRole('dialog', { name: '1v1 Friends' })).toBeVisible();
   await expect(page.getByLabel('Room code', { exact: true })).toHaveValue('KX7-P2Q');
   expect(errors).toEqual([]);

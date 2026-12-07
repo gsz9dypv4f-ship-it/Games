@@ -48,18 +48,16 @@ describe('2v2', () => {
     expect(sim.energyOf(0)).toBeCloseTo(sim.energyOf(1), 5);
   });
 
-  it('a whole 2v2 bot match finishes, the same every time, and replays exactly', () => {
-    for (const seed of [3, 4]) {
-      const a = play(seed), b = play(seed);
-      expect(a.sim.result).not.toBeNull();
-      expect(a.sim.hash()).toBe(b.sim.hash());
-      expect(a.sim.result).toEqual(b.sim.result);
-      // all four seats played cards
-      for (const p of a.sim.players) expect(p.cardsPlayed).toBeGreaterThan(3);
-      // every unit belongs to a seat of its own team
-      for (const e of a.sim.entities) expect(seatTeam(e.owner)).toBe(e.team);
-      const check = playReplay(a.replay);
-      expect(check.ok).toBe(true);
-    }
+  it.each([3, 4])('2v2 seed %i finishes, is deterministic, and replays exactly', (seed) => {
+    const a = play(seed), b = play(seed);
+    expect(a.sim.result).not.toBeNull();
+    expect(a.sim.hash()).toBe(b.sim.hash());
+    expect(a.sim.result).toEqual(b.sim.result);
+    // all four seats played cards
+    for (const p of a.sim.players) expect(p.cardsPlayed).toBeGreaterThan(3);
+    // every unit belongs to a seat of its own team
+    for (const e of a.sim.entities) expect(seatTeam(e.owner)).toBe(e.team);
+    const check = playReplay(a.replay);
+    expect(check.ok).toBe(true);
   });
 });

@@ -1,3 +1,5 @@
+import { NEXT_CARD_CATALOGUE, expansionModifiers } from './expansionNextCatalogue';
+import type { NextExpansionId } from './expansionNextIdentity';
 import { CHAOS, type ChaosIcon, type Tier } from './chaos';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  CHAOS CLASH - BALANCE DATA                                          ║
@@ -12,7 +14,7 @@ export const EXPANSION_CARD_IDS = ['riftjawLeviathan', 'pinballPunk', 'grudgeGor
 export type ExpansionCardId = typeof EXPANSION_CARD_IDS[number];
 
 export type CardId =
-  | ExpansionCardId
+  | ExpansionCardId | NextExpansionId
   | 'scrapBot' | 'laserDrone' | 'streetBrawler' | 'alienSwarm' | 'hacker' | 'mechTitan'
   | 'raptorRider' | 'gooMonster' | 'turret' | 'plasmaBomb' | 'freezePulse' | 'portal'
   // M3 (beta)
@@ -54,6 +56,7 @@ export interface AbilityDef {
     | { kind: 'blackhole'; range: number; radius: number; seconds: number; strength: number; dps: number; blast: number; blastRadius: number }
     /** a burst of fire around each of the card's units (and eggs): `damage` to enemies, `heal` to own units in `radius` */
     | { kind: 'worldsplitter'; range: number; radius: number; damage: number; push: number }
+    | { kind: 'finale'; towerFactor: number }
     | { kind: 'nova'; radius: number; damage: number; heal: number }
     /** Atomic Breath: the unit stands still and charges for `charge` s (plates light up), then breathes a beam
      *  `range` tiles long and `width` wide for `seconds`. The beam's end point turns towards the nearest enemy
@@ -116,6 +119,54 @@ export interface SpellStats {
  * named switches turn on special behaviour implemented in the rules code.
  */
 export interface ModEffect {
+  jetWax?: boolean;
+  jetLaces?: boolean;
+  jetRail?: boolean;
+  jetNoBrakes?: boolean;
+  brassMute?: boolean;
+  brassPickup?: boolean;
+  brassChair?: boolean;
+  brassOvation?: boolean;
+  sneakCompass?: boolean;
+  sneakTrench?: boolean;
+  sneakShards?: boolean;
+  sneakReverse?: boolean;
+  zapCable?: boolean;
+  zapKeel?: boolean;
+  zapMast?: boolean;
+  zapBlue?: boolean;
+  lidLatch?: boolean;
+  lidSlide?: boolean;
+  lidScramble?: boolean;
+  lidParade?: boolean;
+  bellStride?: boolean;
+  bellRoom?: boolean;
+  bellLobby?: boolean;
+  bellGrand?: boolean;
+  magmaPriority?: boolean;
+  magmaSeal?: boolean;
+  magmaReceipt?: boolean;
+  magmaOversize?: boolean;
+  moonChart?: boolean;
+  moonRecover?: number;
+  moonRise?: boolean;
+  moonEclipse?: boolean;
+  checkoutWarningCut?: number;
+  checkoutLaneAdd?: number;
+  checkoutBump?: boolean;
+  checkoutBatch?: boolean;
+  stampInkAdd?: number;
+  stampRush?: boolean;
+  stampCarbon?: boolean;
+  stampFinal?: boolean;
+  bumperRecover?: number;
+  bumperCushion?: number;
+  bumperThrowAdd?: number;
+  bumperExtra?: boolean;
+  whistleWidthAdd?: number;
+  whistleFresh?: number;
+  whistleEcho?: boolean;
+  whistleChoir?: boolean;
   riftWidth?: number;
   riftAfter?: number;
   riftShield?: number;
@@ -458,7 +509,7 @@ export interface CardDef {
 export const chaosMods = (card: CardId): ModDef[] =>
   (CHAOS[card] ?? []).map(({ key, tier, ...m }) => ({ ...m, rarity: tier, card, id: `${card}.${key}` }));
 const withChaos = (cards: Record<CardId, Omit<CardDef, 'modifiers'>>): Record<CardId, CardDef> =>
-  Object.fromEntries(Object.entries(cards).map(([id, c]) => [id, { ...c, modifiers: chaosMods(id as CardId) }])) as Record<CardId, CardDef>;
+  Object.fromEntries(Object.entries(cards).map(([id, c]) => [id, { ...c, modifiers: Object.hasOwn(NEXT_CARD_CATALOGUE,id) ? expansionModifiers(id as NextExpansionId) : chaosMods(id as CardId) }])) as Record<CardId, CardDef>;
 
 export const CARDS: Record<CardId, CardDef> = withChaos({
   scrapBot: {
@@ -772,6 +823,7 @@ export const CARDS: Record<CardId, CardDef> = withChaos({
     spell: { radius: 3.22, damage: 209, towerFactor: 0, delay: 0 },
   },
 
+  ...NEXT_CARD_CATALOGUE,
 });
 
 export const CARD_IDS = Object.keys(CARDS) as CardId[];

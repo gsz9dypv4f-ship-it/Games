@@ -2,18 +2,24 @@ import { cardBackArt } from '../ui/cosmetics';
 // One battle: owns the simulation, the bot, and the per-match renderers/HUD.
 // The simulation advances at a fixed 20 ticks/s; rendering interpolates
 // between ticks, so it looks smooth at any frame rate.
-import { Bot, BOT_PRESETS, CARDS, DT, MOD_BY_ID, Simulation, type BotSkill, type CardId, type EvolutionId, type MasteryStarLoadout, type MatchResult, type SimEvent, type Team , type Seat, seatTeam } from '@games/chaos-core';
+import { ARENA, Bot, BOT_PRESETS, CARDS, DT, MOD_BY_ID, Simulation, type BotSkill, type CardId, type EvolutionId, type MasteryStarLoadout, type MatchResult, type SimEvent, type Team , type Seat, seatTeam } from '@games/chaos-core';
 import { audio, type VoiceId } from '../audio';
 import { FxRenderer } from '../render/fx';
 import { PlacementView } from '../render/placement';
 import { UnitRenderer } from '../render/units';
 import { ModelUnitRenderer } from '../render/modelUnits';
 import { hitStopFor } from '../render/tiers';
-import { scansWanted, scanStore } from '../render/scans';
+import { activeBattleScans } from '../render/scans';
 import type { View } from '../render/view';
 import { framePace, type LockstepClient } from '@games/chaos-online';
 import { Hud } from '../ui/hud';
-import { toWorld } from '../render/coords';
+import { colorOf,toWorld,toWorldInto } from '../render/coords';
+import { isAlternatePalette,prefersLessMotion } from '../accessibility';
+import { GrandBrassFinaleFx } from '../render/grandBrassFinale';
+import { DraftSpellFx } from '../render/draftSpellFx';
+import { MagmaMailFx } from '../render/magmaMailFx';
+import { MoonfallFx } from '../render/moonfallFx';
+import { routeMoonfall } from '../render/moonfallMatchBridge';
 import { BattleMoments } from './battleMoments';
 import { BattleCoach } from '../ui/onboarding';
 
@@ -56,6 +62,11 @@ export interface OnlineBattle {
   speed?: number;
 }
 
+const FRONTIER_MATCH_CARDS=new Set<CardId>([
+  'checkoutChaos','stampSlam','magmaMail','bumperworks','whistleworks','lidLarcenists','sneakquake',
+  'mutinyMoon','bellhopBehemoth','jetRinkCourier','theGrandBrass','zeppelinZapper',
+]);
+
 export const ME: Team = 0;
 
 export class Match {
@@ -74,6 +85,10 @@ export class Match {
   private units: UnitRenderer;
   private modelUnits: ModelUnitRenderer;
   private fx: FxRenderer;
+  private finale?:GrandBrassFinaleFx;
+  private draftSpellFx?: DraftSpellFx;
+  private magmaMailFx?: MagmaMailFx;
+  private moonfallFx?: MoonfallFx;
   private placement: PlacementView;
   private moments: BattleMoments;
   private acc = 0;
@@ -92,12 +107,13 @@ export class Match {
   constructor(private view: View, uiParent: HTMLElement, private opts: MatchOptions) {
     const online = opts.online;
     this.sim = online ? online.lock.sim : new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels, tutorialPractice: !!opts.practice, ...(opts.evolution ? { evolutions:[opts.evolution,null] } : {}) });
+    if(this.sim.players.some(p=>p.deck.some(c=>FRONTIER_MATCH_CARDS.has(c))))audio.warmFrontier();
     this.me = online ? online.lock.you : ME;
     this.myTeam = seatTeam(this.me);
     const me = this.me;
     this.bot = new Bot(1, opts.botSkill ?? BOT_PRESETS.average, opts.seed ^ 0xabcdef);
     const high = opts.quality === 'high';
-    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null, scansWanted() ? scanStore.scans : null, view.quality === 'high' ? 'high' : 'low',opts.masteryStars);
+    this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null, activeBattleScans(), view.quality === 'high' ? 'high' : 'low',opts.masteryStars);
     this.modelUnits = new ModelUnitRenderer(view.scene, this.sim, (o) => view.warmObject(o));
     this.placement = new PlacementView(view.scene);
     this.fx = new FxRenderer(view.scene, uiParent, opts.quality, {
@@ -107,6 +123,29 @@ export class Match {
       worldsplitter: this.sim.players.some((p) => p.deck.includes('riftjawLeviathan')),
       warm: (mesh) => view.warmObject(mesh),
     });
+    if(this.sim.players.some(p=>p.deck.includes('theGrandBrass'))){
+      this.finale=new GrandBrassFinaleFx(uiParent,{
+        enabled:()=>true,
+        palette:team=>colorOf(team)===0?'blue':isAlternatePalette()?'amber':'red',
+        reducedMotion:prefersLessMotion,toWorld:toWorldInto,
+      });
+    }
+    const selected = (card:CardId) => this.sim.players.some(p=>p.deck.includes(card));
+    if (selected('checkoutChaos') || selected('stampSlam')) {
+      this.draftSpellFx = new DraftSpellFx(view.scene, ARENA, (import.meta.env.BASE_URL || '/')+'fx/checkout-stamp-atlas.webp');
+    }
+    if (selected('magmaMail')) {
+      this.fx.authoredMagmaMail=true;
+      this.magmaMailFx = new MagmaMailFx(view.scene,{
+        enabled:()=>true,reduced:prefersLessMotion,
+        palette:team=>colorOf(team)===0?'blue':isAlternatePalette()?'amber':'red',world:toWorldInto,
+      });
+    }
+    if (selected('mutinyMoon')) {
+      this.fx.authoredMoonfall=true;
+      this.moonfallFx = new MoonfallFx(view.scene,{reduced:prefersLessMotion,alternateRival:isAlternatePalette,friendlyTeam:()=>this.myTeam});
+      this.units.moonletDetached=id=>this.moonfallFx?.moonletDetached(id)??false;
+    }
     this.units.onStomp = (x, y) => this.fx.stomp(x, y);
     // Reactor Rex's plates light up as Atomic Breath charges (FxRenderer drives the fill)
     this.units.plateGlow = this.fx.plateGlow;
@@ -145,13 +184,14 @@ export class Match {
     // compile every unit / effect shader now, in the background, so nothing
     // stutters the first time it appears mid-fight
     const done = this.fx.prewarm();
+    const doneMoon=this.moonfallFx?.prepareWarm();
     // Let the entry point size the battle viewport and paint its loading
     // surface before compilation. The main frame loop skips this interval.
     this.warm = new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-      .then(() => Promise.all([view.warmUp(), this.fx.battleAssetsReady()]))
+      .then(async () => { await this.draftSpellFx?.ready; await Promise.all([view.warmUp(),this.fx.battleAssetsReady()]); })
       .then(() => undefined)
       .catch(() => { /* renderer and atlas retain their ordinary fallback paths */ })
-      .finally(() => { done(); this.preparing = false; });
+      .finally(() => { done(); doneMoon?.(); this.preparing = false; });
     view.warmOnResize = true;
   }
 
@@ -226,8 +266,13 @@ export class Match {
     const animDt = this.hitStop > 0 ? dt * 0.06 : dt;
     this.hitStop = Math.max(0, this.hitStop - dt);
     this.animTime += animDt;
+    this.moonfallFx?.update(Math.max(0,this.sim.tick-1),alpha);
+    const displayTick = Math.max(0,this.sim.tick-1)+alpha;
+    this.draftSpellFx?.update(displayTick,prefersLessMotion());
+    this.magmaMailFx?.draw(displayTick);
     this.units.update(this.sim, alpha, this.animTime, animDt, this.view.camera);
     this.modelUnits.update(this.sim, alpha, this.animTime, animDt);
+    this.finale?.draw((this.sim.tick+alpha)*DT,this.view.camera,this.view.width,this.view.height);
     this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
     this.hud.update(dt, alpha);
     this.moments.update(dt);
@@ -268,8 +313,27 @@ export class Match {
   private onEvents(events: SimEvent[]) {
     this.coach?.events(events, this.sim.tick);
     this.fx.onEvents(events, this.sim, this.myTeam);
+    this.finale?.consume(events,this.sim.tick,this.sim.tick*DT);
+    const processedTick = Math.max(0,this.sim.tick-1);
+    this.draftSpellFx?.receive(events,processedTick);
+    this.magmaMailFx?.consume(events,processedTick);
+    const moon=this.moonfallFx;
+    if (moon) for (const ev of events) routeMoonfall(moon,ev,{
+      tick:processedTick,world:toWorld,
+      sourceById:()=>null, // no invented flight if a legacy model has no rigid socket
+      moonletTip:id=>this.units.moonletTip(id),
+      onWarning:id=>this.units.noteMoonfallWindup(id,this.animTime),
+    });
     this.units.onEvents(events, this.animTime); // the pose clock (see hit-stop)
     this.hud.onEvents(events);
+    // Only suppress ordinary barks where an accepted event in this tick supplies their replacement.
+    const replaced=events.reduce<Set<number>|undefined>((set,ev)=>{
+      if(ev.type==='zeppelin-charge'||ev.type==='whistleworks-shot'||
+         (ev.type==='momentum'&&ev.phase==='impact')||(ev.type==='moonfall'&&ev.phase==='warning')){
+        (set??=new Set()).add(ev.id);
+      }
+      return set;
+    },undefined);
     for (const ev of events) {
       switch (ev.type) {
         case 'played':
@@ -290,7 +354,7 @@ export class Match {
         }
         case 'attack': {
           const e = this.sim.entity(ev.id);
-          if (!e) break;
+          if (!e||replaced?.has(ev.id)) break;
           if (e.kind === 'tower') audio.play('towerShot');
           else { const v = this.voice(e); if (v) audio.unit(v, 'attack'); }
           break;
@@ -311,8 +375,34 @@ export class Match {
           if (ev.card !== 'riftjawLeviathan' || (ev.cue === 'impact' || ev.cue === 'erupt')) audio.unit(ev.card, 'ability');
           break;
         case 'evolution': if(ev.phase==='deploy')audio.play('pick'); break;
-        case 'spell': audio.spell(ev.card, ev.phase); break;
-        case 'ability': audio.unit(ev.card, 'ability'); this.fx.ability(ev, this.sim); break;
+        case 'spell': {
+          if(ev.card==='magmaMail')break;
+          if(ev.cue){const cue={stamp1:'beat1',stamp2:'beat2',afterprint:'afterprint',moonChip:'chip',moonEclipse:'eclipse'}[ev.cue];audio.frontierCue(ev.card,cue);}
+          else audio.spell(ev.card,ev.phase);
+          break;
+        }
+        case 'ability': if(ev.card!=='theGrandBrass')audio.unit(ev.card,'ability');this.fx.ability(ev,this.sim);break;
+        case 'magma-mail':audio.spell('magmaMail',ev.phase==='route'?'cast':'impact');break;
+        case 'magma-seal':audio.frontierCue('magmaMail','seal');break;
+        case 'checkout-trolley':audio.frontierCue('checkoutChaos','trolley');break;
+        case 'sneakquake':if(ev.phase==='windup')audio.frontierCue('sneakquake','windup');else audio.unit('sneakquake','ability');break;
+        case 'bumperworks-rebound':audio.unit('bumperworks','ability');break;
+        case 'lid-pop':audio.unit('lidLarcenists','ability');break;
+        case 'moonfall':if(ev.phase==='warning')audio.frontierCue('mutinyMoon','warning');else audio.unit('mutinyMoon','ability');break;
+        case 'momentum':if(ev.phase==='armed')audio.frontierCue(ev.card,'armed');else audio.unit(ev.card,'ability');break;
+        case 'whistleworks-shot':
+          if(ev.phase==='puff2')audio.frontierCue('whistleworks','puff2');
+          else audio.unit('whistleworks',ev.phase==='finish'?'ability':'attack');
+          break;
+        case 'zeppelin-charge':if(ev.chain)audio.frontierCue('zeppelinZapper','chain');else audio.unit('zeppelinZapper','ability');break;
+        case 'zeppelin-ward':audio.frontierCue('zeppelinZapper','ward');break;
+        case 'finale': {
+          const key='grand-brass-'+ev.id;
+          if(ev.phase==='charge')audio.frontierCue('theGrandBrass','ability',key,true);
+          if(ev.phase==='wave'&&ev.beat>=0&&ev.beat<=2)audio.frontierCue('theGrandBrass','beat'+ev.beat,key);
+          if(ev.phase==='interrupt'){audio.fadeSignature(key);audio.frontierCue('theGrandBrass','cancel',key);}
+          break;
+        }
         // Passive signatures only sound when the simulation reports the move. Do not invent gameplay events.
         case 'hop':
         case 'emerge':
@@ -332,7 +422,7 @@ export class Match {
         }
         case 'banana': audio.unit('jetpackChimp', 'ability'); break;
         case 'freeze': audio.play('freeze'); break;
-        case 'teleport': audio.play('portal'); break;
+        case 'teleport': if(!events.some(e=>e.type==='bumperworks-rebound'&&e.bouncedId===ev.id))audio.play('portal');break;
         case 'stomp': audio.play('stomp'); break;
         // Atomic Breath: a charging roar, then the beam's crackle and boom
         case 'breath': if (ev.phase === 'charge') audio.unit('reactorRex', 'deploy'); else { audio.play('zap'); audio.play('boom'); audio.unit('reactorRex', 'ability'); } break;
@@ -362,10 +452,15 @@ export class Match {
   }
 
   dispose() {
+    audio.clearFrontierSignatures();
     this.view.warmOnResize = false;
     this.units.dispose();
     this.modelUnits.dispose();
     this.fx.dispose();
+    this.finale?.dispose();
+    this.draftSpellFx?.dispose();
+    this.magmaMailFx?.dispose();
+    this.moonfallFx?.dispose();
     this.moments.dispose();
     this.coach?.dispose();
     this.hud.dispose();

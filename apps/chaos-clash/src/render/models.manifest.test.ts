@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 const DIR = new URL('../../public/models/', import.meta.url);
 type Level = { file: string; tris: number; bytes: number; rig: Record<string, number[]>; bones?: number };
 type Entry = {
+  lazy?: boolean;
   rig: string; sourceBytes: number; high: Level; low: Level; pipeline?: string; heightK?: number; sharedRig?: boolean;
   anim?: { fps: number; stride: number; impact: number; impactAlt?: number; altUse?: string; clips: Record<string, { frames: number; loop: boolean }> };
 };
@@ -59,7 +60,7 @@ const ASTRA_CLASS: Record<string, keyof typeof CLASS> = {
 /** known overages, reported to the artist: the Thunder Rhino's high model is 12,580 triangles
  *  (4.8% over the 12,000 mount budget; art-specs allows ~5% for a Mythic / heavy unit) */
 const OVER: Record<string, number> = { thunderRhino: 12580 };
-const astra = Object.entries(manifest).filter(([, m]) => m.pipeline === 'astra');
+const astra = Object.entries(manifest).filter(([, m]) => m.pipeline === 'astra' && !m.lazy);
 const roster = JSON.parse(readFileSync(new URL('../../art-astra/review/roster/roster-assets.json', import.meta.url), 'utf8')) as { models: { id: string; selection: string }[] };
 
 describe("Astra's rigged units (art-astra/units)", () => {
@@ -108,6 +109,70 @@ describe("Astra's rigged units (art-astra/units)", () => {
     expect(manifest.streetBrawler.anim!.impact).toBeCloseTo(9 / 30);
     expect(manifest.scrapBot.anim!.stride).toBe(0.14);
     expect(manifest.thunderRhino.anim!.altUse).toBe('charge');
+  });
+});
+
+const FRONTIER_CLASS: Record<string,keyof typeof CLASS> = {
+  sneakquake:'troop', bumperworks:'medium', whistleworks:'medium',
+  bellhopBehemoth:'medium', mutinyMoon:'medium', jetRinkCourier:'troop',
+  theGrandBrass:'giant', zeppelinZapper:'medium',
+};
+for (const side of ['Left','Center','Right']) for (const state of ['Shield','Spent'])
+  FRONTIER_CLASS['lidLarcenists'+side+state]='swarm';
+const frontier = Object.entries(manifest).filter(([,m])=>m.lazy);
+type Glb = {
+  nodes: {name: string; skin?: number; mesh?: number}[];
+  skins: {joints: number[]; inverseBindMatrices?: number}[];
+  meshes: {primitives: {mode?: number; indices?: number; attributes: Record<string,number>}[]}[];
+  accessors: {count:number; min?:number[]; max?:number[]}[];
+  animations: {name:string}[];
+};
+describe('selected frontier battle models',()=>{
+  it('keeps every explicitly budgeted variant within real GLB geometry and byte limits',()=>{
+    expect(frontier.map(([id])=>id).sort()).toEqual(Object.keys(FRONTIER_CLASS).sort());
+    for(const [kind,m] of frontier){
+      const budget=CLASS[FRONTIER_CLASS[kind]];
+      const joints: string[][]=[];
+      const building=kind==='whistleworks'||kind==='bumperworks';
+      for(const [i,tier] of (['high','low'] as const).entries()){
+        const mesh=m[tier],b=readFileSync(new URL(mesh.file,DIR));
+        expect(b.subarray(0,4).toString(),kind).toBe('glTF');
+        expect(b.length,kind).toBe(mesh.bytes);
+        expect(b.length,kind).toBeLessThan(i===0?800_000:400_000);
+        const g=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString()) as Glb;
+        const actor=g.nodes.find(o=>o.skin!==undefined&&o.mesh!==undefined)!;
+        const skin=g.skins[actor.skin!]!;
+        const actual=g.meshes[actor.mesh!].primitives.reduce((n,p)=>{
+          expect(p.mode ?? 4,kind).toBe(4);
+          expect(p.attributes.JOINTS_0,kind).toBeTypeOf('number');
+          expect(p.attributes.WEIGHTS_0,kind).toBeTypeOf('number');
+          return n+g.accessors[p.indices??p.attributes.POSITION].count/3;
+        },0);
+        expect(actual,kind).toBe(mesh.tris);
+        expect(actual,kind).toBeLessThanOrEqual(budget[i]);
+        expect(skin.inverseBindMatrices,kind).toBeTypeOf('number');
+        const jointNames=skin.joints.map(j=>g.nodes[j].name);
+        expect(new Set(jointNames).size,kind).toBe(mesh.bones);
+        expect(jointNames.length,kind).toBeGreaterThanOrEqual(building?2:4);
+        joints.push(jointNames);
+        const clips=['attack','death','deploy','hit','idle',...(building?['attack_alt']:['walk'])];
+        expect(g.animations.map(a=>a.name),kind).toEqual(expect.arrayContaining(clips));
+        const pos=g.accessors[g.meshes[actor.mesh!].primitives[0].attributes.POSITION];
+        expect(pos.max![1],kind).toBeGreaterThan(0.9);
+        expect(pos.max![1],kind).toBeLessThanOrEqual(1.05);
+      }
+      expect(joints[0],kind).toEqual(joints[1]);
+      expect(m.low.tris,kind).toBeLessThan(m.high.tris);
+      expect(m.low.bytes,kind).toBeLessThan(m.high.bytes);
+      expect(m.rig,kind).toBe('skinned');
+      expect(m.sharedRig,kind).toBe(true);
+      expect(m.anim!.impact,kind).toBeGreaterThan(0.1);
+      expect(m.anim!.impact,kind).toBeLessThan((m.anim!.clips.attack.frames-1)/m.anim!.fps);
+      if(m.heightK!==undefined){
+        expect(m.heightK,kind).toBeGreaterThan(0.5);
+        expect(m.heightK,kind).toBeLessThan(2.5);
+      }
+    }
   });
 });
 

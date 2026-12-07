@@ -18,6 +18,8 @@ import { onTeamPaletteChange } from '../accessibility';
 // guessing.
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
+import { boundedAssetQueue } from './frontierAssetQueue';
+import { isRigidSkin } from './rigidSkin';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { PartPose } from '../models/kit';
@@ -36,6 +38,8 @@ export type ScanRig = 'humanoid' | 'raptor' | 'drone' | 'alien' | 'goo' | 'turre
 /** what the pipeline wrote to public/models/manifest.json (per model + level) */
 interface ManifestEntry {
   name: string; rig: ScanRig;
+  lazy?:true;
+  noOutline?:true;
   high: { file: string; tris: number; bytes: number; rig: Record<string, [number, number, number]> };
   low: { file: string; tris: number; bytes: number; rig: Record<string, [number, number, number]> };
   /** rigged models: Astra's (scripts/pack-astra-units.mjs) and the procedural Blender ones
@@ -73,6 +77,8 @@ export interface Scan {
   skin?: { tex: THREE.DataTexture; bones: number; anim: SkinAnim; scrapBulwarkBone?: number; evolutionArmor?: ArmorBindings };
   /** A normalized bind-space muzzle point and its GLB jaw bone index. */
   rexJawSocket?: { point: [number, number, number]; bone: number };
+  moonletSocket?: { point: [number, number, number]; bone: number };
+  rigidWeights?:boolean;
   rexTailTurn?: true;
   /** the artist's team-paint mask (white = team colour), same UVs as `map`; `map`'s alpha is baked shade */
   teamMask?: THREE.Texture;
@@ -85,6 +91,22 @@ export interface Scan {
 /** The loaded scans (main.ts fills this in the background; battles use whatever is ready).
  *  `?models=classic` keeps the code-built models. */
 export const scanStore: { scans: Map<string, Scan> | null; level: 'high' | 'low' | null; enabled: boolean; portraits: boolean } = { scans: null, level: null, enabled: true, portraits: false };
+export function installBaseScans(level:'high'|'low', scans:Map<string,Scan>) {
+  scanStore.scans=scans;scanStore.level=level;
+}
+/** Legacy scans keep their existing tier. Frontier meshes use a separate tier
+ * and cache so an in-flight legacy install cannot replace the selected art. */
+const readyFrontier = { high:new Map<string,Scan>(), low:new Map<string,Scan>() };
+let visibleFrontierTier:'high'|'low'='low';
+export function activeBattleScans(): Map<string,Scan> | null {
+  if(!scansWanted())return null;
+  const frontier=readyFrontier[visibleFrontierTier];
+  return frontier.size ? new Map([...(scanStore.scans??new Map<string,Scan>()),...frontier]) : scanStore.scans;
+}
+export function activeModelScan(id:string): Scan|undefined {
+  if (!scansWanted())return undefined;
+  return readyFrontier[visibleFrontierTier].get(id) ?? scanStore.scans?.get(id);
+}
 export const scansWanted = () => scanStore.enabled && new URLSearchParams(location.search).get('models') !== 'classic';
 
 export const BONE = { legL: 1, legR: 2, armL: 3, armR: 4, head: 5, tail: 6, rotor0: 6, rotor1: 7, rotor2: 8, rotor3: 9 } as const;
@@ -97,13 +119,18 @@ export function loadManifest(): Promise<Manifest> {
   return manifestP;
 }
 
+// Eager roster and selected deck loads share the decoder budget. Selected deck
+// work gets the next slot, not a second unbounded wave of texture/mesh decodes.
+const decodeScans=boundedAssetQueue(3);
+
 /** Load every scanned model at one level of detail. Missing / broken ones are simply left out (the code-built model is used). */
-export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan>> {
+export async function loadScans(level: 'high' | 'low', only?:ReadonlySet<string>): Promise<Map<string, Scan>> {
   const manifest = await loadManifest();
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const out = new Map<string, Scan>();
-  await Promise.all(Object.entries(manifest).map(async ([kind, m]) => {
+  const requested=Object.entries(manifest).filter(([key,m])=>only?m.lazy===true&&only.has(key):!m.lazy);
+  await Promise.all(requested.map(([kind, m]) => decodeScans(async () => {
     const e = m[level];
     try {
       const g = await loader.loadAsync(`${base()}models/${e.file}`);
@@ -117,6 +144,7 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
       const jaw = socketPoint?.length === 3 && socketPoint.every(Number.isFinite)
         ? (mm as THREE.SkinnedMesh).skeleton.bones.findIndex((b) => b.name.toLowerCase() === 'jaw') : -1;
       const rexJawSocket = socketPoint && jaw >= 0 ? { point: socketPoint, bone: jaw } : undefined;
+      const moonletSocket = kind==='mutinyMoon' && skin ? rigidMoonletSocket(mm as THREE.SkinnedMesh) : undefined;
       const map = std.map;
       if (!map) return;
       map.colorSpace = THREE.SRGBColorSpace;
@@ -131,28 +159,78 @@ export async function loadScans(level: 'high' | 'low'): Promise<Map<string, Scan
       // ~40% of the triangles; it only shows past the silhouette, so the detail isn't missed)
       // (a skinned model only when both levels share one skeleton)
       let outlineGeometry: THREE.BufferGeometry | undefined;
-      if (!pbr && level === 'high' && (!skin || m.sharedRig)) {
+      if (!pbr && !m.noOutline && level === 'high' && (!skin || m.sharedRig)) {
         try {
           const lo = await loader.loadAsync(`${base()}models/${m.low.file}`);
           lo.scene.traverse((o) => { if (!outlineGeometry && (o as THREE.Mesh).isMesh) outlineGeometry = (o as THREE.Mesh).geometry; });
           if (outlineGeometry && !outlineGeometry.getAttribute(skin ? 'skinIndex' : '_skin')) outlineGeometry = undefined;
         } catch { /* the full model is used for the outline */ }
       }
+      // Cheap exact shader variant for rigid authored frontier meshes. If the
+      // outline has blended weights, retain four weights in both materials.
+      const rigidWeights=m.lazy===true&&!!skin&&isRigidSkin(mm.geometry.getAttribute('skinWeight'))
+        &&(!outlineGeometry||isRigidSkin(outlineGeometry.getAttribute('skinWeight')));
       const teamMask = m.pipeline === 'astra' || m.pipeline === 'blender' ? std.aoMap ?? undefined : undefined;
       if (teamMask) teamMask.colorSpace = THREE.NoColorSpace;
       out.set(kind, {
-        kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, bones: e.rig, tris: e.tris, bytes: e.bytes, skin, rexJawSocket, rexTailTurn: kind === 'reactorRex' ? m.rexTailTurn : undefined, teamMask, pbr, sourceFile:e.file, heightK: m.heightK,
+        kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, bones: e.rig, tris: e.tris, bytes: e.bytes, skin, rexJawSocket, moonletSocket, rigidWeights, rexTailTurn: kind === 'reactorRex' ? m.rexTailTurn : undefined, teamMask, pbr, sourceFile:e.file, heightK: m.heightK,
         // (the artist's models carry no normal / roughness maps; the occlusion slot is the team mask)
         normalMap: skin ? undefined : std.normalMap ?? undefined, rmMap: skin ? undefined : std.roughnessMap ?? std.metalnessMap ?? undefined,
       });
     } catch (err) {
       console.warn(`scanned model ${kind} failed to load; using the built-in model`, err);
     }
-  }));
+  }, !!only)));
   // the artist's selected units must never quietly become the old built-in models
-  const missing = Object.entries(manifest).filter(([k, m]) => (m.pipeline === 'astra' || m.pipeline === 'blender') && !out.get(k)?.skin).map(([k]) => k);
+  const missing = requested.filter(([k, m]) => (m.pipeline === 'astra' || m.pipeline === 'blender') && !out.get(k)?.skin).map(([k]) => k);
   if (missing.length) console.error(`selected rigged units fell back to the built-in models: ${missing.join(', ')}`);
   return out;
+}
+
+// Do not download any optional scans on the ordinary home/loading path.
+const optionalScans=new Map<string,Promise<Scan|null>>();
+const decodeFrontier=boundedAssetQueue(2);
+const LID_SIBLINGS=['Left','Center','Right'] as const;
+export const lidScanKey=(id:number,spent:boolean)=>'lidLarcenists'+LID_SIBLINGS[id%3]+(spent?'Spent':'Shield');
+export async function warmFrontierScans(level:'high'|'low',cards:readonly string[],optIn:ReadonlySet<string>) {
+  visibleFrontierTier=level;
+  if(!scansWanted())return;
+  const needs=cards.filter(c=>optIn.has(c)).flatMap(c=>c==='lidLarcenists'?
+    LID_SIBLINGS.flatMap((_,i)=>[lidScanKey(i,false),lidScanKey(i,true)]):[c]);
+  await Promise.all([...new Set(needs)].map(async key=>{
+    const cacheKey=level+':'+key;
+    let pending=optionalScans.get(cacheKey);
+    if(!pending){
+      pending=decodeFrontier(()=>loadScans(level,new Set([key]))).then(m=>m.get(key)??null).catch(()=>null);
+      optionalScans.set(cacheKey,pending);
+    }
+    const scan=await pending;
+    if(!scan){optionalScans.delete(cacheKey);return;}
+    const available=readyFrontier[level];
+    available.set(key,scan);
+    if(key===lidScanKey(1,false))available.set('lidLarcenists',scan);
+  }));
+}
+
+// The authored rock is entirely rigid. Do not detach or suppress a shared body
+// triangle if a substituted model changes that contract.
+function rigidMoonletSocket(mesh: THREE.SkinnedMesh): Scan['moonletSocket'] {
+  const skeleton=mesh.skeleton, bone=skeleton.bones.findIndex(b=>b.name.toLowerCase()==='moonlet3');
+  if(bone<0)return;
+  const g=mesh.geometry, joints=g.getAttribute('skinIndex'), weights=g.getAttribute('skinWeight');
+  const position=g.getAttribute('position'), index=g.getIndex();
+  if(!joints||!weights||!position)return;
+  const count=index?.count??position.count;
+  const lunar=(i:number)=>joints.getX(i)===bone&&weights.getX(i)>.999;
+  let triangles=0;
+  for(let i=0;i<count;i+=3){
+    const members=[0,1,2].reduce((n,j)=>n+Number(lunar(index?index.getX(i+j):i+j)),0);
+    if(members===3)triangles++;else if(members!==0)return;
+  }
+  if(triangles===0)return;
+  const bindWorld=new THREE.Vector3().setFromMatrixPosition(skeleton.boneInverses[bone].clone().invert());
+  const local=bindWorld.applyMatrix4(mesh.bindMatrix.clone().invert()).toArray() as [number,number,number];
+  return local.every(Number.isFinite)?{point:local,bone}:undefined;
 }
 
 /** Sample every keyframed clip (at its own fps) into a float texture of bone matrices:
@@ -267,6 +345,12 @@ export function bakeSkin(g: { scene: THREE.Object3D; animations: THREE.Animation
 
 /** pack a rigged unit's clip rows (see skinClips.ts) into its instance's pose floats
  *  (`plate`: Reactor Rex's dorsal plate glow, see setRexPlateGlow) */
+/** Per-instance p1.z is free on skinned rigs. Only the validated Moonlet
+ * material reads it; it never affects aim, team paint, or another rig. */
+export function setMoonletDetached(out: Float32Array, instance: number) {
+  out[instance * POSE_FLOATS + 6] = 1;
+}
+
 export function packSkin(out: Float32Array, i: number, row: number, prevRow: number, prevWeight: number, team: number, plate?: PlateGlow) {
   const o = i * POSE_FLOATS;
   out.fill(0, o, o + POSE_FLOATS);
@@ -546,19 +630,24 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     const p4 = vec4(pos, 1), n4 = vec4(nor, 0);
     let sp: N = vec3(0, 0, 0), sn: N = vec3(0, 0, 0);
     const R: N[][] = [];
-    for (const c of ['x', 'y', 'z', 'w'] as const) {
+    const channels=scan.rigidWeights?(['x'] as const):(['x','y','z','w'] as const);
+    for (const c of channels) {
       const r = rowsOf(sIdx[c]);
       R.push(r);
       const w = sW[c];
       sp = sp.add(vec3(dot(r[0], p4), dot(r[1], p4), dot(r[2], p4)).mul(w));
       sn = sn.add(vec3(dot(r[0], n4), dot(r[1], n4), dot(r[2], n4)).mul(w));
     }
+    if (scan.moonletSocket) {
+      const theMoon = step(abs(sIdx.x.sub(scan.moonletSocket.bone)), float(.5)).mul(step(.999,sW.x));
+      sp=sp.mul(float(1).sub(theMoon.mul(g(p1,'z'))));
+    }
     position = sp;
     normal = sn.normalize();
     bendNormal = (v: N) => {
       const v4 = vec4(v, 0);
       let o: N = vec3(0, 0, 0);
-      (['x', 'y', 'z', 'w'] as const).forEach((c, j) => { const r = R[j]; o = o.add(vec3(dot(r[0], v4), dot(r[1], v4), dot(r[2], v4)).mul(sW[c])); });
+      channels.forEach((c, j) => { const r = R[j]; o = o.add(vec3(dot(r[0], v4), dot(r[1], v4), dot(r[2], v4)).mul(sW[c])); });
       return o;
     };
   } else if (rig === 'humanoid' || rig === 'raptor' || rig === 'turret' || rig === 'tower' || rig === 'drone' || rig === 'wyrm') {

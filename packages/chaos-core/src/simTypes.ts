@@ -50,6 +50,8 @@ export interface Entity {
   radius: number;
   flying: boolean;
   hp: number; maxHp: number; shield: number;
+  /** Independent capped ward after a real Zeppelin secondary endpoint is accepted. */
+  zapWard?: { hp:number; until:number };
   damage: number;
   hitTicks: number;
   range: number;
@@ -77,6 +79,21 @@ export interface Entity {
   alive: boolean;
   /** last moved direction (renderer facing) */
   dirX: number; dirY: number;
+  /** Armed time for the optional Bumperworks prototype; absent from existing cards. */
+  bumperReadyAt?: number;
+  bumperCushioned?: boolean;
+  /** Only the test-stage Grand Brass currently owns this guard. */
+  finaleUntil?: number;
+  sneakUsed?: boolean;
+  sneakTravel?: {x:number;y:number;at:number};
+  lidReady?:boolean;
+  lidWeak?: boolean;
+  lidSlideLeft?: number;
+  bellGuardUntil?: number;
+  bellGuardOffered?: boolean;
+  momentum?:{distance:number,last:number,armedUntil:number,x:number,y:number};
+  jetLacesSpent?: boolean;
+  jetNoBrakesSpent?: boolean;
   /** Present only on a real evolved deployment, never inherited by token/clone spawns. */
   evolved?: EvolutionId;
   evolutionSpent?: boolean;
@@ -172,7 +189,7 @@ export interface Projectile {
 export interface Zone {
   id: number;
   team: Team;
-  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm' | 'paint' | 'blackhole' | 'warp' | 'heal' | 'echo' | 'breath';
+  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm' | 'paint' | 'blackhole' | 'warp' | 'heal' | 'echo' | 'breath' | 'finale' | 'moonfall' | 'magmaMail' | 'stampCopy' | 'magmaSeal' | 'moonChip' | 'moonEclipse';
   /** the spell that made it (bombs from new damage spells, pull zones) */
   card?: CardId;
   x: number; y: number; radius: number;
@@ -199,6 +216,18 @@ export interface Zone {
   width?: number;
   turn?: number;
   towerFactor?: number;
+  /** Base radius for tower damage when a Stamp mark has an upgraded troop-only rim. */
+  baseImpactRadius?: number;
+  /** Optional bounded bookkeeping for staged spell collateral. */
+  touched?: number[];
+  finaleBeat?: number;
+  /** Presentation-only stamp index. The damage and schedule are already in the zone fields. */
+  stampArtBeat?:number;
+  /** Ground troops only. Does not increase the chip damage to towers. */
+  stampGroundBonus?:number;
+  /** The ability keeps its base footprint for crown towers and buildings. */
+  finaleTroopReach?: number;
+  finaleTroopWidth?: number;
   reach?: number;
 }
 
@@ -243,8 +272,22 @@ export type SimEvent =
   | { type: 'shot'; from: number; to: number; kind: Projectile['kind']; team: Team }
   /** a unit/building/tower starts an attack (for animations; melee and ranged) */
   | { type: 'attack'; id: number; target: number }
-  | { type: 'beam'; x1: number; y1: number; x2: number; y2: number; team: Team }
-  | { type: 'spell'; card: CardId; team: Team; x: number; y: number; radius: number; phase: 'cast' | 'impact' }
+  | { type: 'beam'; x1: number; y1: number; x2: number; y2: number; team: Team; signature?: 'zeppelin-charge' }
+  | { type: 'zeppelin-charge'; team:Team; id:number; primaryId:number; x:number; y:number; tx:number; ty:number; chain?: { id:number; x:number; y:number } }
+  | { type:'zeppelin-ward'; team:Team; id:number; x:number; y:number; until:number; hp:number }
+  | { type: 'spell'; card: CardId; team: Team; x: number; y: number; radius: number; phase: 'cast' | 'impact'; cue?:'stamp1'|'stamp2'|'afterprint'|'moonChip'|'moonEclipse' }
+  | { type:'whistleworks-shot'; id:number; team:Team; phase:'puff1'|'puff2'|'finish'; x:number; y:number; tx:number; ty:number }
+  | { type:'bumperworks-rebound'; id:number; bouncedId:number; team:Team; x:number; y:number; tx:number; ty:number }
+  | { type:'checkout-trolley'; id:number; team:Team; x:number; y:number }
+  | { type: 'sneakquake'; team:Team; id:number; x:number;y:number;tx:number;ty:number;phase:'windup'|'impact' }
+  | { type: 'lid-pop'; team:Team; id:number; x:number;y:number }
+  | { type: 'momentum'; team:Team; id:number; card:CardId; x:number;y:number; phase:'armed'|'impact'; radius?:number; skid?:{id:number;x:number;y:number} }
+  /** Private expansion art contract. Exact footprints and sim hit tick, not an extra cast. */
+  | { type:'next-spell-mark'; card:CardId; team:Team; x:number; y:number; radius:number; impactTick:number; laneHalfWidth?:number; beat:number }
+  | { type: 'magma-mail'; team:Team; x:number;y:number;tx:number;ty:number;radius:number;phase:'route'|'impact'; impactTick?:number }
+  | { type:'magma-seal'; team:Team; x:number;y:number;ty:number; halfWidth:number; endTick:number }
+  | { type: 'moonfall'; team:Team; id:number; x:number;y:number;radius:number;phase:'warning'|'impact' }
+  | { type: 'finale'; team: Team; id: number; x: number; y: number; tx: number; ty: number; beat: number; reach: number; width: number; phase: 'charge' | 'wave' | 'interrupt'; troopReach?:number; troopWidth?:number }
   | { type: 'freeze'; x: number; y: number; radius: number; team: Team }
   | { type: 'teleport'; id: number; fromX: number; fromY: number; x: number; y: number; team: Team }
   | { type: 'towerDestroyed'; id: number; team: Team; towerType: 'main' | 'side'; x: number; y: number }

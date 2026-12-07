@@ -1,3 +1,4 @@
+import { NEXT_CARD_IDS, NEXT_ARENA_CARDS } from './expansionNextCatalogue';
 import { describe, expect, it } from 'vitest';
 import { CARD_IDS, CARDS, deckProblem, registerCard, type CardDef, type CardId } from './balance';
 import { BOT_TIERS, TOP_TROPHIES, TUTORIAL_SKILL, type BotSkill } from './botTiers';
@@ -167,14 +168,28 @@ describe('the whole opponent', () => {
   });
 });
 
-it('keeps exact seeded bot configuration unchanged on both sides of every frontier unlock',()=>{
+it('adds new cards to bot decks in frontier arenas, without changing the calibrated five pools',()=>{
+  for(let a=0;a<BOT_TIERS.length;a++) {
+    expect(botCardPool(a).some(c=>NEXT_CARD_IDS.some(id=>id===c))).toBe(false);
+  }
+  for(const [card,unlock] of NEXT_ARENA_CARDS) {
+    const debut=Math.max(unlock,BOT_TIERS.length);
+    expect(botCardPool(debut-1)).not.toContain(card);
+    expect(botCardPool(debut)).toContain(card);
+  }
+});
+
+it('keeps deterministic calibrated skill at all frontier unlocks while using the local card pool',()=>{
   for(const seed of [1,42,0xa0b246,0xffffffff]){
     const calibrated=makeBotOpponent(TOP_TROPHIES,seed);
     for(const arena of ARENAS.slice(BOT_TIERS.length)){
       for(const trophies of [arena.trophies-1,arena.trophies,arena.trophies+1]){
         const high=makeBotOpponent(trophies,seed);
-        // Only the opponent's displayed trophy number changes.
-        expect({...high,trophies:calibrated.trophies}).toEqual(calibrated);
+        expect(high).toEqual(makeBotOpponent(trophies,seed));
+        expect(high).toMatchObject({name:calibrated.name,skill:calibrated.skill,label:calibrated.label,playerLevel:calibrated.playerLevel});
+        expect(high.deck.every(card=>ARENAS.filter(a=>a.trophies<=trophies).some(a=>a.cards.includes(card))
+          || CARDS[card].rarity==='god')).toBe(true);
+        expect(deckProblem(high.deck)).toBeNull();
       }
     }
   }

@@ -16,7 +16,7 @@ import { EVENT_LEVEL, eventDeck, type ChaosEventRules } from './events';
 
 import { isEvolutionId, type EvolutionId } from './evolutionRules';
 
-export const BOT_MATCH_VERSION = 4;
+export const BOT_MATCH_VERSION = 5;
 
 export interface BotMatchRecord {
   v: number;
