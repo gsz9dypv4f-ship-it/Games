@@ -442,3 +442,46 @@ WebKit browsers here (no GPU: battle frame rates are not meaningful; the JS time
 Already in place before tonight: drawing stops while the tab is hidden; pictures and code are
 cached with version-stamped names, so a second visit loads from the phone.
 
+
+## Model refresh audits (2026-12-07)
+
+Astra is replacing weak code-built and Blender models with public models, in batches merged onto the preview.
+Budgets come from `docs/art-specs.md`. Speed is measured on local builds of the preview, at iPhone size on Medium quality,
+before and after each batch (same machine, two runs each). Battle frame rate is meaningless on this test machine
+(no graphics chip), so draw calls, script time per frame and memory are compared instead.
+
+Baseline before any batch (deployed preview, edd7d46): total download 28.0 MB (models 15.7 MB);
+menu shown in 2.0 s (Chromium, 4G) and 2.8 s (WebKit).
+
+### Batch 1: #180 (8 Mythic and Legendary models)
+
+Octo Overlord, Junk Golem, Phoenix, Riftjaw Leviathan, The Grand Brass, Mech Titan, Thunder Rhino, Mirror Knight.
+
+- **Licences:** all nine source assets are recorded in `apps/chaos-clash/src/models/model-credits.json`,
+  with source, author, licence and changes. All are CC0.
+  - Checked on the source pages: the Mint models (phoenix and rhino pages say every model in that library is CC0), and TITAN/06 (atlas-09 ASSET-LICENSE.md, CC0).
+  - **Open (low):** the Octaminator page on OpenGameArt blocked automated checks. Someone should open it in a browser and confirm that its licence field says CC0.
+- **Credits screen:** new, at Settings → Credits. It lists every third-party model, with links to the source and the licence. Covered by unit and browser tests.
+- **Budgets:** every file is within the phone budgets (Giant/Mythic: 16k high, 6k low).
+  - Largest models: Grand Brass, 14,247 triangles high and 5,800 low; Junk Golem, 10,400 high and 5,750 low.
+  - Textures: at most 1024 high and 512 low.
+  - One skinned mesh per level of detail (LOD).
+- **Speed (before → after, averaged):**
+
+  | Measure | Before | After |
+  |---|---|---|
+  | Battle draw calls, Chromium | 131–137 | 131–149 (noise) |
+  | Battle draw calls, WebKit | 48–49 | 44 |
+  | Script time per frame, Chromium | 8.6–8.9 ms | 8.5–9.4 ms |
+  | Memory | 242 MB | 202–215 MB |
+  | Menu load (Chromium 4G, local) | 3.0–3.1 s | 2.9 s |
+  | Menu load (WebKit, local) | 0.4–0.5 s | 0.5 s |
+  | Menu frame rate | 60 fps | 60 fps |
+
+  No errors.
+- **Download:** 28.06 → 29.82 MB (+1.8 MB). Models are 15.67 → 16.78 MB; the rest is the new card portraits. Acceptable.
+- **Ability effects:** the Phoenix, Octo Overlord and Junk Golem abilities now play the model's own ability clip, timed from the sim's ability event.
+  - Grand Brass's three bells are bound to the Finale effect sockets.
+  - Astra checked all five changed Mythic ability cues in battle, in both engines. All 12 replays give identical results.
+- **Tests:** typecheck passes; unit tests 911 passed, 17 skipped as expected. Astra's browser suite: 101 passed.
+- **Verdict:** OK. Nothing to fix.
