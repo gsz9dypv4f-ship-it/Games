@@ -12,9 +12,9 @@ export type ArenaSpec = Readonly<{
   pocketDepth: number; homeTowers: readonly [TowerAnchor, TowerAnchor, TowerAnchor];
 }>;
 
-function define(geometryId: ArenaGeometryId, width: number, height: number, riverMin: number,
+function define<Id extends ArenaGeometryId>(geometryId: Id, width: number, height: number, riverMin: number,
   left: number, right: number, bridgeHalfWidth: number, pocketDepth: number,
-  kingY: number, sideY: number): ArenaSpec {
+  kingY: number, sideY: number): ArenaSpec & { readonly geometryId: Id } {
   const mid = width / 2;
   const homeTowers = Object.freeze([
     Object.freeze({ type: 'main', x: mid, y: kingY, lane: -1 }),

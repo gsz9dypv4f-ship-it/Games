@@ -44,6 +44,12 @@ export function mergeEffects(list: ModEffect[]): ModEffect {
   return out;
 }
 
+// Immutable/stateless helpers can be reused, avoiding per-match rule closures on the stock relay path.
+const STOCK_ARENA = bindArena(STOCK_GEOMETRY.geometryId);
+const WIDE_ARENA = bindArena(SUNNY_WIDE_GEOMETRY.geometryId);
+const STOCK_CARD_GEOMETRY = bindExpansionNextRules(STOCK_ARENA);
+const WIDE_CARD_GEOMETRY = bindExpansionNextRules(WIDE_ARENA);
+
 export class Simulation {
   private readonly evolutionSeats: EvolutionMeter[];
   readonly event?: ChaosEventRules;
@@ -83,8 +89,8 @@ export class Simulation {
       (prototypeGeometry !== SUNNY_WIDE_GEOMETRY.geometryId || opts.event || opts.tutorialPractice || opts.decks.length !== 2)) {
       throw new Error('Wide Sunny Park supports only explicit local 1v1 bot/fixture matches');
     }
-    this.#arena = bindArena(prototypeGeometry ?? STOCK_GEOMETRY.geometryId);
-    this.#cardGeometry = bindExpansionNextRules(this.#arena);
+    this.#arena = prototypeGeometry === undefined ? STOCK_ARENA : WIDE_ARENA;
+    this.#cardGeometry = prototypeGeometry === undefined ? STOCK_CARD_GEOMETRY : WIDE_CARD_GEOMETRY;
     if (opts.event && (!isChaosEventRules(opts.event) || opts.decks.length !== 2)) throw new Error('Invalid event rules');
     this.event = opts.event ? { ...opts.event } : undefined;
     this.rng = new Rng(opts.seed);
