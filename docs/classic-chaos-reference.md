@@ -75,3 +75,89 @@ schedule, measured default window, or proven per-offer probability model.
   window, previous replay formats, new protocol/replay version, online 1v1/2v2
   and bot/replay consistency. Package and test with the independently approved
   arena/HUD prototypes only after the reference gaps and balance gates close.
+
+## Integration boundary: authoritative choice barrier design (not activated)
+
+The isolated reducer in `src/prototypes/classicChoiceBarrier.ts` has two
+clock axes. `worldTick` is the first not-yet-executed battle tick; it does not
+change while choices are pending or on resolution. The caller supplies a
+separate, monotonically advancing decision clock and duration. Seat
+registration and final commands are sorted by numerical seat, a seat can only
+pick once for its exact barrier and offer, and a missing pick becomes the left
+option at the deadline. At equality, timeout wins: advance the trusted clock
+before accepting new input. Early completion closes immediately after the
+last offered seat picks. The full immutable reducer state is server-internal.
+
+Do not wire this up by simply skipping `Simulation.step()` client-side.
+`sim.tick` drives energy, timer, physics, scheduled attacks and absolute
+status expiries. Lockstep currently stamps inputs and horizons relative to
+that same tick, applies confirmed frames without gaps, and sends hashes at
+world-tick boundaries. Freezing only the step while plays/horizons continue
+would leave queued old-epoch inputs or a client stepping past the pause.
+
+Suggested first integration slice (online first, real duration still a gate):
+
+1. **Versioned pre-step boundary.** For the Classic ruleset only, when the
+   next world tick is `T`, determine eligible offers deterministically from
+   the world/replay inputs. Before simulating `T`, commit contiguous frames
+   only through `T - 1` and open a room-owned barrier on `T`. Never advertise
+   a confirmed horizon past it. Publish an explicit pause frame/control with
+   match ID, choice epoch, `T` and deadline to the current peers. Deliver each
+   player only their own offer and decision state. Clients clamp input and
+   advancement at `T` after consuming all earlier frames.
+2. **Reject, do not silently retime.** Play/ability commands prequeued in the
+   old epoch for `T` or later are cut on the server and removed from the
+   client's sent/pending UI. Acknowledge cancellation without charging
+   elixir or advancing the hand. Old-epoch packets in flight cannot install
+   commands or horizons in the new epoch, even if they arrive after resume.
+   Rebase the new epoch's sent/confirmed horizon explicitly; old horizons
+   are not promises for the new epoch. Fresh user input after resume is
+   validated against the new hand, energy and world state and starts at
+   `T + 1` or the agreed configured lead. Do not auto-replay a tap against
+   the now-upgraded card. Confirmed actions before `T` remain untouched.
+3. **Same-tick settlement.** Authenticate choice inputs to actual seats,
+   advance the trusted decision clock first, and feed them to the reducer.
+   On early completion or expiry, persist one ordered canonical resolution
+   (seat, offer ID, selected index) batch idempotently, then append the same
+   commands at world tick `T` in the first resumed confirmed frame. Only
+   that batch is eligible for `T`; queue/apply it in a dedicated pre-step
+   phase and then step the world once. Neither arrival order nor decision
+   elapsed time belongs in the simulation hash; an offline viewer can replay
+   the same batch immediately at `T` or optionally animate the pause from
+   non-canonical metadata. Validate offer IDs and selections against the
+   regenerated offers, not client's effect IDs. Separate epoch control
+   traffic from canonical replay data rather than overloading legacy picks.
+4. **Clock and liveness.** Use room authority, not device timers, to close
+   the barrier. Store the decision deadline and accepted selections before
+   acknowledgement; use the room alarm at expiry even with no socket input.
+   Reconnect/suspend reloads the same match ID, elapsed decision clock,
+   barrier and seat state; an expired barrier resolves exactly once rather
+   than resetting the deadline or blocking the world indefinitely. Never
+   reopen choices already committed. Disconnect/rejoin follows the existing
+   match's policy; a transient missing seat can default without waiting on
+   world commands, while explicit leave/terminal result takes precedence.
+   Bots submit in the same reducer; 2v2 canonicalizes seats 0–3, not teams.
+   Pace/security checks still validate world-tick advancement and any allowed
+   elapsed decision windows separately, including bot ticket results; don't
+   relax them to accommodate a pause.
+
+Likely files for that slice:
+
+- `packages/chaos-core/src/simTypes.ts`, `sim.ts`, `replay.ts`: additive
+  ruleset ID and explicit pre-step canonical command codec/checking; preserve
+  legacy code paths and historical data. Bump the gameplay/replay version only
+  when actually integrating; old recordings dispatch to their existing rules
+  and must still hash identically. Update pinned signed-bot version/options
+  validation where applicable, never reinterpret an old ticket as Classic.
+- `packages/chaos-online/src/protocol.ts`, `room.ts`, `lockstep.ts` and
+  room/reconnect/pacing tests: bump wire protocol for a real rollout; test
+  epochs, split frames at a barrier, apply deterministic late rejection,
+  reconstruct a pending barrier on reconnect, and test stable result hashes.
+  Keep unsupported clients on the explicit reload response.
+- `apps/chaos-relay`: persist the pending barrier and terminal choice batch
+  before publishing, attach alarms and smoke-test real rejoin/ticket behavior
+  using a local Worker. Existing tournament/signed reward verification remains
+  server-owned. Add application UI hooks only once this protocol is green.
+
+No production imports, defaults, versions, schedules, rooms, or saves change
+in this prototype.
