@@ -561,3 +561,29 @@ Sabre-tooth, Jetpack Chimp, Sneakquake, Snowball Roller, Graffiti Kid, Mecha Sha
   - The shop test is fixed: it used to expect a coin gift, so it would have failed on days when the free gift is a Wooden Chest, including 2026-12-08.
   - It now pins the date and checks both gift types. No assertion was relaxed.
 - **Verdict:** OK. Nothing to fix.
+
+### Batch 4: #184 (6 models)
+
+Skate Goblins, Pogo Bot, Rocket Kid, Firefly Drones, Ninja Frog, Jet-Rink Courier. Sewer Rats keep their current model.
+
+- **Licences:** all 9 source assets are from the Mint library, which marks every model in it CC0. All 9 are in the ledger and on the Credits screen.
+- **Budgets:** every model is within its budget.
+  - Swarm members: Skate Goblins 2,960 triangles high and 1,160 low; Firefly Drones 2,930 high and 1,150 low (budget 3,000 / 1,200).
+  - Troops: 8,239–9,300 high and 3,340–3,719 low (budget 10,000 / 4,000).
+  - Textures: 1024 high, 512 low.
+- **Speed (before → after):**
+
+  | Measure | Before | After |
+  |---|---|---|
+  | Battle draw calls, Chromium | 144–150 | 130 |
+  | Battle draw calls, WebKit | 43–44 | 41–45 |
+  | Script time per frame, Chromium | 7.4–8.3 ms | 7.6–9.5 ms (noise) |
+  | Memory | 190 MB | 190–228 MB (noise) |
+  | Menu load (Chromium 4G, local) | 2.9–3.0 s | 2.9 s |
+  | Menu frame rate | about 60 fps | about 60 fps |
+
+  No errors.
+- **Download:** the full preload grows from 31.24 to 31.31 MB, because the new model files load lazily, only when a deck or battle needs them. The files themselves add 1.5 MB on the server.
+- **Ability and attack effects:** Rocket Kid, Firefly Drones and Ninja Frog now start their effects at the animated prop or jaw. Skate kickflip and Pogo bounce are kept. The sim and protocol are unchanged; per Astra, all 12 replays and 3 legacy records match.
+- **Tests:** typecheck passes; unit tests 915 passed, 17 skipped as expected. Astra's browser suite: 93 passed, none needed a retry.
+- **Verdict:** OK. Nothing to fix.
