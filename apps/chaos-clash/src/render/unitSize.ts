@@ -73,6 +73,9 @@ const SIZE_BONUS: Partial<Record<UnitModelKind, number>> = { stormWyrm: 1.55, sm
 
 /** world units per built-in model unit */
 export function unitScale(kind: UnitModelKind, radius: number): number {
+  // The humanoid has unusually shallow ground depth; footing alone would
+  // over-scale the tall torso and put the raised hand above the phone camera.
+  if(kind==='titan')return (footWorld(radius)*1.15)/unitDef(kind).height;
   return (footWorld(radius) * (SIZE_BONUS[kind] ?? 1)) / codeFootprint(kind);
 }
 
