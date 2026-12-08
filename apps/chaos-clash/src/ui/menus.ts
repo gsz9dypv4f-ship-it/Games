@@ -375,11 +375,26 @@ export class Menus {
     const stage = el('section', 'cc-aw-stage');
     stage.setAttribute('aria-label', 'Current arena');
     const title = el('div', 'cc-aw-arena');
-    title.append(el('span', 'cc-aw-arena-number', `Arena ${String(ai + 1).padStart(2, '0')}`), el('h1', '', arena.name));
+    const arenaHeading = el('h1');
+    const arenaEntry = el('button', 'cc-aw-arena-entry');
+    arenaEntry.type = 'button';
+    arenaEntry.dataset.roadEntry = 'arena';
+    arenaEntry.setAttribute('aria-haspopup', 'dialog');
+    arenaEntry.setAttribute('aria-description', 'Opens Trophy Road');
+    const arenaName = el('span');
+    arenaName.textContent = arena.name;
+    const arenaHint = el('span', 'cc-aw-arena-hint', 'View Trophy Road ›');
+    arenaHint.setAttribute('aria-hidden', 'true');
+    arenaEntry.append(arenaName, arenaHint);
+    arenaEntry.addEventListener('click', () => { this.cb.click(); this.openRoad(arenaEntry); });
+    arenaHeading.appendChild(arenaEntry);
+    title.append(el('span', 'cc-aw-arena-number', `Arena ${String(ai + 1).padStart(2, '0')}`), arenaHeading);
     const road = el('button', 'cc-road cc-aw-shortcut', `${kitIcon('trophy')}<span>Trophy Road</span>`);
     road.type = 'button';
     road.setAttribute('aria-label', `Trophy road: ${p.trophies} trophies`);
-    road.addEventListener('click', () => { this.cb.click(); this.openRoad(); });
+    road.dataset.roadEntry = 'shortcut';
+    road.setAttribute('aria-haspopup', 'dialog');
+    road.addEventListener('click', () => { this.cb.click(); this.openRoad(road); });
     setBadge(road, claimables(p, nowServer()).road);
     const modes = el('button', 'cc-aw-shortcut', `${kitIcon('modes')}<span>Modes</span>`);
     modes.type = 'button'; modes.setAttribute('aria-label', 'Game modes');
@@ -495,15 +510,17 @@ export class Menus {
   }
 
   /** the trophy road: full screen, scrolled to where you are */
-  openRoad() {
+  openRoad(opener?: HTMLButtonElement) {
     const r = this.road;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previous = opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    const entry = previous?.dataset.roadEntry;
     const dismiss = () => {
       this.cb.click();
       r.hidden = true;
       this.refreshAll();
-      if (previous && previous.isConnected) previous.focus();
-      else this.pages.get('battle')?.querySelector<HTMLButtonElement>('.cc-road')?.focus();
+      const battle = this.pages.get('battle');
+      const replacement = entry === 'arena' ? '.cc-aw-arena-entry' : '.cc-road';
+      (previous?.isConnected ? previous : battle?.querySelector<HTMLButtonElement>(replacement))?.focus({ preventScroll: true });
     };
     r.innerHTML = '';
     r.setAttribute('role', 'dialog');
