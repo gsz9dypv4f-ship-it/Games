@@ -1,5 +1,21 @@
 # Releasing the preview to the live game
 
+## Release done: 2026-12-08 (fully live and checked)
+
+**The release is finished. Astra can now merge Titan into the preview.**
+
+- Released from a fixed snapshot of the preview: commit `5c6fe1e` (the last audited commit, model batch 5),
+  merged into `main` by the release PR #186 (merge commit `c6478ee`). Nothing added to the preview after
+  `5c6fe1e` is in this release.
+- Deploy run 48056398074: checks, the full browser suite (8 shards + 2v2 bad network + 2v2 four real
+  clients), live relay, preview relay and website all passed.
+- Live relay `/health`: `seasonPass`, `evolutions`, `cardMastery`, `tournaments`, `public2v2` all `true`.
+- Live site at iPhone (390×844, WebKit) and Chromebook (1366×768, Chromium): loads with no errors, the
+  server calls (`/api/me`, `/api/top`, `/api/sync`) answer 200, a bot battle starts, the new models are served.
+- An old app version is answered "Chaos Clash was updated. Reload the game to keep playing online." (HTTP 426).
+  The protocol is now version 7 (the "5" below was written before later changes).
+- Next: Astra releases Titan herself; it gets a live audit (security, server checks, performance) once it's out.
+
 Plain-English guide for putting what's on the preview site
 (`/Games/chaos-clash-preview/`, branch `claude/pensive-lamport-ot7tjm`) live
 (`/Games/chaos-clash/`, branch `main`). Nothing here runs by itself: the owner says
