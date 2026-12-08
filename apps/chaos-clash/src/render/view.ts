@@ -224,7 +224,7 @@ export class View {
   get bloomOn() { return !!this.pipeline; }
 
   /** Fit the camera so the whole arena is visible between the top bar and the card tray. */
-  resize(width: number, height: number) {
+  resize(width: number, height: number, sunnyCameraLab = false) {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     this.applySize();
@@ -235,13 +235,14 @@ export class View {
     troopDraw.screen = portrait && this.width < 700 ? PHONE_TROOP_SCALE : 1;
     // narrow lens, almost top-down with a slight tilt from behind your
     // towers: the far side stays as big as the near side
-    cam.fov = portrait ? 22 : 20;
-    const tilt = THREE.MathUtils.degToRad(50);
+    // Lab uses an unwarped perspective camera and the same View.pick inverse.
+    cam.fov = sunnyCameraLab ? 18 : (portrait ? 22 : 20);
+    const tilt = THREE.MathUtils.degToRad(sunnyCameraLab ? 60 : 50);
     const dir = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt));
     // fit the playing field edge to edge (just the field, not the meadow),
     // plus the top of the enemy main tower at the far end
     // a sliver of the outermost columns may run off the sides so the arena is bigger
-    const hw = ARENA.width / 2 - 0.55, hd = ARENA.height / 2 + 0.1;
+    const hw = ARENA.width / 2 + (sunnyCameraLab ? 0.12 : -0.55), hd = ARENA.height / 2 + 0.1;
     const corners = [
       new THREE.Vector3(-hw, 0, hd), new THREE.Vector3(hw, 0, hd),
       new THREE.Vector3(-hw, 0, -hd), new THREE.Vector3(hw, 0, -hd),
@@ -264,7 +265,7 @@ export class View {
     let d = 60;
     // alternate: fit the distance, then slide along z so the arena sits in the free band
     for (let iter = 0; iter < 4; iter++) {
-      let lo = 5, hi = 220;
+      let lo = 5, hi = sunnyCameraLab ? 480 : 220;
       for (let i = 0; i < 36; i++) {
         const mid = (lo + hi) / 2;
         place(mid);

@@ -255,6 +255,17 @@ async function main() {
   let worldQuality = worldOf(quality());
   let starting = false;
   let match: Match | null = null;
+  // Dev-only optics trial, not a game-rule or HUD change.
+  const sunnyCameraLabRequested = import.meta.env.DEV
+    && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+    && new URLSearchParams(location.search).has('sunnyCameraLab');
+  let sunnyCameraLabMatch: Match | null = null;
+  let sunnyCameraLabHud: ResizeObserver | null = null;
+  const clearSunnyCameraLab = () => {
+    sunnyCameraLabMatch = null;
+    sunnyCameraLabHud?.disconnect();
+    sunnyCameraLabHud = null;
+  };
   let menuCanvasWork: Promise<unknown> | null = null;
   const menuGraphicsBlocked = () => starting || !!match || inBattle;
   // Background thumbnails can borrow the main renderer. Set the starting
@@ -344,7 +355,26 @@ async function main() {
     // ...but on short, wide screens (laptops, Chromebooks) the camera is limited by height and
     // the enemy king's health bar would slide under those boxes, so keep it just below them.
     view.topInset = match ? Math.max(0.006, match.hud.topFraction()) : 0.05;
-    view.resize(phone.clientWidth, phone.clientHeight);
+    const lab = sunnyCameraLabRequested && !!match && match === sunnyCameraLabMatch && !match.hud.root.hidden
+      && window.matchMedia('(max-width: 600px) and (orientation: portrait)').matches;
+    if (lab && match) {
+      // Card faces can populate after first resize. Measure the settled HUD.
+      const phoneRect = phone.getBoundingClientRect();
+      const panel = match.hud.root.querySelector('.cc-panel');
+      const top = match.hud.root.querySelector('.cc-btop');
+      if (!sunnyCameraLabHud) {
+        sunnyCameraLabHud = new ResizeObserver(resize);
+        for (const node of [panel, top]) if (node) sunnyCameraLabHud.observe(node);
+      }
+      if (panel && top && phoneRect.height > 0) {
+        view.bottomInset = Math.max(view.bottomInset, (phoneRect.bottom - panel.getBoundingClientRect().top + 6) / phoneRect.height);
+        view.topInset = Math.max(view.topInset, (top.getBoundingClientRect().bottom - phoneRect.top + 4) / phoneRect.height);
+      }
+    } else if (sunnyCameraLabHud) {
+      sunnyCameraLabHud.disconnect();
+      sunnyCameraLabHud = null;
+    }
+    view.resize(phone.clientWidth, phone.clientHeight, lab);
   };
   const warmBattle = (m: Match) => {
     // Leaving the menu's small diorama first keeps the draw-buffer size used
@@ -504,6 +534,7 @@ async function main() {
     prepareBattleArt: start => {void warmFrontierScans(view.quality==='high'?'high':'low',start.options.decks.flat(),FRONTIER_MODEL_IDS);},
     startBattle: (start: MatchStart, lock: LockstepClient, conn: Connection, onEnd: () => void) => {
       match?.dispose();
+      clearSunnyCameraLab();
       // (2v2: seats 0 + 2 are one team, 1 + 3 the other; `you` is my seat)
       const you = start.you, mine = seatTeam(you), them = mine === 0 ? 1 : 0;
       const two = start.names.length === 4;
@@ -564,6 +595,7 @@ async function main() {
     if (menuCanvasWork) await menuCanvasWork.catch(() => undefined);
     match?.dispose();
     match = null;
+    clearSunnyCameraLab();
     // Prefer the lightweight baked scene even when the player taps as soon as
     // Home opens. The ongoing prefetch is shared; an asset fault can't gate play.
     const arena = currentArena();
@@ -657,6 +689,7 @@ async function main() {
           replay: localReplay(sim, { seed, decks: [deck,bot.deck], levels: [myLevels,bot.levels], towerLevels: [lvl,bot.playerLevel], ...(evo ? {evolutions:[evo,null]} : {}) }),
         });
         // results take over the screen: hide the in-match HUD
+        clearSunnyCameraLab();
         if (match) match.hud.root.hidden = true;
         setInBattle(false);
         // the summary is read the same way the server reads it when it re-runs the battle
@@ -678,6 +711,7 @@ async function main() {
         }),
       } : {}),
     });
+    sunnyCameraLabMatch = sunnyCameraLabRequested && arena === 'sunny' && !tutorial && !ranked ? match : null;
     setInBattle(true);
     audio.setTrack('battle');
     warmBattle(match);
@@ -687,6 +721,7 @@ async function main() {
     audio.setTrack('menu');
     match?.dispose();
     match = null;
+    clearSunnyCameraLab();
     battleWarmup.hidden = true;
     menus.show('main');
     resize();
