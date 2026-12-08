@@ -1,5 +1,24 @@
 # Releasing the preview to the live game
 
+## iPhone fixes release done: 2026-12-08 (fully live and checked)
+
+**This release is finished. Astra can do her next bundled release (What's New, Trophy Road shortcut,
+Classic C.H.A.O.S.).**
+
+- What shipped: release PR #189 (merge commit `7023bab`): iPhone black models and home-screen app
+  showing old models (see `docs/audit.md`, "iPhone fixes").
+- The normal deploy run (48086204906) was cancelled twice: browser test shard 1/8 stalled for ~55 min
+  installing Linux packages from a slow Ubuntu mirror, before any test ran. All other shards passed.
+- Shard 1/8 was then run locally on the identical code (14 passed, 3 skipped by design, 0 failed), and
+  with the owner's OK main was published with a quick deploy (run 48123886779: checks, relay,
+  preview relay and website all passed).
+- Live checks: the page carries the new build stamp; iPhone size (WebKit) and Chromebook size
+  (Chromium) load with no errors and the server calls answer 200; in WebKit 35 models load with
+  0 textures decoded through ImageBitmaps (the black-model cause). Relay `/health`: protocol 8.
+- CI fix so this doesn't repeat: the browser-test install step now caches the downloaded system
+  packages, gives up on a slow server after 15 s, caps each attempt at 6 minutes (retrying on
+  archive.ubuntu.com), and stops after 20 minutes instead of hanging until the 55-minute job limit.
+
 ## Release done: 2026-12-08 (fully live and checked)
 
 **The release is finished. Astra can now merge Titan into the preview.**

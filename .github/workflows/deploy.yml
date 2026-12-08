@@ -79,12 +79,40 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.host }}-${{ steps.pw.outputs.version }}-chromium-webkit
-      - name: Install Chromium + WebKit
-        if: steps.pwcache.outputs.cache-hit != 'true'
-        run: for i in 1 2 3 4; do npx playwright install --with-deps chromium webkit && exit 0; echo "retry $i"; sleep $((i*15)); done; exit 1
-      - name: Install browser system libraries
-        if: steps.pwcache.outputs.cache-hit == 'true'
-        run: for i in 1 2 3 4; do npx playwright install-deps chromium webkit && exit 0; echo "retry $i"; sleep $((i*15)); done; exit 1
+      # System libraries come from Ubuntu's package servers. A slow mirror once stalled this step
+      # for 55 minutes (twice in a row), so: keep the downloaded .deb files in a cache (a warm cache
+      # needs no package downloads), give up on a slow server after 15 s instead of hanging, cap
+      # each attempt at 6 minutes, and on a retry go straight to archive.ubuntu.com.
+      - name: Cache browser system packages
+        uses: actions/cache@v6
+        with:
+          path: ~/apt-debs
+          key: apt-debs-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.host }}-${{ steps.pw.outputs.version }}
+          restore-keys: apt-debs-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.host }}-
+      - name: Install Chromium + WebKit and their system libraries
+        timeout-minutes: 20
+        env:
+          PW_CACHED: ${{ steps.pwcache.outputs.cache-hit }}
+        run: |
+          mkdir -p ~/apt-debs/partial
+          printf '%s\n' \
+            'Acquire::http::Timeout "15";' 'Acquire::https::Timeout "15";' 'Acquire::Retries "2";' \
+            "Dir::Cache::Archives \"$HOME/apt-debs/\";" 'APT::Keep-Downloaded-Packages "true";' \
+            | sudo tee /etc/apt/apt.conf.d/90ci-browser-deps >/dev/null
+          if [ "$PW_CACHED" = "true" ]; then what="install-deps"; else what="install --with-deps"; fi
+          ok=0
+          for i in 1 2 3; do
+            if timeout --kill-after=15 360 npx playwright $what chromium webkit; then ok=1; break; fi
+            sudo pkill -f 'apt-get|dpkg' || true
+            sudo dpkg --configure -a || true
+            echo "::warning::browser install attempt $i failed or took over 6 minutes; retrying on archive.ubuntu.com"
+            if [ -f /etc/apt/apt-mirrors.txt ]; then echo 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null; fi
+            sleep $((i*10))
+          done
+          # let the cache step read what apt (as root) downloaded
+          sudo rm -rf ~/apt-debs/partial ~/apt-debs/lock
+          sudo chown -R "$(id -u):$(id -g)" ~/apt-debs
+          [ "$ok" = 1 ]
       - name: Browser tests
         env:
           CASE_ARGS: ${{ matrix.args }}
