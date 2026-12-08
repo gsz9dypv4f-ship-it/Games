@@ -115,7 +115,7 @@ describe("Astra's rigged units (art-astra/units)", () => {
 const FRONTIER_CLASS: Record<string,keyof typeof CLASS> = {
   sabreTooth:'troop', jetpackChimp:'troop', graffitiKid:'troop',
   skateGoblins:'swarm', fireflyDrones:'swarm', pogoBot:'troop', rocketKid:'troop',
-  sneakquake:'troop', bumperworks:'medium', whistleworks:'medium',
+  sneakquake:'troop', beehive:'medium', bubbleCannon:'medium', bumperworks:'medium', whistleworks:'medium',
   bellhopBehemoth:'medium', mutinyMoon:'medium', jetRinkCourier:'troop',
   theGrandBrass:'giant', zeppelinZapper:'medium', phoenix:'giant',
 };
@@ -225,6 +225,7 @@ describe('procedural Blender models (GOD cards)', () => {
 
 // Third-party models must keep the same compact renderer contract as the rest of the roster.
 const refreshed: Record<string, keyof typeof CLASS> = {
+  teslaCoil:'medium', boomBox:'medium', beehive:'medium', boomerangBakery:'medium', bumperworks:'medium', whistleworks:'medium', bubbleCannon:'medium',
   skateGoblins:'swarm', fireflyDrones:'swarm', pogoBot:'troop', rocketKid:'troop', ninjaFrog:'troop', jetRinkCourier:'troop',
   sabreTooth:'troop', jetpackChimp:'troop', sneakquake:'troop', snowballRoller:'troop', graffitiKid:'troop', mechaShark:'troop',
   phoenix:'giant', riftjawLeviathan:'giant',
@@ -290,6 +291,14 @@ it('licensed projectile props expose the same real rig attachment in both LODs',
     ['rocketKid', 'FX_Rocket_Snout', 'rocket'],
     ['fireflyDrones', 'FX_Firefly_Emitter', 'visor'],
     ['ninjaFrog', 'FX_Tongue_Origin', 'jaw'],
+    ['teslaCoil', 'FX_Electric_Crown', 'crown'],
+    ['boomBox', 'FX_Speaker_L', 'driverL'],
+    ['boomBox', 'FX_Speaker_R', 'driverR'],
+    ['beehive', 'FX_Bee_Door', 'case'],
+    ['boomerangBakery', 'FX_Cookie_Mouth', 'case'],
+    ['bumperworks', 'FX_Rebound_Bumper', 'sign'],
+    ['whistleworks', 'FX_Whistle_Mouth', 'sign'],
+    ['bubbleCannon', 'FX_Foam_Outflow', 'sign'],
     ['jetpackChimp', 'FX_Thruster_L', 'pack'],
     ['jetpackChimp', 'FX_Thruster_R', 'pack'],
     ['mechaShark', 'FX_Shark_Bite', 'jaw'],

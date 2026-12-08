@@ -34,13 +34,13 @@ const EXPECTED: Record<string, Source> = {
   woollyMammoth: 'astra', thunderRhino: 'astra', mushroomMob: 'astra', mirrorKnight: 'astra', snowballRoller: 'astra', lanternGhost: 'astra',
   phoenix: 'astra', octoOverlord: 'built-in',
   sabreTooth: 'astra', jetpackChimp: 'astra', graffitiKid: 'astra',
-  skateGoblins: 'astra', fireflyDrones: 'astra', pogoBot: 'astra', rocketKid: 'astra',
+  skateGoblins: 'astra', fireflyDrones: 'astra', pogoBot: 'astra', rocketKid: 'astra', beehive: 'astra', bubbleCannon: 'astra',
   // kept (stock): scans
   alienSwarm: 'scan', hacker: 'scan', raptorRider: 'scan', gooMonster: 'scan', stormWyrm: 'scan',
 };
 
 // Preview model refreshes intentionally override these historical stock choices.
-const REFRESHED_STOCK = new Set(['phoenix', 'sabreTooth', 'jetpackChimp', 'graffitiKid', 'skateGoblins', 'fireflyDrones', 'pogoBot', 'rocketKid']);
+const REFRESHED_STOCK = new Set(['phoenix', 'sabreTooth', 'jetpackChimp', 'graffitiKid', 'skateGoblins', 'fireflyDrones', 'pogoBot', 'rocketKid', 'beehive', 'bubbleCannon']);
 
 describe('roster choices and its selected expansion models', () => {
   it('cover every unit card the roster lists, 25 authored and 18 kept', () => {
@@ -66,7 +66,7 @@ describe('roster choices and its selected expansion models', () => {
   });
 
   it('defers the replacement GLBs without removing stock fallbacks for undecked roster units', () => {
-    for (const id of ['skateGoblins', 'pogoBot', 'rocketKid', 'fireflyDrones'] as const) {
+    for (const id of ['skateGoblins', 'pogoBot', 'rocketKid', 'fireflyDrones', 'beehive', 'bubbleCannon'] as const) {
       expect(FRONTIER_MODEL_IDS.has(id), id).toBe(true);
       expect(DECK_ONLY_MODEL_IDS.has(id), id).toBe(false);
       expect(manifest[id].lazy, id).toBe(true);

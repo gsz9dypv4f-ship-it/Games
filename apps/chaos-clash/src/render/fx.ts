@@ -501,7 +501,8 @@ export class FxRenderer {
     if (a.kind === 'tower' && this.quality !== 'high') return;
     const h = a.kind === 'tower' ? (a.towerType === 'main' ? 3.4 : 2.9) : a.flying ? 1.7 : 1.2;
     const d = Math.hypot(t.x - a.x, t.y - a.y) || 1, o = Math.min(0.7, a.radius + 0.15) / d;
-    const p = toWorld(a.x + (t.x - a.x) * o, a.y + (t.y - a.y) * o, h);
+    const socket = a.kind === 'building' ? this.projectileMuzzle?.(a.id) : undefined;
+    const p = socket ?? toWorld(a.x + (t.x - a.x) * o, a.y + (t.y - a.y) * o, h);
     this.add.emit(p, this.v.set(0, 0, 0), 0.1, 0.9, 0.3, '#fff6d8', 0, 0, FRAME.impact, 1, 2);
     this.add.emit(p, this.v.set(0, 0, 0), 0.14, 0.7, 1.1, TEAM_GLOW[team], 0, 0, FRAME.ember, 1);
   }
@@ -648,7 +649,11 @@ export class FxRenderer {
       }
       return;
     }
-    const p = toWorld(x, y, 0.86);
+    // The Bakery launch has a source entity. Return/impact cues describe the
+    // projectile itself, so they must stay at the authoritative event position.
+    const socket = card === 'boomerangBakery' && cue === 'windup' && ev.id !== undefined
+      ? this.projectileMuzzle?.(ev.id) : undefined;
+    const p = socket?.clone() ?? toWorld(x, y, 0.86);
     if (target && this.beamList.length < 15) this.beamList.push({ a: p, b: target, age: 0, life: cue === 'return' ? 0.23 : 0.15, color: new THREE.Color(primary), width: 0.10 });
     if (cue === 'windup') {
       this.burst('ring', at, secondary, 0.50, 1.40, 0.36, 0.71);
@@ -662,7 +667,10 @@ export class FxRenderer {
 
   private frontierCue(ev: Extract<SimEvent,{type:'bumperworks-rebound'|'whistleworks-shot'|'sneakquake'|'lid-pop'|'momentum'|'zeppelin-charge'|'zeppelin-ward'}>) {
     const reduce=prefersLessMotion(), hi=this.quality==='high'&&!reduce;
-    const floor=toWorld(ev.x,ev.y,.09), p=toWorld(ev.x,ev.y,.85);
+    const floor=toWorld(ev.x,ev.y,.09);
+    const socket=ev.type==='whistleworks-shot'||ev.type==='bumperworks-rebound'
+      ? this.projectileMuzzle?.(ev.id) : undefined;
+    const p=socket?.clone() ?? toWorld(ev.x,ev.y,.85);
     if(ev.type==='lid-pop'){
       this.burst('ring',floor,'#b0ffe0',.42,1.72,.32,.83);
       if(!reduce) this.chunks(p,['#b7fff1','#476874','#f7ebad'],hi?6:3,3.5,.17);
@@ -1229,7 +1237,7 @@ export class FxRenderer {
       const tgt = sim.entity(p.targetId);
       const h = p.kind === 'tower' ? 2.8 : src?.flying ? 1.7 : 1.2;
       const pos = toWorldInto(posV, x, y, h);
-      if (src && !p.reflected && (p.sourceCard === 'graffitiKid' || p.sourceCard === 'rocketKid' || p.sourceCard === 'fireflyDrones')) {
+      if (src && !p.reflected && (src.kind === 'building' || p.sourceCard === 'graffitiKid' || p.sourceCard === 'rocketKid' || p.sourceCard === 'fireflyDrones')) {
         // Presentation only. The launch eases off the animated muzzle; sim path and hit point stay untouched.
         const muzzle = this.projectileMuzzle?.(p.sourceId);
         if (muzzle) {
