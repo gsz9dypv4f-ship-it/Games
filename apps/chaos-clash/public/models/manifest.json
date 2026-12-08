@@ -3819,12 +3819,12 @@
     "name": "titan",
     "rig": "skinned",
     "pipeline": "astra",
-    "sourceBytes": 2832864,
+    "sourceBytes": 2832844,
     "heightK": 1.18,
     "high": {
       "file": "titan.high.glb",
       "tris": 15784,
-      "bytes": 672784,
+      "bytes": 672836,
       "bones": 22,
       "texture": {
         "atlas": 1024,
@@ -3837,7 +3837,7 @@
     "low": {
       "file": "titan.low.glb",
       "tris": 5920,
-      "bytes": 386920,
+      "bytes": 386976,
       "bones": 22,
       "texture": {
         "atlas": 512,
@@ -3852,39 +3852,39 @@
       "fps": 30,
       "clips": {
         "ability": {
-          "frames": 57,
+          "frames": 46,
           "loop": false
         },
         "attack": {
-          "frames": 39,
+          "frames": 31,
           "loop": false
         },
         "attackL": {
-          "frames": 39,
+          "frames": 31,
           "loop": false
         },
         "death": {
-          "frames": 51,
+          "frames": 41,
           "loop": false
         },
         "deploy": {
-          "frames": 26,
+          "frames": 21,
           "loop": false
         },
         "hit": {
-          "frames": 16,
+          "frames": 13,
           "loop": false
         },
         "idle": {
-          "frames": 76,
+          "frames": 61,
           "loop": true
         },
         "snap_release": {
-          "frames": 18,
+          "frames": 15,
           "loop": false
         },
         "walk": {
-          "frames": 41,
+          "frames": 33,
           "loop": true
         }
       },
@@ -3892,7 +3892,6 @@
       "impact": 0.3333,
       "impactSource": "readme"
     },
-    "lazy": true,
-    "noOutline": true
+    "lazy": true
   }
 }
