@@ -216,3 +216,45 @@ Cutover targets, not changes in this branch:
   overtime endings, timed UI, reconnect/2v2, both browser viewports, and
   signed progression before any default switch. This preview does not
   implement those gates yet.
+
+### Online contract fixture before changing the wire
+
+`packages/chaos-online/src/classicRoomContract.test.ts` is a **test-only**
+reference Room/replica transcript on separate real Classic simulations.
+It does not instantiate a Classic production Room or change lockstep.
+The reference stops confirmed horizons at `T−1`, rejects the old epoch,
+restores accepted private picks and the original opening clock from a
+first-wave room snapshot, and publishes one canonical settlement frame at
+`T` before normal confirmed play restarts. A four-seat fixture compares
+authority and peer replay bytes and hashes. Its HMAC is a **test fixture
+envelope**, not the production battle-ticket or reward signature. A wrong
+signature or even a fixture-signed noncanonical choice sequence is rejected.
+
+Two separate requirements must not be confused:
+
+- **Packet minimization:** before settlement emit only the authenticated
+  seat's offer/deadline/ack; rejoin uses a private view, not a raw serialized
+  room snapshot. The fixture checks this shape and matching offer ID.
+- **Opponent unpredictability:** the current peer sim has the seed and decks
+  and can compute opposing pairs if offer draws are derived from that shared
+  state. The fixture does not hide information that a modified client can
+  derive. A future room must draw from a secret server-side Classic source,
+  commit to canonical per-wave offer data, and reveal the proof only after
+  the deadline/early settlement if peers need to verify it. Delay placing
+  offer order or the secret into the client sim or replay-start packet until
+  the offer window closes. Validate choices against the authoritative offer
+  before reveal; a verification replay can carry the settled data/proof
+  for deterministic reproduction instead of exposing the private stream
+  up front. Design for domain separation, match ID, rules version, wave,
+  seat, unique offer IDs, and unambiguous serialization; local fixture HMAC
+  is only a demonstration of being bound to canonical bytes.
+
+Future Room/lockstep cutover remains a separately reviewed protocol change:
+offer and resume/control frames, authenticated seat checks, explicit epoch
+and horizon reset, persisted partial barrier/deadline before acknowledgement,
+alarm-driven exactly-once settlement, and signed ruleset admission. Test
+dropped/reordered settlement frames and stale reconnect epochs, room restart
+after expiry, migration of pre-Classic tickets and accepted replays, then run
+real 1v1/2v2 Worker/socket tests on the new protocol. Existing production
+`PROTOCOL_VERSION`, RoomCore, LockstepClient, reward paths and v7 codec are
+unchanged in this isolated proof.
