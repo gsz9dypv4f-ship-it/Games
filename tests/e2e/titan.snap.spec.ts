@@ -3,7 +3,8 @@ import { expectPainted } from './readiness';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 
-test('Titan raises The Snap and clears troops on both sides without hurting buildings', {tag:'@smoke'}, async ({page}) => {
+test('Titan raises The Snap and clears troops on both sides without hurting buildings', {tag:'@smoke'}, async ({page}, testInfo) => {
+  if (testInfo.project.name==='desktop') await page.setViewportSize({width:1366,height:768});
   const errors: string[]=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(URL);

@@ -1,3 +1,5 @@
+import { bindSnapDissolve, snapDissolveAt, snapDissolveGeometry, snapDissolveMaterial } from './snapDissolve';
+import { TITAN_CHARGE_SECONDS, TITAN_GAUNTLET_PIVOT, TITAN_SNAP_POINT, titanGauntletPose, titanSnapDigits } from '../models/titan';
 import { masteryStar, type MasteryRank, type MasteryStarLoadout } from '@games/chaos-core';
 // Units, buildings and towers with the Phase 2 models + procedural animation.
 // Each (unit type, part, team) is ONE InstancedMesh, so 30+ units cost a few
@@ -65,6 +67,9 @@ const brassSockets=brassBindings.variants.map(v=>({bytes:v.bytes,file:'grand-bra
   sockets:v.slots.map(s=>({index:s.index,point:s.point as [number,number,number]} satisfies BrassBindSocket)),
 }));
 interface Visual {
+  snapRelease?: number;
+  snapPoint?: THREE.Vector3;
+  snapPointValid?: boolean;
   lidKey?:string;
   grandBrass?: {time:number;x:number;y:number};
   brassBells?:[THREE.Vector3,THREE.Vector3,THREE.Vector3];
@@ -110,7 +115,7 @@ interface Visual {
 
 /** Update D: a unit that just died keeps being drawn for a moment: it flinches, topples and
  *  shrinks into the ground while its debris flies (render/fx.ts) */
-interface Dying { v: Visual; t: number; pose: Record<string, PartPose>; dir: number; /** how long it stays (keyframed deaths play out in full) */ dur: number }
+interface Dying { v: Visual; t: number; pose: Record<string, PartPose>; dir: number; /** how long it stays (keyframed deaths play out in full) */ dur: number; snap?: true }
 export const DEATH_SECONDS = 0.42;
 /** keyframed deaths: after the fall, the body sinks into the ground for this long */
 export const SKIN_SINK = 0.5;
@@ -137,6 +142,7 @@ export function blendPose(cur: Record<string, PartPose>, target: Record<string, 
   }
 }
 const X_AXIS = new THREE.Vector3(1, 0, 0), Z_AXIS = new THREE.Vector3(0, 0, 1);
+const titanPivot=new THREE.Vector3(...TITAN_GAUNTLET_PIVOT),titanArmM=new THREE.Matrix4();
 const flinchQ = new THREE.Quaternion(), deathM = new THREE.Matrix4(), deathR = new THREE.Matrix4();
 const colY = new THREE.Vector3();
 
@@ -157,10 +163,11 @@ const tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(), UP = new THREE.Vec
 const WHITE = new THREE.Color(1, 1, 1), tint = new THREE.Color(), baseV = new THREE.Vector3(), groundV = new THREE.Vector3();
 const headPose: PartPose = {};
 
-function setInst(im: THREE.InstancedMesh | null, i: number, m: THREE.Matrix4) {
+function setInst(im: THREE.InstancedMesh | null, i: number, m: THREE.Matrix4, erosion = 0) {
   if (!im || i >= im.instanceMatrix.count) return;
   im.setMatrixAt(i, m);
   im.setColorAt(i, tint);
+  snapDissolveAt(im, i, erosion);
 }
 /** set an instanced mesh's draw count; only flags uploads when something is drawn */
 function setCount(im: THREE.InstancedMesh | null, n: number, always = false) {
@@ -183,6 +190,11 @@ function poseMatrix(pivot: THREE.Vector3, p: PartPose | undefined, out: THREE.Ma
   return out.multiply(tmpM2.makeTranslation(-pivot.x, -pivot.y, -pivot.z));
 }
 
+function unitPartMatrix(part:BuiltPart,pose:Record<string,PartPose>) {
+  const local=poseMatrix(part.pivot,pose[part.name],tmpM);
+  return part.name==='snapFinger'||part.name==='snapThumb' ? poseMatrix(titanPivot,pose.armL,titanArmM).multiply(local) : local;
+}
+
 // towers are scaled-up plain meshes: divide the outline width by their scale so
 // every outline on screen has the same thickness
 const towerOutlines = new Map<string, THREE.Material>();
@@ -194,6 +206,7 @@ function towerOutline(type: string, scale: number) {
 }
 
 export class UnitRenderer {
+  private readonly snapDissolve: boolean;
   private kinds = new Map<UnitModelKind, PartMeshes[]>();
   private visuals = new Map<number, Visual>();
   private shadows: THREE.InstancedMesh;
@@ -230,6 +243,7 @@ export class UnitRenderer {
    *  scans: the scanned models (from render/scans.ts); kinds missing there use the code-built model */
   private readonly towerArt: ThemedTowerPack | null;
   constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null, towerTier?: TowerArtTier, private readonly masteryStars?: readonly MasteryStarLoadout[]) {
+    this.snapDissolve=sim.players.some(p=>p.deck.some(c=>String(c)==='titan'));
     this.masteryPips = masteryStars?.some(map=>Object.values(map).some(r=>masteryStar(r)))
       ? this.instanced(masteryPipGeometry(),new THREE.MeshBasicMaterial({vertexColors:true}),MASTERY_MAX_PIPS,false) : null;
     if(this.masteryPips)this.masteryPips.name='mastery-unit-stars';
@@ -263,6 +277,14 @@ export class UnitRenderer {
       }).catch(()=>{/* optional crest; painted wings still work */});
     }
     const mats = makeMaterials();
+    // Distinct material set: towers and any non-Titan match keep their old shaders.
+    const troops = this.snapDissolve ? makeMaterials() : mats;
+    if(this.snapDissolve){
+      for(const m of [...troops.litTeam,troops.glow,troops.outline]) {
+        snapDissolveMaterial(m);
+        this.skinResources.push(m);
+      }
+    }
     const skinTrim = skin ? (() => {
       const motif = parseInt(skin[0].slice(1), 16) % 3; // pennant, kite and shield silhouettes
       const shape = new THREE.Shape();
@@ -290,7 +312,7 @@ export class UnitRenderer {
       const scan = scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind);
       if (scan) {
         // the cartoon outline on every tier (as the cartoon troops have; small units skip it on the low tier)
-        const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn, outline: detail === 'high' || !SMALL_UNITS.has(kind), stormwake: kind==='stormWyrm'&&stormwake });
+        const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn, outline: detail === 'high' || !SMALL_UNITS.has(kind), stormwake: kind==='stormWyrm'&&stormwake, snapDissolve:this.snapDissolve });
         if(kind==='stormWyrm'&&stormwake)si.mesh.name='evolution-stormwake-body';
         if(FRONTIER_MODEL_IDS.has(kind))si.mesh.name="frontier-unit-"+kind;
         if (si.mesh.castShadow) this.casters.push(si.mesh);
@@ -308,9 +330,9 @@ export class UnitRenderer {
         for (const team of [0, 1] as const) {
           // low tier: units rely on their soft blob shadow (no shadow-map pass),
           // and small units skip the outline shell (units with no scanned model keep their cartoon look)
-          if (part.lit[team]) pm.lit[team] = this.instanced(part.lit[team]!, mats.litTeam[team], max, detail === 'high');
-          if (part.glow[team]) pm.glow[team] = this.instanced(part.glow[team]!, mats.glow, max, false);
-          if (part.outline && !(detail === 'low' && SMALL_UNITS.has(kind))) pm.outline[team] = this.instanced(part.outline, mats.outline, max, false);
+          if (part.lit[team]) pm.lit[team] = this.instanced(part.lit[team]!, troops.litTeam[team], max, detail === 'high', this.snapDissolve);
+          if (part.glow[team]) pm.glow[team] = this.instanced(part.glow[team]!, troops.glow, max, false, this.snapDissolve);
+          if (part.outline && !(detail === 'low' && SMALL_UNITS.has(kind))) pm.outline[team] = this.instanced(part.outline, troops.outline, max, false, this.snapDissolve);
         }
         list.push(pm);
       }
@@ -323,7 +345,7 @@ export class UnitRenderer {
       for(let sibling=0;sibling<3;sibling++)for(const spent of [false,true]){
         const key=lidScanKey(sibling,spent),scan=scans?.get(key);
         if(!scan?.skin)continue;
-        const si=makeScanInstances(scan,30,{outline:false,shadows:false});
+        const si=makeScanInstances(scan,30,{outline:false,shadows:false,snapDissolve:this.snapDissolve});
         si.mesh.name='frontier-unit-'+key;
         scene.add(si.mesh);
         const draw={si,scan,n:0};
@@ -341,7 +363,7 @@ export class UnitRenderer {
           if(!map)continue;
           if(this.disposed){map.dispose();return;}
           const scan={...scrap,map};
-          const si=makeScanInstances(scan,40,{shadows:detail==='high'&&shadowsOn,outline:detail==='high'||!SMALL_UNITS.has('scrapBot')});
+          const si=makeScanInstances(scan,40,{shadows:detail==='high'&&shadowsOn,outline:detail==='high'||!SMALL_UNITS.has('scrapBot'),snapDissolve:this.snapDissolve});
           si.mesh.name='mastery-scrap-bot-rank-'+rank;
           if(si.mesh.castShadow)this.casters.push(si.mesh);
           scene.add(si.mesh);
@@ -453,8 +475,13 @@ export class UnitRenderer {
   private crowded = false;
   static readonly SHADOW_UNITS = 16;
 
-  private instanced(geo: THREE.BufferGeometry, mat: THREE.Material, max: number, shadow: boolean): THREE.InstancedMesh {
-    const im = new THREE.InstancedMesh(geo, mat, max);
+  private instanced(geo: THREE.BufferGeometry, mat: THREE.Material, max: number, shadow: boolean, dissolve = false): THREE.InstancedMesh {
+    const fade=dissolve?snapDissolveGeometry(geo,max):undefined;
+    const im = new THREE.InstancedMesh(fade?.geometry ?? geo, mat, max);
+    if(fade){
+      bindSnapDissolve(im,fade.attr);
+      this.skinResources.push(fade.geometry);
+    }
     im.count = 0;
     im.frustumCulled = false;
     im.castShadow = shadow && this.shadowsOn;
@@ -474,6 +501,18 @@ export class UnitRenderer {
       if (ev.type === 'hop' || ev.type === 'pounce') {
         const v = this.visuals.get(ev.id);
         if (v) v.hop = { t: time, fx: ev.fromX, fy: ev.fromY, x: ev.x, y: ev.y };
+      }
+      if (ev.type === 'snap_release') {
+        const v=this.visuals.get(ev.id);
+        if(v)v.snapRelease=time;
+      }
+      if (ev.type === 'snap_vanish') {
+        const v=this.visuals.get(ev.id);
+        if(v?.root && v.kind && this.dying.length<240){
+          // The confirmed sim removes the troop immediately; keep only its
+          // previous visible pose, with no target/outline/ring/audio event.
+          this.dying.push({v,t:time,pose:v.pose??{},dir:0,dur:1.25+v.seed*.37,snap:true});
+        }
       }
       if (ev.type === 'death' && ev.kind !== 'tower') {
         const v = this.visuals.get(ev.id);
@@ -560,6 +599,7 @@ export class UnitRenderer {
       v.moonletCurrent=false;
       v.zeppelinCurrent=false;
       v.launchCurrent=false;
+      v.snapPointValid=false;
       if(v.grandBrass&&time-v.grandBrass.time>2.78)v.grandBrass=undefined;
       if(v.grandBrass)wantYaw=Math.atan2(v.grandBrass.x,-v.grandBrass.y);
       // Face the existing canonical aim only on the exact uploaded scan. Never change sim directions.
@@ -598,6 +638,14 @@ export class UnitRenderer {
       st.dive = e.diving ? 1 - e.diving / DIVE_TICKS : 0;
       for (const k in this.poses) delete this.poses[k];
       def.anim(st, this.poses);
+      const chargingSnap=kind==='titan' && e.snapUntil!==undefined;
+      const snapping=kind==='titan' && v.snapRelease!==undefined && time-v.snapRelease<.46;
+      const snapAge=chargingSnap?Math.max(0,TITAN_CHARGE_SECONDS-(e.snapUntil!-sim.tick-alpha)/TICK_RATE)
+        :snapping?Math.max(0,time-v.snapRelease!):0;
+      if(chargingSnap||snapping){
+        this.poses.armL=titanGauntletPose(snapAge,snapping);
+        Object.assign(this.poses,titanSnapDigits(snapAge,snapping));
+      }
       // smooth blending between animations: the drawn pose eases towards this frame's pose
       if (!v.pose) { v.pose = {}; blendPose(v.pose, this.poses, 1); }
       else if (!held) blendPose(v.pose, this.poses, 1 - Math.exp(-dt * POSE_BLEND));
@@ -668,13 +716,19 @@ export class UnitRenderer {
       v.lidKey=kind==='lidLarcenists'?lidScanKey(e.id,!e.lidReady&&popAge>.52):undefined;
       const lid=v.lidKey?this.lidScans.get(v.lidKey):undefined;
       const sc = lid??this.pickMasteryScan(kind,v.starRank);
+      if(kind==='titan'&&!sc){
+        const p=v.snapPoint??=new THREE.Vector3();
+        p.fromArray(TITAN_SNAP_POINT).applyMatrix4(poseMatrix(titanPivot,this.poses.armL,tmpM)).applyMatrix4(root);
+        v.snapPointValid=true;
+      }
       if (sc) {
         v.scanH = scanHeight(sc.scan, e.radius) / scale;
         if (sc.scan.skin) {
           // a building "walks" (its tracking loop) while it has a target
           const move = e.kind === 'building' ? (target && !held ? 1 : 0) : st.move;
           const charged = time - v.attack < 1.5 ? !!v.chargedBlow : e.charging;
-          const optionalMotion = kind === 'pogoBot' && hopK >= 0 && hopK < 1 && sc.scan.skin.anim.clips.hop_flight
+          const titanClip=chargingSnap?'ability':snapping?'snap_release':null;
+          const optionalMotion = titanClip && sc.scan.skin.anim.clips[titanClip] ? {clip:titanClip,t:snapAge} : kind === 'pogoBot' && hopK >= 0 && hopK < 1 && sc.scan.skin.anim.clips.hop_flight
             ? {clip:'hop_flight',t:hopK*clipSeconds(sc.scan.skin.anim,'hop_flight')}
             : kind === 'skateGoblins' && skating && sc.scan.skin.anim.clips.kickflip
               ? {clip:'kickflip',t:Math.max(0,Math.min(1,(e.team ? ARENA.riverMax-y : y-ARENA.riverMin)/(ARENA.riverMax-ARENA.riverMin)))*clipSeconds(sc.scan.skin.anim,'kickflip')}
@@ -688,7 +742,7 @@ export class UnitRenderer {
       v.wasCharging = e.charging;
       const i = sc ? 0 : cnt[ct]++;
       for (const pm of sc ? [] : list) {
-        const local = poseMatrix(pm.part.pivot, this.poses[pm.part.name], tmpM);
+        const local = unitPartMatrix(pm.part,this.poses);
         const world = tmpM2.multiplyMatrices(root, local);
         setInst(pm.lit[ct], i, world); setInst(pm.glow[ct], i, world); setInst(pm.outline[ct], i, world);
       }
@@ -745,6 +799,28 @@ export class UnitRenderer {
       if (k >= 1 || k < 0) { this.dying.splice(i, 1); continue; }
       const v = d.v, kind = v.kind!, ct = v.team!;
       const sk = (v.lidKey?this.lidScans.get(v.lidKey):undefined)??this.pickMasteryScan(kind,v.starRank);
+      if(d.snap) {
+        // Keep the last posed silhouette planted while the ash is carried off.
+        // The erosion attribute is shared by the colour and outline hull.
+        tint.setRGB(.94-k*.46,.92-k*.43,.89-k*.39);
+        deathM.copy(v.root!);
+        if(sk?.scan.skin && v.blend) {
+          this.writeSkin(sk, deathM, v.scanH??1, v, time, ct, -1, {clip:v.blend.clip,t:0},k);
+          continue;
+        }
+        for(const n in this.poses)delete this.poses[n];
+        Object.assign(this.poses,d.pose);
+        if(sk){
+          this.writeScan(sk,kind,deathM,v.scanH??1,0,v,v.animT??time,ct,k);
+          continue;
+        }
+        const index=counts.get(kind)![ct]++;
+        for(const pm of this.kinds.get(kind)!){
+          const world=tmpM2.multiplyMatrices(deathM,unitPartMatrix(pm.part,d.pose));
+          setInst(pm.lit[ct],index,world,k);setInst(pm.glow[ct],index,world,k);setInst(pm.outline[ct],index,world,k);
+        }
+        continue;
+      }
       if (sk?.scan.skin && d.dur !== DEATH_SECONDS) {
         // keyframed death: the clip plays out where it fell, then the body sinks away
         const since = time - d.t, sink = Math.max(0, since - (d.dur - SKIN_SINK)) / SKIN_SINK;
@@ -769,7 +845,7 @@ export class UnitRenderer {
       const cnt = counts.get(kind)!;
       const idx = cnt[ct]++;
       for (const pm of this.kinds.get(kind)!) {
-        const world = tmpM2.multiplyMatrices(deathM, poseMatrix(pm.part.pivot, this.poses[pm.part.name], tmpM));
+        const world = tmpM2.multiplyMatrices(deathM, unitPartMatrix(pm.part,this.poses));
         setInst(pm.lit[ct], idx, world); setInst(pm.glow[ct], idx, world); setInst(pm.outline[ct], idx, world);
       }
     }
@@ -807,7 +883,7 @@ export class UnitRenderer {
   }
 
   /** one scanned unit: instance transform (root + body bounce/lean/squash) and its bone pose */
-  private writeScan(sc: { si: ScanInstances; scan: Scan; n: number }, kind: UnitModelKind, root: THREE.Matrix4, height: number, move: number, v: Visual, time: number, team: 0 | 1) {
+  private writeScan(sc: { si: ScanInstances; scan: Scan; n: number }, kind: UnitModelKind, root: THREE.Matrix4, height: number, move: number, v: Visual, time: number, team: 0 | 1, erosion = 0) {
     const i = sc.n;
     if (i >= sc.si.max) return;
     sc.n++;
@@ -824,19 +900,31 @@ export class UnitRenderer {
     sc.si.mesh.setMatrixAt(i, world);
     if (i === 0 && sc.si.outlineWidth) sc.si.outlineWidth.value = (OUTLINE_WIDTH * 1.2) / height;
     sc.si.mesh.setColorAt(i, tint);
+    snapDissolveAt(sc.si.mesh,i,erosion);
     const rig = sc.scan.rig;
     const stormwake = kind==='stormWyrm' && !!v.stormwake;
     const rotor = rig === 'drone' ? time * 26 : stormwake?1:0;
     const wiggle = rig === 'alien' ? v.phase * 2.2 + time * 9 : rig === 'goo' ? time * 4.5 + v.seed * 10 : 0;
     const amt = rig === 'alien' ? 0.35 + move : rig === 'goo' ? 0.55 + 0.45 * move : 0;
     packPose(sc.si.pose, i, this.poses, team, rotor, wiggle, amt);
-    if(stormwake)this.stormwakeCrest?.write(world,this.poses,team,tint);
+    if(stormwake && !erosion)this.stormwakeCrest?.write(world,this.poses,team,tint);
   }
 
   /** one rigged unit: plain root transform (the clip holds every body motion) + its clip rows */
   /** Reactor Rex's plate glow per unit id (0..1 fill height), e.g. FxRenderer.plateGlow; merged with
    *  anything set through setRexPlateGlow(id, ...) */
   plateGlow: ReadonlyMap<number, number> | null = null;
+
+  snapDustPoint(id:number) {
+    const v=this.visuals.get(id);
+    if(!v?.root||!v.kind)return undefined;
+    return new THREE.Vector3(0,unitDef(v.kind).height*.61,0).applyMatrix4(v.root);
+  }
+
+  snapGauntlet(id:number) {
+    const v=this.visuals.get(id);
+    return v?.snapPointValid?v.snapPoint:undefined;
+  }
 
   atomicBreathMouth(id: number): THREE.Vector3 | undefined {
     const v = this.visuals.get(id);
@@ -873,7 +961,7 @@ export class UnitRenderer {
     if(v)v.moonfallWindup=time;
   }
 
-  private writeSkin(sc: { si: ScanInstances; scan: Scan; n: number }, root: THREE.Matrix4, height: number, v: Visual, time: number, team: 0 | 1, id: number, pick: { clip: string; t: number }) {
+  private writeSkin(sc: { si: ScanInstances; scan: Scan; n: number }, root: THREE.Matrix4, height: number, v: Visual, time: number, team: 0 | 1, id: number, pick: { clip: string; t: number }, erosion?:number) {
     const i = sc.n;
     if (i >= sc.si.max) return;
     sc.n++;
@@ -881,15 +969,22 @@ export class UnitRenderer {
     sc.si.mesh.setMatrixAt(i, rootScanM.multiplyMatrices(root, scaleM.makeScale(height, height, height)));
     if (i === 0 && sc.si.outlineWidth) sc.si.outlineWidth.value = (OUTLINE_WIDTH * 1.2) / height;
     sc.si.mesh.setColorAt(i, tint);
+    snapDissolveAt(sc.si.mesh,i,erosion??0);
     const b = (v.blend ??= { clip: pick.clip, row: 0, prevRow: 0, since: -9 });
     const turn = id > 0 && sc.scan.rexTailTurn && (v.rexTailHold ?? -1) > time ? `turn:${pick.clip}` : '';
     if (turn && anim.clips[turn]) pick.clip = turn;
-    const kPrev = stepBlend(b, anim, pick, time);
+    const kPrev = erosion===undefined?stepBlend(b, anim, pick, time):0;
     const jaw = sc.scan.rexJawSocket, skin = sc.scan.skin!;
     if (id > 0 && v.rexMouthLive && jaw) {
       sampleRexJaw(v.rexMouth ??= new THREE.Vector3(),
         skin.tex.image.data as Float32Array, skin.bones, jaw.bone, jaw.point, b.row, b.prevRow, kPrev)
         .applyMatrix4(rootScanM);
+    }
+    const snap=sc.scan.snapSocket;
+    if(id>0&&snap){
+      v.snapPointValid=brassPose.project(v.snapPoint??=new THREE.Vector3(),{index:snap.bone,point:snap.point},{
+        rootScanM,data:skin.tex.image.data as Float32Array,bones:skin.bones,row:b.row,previous:b.prevRow,previousWeight:kPrev,
+      });
     }
     const moon=sc.scan.moonletSocket;
     if(id>0&&moon){
@@ -898,11 +993,11 @@ export class UnitRenderer {
       v.moonletCurrent=true;
     }
     // Shared live and death clip path: exact same transform and pose values sent to the stock mesh.
-    if (v.scrapBulwark && skin.scrapBulwarkBone != null) {
+    if (erosion===undefined && v.scrapBulwark && skin.scrapBulwarkBone != null) {
       this.scrapBulwark?.write(rootScanM, team, skin.tex.image.data as Float32Array,
         skin.bones, skin.scrapBulwarkBone, b.row, b.prevRow, kPrev, tint);
     }
-    if(v.evolutionArmor && skin.evolutionArmor?.card===v.evolutionArmor){
+    if(erosion===undefined && v.evolutionArmor && skin.evolutionArmor?.card===v.evolutionArmor){
       this.evolutionArmor.get(v.evolutionArmor)?.write(rootScanM,team,skin.tex.image.data as Float32Array,
         skin.bones,skin.evolutionArmor.bones,b.row,b.prevRow,kPrev,tint);
     }

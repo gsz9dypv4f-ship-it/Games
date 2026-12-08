@@ -1,3 +1,4 @@
+import { titanModel } from './titan';
 // Unit models, built in code to match apps/chaos-clash/concept.
 // Chunky stylised proportions (big heads and hands), rounded shapes and
 // secondary details (bolts, straps, cables, glowing bits).
@@ -932,6 +933,7 @@ const stormWyrm: ModelDef = {
 // Placeholders are kept cheap and used only if a deferred authored GLB is missing.
 // They are not presented as final art.
 export const FRONTIER_UNIT_MODELS = {
+  titan: titanModel,
   sneakquake:{...streetBrawler,scale:1},
   bumperworks:turret,
   whistleworks:turret,

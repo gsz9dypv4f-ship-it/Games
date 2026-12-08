@@ -48,6 +48,8 @@ export class AudioEngine {
   private frontierBank: {buffer:AudioBuffer; clips:Record<string,Clip>; offset:number}|null=null;
   private frontierWarm: Promise<void>|null=null;
   private activeSignatures=new Map<string,{source:AudioBufferSourceNode;gain:GainNode}>();
+  private readonly titanSwells=new Map<number,GainNode>();
+  private titanAsh?:AudioBuffer;
   private clips: Record<string, Clip> = {};
   private loopSeconds = LOOP_SECONDS;
   private tracks: Partial<Record<Track, Promise<AudioBuffer>>> = {};
@@ -286,6 +288,59 @@ export class AudioEngine {
     src.connect(gain).connect(voice ? this.voiceBus : this.sfxBus);
     src.start(t); src.stop(t + dt + .01);
   }
+
+  /** Original, low-volume tension and ash. The cue is keyed to the caster
+   *  so its sound disappears if ice, stun, or death interrupts the gesture. */
+  titanSnap(id:number,phase:'charge'|'cancel'|'release') {
+    const ctx=this.ctx;
+    if(!ctx || ctx.state!=='running')return;
+    const t=ctx.currentTime;
+    const old=this.titanSwells.get(id);
+    if(old){
+      old.gain.cancelScheduledValues(t);
+      old.gain.setTargetAtTime(.0001,t,.035);
+      this.titanSwells.delete(id);
+    }
+    if(phase==='cancel'||!this.sound)return;
+    const bus=ctx.createGain();bus.connect(this.sfxBus);
+    if(phase==='charge'){
+      this.titanSwells.set(id,bus);
+      bus.gain.setValueAtTime(.0001,t);
+      bus.gain.exponentialRampToValueAtTime(.08,t+1.39);
+      bus.gain.exponentialRampToValueAtTime(.0001,t+1.65);
+      for(const [n,f] of [[0,72],[1,115.3]] as const){
+        const tone=ctx.createOscillator();
+        tone.frequency.setValueAtTime(f,t);
+        tone.frequency.exponentialRampToValueAtTime(f*1.53,t+1.5);
+        tone.connect(bus);tone.start(t);tone.stop(t+1.67);
+        tone.onended=()=>{
+          tone.disconnect();
+          if(n===1){if(this.titanSwells.get(id)===bus)this.titanSwells.delete(id);bus.disconnect();}
+        };
+      }
+      return;
+    }
+    // A dry finger click and low-pass air, not an impact/boom.
+    if(!this.titanAsh){
+      this.titanAsh=ctx.createBuffer(1,Math.floor(ctx.sampleRate*1.44),ctx.sampleRate);
+      const data=this.titanAsh.getChannelData(0);
+      let seed=90731,state=0;
+      for(let i=0;i<data.length;i++){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const x=i/ctx.sampleRate;
+        const white=seed/2147483648-1;
+        state+=.062*(white-state);
+        data[i]=.55*white*Math.exp(-x*147)+state*Math.sin(Math.PI*Math.min(1,x/.7))**2*Math.exp(-x*.40);
+      }
+    }
+    const ash=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
+    ash.buffer=this.titanAsh;filter.type='lowpass';filter.frequency.setValueAtTime(3700,t);
+    filter.frequency.exponentialRampToValueAtTime(720,t+1.38);
+    bus.gain.value=.29;ash.connect(filter).connect(bus);ash.start(t);
+    ash.onended=()=>{ash.disconnect();filter.disconnect();bus.disconnect();};
+  }
+
+  stopTitanSnaps() { for(const id of this.titanSwells.keys())this.titanSnap(id,'cancel'); }
 
   play(name: Sfx) {
     const priority = PRIORITY.has(name) || name.startsWith('chestOpen');
