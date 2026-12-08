@@ -614,3 +614,37 @@ Tesla Coil, Boom Box, Beehive, Boomerang Bakery, Bumperworks, Whistleworks and B
 - **Effect anchors:** aligned to the new animated models. The sim is unchanged; per Astra, 14 replays of building-deck games and 3 historical records match in both browsers.
 - **Tests:** typecheck passes. Unit tests: 915 passed, 17 skipped as expected. Astra's browser suite: 93 passed, 1 of them on retry.
 - **Verdict:** OK. Nothing to fix.
+
+## Titan live audit (2026-12-08)
+
+Astra released Titan (#187 into the preview, #188 into `main`); the deploy (run 48078527799) passed the
+full browser suite. Audited after it went live.
+
+| Check | Result |
+|---|---|
+| Secret code | Stored only as a salted hash (`codes.ts`), one-time; the unit test uses a made-up code with its own fixture hash. No `TITAN-`/`REX-` code, key or token in the repo or the live bundle. |
+| Server checks | Protocol 7 → 8, bot-match record v6 and replay v7 bumped, so old apps are told to reload and old records can't carry Titan. Server-verified decks still refuse cards the player doesn't own (`unowned_card`). Chest drop (0.5% Chaos Chest) uses its own random stream, so every other chest result is unchanged. |
+| Sim | No `Math.random`, trig or clock reads added to sim code. Snap: 1.5 s charge, cancelled by freeze/stun/death, one try per deploy, buildings and towers safe; core tests (`titan.test.ts`, `titanBalance.test.ts`) and the relay 2v2 test cover it. |
+| Live | `/health` shows `protocol: 8` and season pass, evolutions and masteries still on. |
+| Model budget | 15,784 / 5,920 triangles (Mythic limit 16k / 6k), textures 1024 / 512, loaded only when a deck has Titan (no extra start-up download). Credits entry added. |
+
+Verdict: OK. One low-priority note (not Titan-specific): the battle renderer assumes every unit kind on
+the board was set up for one of the decks (`units.ts`, `this.kinds.get(kind)!`). Real battles can't break
+that, but a test hook that spawns a card from no deck stops battle drawing. A one-line guard would make it
+sturdier; left for a later change.
+
+## iPhone fixes (2026-12-08, release PR #189)
+
+1. **Black models in iPhone Safari.** three's GLTFLoader decodes textures with `createImageBitmap` on
+   Safari 17+ and in every iOS WebKit view without "Safari" in its user agent (home-screen app, Chrome on
+   iOS). iOS WebKit uploads ImageBitmaps as black once a page holds many large ones, and the model refresh
+   roughly doubled the 1024px atlases. Fix: `src/render/gltf.ts` (all 9 loaders) decodes with `<img>` on
+   Apple WebKit; the baked-shade multiply has a 0.4 floor. WebKit test: 0 ImageBitmaps, all 36 models in colour.
+2. **Old models in the home-screen app.** Model and card-art URLs don't change between versions, so on the
+   first launch after an update the old service worker served the new page its old files; home-screen apps
+   are usually resumed, not relaunched. Fix: `src/swUpdate.ts` + a build stamp in `index.html`: wait for
+   the matching cache at launch, check for updates when the app returns to the foreground, reload itself
+   (never mid-battle). Simulated release with a slow handover (WebKit): without the fix the old model
+   loaded (517,260 bytes), with it the new one (517,324); a resumed app reloaded itself to the new version
+   with saved data kept. The first update after this one needs the app closed once, since the running app
+   still has the old update code.
