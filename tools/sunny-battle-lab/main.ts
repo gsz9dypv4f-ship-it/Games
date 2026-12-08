@@ -84,6 +84,7 @@ function start(){
     const a=projection.screen(x0,y1),b=projection.screen(x1,y0);
     el.style.cssText=`left:${100*a.x}%;top:${100*a.y}%;width:${100*(b.x-a.x)}%;height:${100*(b.y-a.y)}%`;
   };
+  rect(get('play-surface'),0,spec.width,0,spec.height);
   rect(get('river'),0,spec.width,spec.riverMin,spec.riverMax);
   for (const [i,x] of spec.bridges.entries()) rect(get('bridge-'+i),x-spec.bridgeHalfWidth,x+spec.bridgeHalfWidth,spec.riverMin,spec.riverMax);
   picked=null;drag=null;cursor={x:spec.mid,y:spec.riverMin-7};markers.clear();units.replaceChildren();handKey='';offerKey=-2;nextKey=null;last=bank=0;

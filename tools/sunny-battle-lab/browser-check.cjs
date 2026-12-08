@@ -79,5 +79,5 @@ async function run(browser,width,height,mobile,name,wide){
  try{for(const wide of [false,true])metrics['iphone-'+wide]=await run(w,390,845,true,'webkit-iphone-'+wide,wide);}finally{await w.close();}
  }
  fs.writeFileSync(path.join(out,'prototype-metrics.json'),JSON.stringify(metrics,null,2));
- console.log('Arena geometry, 6 towers, 4-card cycle and next, invalid troop drops, valid touch/click drops, desktop drag, Chrome/WebKit screen nonoverlap and console checks passed.');
+ console.log('Passed browser configurations:',Object.keys(metrics).join(', '));
 })().catch(e=>{console.error(e);process.exit(1);});
