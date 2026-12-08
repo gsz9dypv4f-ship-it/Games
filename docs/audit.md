@@ -534,3 +534,30 @@ Mimic Muncher and Cyber Yeti stay unchanged for a later pass.
 - **Tests:** the related unit tests passed (281). Astra's full local run: 913 unit tests passed, all 11 signed online tests passed, and 90 browser tests passed. One WebKit test needed its normal in-suite retry, and the WebKit login test also had to be re-run with fresh relay storage. Both were unchanged.
 - **Download:** smaller than batch 2, because two models returned to the older, lighter versions.
 - **Verdict:** OK.
+
+### Batch 3: #183 (6 troop models)
+
+Sabre-tooth, Jetpack Chimp, Sneakquake, Snowball Roller, Graffiti Kid, Mecha Shark. Lantern Ghost keeps its current model.
+
+- **Licences:** all 12 source assets are from the Mint library, which marks every model in it CC0 (checked for earlier batches). All are in the ledger and on the Credits screen.
+- **Budgets:** every model is within the troop budget (10k triangles high, 4k low).
+  - High LODs are 9,400–9,450 triangles; low LODs are 3,600–3,800.
+  - Textures are 1024 high and 512 low.
+- **Speed (before → after):**
+
+  | Measure | Before | After |
+  |---|---|---|
+  | Battle draw calls, Chromium | 139–148 | 147–166 (noise across runs) |
+  | Battle draw calls, WebKit | 43–46 | 48–50 |
+  | Script time per frame, Chromium | 8.6–9.0 ms | 8.1–8.3 ms |
+  | Memory | 215–228 MB | 202 MB |
+  | Menu load (Chromium 4G, local) | 3.0 s | 2.9 s |
+  | Menu frame rate | about 60 fps | about 60 fps |
+
+  No errors.
+- **Download:** 30.98 → 31.19 MB (+0.2 MB). Since the baseline, the total is up 3.2 MB (+11%) after three batches and the #182 restores.
+- **Ability effects:** Graffiti Kid's cosmetic spray now starts at the model's nozzle and eases into the unchanged projectile path. The sim is unchanged, and the 12 replays match in both browsers, per Astra.
+- **Tests:** typecheck passes; unit tests 914 passed, 17 skipped as expected. Astra's browser suite: 93 passed.
+  - The shop test is fixed: it used to expect a coin gift, so it would have failed on days when the free gift is a Wooden Chest, including 2026-12-08.
+  - It now pins the date and checks both gift types. No assertion was relaxed.
+- **Verdict:** OK. Nothing to fix.
