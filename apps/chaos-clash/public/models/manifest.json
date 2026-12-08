@@ -1145,31 +1145,31 @@
   "name": "ninja-frog",
   "rig": "skinned",
   "pipeline": "astra",
-  "sourceBytes": 1750908,
-  "heightK": 0.935,
+  "sourceBytes": 1497672,
+  "heightK": 0.9631423711776733,
   "high": {
    "file": "ninja-frog.high.glb",
-   "tris": 9979,
-   "bytes": 262772,
-   "bones": 21,
+   "tris": 8239,
+   "bytes": 311664,
+   "bones": 13,
    "texture": {
     "atlas": 1024,
-    "atlasBytes": 27498,
+    "atlasBytes": 56154,
     "mask": 512,
-    "maskBytes": 618
+    "maskBytes": 11430
    },
    "rig": {}
   },
   "low": {
    "file": "ninja-frog.low.glb",
-   "tris": 3980,
-   "bytes": 180136,
-   "bones": 21,
+   "tris": 3340,
+   "bytes": 195440,
+   "bones": 13,
    "texture": {
     "atlas": 512,
-    "atlasBytes": 10172,
+    "atlasBytes": 24300,
     "mask": 256,
-    "maskBytes": 244
+    "maskBytes": 5604
    },
    "rig": {}
   },
@@ -1177,38 +1177,38 @@
   "anim": {
    "fps": 30,
    "clips": {
-    "idle": {
-     "frames": 50,
-     "loop": true
-    },
-    "walk": {
-     "frames": 31,
-     "loop": true
-    },
     "attack": {
-     "frames": 29,
-     "loop": false
-    },
-    "hit": {
-     "frames": 18,
-     "loop": false
-    },
-    "death": {
-     "frames": 45,
-     "loop": false
-    },
-    "deploy": {
-     "frames": 27,
+     "frames": 24,
      "loop": false
     },
     "attack_alt": {
-     "frames": 32,
+     "frames": 25,
      "loop": false
+    },
+    "death": {
+     "frames": 28,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "idle": {
+     "frames": 40,
+     "loop": true
+    },
+    "walk": {
+     "frames": 24,
+     "loop": true
     }
    },
    "stride": 0,
-   "impact": 0.4333,
-   "impactAlt": 0.5,
+   "impact": 0.3,
+   "impactAlt": 0.3333,
    "altUse": "alternate",
    "impactSource": "readme"
   }
@@ -2551,54 +2551,69 @@
   }
  },
  "jetRinkCourier": {
-  "name": "Jet-Rink Courier",
+  "name": "jet-rink-courier",
   "rig": "skinned",
   "pipeline": "astra",
+  "sourceBytes": 1522748,
+  "heightK": 1.6679000079631805,
+  "high": {
+   "file": "jet-rink-courier.high.glb",
+   "tris": 8540,
+   "bytes": 396860,
+   "bones": 16,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 94780,
+    "mask": 512,
+    "maskBytes": 32420
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "jet-rink-courier.low.glb",
+   "tris": 3680,
+   "bytes": 242008,
+   "bones": 16,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 41458,
+    "mask": 256,
+    "maskBytes": 15112
+   },
+   "rig": {}
+  },
   "sharedRig": true,
   "anim": {
    "fps": 30,
    "clips": {
     "attack": {
-     "frames": 34,
+     "frames": 27,
      "loop": false
     },
     "death": {
-     "frames": 55,
+     "frames": 29,
      "loop": false
     },
     "deploy": {
-     "frames": 31,
+     "frames": 25,
      "loop": false
     },
     "hit": {
-     "frames": 23,
+     "frames": 17,
      "loop": false
     },
     "idle": {
-     "frames": 56,
+     "frames": 38,
      "loop": true
     },
     "walk": {
-     "frames": 39,
+     "frames": 31,
      "loop": true
     }
    },
-   "stride": 0,
-   "impact": 0.48484848484848486
-  },
-  "high": {
-   "file": "jet-rink-courier.high.glb",
-   "tris": 5748,
-   "bytes": 683836,
-   "rig": {},
-   "bones": 15
-  },
-  "low": {
-   "file": "jet-rink-courier.low.glb",
-   "tris": 3939,
-   "bytes": 375984,
-   "rig": {},
-   "bones": 15
+   "stride": 0.17015408516399802,
+   "impact": 0.3667,
+   "impactSource": "readme"
   },
   "lazy": true
  },
@@ -3341,5 +3356,285 @@
     "atlasBytes": 30808
    }
   }
+ },
+ "skateGoblins": {
+  "name": "skate-goblins",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1232948,
+  "heightK": 1.5963025903701784,
+  "high": {
+   "file": "skate-goblins.high.glb",
+   "tris": 2960,
+   "bytes": 225488,
+   "bones": 8,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 75618,
+    "mask": 512,
+    "maskBytes": 16430
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "skate-goblins.low.glb",
+   "tris": 1160,
+   "bytes": 128852,
+   "bones": 8,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 29310,
+    "mask": 256,
+    "maskBytes": 7682
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 25,
+     "loop": false
+    },
+    "death": {
+     "frames": 28,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 24,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "idle": {
+     "frames": 37,
+     "loop": true
+    },
+    "kickflip": {
+     "frames": 17,
+     "loop": false
+    },
+    "walk": {
+     "frames": 25,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3667,
+   "impactSource": "readme"
+  },
+  "lazy": true
+ },
+ "pogoBot": {
+  "name": "pogo-bot",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1733032,
+  "heightK": 1.9522614419460296,
+  "high": {
+   "file": "pogo-bot.high.glb",
+   "tris": 9300,
+   "bytes": 412716,
+   "bones": 9,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 91548,
+    "mask": 512,
+    "maskBytes": 39516
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "pogo-bot.low.glb",
+   "tris": 3719,
+   "bytes": 216292,
+   "bones": 9,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 36834,
+    "mask": 256,
+    "maskBytes": 17822
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 28,
+     "loop": false
+    },
+    "death": {
+     "frames": 34,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "hop_flight": {
+     "frames": 13,
+     "loop": false
+    },
+    "idle": {
+     "frames": 34,
+     "loop": true
+    },
+    "walk": {
+     "frames": 21,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3333,
+   "impactSource": "readme"
+  },
+  "lazy": true
+ },
+ "rocketKid": {
+  "name": "rocket-kid",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1726844,
+  "heightK": 1.743308708667755,
+  "high": {
+   "file": "rocket-kid.high.glb",
+   "tris": 8920,
+   "bytes": 393840,
+   "bones": 9,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 96948,
+    "mask": 512,
+    "maskBytes": 40200
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "rocket-kid.low.glb",
+   "tris": 3489,
+   "bytes": 199152,
+   "bones": 9,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 36916,
+    "mask": 256,
+    "maskBytes": 17330
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "death": {
+     "frames": 31,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "idle": {
+     "frames": 39,
+     "loop": true
+    },
+    "walk": {
+     "frames": 31,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3333,
+   "impactSource": "readme"
+  },
+  "lazy": true
+ },
+ "fireflyDrones": {
+  "name": "firefly-drones",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1002028,
+  "heightK": 0.590399340391159,
+  "high": {
+   "file": "firefly-drones.high.glb",
+   "tris": 2930,
+   "bytes": 211264,
+   "bones": 9,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 46466,
+    "mask": 512,
+    "maskBytes": 24480
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "firefly-drones.low.glb",
+   "tris": 1150,
+   "bytes": 127280,
+   "bones": 9,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 19804,
+    "mask": 256,
+    "maskBytes": 10950
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "death": {
+     "frames": 26,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "fly": {
+     "frames": 37,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 37,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3333,
+   "impactSource": "readme"
+  },
+  "lazy": true
  }
 }

@@ -155,7 +155,7 @@ export async function loadScans(level: 'high' | 'low', only?:ReadonlySet<string>
         }
       }
 
-      const launchMarker = kind === 'graffitiKid' ? ['FX_Spray_Nozzle', 'can'] : undefined;
+      const launchMarker = kind === 'graffitiKid' ? ['FX_Spray_Nozzle', 'can'] : kind === 'rocketKid' ? ['FX_Rocket_Snout', 'rocket'] : kind === 'fireflyDrones' ? ['FX_Firefly_Emitter', 'visor'] : kind === 'ninjaFrog' ? ['FX_Tongue_Origin', 'jaw'] : undefined;
       let launchSocket: Scan['launchSocket'];
       if (launchMarker && (mm as THREE.SkinnedMesh).isSkinnedMesh) {
         const marker = g.scene.getObjectByName(launchMarker[0]);

@@ -268,5 +268,95 @@
     "cardId": "mechaShark",
     "kind": "model",
     "changes": "Repositioned twin-engine donor into a team-painted dorsal engine assembly."
+  },
+  {
+    "cardId": "skateGoblins",
+    "assetTitle": "Chibi Goblin",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/chibi-goblin",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Removed the display plinth, refit a staggered stance, repainted cap and vest, rigged the rider and made mobile LODs."
+  },
+  {
+    "cardId": "skateGoblins",
+    "assetTitle": "Cartoon Skateboard",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/cartoon-skateboard",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Refit the deck under the rider, preserved gold wheels, added team-deck colour and a separate rigged kickflip."
+  },
+  {
+    "cardId": "pogoBot",
+    "assetTitle": "Cartoon Toy Robot",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/cartoon-toy-robot",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Shortened and reposed the arms, painted faction shell, skinned the rider and added an authored flight pose."
+  },
+  {
+    "cardId": "pogoBot",
+    "assetTitle": "Pogo Stick",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/pogo-stick",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Articulated and refit the spring and grips."
+  },
+  {
+    "cardId": "rocketKid",
+    "assetTitle": "Cartoon Astronaut",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/cartoon-astronaut",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted a hover cadet silhouette, articulated motion and added faction suit panels, new LODs and portraits."
+  },
+  {
+    "cardId": "rocketKid",
+    "assetTitle": "Retro Cartoon Rocket",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/retro-cartoon-rocket",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Refitted as the cadet’s shoulder launcher with a recoil joint and cosmetic launch origin."
+  },
+  {
+    "cardId": "fireflyDrones",
+    "assetTitle": "Firefly Beetle",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/firefly-beetle",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Widened wing silhouette, added an articulated wing and lantern rig, bright faction plates and compressed mobile LODs."
+  },
+  {
+    "cardId": "ninjaFrog",
+    "assetTitle": "Green Tree Frog",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/green-tree-frog",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Repainted a faction-coloured reed-runner hood and harness, rigged natural hops and added a jaw attachment."
+  },
+  {
+    "cardId": "jetRinkCourier",
+    "assetTitle": "Speed Skater Character",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/speed-skater-character",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted with a team race skinsuit and helmet, planted blades, and a separate skater glide rig."
   }
 ]

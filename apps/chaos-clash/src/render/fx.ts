@@ -294,7 +294,7 @@ export class FxRenderer {
   /** Atomic Breath's beam, drawn over everything: the model is so tall that, from the battle
    *  camera, its own head and shoulders cover the ground it breathes on */
   private breathBeams: THREE.InstancedMesh;
-  private beamList: Array<{ a: THREE.Vector3; b: THREE.Vector3; age: number; life: number; color: THREE.Color; width: number }> = [];
+  private beamList: Array<{ a: THREE.Vector3; b: THREE.Vector3; age: number; life: number; color: THREE.Color; width: number; muzzleId?: number }> = [];
   private zones: THREE.InstancedMesh;
   private spikes: THREE.InstancedMesh;
   private spikeList: Array<{ p: THREE.Vector3; age: number; life: number; h: number; tilt: number; yaw: number }> = [];
@@ -1089,7 +1089,7 @@ export class FxRenderer {
         }
         case 'tongue': {
           const a = sim.entity(ev.id), t = sim.entity(ev.target);
-          if (a && t) this.beamList.push({ a: toWorld(a.x, a.y, 0.75), b: toWorld(t.x, t.y, 0.7), color: new THREE.Color('#ff6f9a'), width: 0.14, age: 0, life: 0.22 });
+          if (a && t) this.beamList.push({ a: toWorld(a.x, a.y, 0.75), b: toWorld(t.x, t.y, 0.7), color: new THREE.Color('#ff6f9a'), width: 0.14, age: 0, life: 0.22, ...(a.card === 'ninjaFrog' ? { muzzleId: a.id } : {}) });
           break;
         }
         case 'reveal': {
@@ -1229,7 +1229,7 @@ export class FxRenderer {
       const tgt = sim.entity(p.targetId);
       const h = p.kind === 'tower' ? 2.8 : src?.flying ? 1.7 : 1.2;
       const pos = toWorldInto(posV, x, y, h);
-      if (src && !p.reflected && p.sourceCard === 'graffitiKid') {
+      if (src && !p.reflected && (p.sourceCard === 'graffitiKid' || p.sourceCard === 'rocketKid' || p.sourceCard === 'fireflyDrones')) {
         // Presentation only. The launch eases off the animated muzzle; sim path and hit point stay untouched.
         const muzzle = this.projectileMuzzle?.(p.sourceId);
         if (muzzle) {
@@ -1276,6 +1276,12 @@ export class FxRenderer {
     };
     for (let i = this.beamList.length - 1; i >= 0; i--) {
       const b = this.beamList[i];
+      // Authored tongue follows the current frame's jaw; the target has the
+      // exact same hit position and timing as the original effect.
+      if (b.muzzleId !== undefined) {
+        const mouth = this.projectileMuzzle?.(b.muzzleId);
+        if (mouth) b.a.copy(mouth);
+      }
       b.age += dt;
       if (b.age > b.life) { swapRemove(this.beamList, i); continue; }
       beam(b.a, b.b, tmpCol.copy(b.color).multiplyScalar(1 - b.age / b.life), b.width);
