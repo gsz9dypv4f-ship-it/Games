@@ -1,0 +1,7 @@
+# Sunny Park authoritative geometry lab
+
+Isolated experiment only. Runs stock and 33×60 versions of the same core in separate Node module graphs; never edits, imports into, or configures the live browser/server entry points. Explicitly adds no online protocol, replay format, art, PWA, menu, simulation, card or bot release changes. The loader substitutes only matching arena module literals in the wide graph. Default stock code never sees it.
+
+Run `node tools/sunny-geometry-lab/check.mjs` with Node 24+ from a normal checkout. Set `SUNNY_SEEDS=16` for paired, side-swapped starter/Titan/Rex bot timing and matchup samples. The generated expanded replay is intentionally unsuited to ordinary readers; a future shipped geometry would need version-aware old rules and explicit replay/protocol migration. An optional authenticated source stream supplies the exact base Git blobs in read-only test environments, with each JSON line containing `path` and base64 `content`.
+
+Candidate: 29×52 → 33×60, river 25..27 → 28..32, bridges aligned with side towers at x=6.6/26.4 instead of x=5.8/23.2, river bridge width 2.4 vs 2.0, mirrored king/side towers, scaled opened lane pocket. Troop speed, ranges, energy, defenses, mechanics and bot policy remain unchanged, to expose the travel-time cost before tuning. Fits are analytic projections at measured viewport/HUD dimensions, not a real app preview or art validation. Small bot cohorts are directional only.
