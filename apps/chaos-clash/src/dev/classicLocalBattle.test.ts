@@ -20,7 +20,9 @@ describe('local Classic practice driver', () => {
     expect(match.play(match.sim.players[0].hand[0], 5, 12)).toBe(false);
     expect(match.leftSeconds).toBe(1);
     expect(deadline).toBeGreaterThan(now);
-    match.frame(deadline);
+    const steps: number[] = [];
+    match.frame(deadline, () => steps.push(match.sim.tick));
+    expect(steps).toEqual([world + 1]);
     expect(match.offer).toBeUndefined();
     expect(match.sim.tick).toBe(world + 1);
     expect(match.sim.players[0].mods[offer.options[0].card]).toEqual([offer.options[0].id]);

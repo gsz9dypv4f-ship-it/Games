@@ -236,3 +236,23 @@ default switch. Full visual parity, rules/timing/balance, normal-menu and
 render integration, an authoritative online transition, snapshot/epoch/
 reconnect handling, and coordinated reward/ticket/replay versioning
 (including the arena schema) remain gates for the new default.
+
+### Real 3D Battle, still loopback-only
+
+The normal Vite app entry accepts `/?classic3d` only on a loopback hostname
+and only in DEV. It branches **before** the default boot registers offline
+caches, reads saved progress, initializes sync or talks to the relay.
+That route creates the regular Sunny `View`, `Match` and `Hud` directly
+with empty practice levels and no history, reward, replay or persistence
+callbacks. Both fixtures share the local Classic bot driver now. The
+normal Battle button still uses exactly its old setup. A Classic preview on
+the ordinary Match constructor is refused outside loopback DEV, alongside
+online or tutorial-practice options.
+
+The canonical world tick and gameplay animations hold while the separate
+choice clock advances; the normal mobile HUD shows only the local seat's
+two picks and clears any active drag/aim. Core/online protocol and replay
+versions are unchanged here. This dev fixture does not prove graphical
+parity or the full server/ticket/default migration. Continue with an
+authoritative room format, dock and target geometry, signed replay/ticket
+and arena-schema coordination, plus balance and cross-browser release gates.

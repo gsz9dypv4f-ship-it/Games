@@ -23,8 +23,16 @@ export async function startClassic3d() {
   badge.role = 'status'; badge.textContent = 'Classic local practice · No rewards or saves';
   root.append(badge);
   setPaintedArt(ASTRA_CARDS);
-  let loop: Loop;
-  const stop = (message: string) => { loop.stop(); badge.textContent = message; match.dispose(); };
+  let loop: Loop | undefined;
+  let stopped = false;
+  const stop = (message: string) => {
+    if (stopped) return;
+    stopped = true;
+    loop?.stop();
+    window.removeEventListener('resize', resize);
+    badge.textContent = message;
+    match.dispose();
+  };
   const match = new Match(view, ui, {
     classicLocal: true, seed: 25, deck: [...STARTER_DECK], botDeck: [...STARTER_DECK], quality: 'low',
     names: ['Practice', 'Classic Bot'], levels: [1, 1], cardLevels: [{}, {}], trophies: [0, 0],
@@ -41,8 +49,10 @@ export async function startClassic3d() {
   window.addEventListener('resize', resize);
   await match.warm;
   document.getElementById('cc-boot')?.remove();
+  if (stopped) return;
   loop = new Loop((dt, time) => {
     match.frame(dt, time);
+    if (stopped) return;
     const worldDt = match.sim.classicPreviewChoice ? 0 : dt;
     world.update(worldDt, match.sim.tick / 20);
     view.render(worldDt, match.shake);
