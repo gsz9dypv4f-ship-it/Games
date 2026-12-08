@@ -63,3 +63,35 @@ it('automatically settles a prepared Room that never gets its first authenticate
   expect(restored.terminalTournamentResult()).toEqual(terminal); // same receipt if an acknowledgement was lost
   expect(ranked).toEqual([]);
 });
+
+it('refuses provisional Classic options before accepting a new or retried tournament reservation', () => {
+  const {room, config, io, timing} = setup();
+  const preview = {...config, options: {...config.options, classicRuleset: 'classic-march-2026-preview-v1' as const}};
+  const fresh = new RoomCore(io, timing);
+  expect(fresh.claimTournament(preview, 200)).toBe(false);
+  expect(fresh.status).toBe('new');
+  expect(fresh.snapshot().tournament).toBeUndefined();
+  expect(room.claimTournament(preview, 200)).toBe(false);
+  expect(room.snapshot().tournament).toEqual(config);
+});
+
+it.each(['match', 'ticket'] as const)('fails closed on a Classic %s snapshot without frame resume or settlement', (where) => {
+  const {room, config, io, outputs, ranked, timing} = setup();
+  const snapshot = room.snapshot();
+  const classic = 'classic-march-2026-preview-v1' as const;
+  if (where === 'match') {
+    snapshot.match = {...snapshot.match!, H: 120, options: {...snapshot.match!.options, classicRuleset: classic}};
+  } else {
+    snapshot.tournament = {...config, options: {...config.options, classicRuleset: classic}};
+  }
+  outputs.length = 0;
+  const restored = RoomCore.restore(snapshot, io, timing);
+  expect(restored.status).toBe('expired');
+  expect(restored.match).toBeNull();
+  expect(restored.terminalTournamentResult()).toBeNull();
+  expect(restored.hello(hello('create', [...STARTER_DECK], {accountId: config.owner}), 400)).toMatchObject({ok: false});
+  restored.tick(config.expires);
+  expect(outputs.some(m => m.type === 'resume' || m.type === 'frame' || m.type === 'result')).toBe(false);
+  expect(restored.terminalTournamentResult()).toBeNull();
+  expect(ranked).toEqual([]);
+});

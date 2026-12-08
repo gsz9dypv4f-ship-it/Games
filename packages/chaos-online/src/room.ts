@@ -331,6 +331,8 @@ export class RoomCore {
 
   /** Internal only: reservation was authenticated and created by the Directory. */
   claimTournament(config: TournamentRoomConfig, now: number): boolean {
+    // Stock Room frames and settlement cannot represent Classic decision barriers.
+    if (config.options.classicRuleset !== undefined) return false;
     if (this.tournament?.ticket === config.ticket) return this.tournament.owner === config.owner;
     if (this.status !== 'new' || config.expires <= now || config.options.decks.length !== 2) return false;
     this.now = now;
@@ -1048,7 +1050,13 @@ export class RoomCore {
         p.pending = saved.pending ?? [];
       }
     }
-    if ((s.match || s.draft || s.publicPair || s.tournament) && s.protocol !== PROTOCOL_VERSION) {
+    // The current snapshot/replay schema has no decision epoch, deadline or
+    // authoritative draw transcript. Do not re-simulate or settle the match as
+    // stock: at its first Classic barrier sim.tick would stop advancing.
+    const unsupportedClassic = s.match?.options.classicRuleset !== undefined ||
+      s.tournament?.options.classicRuleset !== undefined;
+    if (unsupportedClassic || ((s.match || s.draft || s.publicPair || s.tournament) && s.protocol !== PROTOCOL_VERSION)) {
+      if (unsupportedClassic) r.tournament = undefined; // expiry must not produce a tournament loss receipt
       r.status = 'expired';
       r.endedAt = s.endedAt ?? s.createdAt;
       r.players = r.players.map(p => p && { ...p, connected: false });
