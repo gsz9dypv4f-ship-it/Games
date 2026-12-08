@@ -216,3 +216,23 @@ Cutover targets, not changes in this branch:
   overtime endings, timed UI, reconnect/2v2, both browser viewports, and
   signed progression before any default switch. This preview does not
   implement those gates yet.
+
+### Loopback-only Classic bot battle
+
+Start the Chaos Clash Vite development server on loopback and open
+`/classic-preview.html` on `localhost`, `127.0.0.1` or `[::1]`.
+This independent 2D test surface runs the real Classic Simulation and
+existing bot controller. Tap a card, then the arena, to play. The world
+freezes before applying the choice wave; only the two human options
+and separate countdown are shown. A pick resumes the world, and expiry
+applies the left choice. HUD messaging confirms which effect was applied.
+The local deadline remains the **provisional** core preview value.
+
+The route explicitly requires Vite DEV and a loopback hostname. It is
+not a production build input and does not boot the game account UI, write
+localStorage/IndexedDB, make relay requests, issue tickets, award rewards,
+or create/export a replay. This is not a new playlist or a production
+default switch. Full visual parity, rules/timing/balance, normal-menu and
+render integration, an authoritative online transition, snapshot/epoch/
+reconnect handling, and coordinated reward/ticket/replay versioning
+(including the arena schema) remain gates for the new default.
