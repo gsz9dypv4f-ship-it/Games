@@ -35,3 +35,32 @@ test('iPhone: Settings offers the Add to Home Screen guide; it never pops up by 
   await guide.getByRole('button', { name: 'Got it' }).click();
   await expect(page.locator('.cc-install')).toHaveCount(0);
 });
+
+test('current arena and the original Trophy Road shortcut open the same view', { tag: '@smoke' }, async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const phone = info.project.name.includes('iphone');
+  await page.setViewportSize(phone ? { width: 390, height: 845 } : { width: 1366, height: 768 });
+  await page.goto(URL);
+  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 90_000 });
+  const arena = page.getByRole('region', { name: 'Current arena' }).getByRole('heading').getByRole('button');
+  await expect(arena).toHaveAccessibleName(/\S/);
+  await expect(arena).toHaveAttribute('aria-haspopup', 'dialog');
+  const bounds = await arena.boundingBox();
+  expect(bounds?.width).toBeGreaterThanOrEqual(44);
+  expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  const road = page.getByRole('dialog', { name: 'Trophy road' });
+  const close = road.getByRole('button', { name: 'Close' });
+  if (phone) await arena.tap();
+  else { await arena.focus(); await page.keyboard.press('Enter'); }
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(road).toBeHidden();
+  await expect(arena).toBeFocused();
+  const shortcut = page.getByRole('button', { name: /^Trophy road:/i });
+  await shortcut.click();
+  await expect(close).toBeFocused();
+  await close.click();
+  await expect(road).toBeHidden();
+  await expect(shortcut).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Battle vs Bot' })).toBeVisible();
+});

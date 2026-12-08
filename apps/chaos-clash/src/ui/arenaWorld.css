@@ -54,6 +54,10 @@
 .cc-aw-arena-number { padding:4px 12px; border-radius:99px; border:1px solid var(--aw-edge); background:var(--aw-panel); color:var(--aw-active);
   text-transform:uppercase; font:750 11px/1 system-ui,sans-serif; letter-spacing:.075em; }
 .cc-aw-arena h1 { margin:0; color:var(--aw-ink); text-shadow:0 3px 1px #061817,0 0 17px #06181780; font:750 clamp(30px,10vw,48px)/1 var(--title); overflow-wrap:anywhere; }
+.cc-aw-arena-entry { display:grid; justify-items:center; gap:4px; max-width:100%; min-width:44px; min-height:44px;
+  margin:0; padding:2px 6px; border:0; border-radius:10px; background:none; color:inherit; cursor:pointer;
+  font:inherit; text-shadow:inherit; overflow-wrap:anywhere; }
+.cc-aw-arena-hint { color:var(--aw-active); font:700 11px/1.15 system-ui,sans-serif; text-shadow:0 1px 3px #061817; }
 .cc-aw-shortcuts { display:flex; align-self:flex-end; gap:8px; padding:0 2px; }
 .cc-arena-world .cc-aw-shortcut { position:relative; display:grid; justify-items:center; align-content:center; gap:2px; min-width:63px; min-height:44px;
   width:auto; margin:0; padding:4px 6px; border-radius:12px; border:1px solid var(--aw-edge); background:var(--aw-panel); box-shadow:0 2px 5px #05171570; font-size:11px; line-height:1.05; text-shadow:none; }
@@ -84,8 +88,8 @@
 .cc-arena-quest-box { display:flex; flex-direction:column; gap:10px; }
 .cc-arena-quest-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .cc-sheet .cc-quest-content { width:100%; height:auto; padding:0; overflow:visible; }
-.cc-arena-world :is(.cc-tab,.cc-aw-icon,.cc-aw-profile,.cc-aw-shortcut,.cc-aw-play):focus-visible { outline:3px solid #fff4b9; outline-offset:2px; }
-.cc-arena-world :is(.cc-aw-icon,.cc-aw-profile,.cc-aw-shortcut,.cc-aw-play):active { filter:brightness(.91); }
+.cc-arena-world :is(.cc-tab,.cc-aw-icon,.cc-aw-profile,.cc-aw-shortcut,.cc-aw-arena-entry,.cc-aw-play):focus-visible { outline:3px solid #fff4b9; outline-offset:2px; }
+.cc-arena-world :is(.cc-aw-icon,.cc-aw-profile,.cc-aw-shortcut,.cc-aw-arena-entry,.cc-aw-play):active { filter:brightness(.91); }
 @media(max-width:355px) {
   .cc-aw-player { grid-template-columns:minmax(0,1fr) max-content 40px 40px; }
   .cc-aw-wallet { grid-template-columns:1fr; gap:0; }
