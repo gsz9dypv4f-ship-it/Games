@@ -5,10 +5,11 @@ const STEP = 1000 / TICK_RATE;
 
 /** Standalone test-only game driver. No recorder, storage, account or results service. */
 export class ClassicLocalBattle {
-  readonly sim = new Simulation({
+  constructor(readonly sim = new Simulation({
     seed: 25, decks: [[...STARTER_DECK], [...STARTER_DECK]], classicRuleset: CLASSIC_PREVIEW_RULESET,
-  });
-  private readonly bot = new Bot(1, 'strong', 29);
+  }), private readonly bot = new Bot(1, 'strong', 29)) {
+    if (sim.classicRuleset !== CLASSIC_PREVIEW_RULESET) throw new Error('Classic simulation required');
+  }
   private time = 0;
   private previous: number | null = null;
   private budget = 0;
@@ -17,7 +18,7 @@ export class ClassicLocalBattle {
   get offer() { return this.sim.classicPreviewChoice?.seats.find((slot) => slot.seat === 0); }
   get leftSeconds() { return Math.max(0, Math.ceil(((this.sim.classicPreviewChoice?.deadline ?? this.time) - this.time) / TICK_RATE)); }
 
-  frame(nowMs: number) {
+  frame(nowMs: number, onStep = () => {}) {
     if (!Number.isFinite(nowMs) || nowMs < 0 || (this.previous !== null && nowMs < this.previous)) return;
     const dt = Math.min(250, nowMs - (this.previous ?? nowMs));
     this.previous = nowMs;
@@ -27,7 +28,7 @@ export class ClassicLocalBattle {
     const pending = this.sim.classicPreviewChoice;
     if (pending) {
       this.budget = 0;
-      if (pending.resolved) this.sim.step(); // exactly one frozen world tick, choices only
+      if (pending.resolved) { this.sim.step(); onStep(); } // exactly one frozen world tick, choices only
       return;
     }
     this.budget += dt;
@@ -44,6 +45,7 @@ export class ClassicLocalBattle {
       }
       for (const command of this.bot.think(this.sim)) if (command.type !== 'pickMod') this.sim.queue(command);
       this.sim.step();
+      onStep();
       this.budget -= STEP;
     }
   }

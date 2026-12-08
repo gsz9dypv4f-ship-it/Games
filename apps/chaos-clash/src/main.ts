@@ -145,6 +145,12 @@ export function insideScroller(t: HTMLElement | null): boolean {
 }
 
 async function main() {
+  if (import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) &&
+      new URLSearchParams(location.search).has('classic3d')) {
+    const { startClassic3d } = await import('./dev/classic3d');
+    await startClassic3d();
+    return;
+  }
   // the offline cache; after an update this waits for the new version's cache (src/swUpdate.ts)
   await Promise.race([registerOfflineCache(), new Promise((r) => setTimeout(r, 10_000))]);
   initInstall();

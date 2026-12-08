@@ -1,3 +1,5 @@
+import { ClassicLocalBattle } from '../dev/classicLocalBattle';
+import { CLASSIC_PREVIEW_RULESET } from '../../../../packages/chaos-core/src/classicPreviewRules';
 import { TitanSnapFx } from '../render/titanSnapFx';
 import { cardBackArt } from '../ui/cosmetics';
 // One battle: owns the simulation, the bot, and the per-match renderers/HUD.
@@ -53,6 +55,7 @@ export interface MatchOptions {
   emotes?: string[];
   /** online 1v1: the battle is driven by the lockstep client instead of a bot */
   online?: OnlineBattle;
+  classicLocal?: true;
 }
 
 export interface OnlineBattle {
@@ -73,6 +76,7 @@ export const ME: Team = 0;
 export class Match {
   readonly sim: Simulation;
   readonly bot: Bot;
+  private readonly classic?: ClassicLocalBattle;
   /** which side I play (online the second player is team 1) */
   /** my seat (= my team in 1v1) */
   readonly me: Seat;
@@ -108,12 +112,14 @@ export class Match {
 
   constructor(private view: View, uiParent: HTMLElement, private opts: MatchOptions) {
     const online = opts.online;
-    this.sim = online ? online.lock.sim : new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels, tutorialPractice: !!opts.practice, ...(opts.evolution ? { evolutions:[opts.evolution,null] } : {}) });
+    if (opts.classicLocal && (!import.meta.env.DEV || !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || online || opts.practice)) throw new Error('Classic practice is local DEV only');
+    this.sim = online ? online.lock.sim : new Simulation({ seed: opts.seed, decks: [opts.deck, opts.botDeck], levels: opts.cardLevels, towerLevels: opts.levels, tutorialPractice: !!opts.practice, ...(opts.classicLocal ? { classicRuleset: CLASSIC_PREVIEW_RULESET } : {}), ...(opts.evolution ? { evolutions:[opts.evolution,null] } : {}) });
     if(this.sim.players.some(p=>p.deck.some(c=>FRONTIER_MATCH_CARDS.has(c))))audio.warmFrontier();
     this.me = online ? online.lock.you : ME;
     this.myTeam = seatTeam(this.me);
     const me = this.me;
     this.bot = new Bot(1, opts.botSkill ?? BOT_PRESETS.average, opts.seed ^ 0xabcdef);
+    if (opts.classicLocal) this.classic = new ClassicLocalBattle(this.sim, this.bot);
     const high = opts.quality === 'high';
     this.units = new UnitRenderer(view.scene, this.sim, high ? 'high' : 'low', true, opts.towerSkin ?? null, activeBattleScans(), view.quality === 'high' ? 'high' : 'low',opts.masteryStars);
     this.modelUnits = new ModelUnitRenderer(view.scene, this.sim, (o) => view.warmObject(o));
@@ -158,6 +164,11 @@ export class Match {
     this.hud = new Hud(uiParent, me, view, this.placement, () => this.sim, {
       play: (card, x, y) => (online ? online.lock.issue({ type: 'play', card, x, y }) : this.sim.queue({ tick: this.sim.tick, team: me, type: 'play', card, x, y })),
       pick: (choice) => {
+        if (this.classic) {
+          this.classic.frame(performance.now(), () => this.onEvents(this.sim.events));
+          if (this.classic.choose(choice)) audio.play('pick');
+          return;
+        }
         const offer = this.sim.players[me].offer;
         if (!offer) return;
         if (online) { if (!online.lock.inFlight().some((c) => c.type === 'pickMod')) online.lock.issue({ type: 'pickMod', offerId: offer.id, choice }); }
@@ -238,6 +249,8 @@ export class Match {
       if (n > 0 || this.sim.result) this.stalled = 0;
       else if (pace.starved) this.stalled += dt;
       lock.flush();
+    } else if (!this.ended && this.classic) {
+      this.classic.frame(performance.now(), () => this.onEvents(this.sim.events));
     } else if (!this.ended) {
       this.acc += Math.min(dt, 0.25);
       while (this.acc >= DT) {
@@ -261,14 +274,14 @@ export class Match {
       this.endTimer -= dt;
       if (this.endTimer <= 0) this.opts.onEnd(this.sim.result!, this.sim);
     }
-    const alpha = this.ended ? 1 : Math.min(this.alphaCap, this.acc / DT);
+    const alpha = this.ended || this.classic ? 1 : Math.min(this.alphaCap, this.acc / DT);
     // hit-stop (Medium and High): a heavy impact (a big shake starting) holds every pose for
     // ~70 ms, then lets go - purely visual, the simulation and online timing never pause
     const shake = this.fx.shake;
     const hs = hitStopFor(this.view.quality, this.lastShake, shake);
     if (hs.hold > 0) { this.hitStop = hs.hold; if (hs.flash) this.hud.flash(); }
     this.lastShake = shake;
-    const animDt = this.hitStop > 0 ? dt * 0.06 : dt;
+    const animDt = this.sim.classicPreviewChoice ? 0 : this.hitStop > 0 ? dt * 0.06 : dt;
     this.hitStop = Math.max(0, this.hitStop - dt);
     this.animTime += animDt;
     this.moonfallFx?.update(Math.max(0,this.sim.tick-1),alpha);
@@ -279,7 +292,7 @@ export class Match {
     this.modelUnits.update(this.sim, alpha, this.animTime, animDt);
     this.titanSnap?.update(this.animTime,id=>this.units.snapGauntlet(id));
     this.finale?.draw((this.sim.tick+alpha)*DT,this.view.camera,this.view.width,this.view.height);
-    this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
+    this.fx.update(this.sim.classicPreviewChoice ? 0 : dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
     this.hud.update(dt, alpha);
     this.moments.update(dt);
     if (!this.ended) this.coach?.update(this.sim.tick);
@@ -302,7 +315,7 @@ export class Match {
 
   /** TEST HOOK: run the simulation forward quickly (no rendering in between). */
   fastForward(seconds: number) {
-    if (this.opts.online) return; // online the clock is shared
+    if (this.opts.online || this.classic) return; // online the clock is shared
     const n = Math.round(seconds / DT);
     for (let i = 0; i < n && !this.sim.result; i++) this.tick();
   }

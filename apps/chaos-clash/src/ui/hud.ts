@@ -1,3 +1,4 @@
+import { CLASSIC_PREVIEW_DECISION_SECONDS } from '../../../../packages/chaos-core/src/classicPreviewRules';
 // In-match HUD (DOM), laid out for clarity:
 //  - top-left: opponent name + trophies (+ their chaos upgrades); top-right: "Time left" box
 //  - crowns on the right edge, either side of the river
@@ -753,17 +754,22 @@ export class Hud {
   }
 
   private updateOffer(sim: Simulation) {
-    const offer = sim.players[this.seat].offer;
+    const classic = sim.classicPreviewChoice;
+    const slot = classic?.seats.find((s) => s.seat === this.seat);
+    const offer = slot && classic
+      ? { id: slot.offerId, options: slot.options.map((o) => o.id), expiresTick: classic.deadline }
+      : sim.players[this.seat].offer;
     const okey = offer ? `${offer.id}` : '';
     if (okey !== this.offerKey) {
       this.offerKey = okey;
       this.offerBox.hidden = !offer;
+      if (slot) { this.onCancel(); this.select(null); this.clearAim(); }
       if (offer) {
         const tiers = offer.options.map((id) => MOD_BY_ID[id].rarity);
         const wild = tiers.includes('unstoppable');
         this.cb.sound(wild ? 'unstoppable' : 'offer');
         this.offerBox.classList.toggle('wild', wild);
-        this.offerBox.innerHTML = `<h3>${wild ? '<span class="ust">UNSTOPPABLE</span> <small>Pick one</small>' : 'Chaos upgrade <small>Pick one</small>'}</h3>`;
+        this.offerBox.innerHTML = `<h3>${wild ? '<span class="ust">UNSTOPPABLE</span> <small>Pick one</small>' : slot ? 'Battle paused <small>Pick one</small>' : 'Chaos upgrade <small>Pick one</small>'}</h3>`;
         this.offerBox.querySelector('h3')!.appendChild(this.offerSeconds);
         // an UNSTOPPABLE in the offer: a big reveal first, then the cards fly in
         if (wild && !prefersLessMotion()) {
@@ -773,9 +779,11 @@ export class Hud {
           setTimeout(() => flash.remove(), 1500);
         }
         const opts = el('div', 'opts');
+        if (slot) opts.style.gridTemplateColumns = 'repeat(2,minmax(0,1fr))';
         offer.options.forEach((id, i) => {
           const m = MOD_BY_ID[id];
-          const t = TIER_COLOR[m.rarity];
+          const tier = slot?.options[i]?.tier;
+          const t = tier === 'common' ? { ...TIER_COLOR.rare, label: 'Common' } : TIER_COLOR[tier ?? m.rarity];
           const b = el('button', `cc-opt ${m.rarity}`);
           b.style.setProperty('--tc', t.c); b.style.setProperty('--tl', t.light); b.style.setProperty('--td', t.dark);
           b.type = 'button';
@@ -783,7 +791,7 @@ export class Hud {
           b.innerHTML = `<div class="ic">${chaosIcon(m)}</div><div class="r">${t.label}</div><div class="n">${m.name}</div>`
             + `<div class="who">${art ? `<img src="${art}" alt="">` : `<span class="ph">${cardGlyph(m.card)}</span>`}<span>${CARDS[m.card].name}</span></div><div class="d">${m.description}</div>`;
           b.setAttribute('aria-label', `${t.label}: ${m.name} for ${CARDS[m.card].name}. ${m.description}`);
-          b.addEventListener('click', () => { this.cb.pick(i as 0 | 1 | 2); this.offerBox.hidden = true; });
+          b.addEventListener('click', () => { this.cb.pick(i as 0 | 1 | 2); if (!slot) this.offerBox.hidden = true; });
           opts.appendChild(b);
         });
         const timer = el('div', 'timer');
@@ -792,10 +800,11 @@ export class Hud {
       }
     }
     if (offer) {
-      const ticks = offer.expiresTick - sim.tick;
+      if (slot) for (const option of this.offerBox.querySelectorAll('button')) option.disabled = slot.picked !== null;
+      const ticks = offer.expiresTick - (classic?.decisionTick ?? sim.tick);
       const remaining = formatOfferTime(ticks, TICK_RATE);
       this.setText(this.offerSeconds, remaining);
-      this.offerTimer.style.width = `${Math.max(0, Math.min(1, ticks / (RULES.modifierChoiceSeconds * TICK_RATE))) * 100}%`;
+      this.offerTimer.style.width = `${Math.max(0, Math.min(1, ticks / ((classic ? CLASSIC_PREVIEW_DECISION_SECONDS : RULES.modifierChoiceSeconds) * TICK_RATE))) * 100}%`;
     }
   }
 
@@ -807,6 +816,7 @@ export class Hud {
   }
 
   private onCardDown(e: PointerEvent) {
+    if (this.getSim().classicPreviewChoice) return;
     const card = this.cardFromEvent(e);
     if (!card) return;
     e.preventDefault();
@@ -869,6 +879,7 @@ export class Hud {
   private aiming: CardId | null = null;
 
   private onArenaTap(e: PointerEvent) {
+    if (this.getSim().classicPreviewChoice) return;
     if (!this.menu.hidden) { this.menu.hidden = true; return; }
     if (this.aiming && !this.dragging) {
       const p = this.overArena(e.clientX, e.clientY);
