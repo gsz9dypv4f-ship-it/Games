@@ -181,13 +181,19 @@ try{
   assert.deepEqual([wide.ARENA.width,wide.ARENA.height,wide.ARENA.riverMin,wide.ARENA.riverMax],[33,60,28,32]);
   assert.equal(stock.FIELD_PACE,wide.FIELD_PACE);
   assert.deepEqual(stock.CARDS,wide.CARDS);
+  const fixtures=JSON.parse(raw('fixtures/frontier-pre-card-replays.json'));
+  const legacy=fixtures.map(({mode,replay})=>{
+    const verdict=stock.playReplay(replay);
+    assert.ok(verdict.ok,mode+' v'+replay.v+' historical replay did not validate: '+JSON.stringify(verdict.reason));
+    return {mode,version:replay.v,final:verdict.sim.hash(),checkpoint:replay.checkpoints.at(-1)};
+  });
   const r=record(stock,historical);assert.ok(r.result);
   const encoded=stock.encodeReplay(r), decoded=stock.decodeReplay(encoded);
   const ok=stock.playReplay(decoded),wrong=wide.playReplay(decoded);
   assert.ok(ok.ok);assert.equal(wrong.ok,false);
   const sha=createHash('sha256').update(encoded).digest('hex');
   if(expectedStockReplay)assert.equal(sha,expectedStockReplay);
-  console.log(JSON.stringify({exactBase,
+  console.log(JSON.stringify({exactBase,legacy,
     unchangedStockReplay:{version:r.v,ticks:r.ticks,sha256:sha,last:r.checkpoints.at(-1),wideDivergence:wrong.divergedAt,recordedOnStock:true},
     stock:{arena:stock.ARENA,geometry:geometry(stock),pathing:pace(stock),fit:[layout(stock,390,845,705,50,true),layout(stock,461,768,628,50,false)]},
     wide:{arena:wide.ARENA,geometry:geometry(wide),pathing:pace(wide),fit:[layout(wide,390,845,705,50,true),layout(wide,461,768,628,50,false)]},
