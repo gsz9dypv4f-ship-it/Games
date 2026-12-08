@@ -839,3 +839,10 @@ body .cc-roadlist.has-road-art .node.arena .tro { grid-area: auto; }
 .cc-worldsplitter-layer { position:absolute; inset:0; z-index:3; pointer-events:none; overflow:hidden; }
 .cc-worldsplitter-frame { position:absolute; top:0; left:0; width:var(--cc-rift-size,202px); height:var(--cc-rift-size,202px);
   pointer-events:none; background-size:400% 300%; background-repeat:no-repeat; }
+
+/* The release disclosure shares the Settings card treatment without opening a modal. */
+.cc-release-note { display: block; min-width: 0; overflow-wrap: anywhere; }
+.cc-release-note summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 700; }
+.cc-release-note h3 { margin: 0 0 6px; font-size: 16px; }
+.cc-release-note ul { margin: 0; padding-inline-start: 1.25em; }
+.cc-release-note li + li { margin-top: 5px; }

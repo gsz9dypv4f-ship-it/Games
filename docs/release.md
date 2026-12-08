@@ -149,6 +149,11 @@ so they go on when the release reaches `main`. After release, `/health` on the l
 
 ## Release checklist
 
+For each live release, add a new top entry to `CHANGELOG.md` and update
+`LATEST_RELEASE` in `apps/chaos-clash/src/ui/releaseNotes.ts`. The latest entry is
+visible in **Settings → What's new**; its test keeps the displayed copy in sync.
+Do not describe changes that aren't in the release commit.
+
 Before:
 - [ ] Preview branch: all checks green on its latest commit; no open Astra PR half-merged.
 - [x] `npm run typecheck`, `npm test`, relay tests (`npx vitest run --project relay`), full browser suite. (dry run 2026-12-07)
