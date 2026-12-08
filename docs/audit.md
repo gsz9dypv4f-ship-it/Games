@@ -587,3 +587,30 @@ Skate Goblins, Pogo Bot, Rocket Kid, Firefly Drones, Ninja Frog, Jet-Rink Courie
 - **Ability and attack effects:** Rocket Kid, Firefly Drones and Ninja Frog now start their effects at the animated prop or jaw. Skate kickflip and Pogo bounce are kept. The sim and protocol are unchanged; per Astra, all 12 replays and 3 legacy records match.
 - **Tests:** typecheck passes; unit tests 915 passed, 17 skipped as expected. Astra's browser suite: 93 passed, none needed a retry.
 - **Verdict:** OK. Nothing to fix.
+
+### Batch 5: #185 (7 buildings)
+
+Tesla Coil, Boom Box, Beehive, Boomerang Bakery, Bumperworks, Whistleworks and Bubble Cannon. Sky Harpoon keeps its current model.
+
+- **Licences:** all 11 source assets come from the Mint library, which marks every model in it CC0. All are in the ledger and on the Credits screen.
+- **Budgets:** all within the building budget of 12k triangles high and 5k low.
+  - The largest is Boomerang Bakery: 10,200 high and 4,350 low.
+  - Textures are 1024 high and 512 low.
+- **Speed (before → after):**
+
+  | Measure | Before | After |
+  |---|---|---|
+  | Battle draw calls, Chromium | 130–155 | 130–143 |
+  | Battle draw calls, WebKit | 45–70 | 45–46 |
+  | Script time per frame, Chromium | 7.3–8.0 ms | 8.3–9.1 ms (within run-to-run noise) |
+  | Memory | 202–242 MB | 202–228 MB |
+  | Menu load (Chromium 4G, local) | 3.0 s | 2.9 s |
+  | Menu frame rate | about 60 fps | about 60 fps |
+
+  No errors.
+- **Download:** full preload 31.37 → 32.55 MB (+1.2 MB); models 17.68 → 18.57 MB.
+  - Since the baseline, the total is up 4.5 MB (+16%) after five batches.
+  - Menu load time has not changed. The extra bytes load in the background after the menu appears.
+- **Effect anchors:** aligned to the new animated models. The sim is unchanged; per Astra, 14 replays of building-deck games and 3 historical records match in both browsers.
+- **Tests:** typecheck passes. Unit tests: 915 passed, 17 skipped as expected. Astra's browser suite: 93 passed, 1 of them on retry.
+- **Verdict:** OK. Nothing to fix.
