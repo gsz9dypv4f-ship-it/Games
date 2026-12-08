@@ -1,6 +1,6 @@
 /**
- * Unwired March 2026 rules experiment. Existing match, relay and replay code
- * must not import this until the reference gaps and integration gates are resolved.
+ * March 2026 rules experiment. Only the explicitly opted-in offline Classic
+ * preview may use this; default match, relay and signed ticket paths stay stock.
  */
 export const CLASSIC_TIERS = ['common', 'rare', 'epic'] as const;
 export type ClassicTier = (typeof CLASSIC_TIERS)[number];

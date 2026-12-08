@@ -4,6 +4,9 @@ import { bumperTargets, checkoutBystander, checkoutHalfWidth, checkoutTargets, c
 // Same seed + same commands = identical match, which is what online play needs.
 import './godCards'; // registers the GOD cards (Reactor Rex) wherever the sim, chests or codes are used
 import { ARENA, clamp, dist, dist2, forward, inRiver, laneOf, onBridge, sideOf, towerSpots, type Team } from './arena';
+import { CLASSIC_PREVIEW_DECISION_SECONDS, CLASSIC_PREVIEW_RULESET, CLASSIC_PREVIEW_WAVES, classicPreviewModifier } from './classicPreviewRules';
+import { rollClassicPair, type ClassicModifications } from './prototypes/classicChaos';
+import { advanceClassicBarrier, openClassicBarrier, submitClassicChoice, type ClassicChoiceBarrier, type ClassicChoiceInput, type ClassicSeatOffer } from './prototypes/classicChoiceBarrier';
 import { CARDS, CHAOS_MID_SECONDS, CHAOS_ODDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type CardId, type ExpansionCardId, type ChaosAura, type ChaosZone, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
 import { Rng } from './rng';
 import { emptyEvolutionMeter, evolutionOnDeploy, isEvolutionId, type EvolutionId, type EvolutionMeter } from './evolutionRules';
@@ -46,6 +49,10 @@ export function mergeEffects(list: ModEffect[]): ModEffect {
 export class Simulation {
   private readonly evolutionSeats: EvolutionMeter[];
   readonly event?: ChaosEventRules;
+  readonly classicRuleset?: SimOptions['classicRuleset'];
+  private classicBarrier: ClassicChoiceBarrier<CardId> | null = null;
+  private classicDecisionTick = 0;
+  private classicWave = 0;
   tick = 0;
   readonly rng: Rng;
   /** one per seat: 2 in 1v1, 4 in 2v2 (seat % 2 = team) */
@@ -72,6 +79,12 @@ export class Simulation {
   readonly log: Command[] = [];
 
   constructor(opts: SimOptions) {
+    if (opts.classicRuleset !== undefined) {
+      if (opts.classicRuleset !== CLASSIC_PREVIEW_RULESET || opts.event || opts.tutorialPractice) {
+        throw new Error('Invalid Classic preview rules');
+      }
+      this.classicRuleset = opts.classicRuleset;
+    }
     if (opts.event && (!isChaosEventRules(opts.event) || opts.decks.length !== 2)) throw new Error('Invalid event rules');
     this.event = opts.event ? { ...opts.event } : undefined;
     this.rng = new Rng(opts.seed);
@@ -319,6 +332,7 @@ export class Simulation {
 
   /** Queue a command. It is applied at the start of command.tick (or the next tick if late). */
   queue(cmd: Command) {
+    if (this.classicRuleset && (this.classicBarrier || cmd.type === 'pickMod' || cmd.tick < this.tick)) return;
     this.pending.push(cmd);
   }
 
@@ -330,6 +344,11 @@ export class Simulation {
     // deterministic order: by tick, then team, then type, then arrival
     due.sort((a, b) => a.tick - b.tick || a.team - b.team || a.type.localeCompare(b.type));
     for (const c of due) {
+      if (this.classicRuleset) {
+        const valid = c.type === 'play' ? this.canPlay(c.team, c.card, c.x, c.y)
+          : c.type === 'ability' ? this.canUseAbility(c.team, c.card) : { ok: false };
+        if (!valid.ok) continue;
+      }
       this.log.push({ ...c, tick: this.tick });
       if (c.type === 'play') this.play(c.team, c.card, c.x, c.y);
       else if (c.type === 'ability') this.useAbility(c.team, c.card, c.x, c.y);
@@ -1123,16 +1142,75 @@ export class Simulation {
     }
   }
 
+  get classicPreviewChoice() { return this.classicBarrier; }
+
+  /** Open a due preview barrier before any ordinary command at this world tick. */
+  prepareClassicTick(): ClassicChoiceBarrier<CardId> | null {
+    if (!this.classicRuleset || this.result) return null;
+    if (this.classicBarrier) return this.classicBarrier;
+    const wave = CLASSIC_PREVIEW_WAVES[this.classicWave];
+    if (!wave || this.tick !== ticks(wave.seconds)) return null;
+    const barrierId = ++this.classicWave;
+    const offers: ClassicSeatOffer<CardId>[] = [];
+    for (const player of this.players) {
+      const mods = player.deck.flatMap((card) => CARDS[card].modifiers.flatMap((mod) => {
+        const preview = classicPreviewModifier(mod);
+        return preview ? [preview] : [];
+      }));
+      const picked: ClassicModifications<CardId> = Object.fromEntries(
+        Object.entries(player.mods).flatMap(([card, list]) => list.length ? [[card, list[0]]] : []),
+      );
+      const options = rollClassicPair(player.deck, mods, picked, wave.weights, () => this.rng.next());
+      if (options) offers.push({ seat: player.seat, offerId: this.nextOfferId++, options });
+    }
+    if (!offers.length) return null;
+    // The barrier owns this tick; speculative local submissions at and
+    // beyond it were not confirmed. Online cancellation/epoch is future work.
+    this.pending = [];
+    this.classicBarrier = openClassicBarrier(barrierId, this.tick, this.classicDecisionTick, ticks(CLASSIC_PREVIEW_DECISION_SECONDS), offers);
+    return this.classicBarrier;
+  }
+
+  /** The owner of the match supplies a trusted, monotonic decision clock. */
+  advanceClassicPreviewClock(to: number): void {
+    if (!this.classicRuleset || !Number.isSafeInteger(to) || to < this.classicDecisionTick ||
+        !Number.isSafeInteger(to + ticks(CLASSIC_PREVIEW_DECISION_SECONDS))) return;
+    this.classicDecisionTick = to;
+    if (this.classicBarrier) this.classicBarrier = advanceClassicBarrier(this.classicBarrier, to);
+  }
+
+  submitClassicPreviewChoice(choice: ClassicChoiceInput): boolean {
+    const before = this.classicBarrier;
+    if (!before) return false;
+    this.classicBarrier = submitClassicChoice(before, choice);
+    return this.classicBarrier !== before;
+  }
+
+  private applyClassicResolution(barrier: ClassicChoiceBarrier<CardId>) {
+    for (const pick of barrier.resolved!) {
+      const slot = barrier.seats.find((seat) => seat.seat === pick.seat)!;
+      const mod = slot.options[pick.choice];
+      const player = this.players[pick.seat];
+      player.mods[mod.card] = [mod.id];
+      this.log.push({ type: 'pickMod', tick: this.tick, team: player.seat, offerId: pick.offerId, choice: pick.choice });
+      this.events.push({ type: 'modPicked', team: player.seat, modId: mod.id, auto: pick.automatic });
+    }
+    this.classicBarrier = null;
+  }
+
   /** Advance one fixed tick (1/20 s). Events from this tick are in `events`. */
   step() {
     if (this.result) return;
+    const classic = this.prepareClassicTick();
+    if (classic && !classic.resolved) return;
     this.events = [];
+    if (classic) this.applyClassicResolution(classic);
     for (const e of this.entities) { e.px = e.x; e.py = e.y; }
     for (const p of this.projectiles) { p.px = p.x; p.py = p.y; }
 
     this.applyCommands();
     this.updateEnergy();
-    this.updateOffers();
+    if (!this.classicRuleset) this.updateOffers();
     this.updateZones();
     this.updateLava();
     this.updateEntities();
@@ -2650,7 +2728,9 @@ export class Simulation {
   runToEnd(controller?: (sim: Simulation) => void, maxTicks = MAX_MATCH_TICKS): MatchResult {
     while (!this.result && this.tick < maxTicks) {
       controller?.(this);
+      const before = this.tick;
       this.step();
+      if (this.classicRuleset && this.tick === before) throw new Error('Classic preview requires an explicit decision driver');
     }
     return this.result!;
   }
@@ -2665,6 +2745,7 @@ export class Simulation {
     };
     num(this.tick); num(this.rng.state);
     if (this.event) { num(this.event.rotation); num(this.event.v); }
+    if (this.classicRuleset) { num(0x434c4153); num(this.classicWave); }
     for (const p of this.players) {
       num(p.energy); num(p.stars);
       for (const c of [...p.hand, ...p.queue]) for (let i = 0; i < c.length; i++) num(c.charCodeAt(i));

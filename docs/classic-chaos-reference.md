@@ -161,3 +161,58 @@ Likely files for that slice:
 
 No production imports, defaults, versions, schedules, rooms, or saves change
 in this prototype.
+
+## Opt-in core/replay preview slice
+
+Base: the exact preview branch before this prototype. An explicit
+`SimOptions.classicRuleset: 'classic-march-2026-preview-v1'` now exercises
+Classic directly in Simulation. It is not a Battle default yet and no
+HUD, relay, ticket, progress or existing playlist selects it.
+
+The new engine draws two candidate effects from the assigned deck and
+never offers a card selected earlier. The fifth wave is overtime only;
+Classic disables the legacy random three-choice schedule. A separate
+authority-supplied decision tick freezes world commands and timers, then
+applies all picks at the suspended world tick in seat order. The inferred
+11-second decision window and display-to-tick triggers are **provisional**
+on this series of tests. The existing overtime winning/energy policy, level
+scale, card access and existing effect balance remain unchanged. For this
+slice only, existing Rare/Epic/Legendary effects are mapped to the three
+Classic tiers; UNSTOPPABLE is not offered. Replace that test mapping with
+an original curated Common/Rare/Epic table, equalized stats and appropriate
+restricted deck policy before making Classic the new default.
+
+Offline Classic recordings are private-format v8. Only the explicit
+`playClassicPreviewReplay` entry point accepts them; legacy/default
+`ReplayRunner` verification is unchanged and rejects v8. The Classic
+verifier regenerates each offered pair and requires all of that tick's
+canonical choices in ascending seat order. No play or ability may enter
+the settlement tick, and invalid or missing picks fail verification.
+Identical effective choices, including a left timeout or manual left,
+have the same world replay outcome; display-only timeout metadata is not
+stored. Ordinary post-resume commands are queued one tick at a time when
+replaying to avoid losing them with speculative pre-barrier inputs.
+
+Cutover targets, not changes in this branch:
+
+- `apps/chaos-clash/src/main.ts`, `game/match.ts`, `ui/menus.ts` and
+  `ui/hud.ts` (with `ui/battleHudState.ts`): make the ordinary Battle entry
+  select Classic after the full gate. Show two legal offer choices, a
+  decision-clock countdown and a visibly paused playfield; block inputs
+  and discard in-flight taps while it is paused. Do not add a Classic
+  mode tile and do not expose Legacy as an alternate playable playlist.
+- `apps/chaos-clash/src/online/flow.ts`, `connection.ts` and `ranked.ts`,
+  `packages/chaos-online/src/{lockstep,room,protocol}.ts`: adopt the room
+  barrier/epoch contract above, including canonical acknowledgements,
+  private offers, expiry/rejoin and play cancellation. The current stock
+  lockstep cannot drive Classic without that change.
+- `apps/chaos-relay/src/{worker,directory,publicQueue}.ts` and signed bot/
+  tournament admission and verification: pin rules on issued tickets,
+  make new default tickets use Classic only when replay verification
+  enforces that exact format, and preserve historical rules for replay
+  or still-valid issued tickets only. Do not accept v8 in existing signed
+  reward paths. Verify older clients receive reload, not a silent downgrade.
+- Verify version cutover, deck/eligibility and balance, ordinary and
+  overtime endings, timed UI, reconnect/2v2, both browser viewports, and
+  signed progression before any default switch. This preview does not
+  implement those gates yet.

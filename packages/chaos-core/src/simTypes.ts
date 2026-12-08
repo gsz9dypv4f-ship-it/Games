@@ -355,6 +355,8 @@ export interface MatchResult {
 
 export interface SimOptions {
   seed: number;
+  /** Explicitly opt a local/test match into the unshipped Classic ruleset. */
+  classicRuleset?: typeof import('./classicPreviewRules').CLASSIC_PREVIEW_RULESET;
   /** Authoritative stamp; absent for standard matches. */
   event?: ChaosEventRules;
   /** one deck per seat: 2 (1v1) or 4 (2v2: seats 0 + 2 vs 1 + 3) */
