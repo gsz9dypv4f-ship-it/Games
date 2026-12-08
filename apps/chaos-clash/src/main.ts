@@ -1,3 +1,4 @@
+import { registerOfflineCache, setUpdateBusy } from './swUpdate';
 import { localReplay, recordHistory } from './matchHistory';
 // Chaos Clash - Phase 2 (visual overhaul): battle vs bot.
 import './preview'; // first: the preview copy keeps its own save (no-op in the live game)
@@ -143,17 +144,9 @@ export function insideScroller(t: HTMLElement | null): boolean {
   return false;
 }
 
-/** Update D: the offline cache (public build: dist/sw.js). Registering also makes the browser
- *  check for a new version on every launch; the page itself always comes from the network
- *  first, so an update shows on the very next start. Off under automation unless ?sw. */
-function registerOfflineCache() {
-  if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return;
-  if (navigator.webdriver && !new URLSearchParams(location.search).has('sw')) return;
-  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).then((r) => r.update()).catch((err) => console.warn('offline cache unavailable', err));
-}
-
 async function main() {
-  registerOfflineCache();
+  // the offline cache; after an update this waits for the new version's cache (src/swUpdate.ts)
+  await Promise.race([registerOfflineCache(), new Promise((r) => setTimeout(r, 10_000))]);
   initInstall();
   const root = document.createElement('div');
   root.className = 'cc-root';
@@ -199,6 +192,7 @@ async function main() {
     if (!on && pendingInvite) { const inv = pendingInvite; pendingInvite = null; if (Date.now() - inv.at < 120_000) setTimeout(() => showInvite(menus, inv, () => online.join(inv.code, inv.team)), 1200); }
   };
   lockForGame(() => inBattle);
+  setUpdateBusy(() => inBattle);
   const caps = detectCapabilities();
   // Auto: Chromebooks and weak machines start on Low, phones and tablets on Medium, other
   // computers on High; in battle Auto then drops a tier if the frame rate keeps dipping

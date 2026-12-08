@@ -35,6 +35,10 @@ export function swPlugin(): Plugin {
         .replace('__VERSION__', version).replace('__ASSETS__', JSON.stringify(assets))
         .replace('__IMMUTABLE__', JSON.stringify([...fingerprinted].filter((file) => file in assets).sort()));
       writeFileSync(join(outDir, 'sw.js'), src);
+      // stamp the page with the same version, so a launch can tell when an older offline cache
+      // (from before an update) is still in charge and wait for the new one (src/swUpdate.ts)
+      const page = join(outDir, 'index.html');
+      try { writeFileSync(page, readFileSync(page, 'utf8').replace('__CC_BUILD__', version)); } catch { /* no page in this build */ }
     },
   };
 }

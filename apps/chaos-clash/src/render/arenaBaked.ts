@@ -1,9 +1,8 @@
 // Four Astra arenas follow the same projected-ground + vertex-colour layout as Sunny Park.
 // Geometry, camera, placement and simulation stay separate; absent files leave the old theme in place.
+import { makeGLTFLoader } from './gltf';
 import * as THREE from 'three/webgpu';
 import { arenaKTX2Loader } from './arenaTextureLoader';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { abs, float, mix, normalLocal, positionLocal, step, texture, vec2 } from 'three/tsl';
 import { ARENA, towerSpots } from '@games/chaos-core';
 import { createArenaBakeCache, parseArenaBakeLayout, type ArenaBakeLayout, type BakeRegion, type BakedArenaId, type ArenaBakeTier } from './arenaBakedAssets';
@@ -34,7 +33,7 @@ async function fetchFile(url: string, signal: AbortSignal) {
 }
 
 async function loadGeometry(url: string, signal: AbortSignal, withColor: boolean) {
-  const doc = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await (await fetchFile(url, signal)).arrayBuffer(), url.slice(0, url.lastIndexOf('/') + 1));
+  const doc = await makeGLTFLoader().parseAsync(await (await fetchFile(url, signal)).arrayBuffer(), url.slice(0, url.lastIndexOf('/') + 1));
   const meshes: THREE.Mesh[] = [];
   doc.scene.updateMatrixWorld(true);
   doc.scene.traverse((node) => { if ((node as THREE.Mesh).isMesh) meshes.push(node as THREE.Mesh); });

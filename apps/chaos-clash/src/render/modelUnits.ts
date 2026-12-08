@@ -7,9 +7,10 @@
 //    has them; otherwise the unit gets a gentle procedural bob and lean.
 // Only a few of these are ever alive (GOD cards are unique), so each gets its
 // own clone; no instancing needed.
+import { makeGLTFLoader } from './gltf';
 import * as THREE from 'three/webgpu';
 import { CARDS, type CardDef, type CardId, type Entity, type Simulation } from '@games/chaos-core';
-import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { toWorld } from './coords';
 import { DRAW_SCALE } from './unitSize';
@@ -21,7 +22,7 @@ export function loadModel(file: string): Promise<GLTF> {
   let p = cache.get(file);
   if (!p) {
     const url = /^(blob:|data:|https?:)/.test(file) ? file : BASE + file.replace(/^\//, '');
-    p = new GLTFLoader().loadAsync(url);
+    p = makeGLTFLoader().loadAsync(url);
     cache.set(file, p);
   }
   return p;

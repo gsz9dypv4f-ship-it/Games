@@ -1,5 +1,5 @@
+import { makeGLTFLoader } from './gltf';
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeScanInstances, packPose, commitPose, type Scan, type ScanInstances } from './scans';
 import type { PartPose } from '../models/kit';
 
@@ -42,7 +42,7 @@ export class StormwakeCrest {
  * head pivot and feed it the same pose as the body in flight, dive and death. */
 export async function prepareStormwakeCrest(scene:THREE.Scene,scan:Scan,cancelled:()=>boolean){
   if(scan.rig!=='wyrm'||scan.skin||!scan.bones.head)return;
-  const loaded=await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'models/evolution/stormwake.glb');
+  const loaded=await makeGLTFLoader().loadAsync(import.meta.env.BASE_URL+'models/evolution/stormwake.glb');
   const meshes:THREE.Mesh[]=[];
   loaded.scene.traverse(n=>{if((n as THREE.Mesh).isMesh)meshes.push(n as THREE.Mesh);});
   const clean=()=>{
