@@ -149,6 +149,7 @@ jobs:
         # feature switches the owner turned on for the live game with the release (2026-12-07):
         # season pass, evolutions and card masteries (same settings as the preview server)
         run: |
+          set -o pipefail
           npx wrangler deploy --var SEASON_START_UTC:2026-12-07 --var EVOLUTION_PREVIEW:1 --var CARD_MASTERY:1 2>&1 | tee deploy.log
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
           if [ -z "$url" ]; then
@@ -162,8 +163,13 @@ jobs:
       - name: Check the relay answers
         if: steps.check.outputs.on == 'true'
         run: |
-          for i in 1 2 3 4 5 6; do curl -fsS "${{ steps.deploy.outputs.url }}/health" && exit 0; sleep 10; done
-          echo "::error::The relay was deployed but does not answer yet."; exit 1
+          protocol=$(sed -nE 's/^export const PROTOCOL_VERSION = ([0-9]+);$/\1/p' packages/chaos-online/src/protocol.ts)
+          test -n "$protocol"
+          for i in 1 2 3 4 5 6; do
+            curl -fsS "${{ steps.deploy.outputs.url }}/health" | jq -e --argjson p "$protocol" '.ok == true and .service == "chaos-clash-relay" and .protocol == $p' && exit 0
+            sleep 10
+          done
+          echo "::error::The new relay protocol is not healthy. The website will not be deployed."; exit 1
 
   # A separate test server for the preview copy only: the preview branch's relay, deployed as its own
   # Worker (chaos-clash-relay-preview) with its own storage, so the preview never talks to the live
@@ -223,8 +229,8 @@ jobs:
           echo "::warning::The preview relay does not answer yet."; exit 1
 
   deploy:
-    # runs even when the relay was skipped or failed: the game then ships with online switched off
-    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.checks.result == 'success' && (needs.e2e.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.quick && needs.e2e.result == 'skipped'))
+    # Never publish a new client against an unhealthy, skipped, or old live relay.
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.checks.result == 'success' && needs.relay.result == 'success' && needs.relay.outputs.url != '' && (needs.e2e.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.quick && needs.e2e.result == 'skipped'))
     needs: [checks, e2e, relay, relay-preview]
     runs-on: ubuntu-latest
     timeout-minutes: 20

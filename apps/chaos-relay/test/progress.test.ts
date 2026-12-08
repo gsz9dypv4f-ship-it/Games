@@ -4,7 +4,7 @@
 // the server's copy, and online rooms use the server's card levels, never the phone's.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, dayNumber, deckLevels, newProfile, MAX_MATCH_TICKS, profileFromProgress, progressOf,
+  Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, dayNumber, deckLevels, newProfile, MAX_MATCH_TICKS, PLAYER_MAX_LEVEL, LEVELS, profileFromProgress, progressOf,
   Simulation, towerLevel, TROPHY_ROAD, questDay, questWeek, type BotMatchRecord, type CardId, type Profile, type ProgressOp, type ServerProgress,
 } from '@games/chaos-core';
 import { PROTOCOL_VERSION, type Hello, type ServerMsg } from '@games/chaos-online';
@@ -298,18 +298,32 @@ describe('server-stored progress', () => {
   });
   it('relays only authenticated equipped earned emotes, not a client Hello assertion', async () => {
     const owner = newPlayer(), guest = newPlayer(), p = newProfile(889);
+    // This fixture tests emote ownership, not whether a level-one deck can win
+    // three random ladder matches. Use an experienced local player with no
+    // verified trophies; the emote still has to be earned through real replays.
     p.tutorial = 'done';
-    for (const c of p.deck) p.cards[c] ??= { level: 1, count: 0 };
-    await api('sync', { ...owner, migrate: progressOf(p), ops: [] });
+    p.level = PLAYER_MAX_LEVEL;
+    for (const c of p.deck) p.cards[c] = { level: LEVELS.max, count: 0 };
+    const first = await api('sync', { ...owner, migrate: progressOf(p), ops: [] });
+    expect(first.cut).toEqual([]);
+    expect(first.vtrophies).toBe(0);
+    const profile = profileFromProgress(first.progress);
+    const i = TROPHY_ROAD.findIndex((m) => m.reward.type === 'cosmetic' && m.reward.id === 'yeticheer');
+    expect(first.progress.road.claimed).not.toContain(i);
+    const required = TROPHY_ROAD[i]!.trophies;
     let verified = 0;
-    for (let i = 0; i < 16 && verified < 90; i++) {
+    for (let battle = 0; battle < 12 && verified < required; battle++) {
       const m = await api('match', owner) as unknown as { match: string; seed: number; botTrophies: number };
-      const r = await api('result', { ...owner, match: m.match, record: playBattle(p, m.seed, m.botTrophies) });
+      const record = playBattle(profile, m.seed, m.botTrophies);
+      const r = await api('result', { ...owner, match: m.match, record });
       expect(r.verified).toBe(true);
+      if (record.result.winner === 0) {
+        expect(r.outcome).toBe('win');
+        expect(Number(r.vtrophies)).toBeGreaterThan(verified);
+      }
       verified = Number(r.vtrophies);
     }
-    expect(verified).toBeGreaterThanOrEqual(90);
-    const i = TROPHY_ROAD.findIndex((m) => m.reward.type === 'cosmetic' && m.reward.id === 'yeticheer');
+    expect(verified).toBeGreaterThanOrEqual(required);
     const equipped = await api('sync', { ...owner, ops: [op({ t: 'road', i }), op({ t: 'emoteSlots', ids: ['laugh', 'yeticheer'] })] });
     expect(equipped.rejected).toEqual([]);
     const sockets: WebSocket[] = [];

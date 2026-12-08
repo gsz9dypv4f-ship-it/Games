@@ -51,7 +51,10 @@ export function foundIn(id: CardId): string {
   const special = SPECIAL_DROPS.find((drop) => drop.card === id);
   if (special) {
     const kinds = (Object.keys(special.chance) as ChestKind[]).filter((k) => (special.chance[k] ?? 0) > 0);
-    if (kinds.length) return `${kinds.map((k) => CHESTS[k].name).join(' or ')} · any arena`;
+    if (kinds.length) {
+      const odds = kinds.map((k) => `${CHESTS[k].name} (${((special.chance[k] ?? 0) * 100).toFixed(1)}%)`).join(' or ');
+      return `${odds} · any arena · eligible codes`;
+    }
   }
   if (CARDS[id].rarity === 'god') return 'Rare Chaos Chest drops or eligible codes';
   const a = ARENAS.find((x) => x.cards.includes(id));

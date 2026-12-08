@@ -1,3 +1,4 @@
+import { TitanSnapFx } from '../render/titanSnapFx';
 import { cardBackArt } from '../ui/cosmetics';
 // One battle: owns the simulation, the bot, and the per-match renderers/HUD.
 // The simulation advances at a fixed 20 ticks/s; rendering interpolates
@@ -97,6 +98,7 @@ export class Match {
   /** TEST/DEMO HOOK: a bot that plays the human side */
   autopilot: Bot | null = null;
   private endTimer = -1;
+  private readonly titanSnap?:TitanSnapFx;
   private ended = false;
   private time = 0;
   /** presentation clock for poses (holds still during hit-stop) */
@@ -131,6 +133,7 @@ export class Match {
       });
     }
     const selected = (card:CardId) => this.sim.players.some(p=>p.deck.includes(card));
+    if (this.sim.players.some(p=>p.deck.some(c=>String(c)==='titan'))) this.titanSnap=new TitanSnapFx(view.scene,(mesh)=>view.warmObject(mesh));
     if (selected('checkoutChaos') || selected('stampSlam')) {
       this.draftSpellFx = new DraftSpellFx(view.scene, ARENA, (import.meta.env.BASE_URL || '/')+'fx/checkout-stamp-atlas.webp');
     }
@@ -274,6 +277,7 @@ export class Match {
     this.magmaMailFx?.draw(displayTick);
     this.units.update(this.sim, alpha, this.animTime, animDt, this.view.camera);
     this.modelUnits.update(this.sim, alpha, this.animTime, animDt);
+    this.titanSnap?.update(this.animTime,id=>this.units.snapGauntlet(id));
     this.finale?.draw((this.sim.tick+alpha)*DT,this.view.camera,this.view.width,this.view.height);
     this.fx.update(dt, this.sim, alpha, this.view.camera, this.view.width, this.view.height);
     this.hud.update(dt, alpha);
@@ -326,6 +330,7 @@ export class Match {
       moonletTip:id=>this.units.moonletTip(id),
       onWarning:id=>this.units.noteMoonfallWindup(id,this.animTime),
     });
+    this.titanSnap?.consume(events,this.animTime,id=>this.units.snapDustPoint(id));
     this.units.onEvents(events, this.animTime); // the pose clock (see hit-stop)
     this.hud.onEvents(events);
     // Only suppress ordinary barks where an accepted event in this tick supplies their replacement.
@@ -383,7 +388,10 @@ export class Match {
           else audio.spell(ev.card,ev.phase);
           break;
         }
-        case 'ability': if(ev.card!=='theGrandBrass')audio.unit(ev.card,'ability');this.fx.ability(ev,this.sim);break;
+        case 'ability': if(ev.card!=='theGrandBrass'&&String(ev.card)!=='titan')audio.unit(ev.card,'ability');this.fx.ability(ev,this.sim);break;
+        case 'snap_charge': audio.titanSnap(ev.id,'charge');break;
+        case 'snap_cancel': audio.titanSnap(ev.id,'cancel');break;
+        case 'snap_release': audio.titanSnap(ev.id,'release');break;
         case 'magma-mail':audio.spell('magmaMail',ev.phase==='route'?'cast':'impact');break;
         case 'magma-seal':audio.frontierCue('magmaMail','seal');break;
         case 'checkout-trolley':audio.frontierCue('checkoutChaos','trolley');break;
@@ -456,6 +464,7 @@ export class Match {
   dispose() {
     audio.clearFrontierSignatures();
     this.view.warmOnResize = false;
+    if(this.titanSnap){this.titanSnap.dispose();audio.stopTitanSnaps();}
     this.units.dispose();
     this.modelUnits.dispose();
     this.fx.dispose();

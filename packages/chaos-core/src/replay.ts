@@ -10,14 +10,15 @@ import { NEXT_CARD_IDS } from './expansionNextCatalogue';
 import { MAX_MATCH_TICKS, Simulation, type Command, type MatchResult, type SimOptions } from './sim';
 
 // bump whenever card stats or rules change how a recorded match plays out (v2: balance pass after the no-draw rule)
-export const REPLAY_VERSION = 6;
+export const REPLAY_VERSION = 7;
 
 /** Older records contain fixed decks and commands. Expansion cards require v6. */
 export function supportedReplayVersion(replay: Pick<Replay,'v'|'options'>): boolean {
   if (replay.v === REPLAY_VERSION) return true;
+  if (replay.v === 6) return Array.isArray(replay.options?.decks) && replay.options.decks.every(deck => Array.isArray(deck) && !deck.some(card => String(card) === 'titan'));
   if (replay.v !== 5 && !(replay.v === 4 && replay.options.evolutions === undefined)) return false;
   const decks = replay.options?.decks;
-  return Array.isArray(decks) && decks.every(deck=>Array.isArray(deck)&&deck.every(card=>!NEXT_CARD_IDS.some(id=>id===card)));
+  return Array.isArray(decks) && decks.every(deck=>Array.isArray(deck)&&deck.every(card=>String(card)!=='titan'&&!NEXT_CARD_IDS.some(id=>id===card)));
 }
 export const CHECKPOINT = 100; // ticks (5 s)
 

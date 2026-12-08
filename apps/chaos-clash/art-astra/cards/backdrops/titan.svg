@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 600">
+ <defs>
+  <radialGradient id="base" cx=".57" cy=".35" r=".76"><stop stop-color="#aa6d7d"/><stop offset=".35" stop-color="#683f66"/><stop offset=".75" stop-color="#242843"/><stop offset="1" stop-color="#15182d"/></radialGradient>
+  <radialGradient id="aureole"><stop stop-color="#ffc77d" stop-opacity=".88"/><stop offset=".31" stop-color="#d993a8" stop-opacity=".42"/><stop offset="1" stop-color="#d993a8" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ray" x2="0" y2="1"><stop stop-color="#f7be78" stop-opacity=".78"/><stop offset="1" stop-color="#aa94f8" stop-opacity="0"/></linearGradient>
+ </defs>
+ <rect width="480" height="600" fill="url(#base)"/>
+ <ellipse cx="295" cy="200" rx="250" ry="229" fill="url(#aureole)"/>
+ <path d="m293 187 50-187h46zm0 0L90 0H48zm0 0L480 79v-36zm0 0 187 139v78zm0 0L142 600H64z" fill="url(#ray)" opacity=".35"/>
+ <circle cx="293" cy="187" r="129" fill="none" stroke="#ffe1aa" stroke-width="1.6" opacity=".37"/>
+ <circle cx="293" cy="187" r="145" fill="none" stroke="#ffe1aa" stroke-width=".8" opacity=".18"/>
+ <path d="M74 138l3 10 10 3-10 3-3 10-3-10-10-3 10-3zm334 169 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM80 377l3 8 8 3-8 2-3 8-2-8-8-2 8-3zm310 118 3 8 8 3-8 2-3 8-2-8-8-2 8-3z" fill="#ffdfa1" opacity=".65"/>
+</svg>

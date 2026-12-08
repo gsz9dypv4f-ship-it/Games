@@ -76,3 +76,24 @@ Re-run it after changing a source file or a budget/skeleton in the script.
 | void-colossus.glb | Void Colossus (Mythic, upcoming card) — ~38k tris, not rigged |
 
 Preview of the two upcoming cards: _raven-queen-void-colossus-preview.jpg
+
+### Titan model swap
+`titan.glb` here is the private source intake, not a file the browser downloads.
+The shipped Titan uses an original rig assembled from three CC0 Mint Modeler
+assets, credited in Settings. The code-built Titan remains the fallback when
+scanned models are disabled or the asset is unavailable. No raw private source
+asset belongs in Git or in the public build.
+
+To swap: author two LODs from the source with their feet at y=0, normalized
+height 1, and forward +Z. Use one skinned draw, team armour mask, and the
+standard `idle`, `walk`, `attack`, `hit`, `death`, `deploy` clips plus
+`ability` (the 1.5s raising/charge motion), `snap_release` (finger flick and
+recovery). The thumb and middle finger must have independent joints. Put the
+`FX_Snap` empty directly under the gauntlet joint, at the point where the snap
+occurs. Preserve this empty when optimizing. Keep under 16k/6k triangles and
+1024/512 texture sizes (high/low). Use the existing external-model packer and a
+lazy `titan` entry in `public/models/manifest.json`, committing only the
+optimized `titan.high.glb`, `titan.low.glb`, their manifest entry, and
+replacement framed + transparent portraits. Both models share their rig so
+the low LOD can safely serve as the outline. Card data and online rules stay
+unchanged when replacing the model.

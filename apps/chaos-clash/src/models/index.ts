@@ -44,6 +44,7 @@ export const CARD_MODEL: Partial<Record<CardId, UnitModelKind>> = {
   zeppelinZapper:'zeppelinZapper',theGrandBrass:'theGrandBrass',
   // the GOD card (registered by chaos-core's godCards.ts, outside the static CardId union)
   ['reactorRex' as CardId]: 'reactorRex',
+  ['titan' as CardId]: 'titan',
 };
 
 const cache = new Map<string, BuiltPart[]>();

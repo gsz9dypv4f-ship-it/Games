@@ -372,6 +372,15 @@ export class Simulation {
   // ------------------------------------------------------------------ Mythic abilities
 
   /** Can `team` use `card`'s ability right now? (button shown / bot rule) */
+  private snapCaster(seat: Seat, card: CardId): Entity | undefined {
+    return this.entities.find(e => e.alive && e.owner === seat && e.card === card && e.kind === 'unit'
+      && e.variant === 'normal' && !e.clone && !e.snapSpent && !e.deployTicks && !this.snapInterrupted(e));
+  }
+
+  private snapInterrupted(e: Entity): boolean {
+    return !!(e.frozen || e.stunned || e.disabled || e.sirenTurn);
+  }
+
   canUseAbility(seat: Seat, card: CardId): { ok: boolean; reason?: string } {
     const def = CARDS[card];
     const p = this.players[seat];
@@ -381,6 +390,7 @@ export class Simulation {
     if (!this.entities.some((e) => e.alive && e.owner === seat && e.card === card && e.kind !== 'tower')) return { ok: false, reason: 'not on the field' };
     if (def.ability.effect.kind==='finale' && !this.entities.some(e=>e.alive&&e.owner===seat&&e.card===card&&!e.disabled&&!e.frozen&&!e.stunned&&(e.finaleUntil??0)<=this.tick))
       return {ok:false,reason:'caster interrupted'};
+    if (def.ability.effect.kind === 'snap' && !this.snapCaster(seat, card)) return { ok: false, reason: 'Snap already used or caster unavailable' };
     if ((p.abilityReady[card] ?? 0) > this.tick) return { ok: false, reason: 'cooling down' };
     if (p.energy < (def.ability.cost ?? 2) * ENERGY_UNIT) return { ok: false, reason: 'not enough energy' };
     return { ok: true };
@@ -404,6 +414,15 @@ export class Simulation {
     p.abilitiesUsed++;
     const own = this.entities.filter((e) => e.alive && e.owner === seat && e.card === card && e.kind !== 'tower');
     const ef = ab.effect;
+    if (ef.kind === 'snap') {
+      const caster = this.snapCaster(seat, card)!;
+      caster.snapSpent = true;
+      caster.snapUntil = this.tick + ticks(ef.charge);
+      caster.targetId = -1;
+      this.events.push({type:'snap_charge',team,id:caster.id,x:caster.x,y:caster.y});
+      this.events.push({type:'ability',team,seat,card,ids:[caster.id]});
+      return;
+    }
     for (const u of own) {
       if (ef.kind === 'heal') u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * ef.fraction));
       else if (ef.kind === 'shield') u.shield += ef.amount;
@@ -1078,6 +1097,32 @@ export class Simulation {
 
   // ------------------------------------------------------------------ the tick
 
+  private cancelSnap(e: Entity) {
+    if (e.snapUntil === undefined) return;
+    e.snapUntil = undefined;
+    this.events.push({type:'snap_cancel',team:e.team,id:e.id,x:e.x,y:e.y});
+  }
+
+  /** Resolve after impacts so an interruption on the release tick still wins. */
+  private updateSnap() {
+    for (const caster of this.entities) {
+      if (caster.snapUntil === undefined) continue;
+      if (!caster.alive || this.result || this.snapInterrupted(caster)) { this.cancelSnap(caster); continue; }
+      if (this.tick < caster.snapUntil) continue;
+      caster.snapUntil = undefined;
+      if (caster.fx.snapGuard) caster.shield += caster.fx.snapGuard;
+      this.events.push({type:'snap_release',team:caster.team,id:caster.id,x:caster.x,y:caster.y});
+      for (const troop of this.entities) {
+        if (!troop.alive || troop.kind !== 'unit' || troop === caster) continue;
+        this.cancelSnap(troop);
+        troop.alive = false;
+        troop.hp = 0;
+        // A disappearance is not a normal death: no eggs, splits, blasts or other death triggers.
+        this.events.push({type:'snap_vanish',team:troop.team,id:troop.id,card:troop.card,variant:troop.variant,x:troop.x,y:troop.y});
+      }
+    }
+  }
+
   /** Advance one fixed tick (1/20 s). Events from this tick are in `events`. */
   step() {
     if (this.result) return;
@@ -1094,6 +1139,7 @@ export class Simulation {
     this.actor = -1;
     this.updateProjectiles();
     this.updatePretzels();
+    this.updateSnap();
     this.separate();
     // drop dead entities (keeps id order)
     if (this.entities.some((e) => !e.alive)) this.entities = this.entities.filter((e) => e.alive || e.kind === 'tower');
@@ -1756,10 +1802,12 @@ export class Simulation {
       if (!e.alive) continue;
       this.actor = e.owner;
       e.lastHit++;
+      if (e.snapUntil !== undefined && this.snapInterrupted(e)) this.cancelSnap(e);
       if (e.frozen > 0) e.frozen--;
       if (e.stunned > 0) e.stunned--;
       if (e.slowed > 0) e.slowed--;
       if (e.disabled > 0) e.disabled--;
+      if (e.snapUntil !== undefined) continue;
       if (e.mindHackCd > 0) e.mindHackCd--;
       if (e.boost > 0) e.boost--;
       if (e.hidden && e.hidden > 0 && --e.hidden === 0) this.events.push({ type: 'reveal', id: e.id });
@@ -2545,7 +2593,7 @@ export class Simulation {
       for (let j = i + 1; j < list.length; j++) {
         const b = list[j];
         if (!b.alive || a.flying !== b.flying || a.tunnelling || b.tunnelling) continue;
-        const aMoves = a.kind === 'unit', bMoves = b.kind === 'unit';
+        const aMoves = a.kind === 'unit' && a.snapUntil === undefined, bMoves = b.kind === 'unit' && b.snapUntil === undefined;
         if (!aMoves && !bMoves) continue;
         const r = a.radius + b.radius;
         const dx = b.x - a.x, dy = b.y - a.y;
@@ -2632,6 +2680,7 @@ export class Simulation {
       if(String(e.card)==='bumperworks'){num(e.bumperReadyAt??0);num(e.bumperCushioned?1:0);}
       if(String(e.card)==='whistleworks')num(e.shots??0);
       if(String(e.card)==='theGrandBrass')num(e.finaleUntil??0);
+      if(String(e.card)==='titan'){num(e.snapUntil??0);num(e.snapSpent?1:0);num(e.frozen);num(e.stunned);num(e.disabled);}
       if(String(e.card)==='jetRinkCourier'&&(e.jetLacesSpent||e.jetNoBrakesSpent)){
         num(e.jetLacesSpent?1:0);num(e.jetNoBrakesSpent?1:0);
       }

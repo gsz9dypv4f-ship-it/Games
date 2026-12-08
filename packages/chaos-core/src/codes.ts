@@ -43,6 +43,7 @@ export const SECRET_CODES: SecretCode[] = [
   { note: 'Storm Wyrm + 500 copies', salt: '6a0fb27ac98614d8', hash: '5200de749ca9669acc51ea710dd788cb42c85b7cd2a00f4f60eeee567ad24b8b', reward: { type: 'card', card: 'stormWyrm', count: 500 } },
   { note: 'GOD card Dexter (saved until the card arrives)', salt: '88f52287a59beb0a', hash: 'ce8b38d03eecf7d1355549ca79d8372a6c080afa79b1ca4daec5e6daf88fc316', reward: { type: 'card', card: 'dexter' } },
   { note: 'GOD card Reactor Rex (saved until the card arrives)', salt: '6f8e8ef51dd271de', hash: '2a62d46e80d1812d88eaaf49cd65fcfcd152af5b11ac750c575f157be9f6a376', reward: { type: 'card', card: 'reactorRex' } },
+  { note: 'GOD card Titan', salt: '41d15ad2d10ee934', hash: 'cadaf1f980064a90e76150e7ff01033c180af622f7077da0f68533ce21df6e77', reward: { type: 'card', card: 'titan' } },
   { note: '1 Chaos Chest, opens at once', salt: 'e5b86f89866f4d30', hash: '187380d780cc8d4a83f521b6b65aef6f4e75e06f680571a9fb1befdabb4a2341', reward: { type: 'chests', kind: 'chaos', count: 1, open: true } },
   { note: '5 Chaos Chests', salt: '1238368d1a6f06a8', hash: '479fc3587934bc8978fe73d7088820704ff3640bc0cd80ca30656658a62e43e5', reward: { type: 'chests', kind: 'chaos', count: 5 } },
   { note: '20 Chaos Chests', salt: '5800ecb8b23608ac', hash: '786fa0f72ef30bd66423ffbba1f739449b1f9ef6515a15d057f8625f07527bc4', reward: { type: 'chests', kind: 'chaos', count: 20 } },

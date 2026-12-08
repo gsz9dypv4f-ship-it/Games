@@ -8,6 +8,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
+import { PROTOCOL_VERSION } from '@games/chaos-online';
+
 const DIR = process.env.UPGRADE_DIR!, OUT = process.env.UPGRADE_OUT!, PORT = Number(process.env.UPGRADE_PORT ?? 8798);
 const url = `http://127.0.0.1:${PORT}`;
 let stop = () => {};
@@ -26,7 +28,7 @@ beforeAll(async () => {
 afterAll(() => stop());
 
 async function api(path: string, body: Record<string, unknown>) {
-  const r = await fetch(`${url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(body) });
+  const r = await fetch(`${url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ cv: PROTOCOL_VERSION, ...body }) });
   return { status: r.status, body: (await r.json()) as Record<string, any> };
 }
 
