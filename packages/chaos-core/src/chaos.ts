@@ -346,6 +346,12 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
 };
 
 // Reactor Rex is a GOD card added from data (godCards.ts), so its upgrades are added by id
+(CHAOS as Record<string, Four>).titan = four(
+  { key: 'gauntlet-plating', name: 'Gauntlet Plating', description: '+12% health', icon: 'shield', effect: { hpMult: 1.12 } },
+  { key: 'astral-guard', name: 'Astral Guard', description: 'Deploys with a 500 HP shield', icon: 'shield', effect: { shield: 500 } },
+  { key: 'aftershock', name: 'Aftershock', description: 'Punches also stagger nearby ground troops', icon: 'stun', effect: { stompRadius: 1.7, stompStun: .3, stompDamage: .25 } },
+  { key: 'last-one-standing', name: 'Last One Standing', description: 'A completed Snap gives Titan a 1,100 HP shield', icon: 'shield', effect: { snapGuard: 1100 } },
+);
 (CHAOS as Record<string, Four>).reactorRex = four(
     { key: 'tremor', name: 'Tremor Steps', description: 'Bigger stomps that stun troops longer', icon: 'stun', effect: { stompRadius: 2.6, stompStun: 0.6 } },
     { key: 'hide', name: 'Reactor Hide', description: 'Reflects 30% of damage back at attackers', icon: 'reflect', effect: { reflect: 0.3 } },

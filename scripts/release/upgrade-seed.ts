@@ -15,6 +15,8 @@ import {
   type BotMatchRecord, type Profile, type ServerProgress,
 } from '@games/chaos-core';
 
+import { PROTOCOL_VERSION } from '@games/chaos-online';
+
 const DIR = process.env.UPGRADE_DIR!, OUT = process.env.UPGRADE_OUT!, PORT = Number(process.env.UPGRADE_PORT ?? 8798);
 const url = `http://127.0.0.1:${PORT}`;
 let stop = () => {};
@@ -35,7 +37,7 @@ afterAll(() => stop());
 
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
 async function api(path: string, body: Record<string, unknown>) {
-  const r = await fetch(`${url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(body) });
+  const r = await fetch(`${url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ cv: PROTOCOL_VERSION, ...body }) });
   return { status: r.status, body: (await r.json()) as Record<string, any> };
 }
 const DECK = ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider'] as const;
@@ -86,5 +88,5 @@ it('fills the live relay like real players do', async () => {
   expect((await api('friend', { id: leo.id, key: leo.key, op: 'add', who: `${mia.name}#${mia.tag}` })).status).toBe(200);
   expect((await api('friend', { id: mia.id, key: mia.key, op: 'accept', who: leo.id })).status).toBe(200);
   const top = (await api('top', { id: leo.id, key: leo.key })).body;
-  writeFileSync(OUT, JSON.stringify({ players, top: top.top, liveVersion: (await (await fetch(`${url}/health`)).json()) }, null, 1));
+  writeFileSync(OUT, JSON.stringify({ players, top: top.top, protocol: PROTOCOL_VERSION, liveVersion: (await (await fetch(`${url}/health`)).json()) }, null, 1));
 }, 300_000);

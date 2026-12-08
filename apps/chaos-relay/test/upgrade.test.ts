@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   Bot, BOT_MATCH_VERSION, botBrainSeed, botMatchOptions, deckLevels, MAX_MATCH_TICKS, newProfile, profileFromProgress, progressOf, Simulation, towerLevel,
-  type BotMatchRecord, type Profile, type ServerProgress,
+  type BotMatchRecord, type CardId, type Profile, type ServerProgress,
 } from '@games/chaos-core';
 import { PROTOCOL_VERSION } from '@games/chaos-online';
 
@@ -23,7 +23,7 @@ type Seeded = { id: string; key: string; name: string; tag: string; vtrophies: n
 describe.skipIf(!DIR || !SEED)('upgrade from the live relay (release rehearsal)', () => {
   let stop = () => {};
   const queued: Record<string, string> = {};
-  let seed: { players: Seeded[]; top: Array<{ name: string; tag: string; trophies: number }> };
+  let seed: { protocol: number; players: Seeded[]; top: Array<{ name: string; tag: string; trophies: number }> };
   beforeAll(async () => {
     seed = JSON.parse(readFileSync(SEED!, 'utf8'));
     const cwd = fileURLToPath(new URL('..', import.meta.url));
@@ -81,7 +81,7 @@ describe.skipIf(!DIR || !SEED)('upgrade from the live relay (release rehearsal)'
 
   it('a phone still on the old app is told to reload; nothing it sends is applied', async () => {
     const p = seed.players[0];
-    const old = await api('sync', { id: p.id, key: p.key, ops: [{ t: 'battle', record: p.unsent, at: Date.now(), tz: 0 }] }, null);
+    const old = await api('sync', { id: p.id, key: p.key, ops: [{ t: 'battle', record: p.unsent, at: Date.now(), tz: 0 }] }, seed.protocol);
     expect(old.status).toBe(426);
     expect(old.body.error).toBe('update_required');
     const s = await api('sync', { id: p.id, key: p.key, ops: [] });
@@ -110,11 +110,12 @@ describe.skipIf(!DIR || !SEED)('upgrade from the live relay (release rehearsal)'
     expect((await api('name', { ...a, name: 'Zed' })).status).toBe(200);
     const p = newProfile(4242);
     p.tutorial = 'done'; p.level = 6; p.coins = 500;
-    p.cards.pinballPunk = { level: 1, count: 2 };
+    const titan = 'titan' as CardId;
+    p.cards[titan] = { level: 1, count: 2 };
     const s = await api('sync', { ...a, ops: [], migrate: progressOf(p) });
     expect(s.body.migrated).toBe(true);
-    expect(s.body.progress.cards.pinballPunk).toBeTruthy();
+    expect(s.body.progress.cards[titan]).toBeTruthy();
     const after = (await Promise.all(seed.players.map((x) => api('sync', { id: x.id, key: x.key, ops: [] })))).map((r) => r.body.progress);
-    writeFileSync(`${SEED}.after.json`, JSON.stringify({ zed: { ...a, newCard: 'pinballPunk', progress: s.body.progress }, after, queued }, null, 1));
+    writeFileSync(`${SEED}.after.json`, JSON.stringify({ zed: { ...a, newCard: titan, progress: s.body.progress }, after, queued }, null, 1));
   });
 });

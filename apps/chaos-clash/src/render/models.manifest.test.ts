@@ -117,7 +117,7 @@ const FRONTIER_CLASS: Record<string,keyof typeof CLASS> = {
   skateGoblins:'swarm', fireflyDrones:'swarm', pogoBot:'troop', rocketKid:'troop',
   sneakquake:'troop', beehive:'medium', bubbleCannon:'medium', bumperworks:'medium', whistleworks:'medium',
   bellhopBehemoth:'medium', mutinyMoon:'medium', jetRinkCourier:'troop',
-  theGrandBrass:'giant', zeppelinZapper:'medium', phoenix:'giant',
+  theGrandBrass:'giant', zeppelinZapper:'medium', phoenix:'giant', titan:'giant',
 };
 for (const side of ['Left','Center','Right']) for (const state of ['Shield','Spent'])
   FRONTIER_CLASS['lidLarcenists'+side+state]='swarm';

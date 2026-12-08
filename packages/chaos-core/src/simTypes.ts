@@ -84,6 +84,8 @@ export interface Entity {
   bumperCushioned?: boolean;
   /** Only the test-stage Grand Brass currently owns this guard. */
   finaleUntil?: number;
+  snapUntil?: number;
+  snapSpent?: boolean;
   sneakUsed?: boolean;
   sneakTravel?: {x:number;y:number;at:number};
   lidReady?:boolean;
@@ -327,6 +329,8 @@ export type SimEvent =
   /** Atomic Breath: the plates start charging / the beam fires (the zone carries the beam itself) */
   | { type: 'breath'; x: number; y: number; team: Team; id: number; phase: 'charge' | 'fire' }
   /** a black hole collapsed */
+  | { type: 'snap_charge' | 'snap_cancel' | 'snap_release'; id: number; team: Team; x: number; y: number }
+  | { type: 'snap_vanish'; id: number; team: Team; card: CardId | null; variant: Variant; x: number; y: number }
   | { type: 'collapse'; x: number; y: number; radius: number; team: Team }
   /** (team = the seat the offer is for) */
   | { type: 'offer'; team: Seat; offer: ModOffer }

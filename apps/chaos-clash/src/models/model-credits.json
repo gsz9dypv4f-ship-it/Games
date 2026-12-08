@@ -468,5 +468,35 @@
     "license": "CC0-1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "titan",
+    "assetTitle": "Heavy Power Armor Suit",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/heavy-power-armor-suit",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Remeshed and retextured the armour, added broad team panels and gold trim, and built an original animation rig with two phone LODs."
+  },
+  {
+    "cardId": "titan",
+    "assetTitle": "Bald Male Head",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/bald-male-head",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Reshaped and recoloured the head for the armoured Titan, baked the paint atlas, and integrated it into both rigged LODs."
+  },
+  {
+    "cardId": "titan",
+    "assetTitle": "Armored Gauntlet",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/armored-gauntlet",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Rebuilt the golden gauntlet for articulated snap digits, in-place ability clips and a rigged FX_Snap socket."
   }
 ]

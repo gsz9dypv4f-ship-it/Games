@@ -181,11 +181,15 @@ export interface ChestReward {
   cards: Array<{ card: CardId; count: number; rarity: CardRarity; isNew: boolean }>;
 }
 
-/** Cards with their own chest drop chance per chest kind (the GOD card Reactor Rex). The roll is
- *  always made, so registering the card later doesn't change what other chests give; a hit only
- *  drops the card once it is in the game. */
-export const SPECIAL_DROPS: ReadonlyArray<{ card: string; chance: Partial<Record<ChestKind, number>> }> = [
+/** GOD cards with their own per-chest rate, independently of the generic GOD pool. */
+export const SPECIAL_DROPS: ReadonlyArray<{
+  card: string;
+  chance: Partial<Record<ChestKind, number>>;
+  /** A separate deterministic stream for a bonus copy, preserving existing chest results. */
+  bonusStream?: number;
+}> = [
   { card: 'reactorRex', chance: { chaos: 0.005, legendary: 0.001 } },
+  { card: 'titan', chance: { chaos: 0.005 }, bonusStream: 0x91e10da5 },
 ];
 /** a card you don't own yet is this many times likelier to be picked (within its rarity) */
 export const NEW_CARD_BOOST = 3;
@@ -227,7 +231,9 @@ export function rollChest(kind: ChestKind, arena: number, seed: number, owned: R
     put(pick(list), n, r);
     return true;
   };
+  // Always consume the legacy rolls, even for chest kinds without a chance, to keep old seeds stable.
   for (const s of SPECIAL_DROPS) {
+    if (s.bonusStream !== undefined) continue;
     const hit = rng.next() < (s.chance[kind] ?? 0);
     if (hit && s.card in CARDS) put(s.card as CardId, 1, CARDS[s.card as CardId].rarity);
   }
@@ -247,6 +253,14 @@ export function rollChest(kind: ChestKind, arena: number, seed: number, owned: R
     const n = i === parts - 1 ? left : Math.max(1, Math.round(commonN / parts));
     add('common', n);
     left -= n;
+  }
+  for (const s of SPECIAL_DROPS) {
+    const chance = s.chance[kind];
+    if (s.bonusStream === undefined || !chance || !(s.card in CARDS)) continue;
+    if (new Rng((seed ^ s.bonusStream) >>> 0).next() < chance) {
+      const card = s.card as CardId;
+      put(card, 1, CARDS[card].rarity);
+    }
   }
   const order: CardRarity[] = ['common', 'rare', 'epic', 'legendary', 'mythic', 'god'];
   out.sort((a, b) => order.indexOf(a.rarity) - order.indexOf(b.rarity));

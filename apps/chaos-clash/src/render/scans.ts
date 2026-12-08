@@ -1,3 +1,4 @@
+import { bindSnapDissolve, snapDissolveGeometry, snapDissolveMaterial } from './snapDissolve';
 import { armorBindings, type ArmorBindings, type ArmorCard } from './evolutionArmorSpecs';
 import { onTeamPaletteChange } from '../accessibility';
 // ╔══════════════════════════════════════════════════════════════════════╗
@@ -77,6 +78,7 @@ export interface Scan {
   skin?: { tex: THREE.DataTexture; bones: number; anim: SkinAnim; scrapBulwarkBone?: number; evolutionArmor?: ArmorBindings };
   /** A normalized bind-space muzzle point and its GLB jaw bone index. */
   rexJawSocket?: { point: [number, number, number]; bone: number };
+  snapSocket?: { point: [number, number, number]; bone: number };
   moonletSocket?: { point: [number, number, number]; bone: number };
   zeppelinSocket?: { point: [number, number, number]; bone: number };
   launchSocket?: { point: [number, number, number]; bone: number };
@@ -167,6 +169,18 @@ export async function loadScans(level: 'high' | 'low', only?:ReadonlySet<string>
         }
       }
 
+      // Optional final Titan model: animate the emitter with the submitted rig.
+      let snapSocket: Scan['snapSocket'];
+      if (kind === 'titan' && (mm as THREE.SkinnedMesh).isSkinnedMesh) {
+        const marker=g.scene.getObjectByName('FX_Snap');
+        const bones=(mm as THREE.SkinnedMesh).skeleton.bones;
+        const bone=marker?.parent ? bones.indexOf(marker.parent as THREE.Bone) : -1;
+        if(marker&&bone>=0){
+          g.scene.updateMatrixWorld(true);
+          const point=mm.worldToLocal(marker.getWorldPosition(new THREE.Vector3())).toArray() as [number,number,number];
+          if(point.every(Number.isFinite))snapSocket={point,bone};
+        }
+      }
       const launchMarker = kind === 'graffitiKid' ? ['FX_Spray_Nozzle', 'can'] : kind === 'rocketKid' ? ['FX_Rocket_Snout', 'rocket'] : kind === 'fireflyDrones' ? ['FX_Firefly_Emitter', 'visor'] : kind === 'ninjaFrog' ? ['FX_Tongue_Origin', 'jaw'] : BUILDING_LAUNCH_MARKERS[kind];
       let launchSocket: Scan['launchSocket'];
       if (launchMarker && (mm as THREE.SkinnedMesh).isSkinnedMesh) {
@@ -213,7 +227,7 @@ export async function loadScans(level: 'high' | 'low', only?:ReadonlySet<string>
       const teamMask = m.pipeline === 'astra' || m.pipeline === 'blender' ? std.aoMap ?? undefined : undefined;
       if (teamMask) teamMask.colorSpace = THREE.NoColorSpace;
       out.set(kind, {
-        kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, bones: e.rig, tris: e.tris, bytes: e.bytes, skin, rexJawSocket, moonletSocket, zeppelinSocket, launchSocket, rigidWeights, rexTailTurn: kind === 'reactorRex' ? m.rexTailTurn : undefined, teamMask, pbr, sourceFile:e.file, heightK: m.heightK,
+        kind, rig: m.rig, geometry: mm.geometry, outlineGeometry, map, bones: e.rig, tris: e.tris, bytes: e.bytes, skin, rexJawSocket, snapSocket, moonletSocket, zeppelinSocket, launchSocket, rigidWeights, rexTailTurn: kind === 'reactorRex' ? m.rexTailTurn : undefined, teamMask, pbr, sourceFile:e.file, heightK: m.heightK,
         // (the artist's models carry no normal / roughness maps; the occlusion slot is the team mask)
         normalMap: skin ? undefined : std.normalMap ?? undefined, rmMap: skin ? undefined : std.roughnessMap ?? std.metalnessMap ?? undefined,
       });
@@ -622,7 +636,7 @@ export interface ScanInstances {
  *  p2 = armL.pz, armR.pz (or head.pz recoil), tail.rx, tail.ry
  *  p3 = team (0 blue / 1 red), rotor angle, wiggle phase, wiggle amount
  */
-export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number; /** rim light in team colour (blue / red) as on the cartoon troops; off = warm white (card pictures) */ teamRim?: boolean; /** glow feeds the battle bloom pass (off for card pictures: no bloom target there) */ bloom?: boolean; /** add the cartoon outline shell */ outline?: boolean; stormwake?: boolean }): ScanInstances {
+export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows: boolean; rim?: number; /** rim light in team colour (blue / red) as on the cartoon troops; off = warm white (card pictures) */ teamRim?: boolean; /** glow feeds the battle bloom pass (off for card pictures: no bloom target there) */ bloom?: boolean; /** add the cartoon outline shell */ outline?: boolean; stormwake?: boolean; snapDissolve?: boolean }): ScanInstances {
   const poseArr = new Float32Array(capacity * POSE_FLOATS);
   // four vec4 views of ONE per-instance buffer (built directly: the TSL helper drops the instancing flag for vec4)
   const buffer = new THREE.InstancedInterleavedBuffer(poseArr, POSE_FLOATS, 1);
@@ -816,7 +830,10 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
   // the artist's fixed glows: "a little bloom is optional on high quality"
   else if (scan.teamMask && bloomState.active && opts.bloom !== false) mat.mrtNode = mrt({ bloomIntensity: glowMask.mul(0.5) });
 
-  const mesh = new THREE.InstancedMesh(scan.geometry, mat, capacity);
+  if(opts.snapDissolve)snapDissolveMaterial(mat);
+  const fade=opts.snapDissolve?snapDissolveGeometry(scan.geometry,capacity):undefined;
+  const mesh = new THREE.InstancedMesh(fade?.geometry ?? scan.geometry, mat, capacity);
+  if(fade)bindSnapDissolve(mesh,fade.attr);
   mesh.count = 0;
   mesh.frustumCulled = false;
   mesh.castShadow = opts.shadows;
@@ -849,7 +866,9 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
       const pv = TSL.positionView;
       om.vertexNode = TSL.cameraProjectionMatrix.mul(vec4(pv.mul(float(1).add(float(OUTLINE_PUSH_BACK).div(pv.length()))), 1));
     }
-    outline = new THREE.InstancedMesh(og, om, capacity);
+    if(fade)snapDissolveMaterial(om);
+    const outlineFade=fade?snapDissolveGeometry(og,capacity,fade.attr):undefined;
+    outline = new THREE.InstancedMesh(outlineFade?.geometry ?? og, om, capacity);
     outline.instanceMatrix = mesh.instanceMatrix; // the same instances (and transforms) as the model
     outline.count = 0;
     outline.frustumCulled = false;

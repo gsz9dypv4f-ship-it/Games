@@ -2,7 +2,7 @@
 // seats (me + friend vs 2 bots), a dropped player replaced by a bot, team pings, and the
 // server checking every player's replay.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Bot, newProfile, progressOf, seatTeam, type CardId, type Seat } from '@games/chaos-core';
+import { Bot, CARDS, newProfile, progressOf, seatTeam, type CardId, type Command, type Seat, type Simulation } from '@games/chaos-core';
 import { LockstepClient, PROTOCOL_VERSION, type ClientMsg, type Hello, type MoveRequest, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
 
@@ -47,7 +47,7 @@ class Phone {
     if (m.type === 'start') { this.client = new LockstepClient(m.match, m.options, m.you, send); this.bot = new Bot(m.you, 'strong', 5 + m.you); }
     if (m.type === 'frame') this.client?.onFrame(m);
   }
-  play() {
+  play(controller?: (s:Simulation) => Command[] | null) {
     this.timer = setInterval(() => {
       const c = this.client;
       if (!c || this.ws.readyState !== WebSocket.OPEN) return;
@@ -55,7 +55,7 @@ class Phone {
         if (this.replaySent !== c.match) { this.replaySent = c.match; this.send({ type: 'replay', match: c.match, data: c.replayText() }); }
         return;
       }
-      for (const cmd of this.bot!.think(c.sim)) {
+      for (const cmd of controller?.(c.sim) ?? this.bot!.think(c.sim)) {
         if (cmd.type !== 'play' && c.inFlight().some((f) => f.type === cmd.type)) continue;
         // the test runs the game far faster than real time: stay under the server's real-time move limit (6 a second)
         if (Date.now() - this.lastMove < 250) continue;
@@ -81,14 +81,14 @@ class Phone {
 }
 
 type Acc = { id: string; key: string };
-async function room2v2(n: number, teams: Array<0 | 1 | undefined> = [], accounts: Acc[] = []) {
-  const host = new Phone('Ana', DECKS[0]);
+async function room2v2(n: number, teams: Array<0 | 1 | undefined> = [], accounts: Acc[] = [], decks = DECKS) {
+  const host = new Phone('Ana', decks[0]);
   await host.open('/ws/create', { mode: 'create', size: 4, ...(accounts[0] ? { account: accounts[0] } : {}) });
   const room = await host.waitFor('room');
   expect(room.size).toBe(4);
   const others: Phone[] = [];
   for (let i = 1; i < n; i++) {
-    const p = new Phone(['Ben', 'Cat', 'Dan'][i - 1], DECKS[i]);
+    const p = new Phone(['Ben', 'Cat', 'Dan'][i - 1], decks[i]);
     await p.open(`/ws/join/${room.code}`, { mode: 'join', code: room.code, ...(teams[i] !== undefined ? { team: teams[i] } : {}), ...(accounts[i] ? { account: accounts[i] } : {}) });
     await p.waitFor('room');
     others.push(p);
@@ -241,6 +241,47 @@ describe('2v2 on the relay', () => {
     expect(sim.players[1].cardsPlayed + sim.players[3].cardsPlayed).toBeGreaterThan(4);
     a.close(); b.close();
   }, 150_000);
+
+  it('verifies both signed 2v2 replays after Titan’s real hand deployment and Snap', async () => {
+    const titan='titan' as CardId;
+    const decks=[[titan,...DECKS[0].slice(0,7)],DECKS[1]];
+    const hex=(n:number)=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
+    const accounts=decks.map(()=>({id:hex(16),key:hex(32)}));
+    for(const [i, deck] of decks.entries()){
+      const p=newProfile(3);p.tutorial='done';
+      for(const card of deck)p.cards[card]??={level:1,count:0};
+      const r=await fetch(`${relay.url}/api/sync`,{method:'POST',body:JSON.stringify({...accounts[i],cv:PROTOCOL_VERSION,ops:[],migrate:progressOf(p)})});
+      expect(r.status).toBe(200);
+    }
+    const [host,mate]=await room2v2(2,[undefined,0],accounts,decks);
+    try {
+      host.send({type:'begin'});
+      const [a,b]=await Promise.all([host.waitFor('start'),mate.waitFor('start')]);
+      expect(a.options.decks[0]).toContain(titan);
+      expect(a.bots).toEqual([false,true,false,true]);
+      expect(b.you).toBe(2);
+      host.play(sim=>{
+        if(sim.log.some(c=>c.team===0&&c.type==='ability'&&c.card===titan))return null;
+        if(host.client!.inFlight().length)return [];
+        const [x,y]=[7.5,8];
+        const next=(type:'play'|'ability',card:CardId):Command=>type==='play'
+          ? {tick:sim.tick,team:0,type,card,x,y}
+          : {tick:sim.tick,team:0,type,card};
+        if(sim.canUseAbility(0,titan).ok)return [next('ability',titan)];
+        if(sim.entities.some(e=>e.alive&&e.card===titan&&e.owner===0))return [];
+        if(sim.players[0].hand.includes(titan))return sim.canPlay(0,titan,x,y).ok?[next('play',titan)]:[];
+        const cheap=sim.players[0].hand.filter(c=>CARDS[c].kind!=='spell').sort((a,b)=>CARDS[a].cost-CARDS[b].cost)
+          .find(c=>sim.canPlay(0,c,x,y).ok);
+        return cheap?[next('play',cheap)]:[];
+      });
+      mate.play();
+      const results=await Promise.all([host.waitFor('result',120_000),mate.waitFor('result',120_000)]);
+      expect(results[0]).toMatchObject({verified:true,replays:['ok','missing','ok','missing']});
+      expect(results[1].result).toEqual(results[0].result);
+      expect(host.client!.sim.players[0].abilitiesUsed).toBeGreaterThan(0);
+      expect(host.client!.sim.hash()).toBe(mate.client!.sim.hash());
+    } finally {host.close();mate.close();}
+  },150_000);
 
   it('a player who drops is replaced by a bot and the match goes on for everyone else', async () => {
     const ps = await room2v2(3, [undefined, 0, 1]);

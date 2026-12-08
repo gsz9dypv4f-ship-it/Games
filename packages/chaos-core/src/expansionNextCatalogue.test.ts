@@ -35,7 +35,7 @@ it('uses the existing all-card code/grant and chest paths including in Sunny Par
  expect(Array.from({length:512},(_,seed)=>rollChest('chaos',0,seed).cards).flat().some(r=>r.card==='theGrandBrass')).toBe(true);
 });
 it('uses the frontier pools without replacing the calibrated Lab skill curve',()=>{
- expect(BOT_MATCH_VERSION).toBe(5);
+ expect(BOT_MATCH_VERSION).toBe(6);
  const topSeen=new Set(Array.from({length:500},(_,seed)=>botFor(seed,16000).deck).flat());
  expect(NEXT_CARD_IDS.every(id=>topSeen.has(id))).toBe(true);
  expect(botFor(135,16000).skill).toEqual(botFor(135,5000).skill);
@@ -46,10 +46,11 @@ it('replays a real new-catalog play and rejects it if mislabeled as old',()=>{
  const hand=r.sim.players[0].hand;expect(hand.includes('lidLarcenists')).toBe(true);
  r.sim.queue({type:'play',card:'lidLarcenists',team:0,x:6,y:5,tick:0});
  for(let i=0;i<240;i++)r.step();
- const record=r.finish();expect(record.v).toBe(REPLAY_VERSION);expect(REPLAY_VERSION).toBe(6);
+ const record=r.finish();expect(record.v).toBe(REPLAY_VERSION);expect(REPLAY_VERSION).toBe(7);
  expect(record.commands.some(c=>c.type==='play'&&c.card==='lidLarcenists')).toBe(true);
  expect(playReplay(record).ok).toBe(true);
  expect(supportedReplayVersion({...record,v:5})).toBe(false);
+ expect(playReplay({...record,v:6}).ok).toBe(true);
 });
 
 it('preserves exact old full-match replay hashes, including evolutions and Mirror Match',()=>{

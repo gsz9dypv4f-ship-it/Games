@@ -92,7 +92,7 @@ function sameVersion(body: string): boolean {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    if (url.pathname === '/health' || url.pathname === '/') return json({ ok: true, service: 'chaos-clash-relay', version: VERSION, features: { public2v2: true, tournaments: true, cardMastery: env.CARD_MASTERY==='1', evolutions: env.EVOLUTION_PREVIEW === '1', seasonPass: configuredSeasonStart(env.SEASON_START_UTC) !== undefined } });
+    if (url.pathname === '/health' || url.pathname === '/') return json({ ok: true, service: 'chaos-clash-relay', version: VERSION, protocol: PROTOCOL_VERSION, features: { public2v2: true, tournaments: true, cardMastery: env.CARD_MASTERY==='1', evolutions: env.EVOLUTION_PREVIEW === '1', seasonPass: configuredSeasonStart(env.SEASON_START_UTC) !== undefined } });
     if (url.pathname === '/events' && req.method === 'GET') {
       // Events owns the Season Pass entry. Advertise it in this existing request
       // so the tab need not fetch a second capability endpoint before rendering.
