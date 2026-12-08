@@ -223,3 +223,20 @@ test('Settings Credits is readable and returns focus to Settings', async ({ page
   await expect(credits).toBeHidden();
   await expect(creditsButton).toBeFocused();
 });
+
+test('Settings shows the latest release without clipping on phone and Chromebook', async ({ page }, testInfo) => {
+  const phone = testInfo.project.name.includes('iphone');
+  await page.setViewportSize(phone ? { width: 390, height: 845 } : { width: 1366, height: 768 });
+  await boot(page);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const release = page.locator('.cc-release-note');
+  const toggle = release.locator('summary');
+  await expect(toggle).toHaveText("What's new");
+  await expect(release.getByRole('heading')).toBeHidden();
+  await toggle.click();
+  await expect(release.getByRole('heading')).toBeVisible();
+  await expect(release.getByRole('listitem').first()).toBeVisible();
+  expect(await release.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await toggle.click();
+  await expect(release.getByRole('heading')).toBeHidden();
+});

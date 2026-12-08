@@ -16,6 +16,7 @@ import { openNameSheet } from './identity';
 import { hasName } from '../online/account';
 import { kitIcon } from './kit';
 import { MODEL_CREDITS_PANEL_ID, modelCreditsPane } from './modelCreditsPane';
+import { LATEST_RELEASE } from './releaseNotes';
 
 /** Keep Play and Save in their existing sheet, with a dedicated cosmetic collection pane. */
 export function openSettings(m: Menus) {
@@ -142,6 +143,18 @@ export function openSettings(m: Menus) {
   const who = el('div', 'cc-setting cc-whoami', `<b>${m.p.name.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}${m.p.account?.tag ? `<span class="tag">#${m.p.account.tag}</span>` : ''}</b><small>Name used in battle</small>`);
   who.appendChild(button(hasName(m.p) ? 'Change name' : 'Choose a name', 'small blue', () => { m.cb.click(); openNameSheet(m); }));
   player.appendChild(who);
+  const release = el('details', 'cc-scard cc-release-note');
+  release.append(el('summary', '', "What's new"));
+  const releaseHeading = el('h3');
+  releaseHeading.textContent = LATEST_RELEASE.heading;
+  const releaseList = el('ul');
+  for (const text of LATEST_RELEASE.bullets) {
+    const li = el('li');
+    li.textContent = text;
+    releaseList.appendChild(li);
+  }
+  release.append(releaseHeading, releaseList);
+  general.appendChild(release);
   let into: HTMLElement = section('audio', kitIcon('spark'), 'Audio');
   const seg = (label: string, options: Array<[string, string]>, get: () => string, set: (v: string) => void, shown = label) => {
     const row = el('div', 'cc-setting', `<span>${shown}</span>`);
