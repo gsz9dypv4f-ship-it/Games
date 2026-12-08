@@ -358,5 +358,115 @@
     "license": "CC0-1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "changes": "Adapted with a team race skinsuit and helmet, planted blades, and a separate skater glide rig."
+  },
+  {
+    "cardId": "teslaCoil",
+    "assetTitle": "Tesla Coil",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/tesla-coil",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "boomBox",
+    "assetTitle": "Retro Boombox",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/retro-boombox",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "beehive",
+    "assetTitle": "Wooden Beehive Box",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/wooden-beehive-box",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "beehive",
+    "assetTitle": "Jar Of Honey",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/jar-of-honey",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "boomerangBakery",
+    "assetTitle": "Brick Bakery Shop",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/brick-bakery-shop",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "boomerangBakery",
+    "assetTitle": "Chocolate Chip Cookie",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/chocolate-chip-cookie",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "bumperworks",
+    "assetTitle": "Fairground Bumper Car",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/fairground-bumper-car",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "whistleworks",
+    "assetTitle": "Low Poly Steam Locomotive",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/low-poly-steam-locomotive",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "whistleworks",
+    "assetTitle": "Slide Whistle",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/slide-whistle",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "bubbleCannon",
+    "assetTitle": "Gumball Machine",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/gumball-machine",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "bubbleCannon",
+    "assetTitle": "Retro Boombox",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/retro-boombox",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
   }
 ]

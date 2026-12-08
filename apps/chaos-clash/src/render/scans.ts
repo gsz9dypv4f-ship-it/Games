@@ -121,6 +121,18 @@ export function loadManifest(): Promise<Manifest> {
   return manifestP;
 }
 
+// Optional visual anchors present in both tiers of the licensed building models.
+// Legacy models have no named socket and keep the existing effect origin.
+const BUILDING_LAUNCH_MARKERS: Readonly<Record<string, readonly [string, string] | undefined>> = {
+  teslaCoil: ['FX_Electric_Crown', 'crown'],
+  boomBox: ['FX_Speaker_L', 'driverL'],
+  beehive: ['FX_Bee_Door', 'case'],
+  boomerangBakery: ['FX_Cookie_Mouth', 'case'],
+  bumperworks: ['FX_Rebound_Bumper', 'sign'],
+  whistleworks: ['FX_Whistle_Mouth', 'sign'],
+  bubbleCannon: ['FX_Foam_Outflow', 'sign'],
+};
+
 // Eager roster and selected deck loads share the decoder budget. Selected deck
 // work gets the next slot, not a second unbounded wave of texture/mesh decodes.
 const decodeScans=boundedAssetQueue(3);
@@ -155,7 +167,7 @@ export async function loadScans(level: 'high' | 'low', only?:ReadonlySet<string>
         }
       }
 
-      const launchMarker = kind === 'graffitiKid' ? ['FX_Spray_Nozzle', 'can'] : kind === 'rocketKid' ? ['FX_Rocket_Snout', 'rocket'] : kind === 'fireflyDrones' ? ['FX_Firefly_Emitter', 'visor'] : kind === 'ninjaFrog' ? ['FX_Tongue_Origin', 'jaw'] : undefined;
+      const launchMarker = kind === 'graffitiKid' ? ['FX_Spray_Nozzle', 'can'] : kind === 'rocketKid' ? ['FX_Rocket_Snout', 'rocket'] : kind === 'fireflyDrones' ? ['FX_Firefly_Emitter', 'visor'] : kind === 'ninjaFrog' ? ['FX_Tongue_Origin', 'jaw'] : BUILDING_LAUNCH_MARKERS[kind];
       let launchSocket: Scan['launchSocket'];
       if (launchMarker && (mm as THREE.SkinnedMesh).isSkinnedMesh) {
         const marker = g.scene.getObjectByName(launchMarker[0]);

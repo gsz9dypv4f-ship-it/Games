@@ -7,7 +7,7 @@ import { FRONTIER_UNIT_MODELS, UNIT_MODELS, type UnitModelKind } from './units';
 
 export { UNIT_MODELS, type UnitModelKind };
 // Keep an inexpensive built-in fallback for existing roster units with lazy art.
-export const LAZY_ROSTER_REPLACEMENTS: ReadonlySet<string> = new Set(['skateGoblins', 'pogoBot', 'rocketKid', 'fireflyDrones']);
+export const LAZY_ROSTER_REPLACEMENTS: ReadonlySet<string> = new Set(['skateGoblins', 'pogoBot', 'rocketKid', 'fireflyDrones', 'beehive', 'bubbleCannon']);
 export const DECK_ONLY_MODEL_IDS: ReadonlySet<string> = new Set([...Object.keys(FRONTIER_UNIT_MODELS), 'phoenix', 'sabreTooth', 'jetpackChimp', 'graffitiKid']);
 export const FRONTIER_MODEL_IDS: ReadonlySet<string> = new Set([...DECK_ONLY_MODEL_IDS, ...LAZY_ROSTER_REPLACEMENTS]);
 
