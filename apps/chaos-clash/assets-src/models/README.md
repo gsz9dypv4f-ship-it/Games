@@ -79,9 +79,10 @@ Preview of the two upcoming cards: _raven-queen-void-colossus-preview.jpg
 
 ### Titan model swap
 `titan.glb` here is the private source intake, not a file the browser downloads.
-Until the approved, rigged derivative is packed, Titan uses the original code-built
-placeholder and a packed GOD portrait. No raw source asset belongs in Git or in
-the public build.
+The shipped Titan uses an original rig assembled from three CC0 Mint Modeler
+assets, credited in Settings. The code-built Titan remains the fallback when
+scanned models are disabled or the asset is unavailable. No raw private source
+asset belongs in Git or in the public build.
 
 To swap: author two LODs from the source with their feet at y=0, normalized
 height 1, and forward +Z. Use one skinned draw, team armour mask, and the

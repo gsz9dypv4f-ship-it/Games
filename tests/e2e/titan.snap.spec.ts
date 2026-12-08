@@ -23,6 +23,9 @@ test('Titan raises The Snap and clears troops on both sides without hurting buil
   await page.getByRole('tab',{name:'Battle tab'}).click();
   await page.getByRole('button',{name:'Battle vs Bot'}).click();
   await page.waitForFunction(()=>window.__chaos?.screen()==='match', null, {timeout:120_000});
+  // A Titan deck lazily loads the production rig, not just the code-built fallback.
+  await expect.poll(() => page.evaluate(() => window.__chaos?.scanSkins?.().titan?.clips ?? []), {timeout:90_000})
+    .toEqual(expect.arrayContaining(['idle','walk','attack','hit','death','deploy','ability','snap_release']));
   const ids=await page.evaluate(()=>{
     const match=window.__chaos!.match()!, sim=match.sim;
     match.bot.think=()=>[];

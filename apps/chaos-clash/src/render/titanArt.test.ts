@@ -22,6 +22,35 @@ describe('Titan phone art',()=>{
     expect(titanSnapDigits(0,true).snapFinger.rx).toBeLessThan(-.9);
     expect(titanSnapDigits(.22,true).snapFinger.rx).toEqual(-0);
   });
+  it('ships both lazy-load rig tiers with the Snap animation and a skinned effect socket',()=>{
+    const root=new URL('../../public/models/',import.meta.url);
+    const titan=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8')).titan;
+    const clips=['idle','walk','attack','hit','death','deploy','ability','snap_release'];
+    expect(titan).toMatchObject({lazy:true,sharedRig:true,rig:'skinned'});
+    expect(Object.keys(titan.anim.clips)).toEqual(expect.arrayContaining(clips));
+    for (const [tier,budget,kib,tex] of [['high',16000,780,1024],['low',6000,400,512]] as const) {
+      const lod=titan[tier];
+      const file=readFileSync(new URL(lod.file,root));
+      expect(file.length).toBe(lod.bytes);
+      expect(file.length).toBeLessThan(kib*1024);
+      expect(lod.tris).toBeLessThanOrEqual(budget);
+      expect(lod.texture.atlas).toBe(tex);
+      expect(file.toString('ascii',0,4)).toBe('glTF');
+      const data=JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12)));
+      expect(data.meshes).toHaveLength(1);
+      expect(data.meshes[0].primitives).toHaveLength(1);
+      expect(data.extensionsUsed).toContain('EXT_meshopt_compression');
+      expect(data.animations.map((a:{name:string})=>a.name)).toEqual(expect.arrayContaining(clips));
+      const nodes=data.nodes as {name?:string;children?:number[]}[];
+      const socket=nodes.findIndex(node=>node.name==='FX_Snap');
+      expect(socket).toBeGreaterThanOrEqual(0);
+      const anchor=nodes.findIndex(node=>node.children?.includes(socket));
+      expect(nodes[anchor]?.name).toBe('hand.L');
+      expect(data.skins[0].joints).toContain(anchor);
+      for (const digit of ['middle.L','thumb.L'])
+        expect(data.skins[0].joints).toContain(nodes.findIndex(node=>node.name===digit));
+    }
+  });
   it('shares source geometry without leaking per-instance erosion between matches',()=>{
     const geo=new THREE.BoxGeometry(), a=snapDissolveGeometry(geo,4), b=snapDissolveGeometry(geo,4);
     expect(a.geometry.attributes.position).toBe(geo.attributes.position);

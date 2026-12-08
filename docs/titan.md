@@ -14,3 +14,15 @@ The Chaos Chest has an independent 0.5% Titan roll, with no Titan odds in other 
 ## Balance
 
 480 equal-level, equal-skill strong-bot matches, seed 815026, swapping Titan for the most expensive troop on one side. Both sides used top-arena decks with Titan's side alternated. Defenders could time Freeze Pulse to interrupt the wind-up. Titan's decks won **301/480 (62.7%)**, with 981 completed Snaps from 1,106 attempts and 1,253 deployments. This is a bot benchmark, not a prediction of human win rate.
+
+## Art and source intake
+
+The production rig is a separate, original armoured character assembled from
+Mint Modeler's [Heavy Power Armor Suit](https://mint.gg/free-3d-models/heavy-power-armor-suit),
+[Bald Male Head](https://mint.gg/free-3d-models/bald-male-head) and
+[Armored Gauntlet](https://mint.gg/free-3d-models/armored-gauntlet), all CC0 1.0.
+The scanned model is lazy-loaded, supports blue and red team paint, and has
+independent thumb and middle-finger bones with an animated Snap socket. The
+original low-cost model remains the fallback. A replacement private
+`apps/chaos-clash/assets-src/models/titan.glb` can be packed without changing
+any gameplay, replay, reward or relay rules.
