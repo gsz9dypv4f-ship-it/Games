@@ -39,3 +39,18 @@ All scratch output goes outside the repository:
 
 Focused QA targets: `titanArt.test.ts`, `modelCredits.test.ts`,
 `models.manifest.test.ts` and `tests/e2e/titan.snap.spec.ts`.
+
+## Visual review result (not a ship recommendation)
+
+[Titan-prototype-review.jpg](./Titan-prototype-review.jpg) compares the exact
+old and new GLBs rendered by a compatibility WebGL fixture. It uses the
+production `View.resize` camera and battle model height; the figure renders
+are not a full native battle scene. The app’s software render submitted the
+frontier models but did not display any animated unit/tower pixels in the
+available Chromium medium capture, including on stock, so no actual app
+battle screenshot or physical Safari visual pass is claimed.
+
+The alternative makes skin, team enamel and the oversized gauntlet clearer
+at battle scale, but the collar/plates and some of the moving pieces still
+look too constructed in close-up. Keep the live model; treat this branch as
+a lightweight pipeline proof while sourcing a higher-detail authored model.
