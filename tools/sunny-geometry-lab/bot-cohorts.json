@@ -1,0 +1,69 @@
+{
+  "base": "743db58efec2d1b09cc50c751fd4a61e155b7286",
+  "notes": "480 matches per matchup per geometry, 240 seeds with swapped seats, fixed decks and unchanged unit statistics.",
+  "pairedSeedsPerMatchup": 240,
+  "stock": [
+    {
+      "matchup": "starter vs starter",
+      "games": 480,
+      "winsA": 252,
+      "winsB": 228,
+      "draws": 0,
+      "cap": 0,
+      "medianSeconds": 227,
+      "medianPlays": 81
+    },
+    {
+      "matchup": "titan vs starter",
+      "games": 480,
+      "winsA": 313,
+      "winsB": 167,
+      "draws": 0,
+      "cap": 0,
+      "medianSeconds": 228.02499999999998,
+      "medianPlays": 78
+    },
+    {
+      "matchup": "rex vs titan",
+      "games": 480,
+      "winsA": 209,
+      "winsB": 271,
+      "draws": 0,
+      "cap": 0,
+      "medianSeconds": 227.625,
+      "medianPlays": 75
+    }
+  ],
+  "wide": [
+    {
+      "matchup": "starter vs starter",
+      "games": 480,
+      "winsA": 238,
+      "winsB": 242,
+      "draws": 0,
+      "cap": 0,
+      "medianSeconds": 226.675,
+      "medianPlays": 82
+    },
+    {
+      "matchup": "titan vs starter",
+      "games": 480,
+      "winsA": 306,
+      "winsB": 174,
+      "draws": 0,
+      "cap": 0,
+      "medianSeconds": 230.45,
+      "medianPlays": 80
+    },
+    {
+      "matchup": "rex vs titan",
+      "games": 480,
+      "winsA": 221,
+      "winsB": 259,
+      "draws": 0,
+      "cap": 0,
+      "medianSeconds": 232.525,
+      "medianPlays": 78
+    }
+  ]
+}
