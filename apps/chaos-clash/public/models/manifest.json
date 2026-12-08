@@ -3819,31 +3819,31 @@
     "name": "titan",
     "rig": "skinned",
     "pipeline": "astra",
-    "sourceBytes": 2832844,
+    "sourceBytes": 1300308,
     "heightK": 1.18,
     "high": {
       "file": "titan.high.glb",
-      "tris": 15784,
-      "bytes": 672836,
+      "tris": 13818,
+      "bytes": 317368,
       "bones": 22,
       "texture": {
         "atlas": 1024,
-        "atlasBytes": 121916,
+        "atlasBytes": 9534,
         "mask": 512,
-        "maskBytes": 528
+        "maskBytes": 923
       },
       "rig": {}
     },
     "low": {
       "file": "titan.low.glb",
-      "tris": 5920,
-      "bytes": 386976,
+      "tris": 5307,
+      "bytes": 223968,
       "bones": 22,
       "texture": {
         "atlas": 512,
-        "atlasBytes": 46028,
+        "atlasBytes": 4377,
         "mask": 256,
-        "maskBytes": 178
+        "maskBytes": 322
       },
       "rig": {}
     },

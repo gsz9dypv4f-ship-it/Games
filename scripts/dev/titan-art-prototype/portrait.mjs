@@ -1,0 +1,10 @@
+import sharp from 'sharp';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+const work=resolve(process.argv[2]??'..'),ref=resolve(process.argv[3]??'../repo');
+const art=ref+'/apps/chaos-clash/art-astra/cards',studio=work+'/titan-sculpt-review.png';
+const back=await sharp(await readFile(art+'/backdrops/titan.svg')).resize(384,480).png().toBuffer();
+const frame=await sharp(await readFile(art+'/frames/god.svg')).resize(384,480).png().toBuffer();
+const figure=await sharp(studio).extract({left:79,top:64,width:467,height:599}).resize(356,457,{fit:'fill'}).png().toBuffer();
+await sharp(back).composite([{input:figure,left:14,top:17},{input:frame}]).webp({quality:83,effort:6}).toFile(work+'/out/titan.webp');
+await sharp(studio).resize(288,360,{fit:'fill'}).webp({quality:83,alphaQuality:92,effort:6}).toFile(work+'/out/titan-hero.webp');

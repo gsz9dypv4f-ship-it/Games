@@ -17,12 +17,13 @@ The Chaos Chest has an independent 0.5% Titan roll, with no Titan odds in other 
 
 ## Art and source intake
 
-The production rig is a separate, original armoured character assembled from
-Mint Modeler's [Heavy Power Armor Suit](https://mint.gg/free-3d-models/heavy-power-armor-suit),
-[Bald Male Head](https://mint.gg/free-3d-models/bald-male-head) and
-[Armored Gauntlet](https://mint.gg/free-3d-models/armored-gauntlet), all CC0 1.0.
-The scanned model is lazy-loaded, supports blue and red team paint, and has
-independent thumb and middle-finger bones with an animated Snap socket. The
+The art prototype uses an adapted [Blender Studio CC0 anatomy
+head](https://www.blender.org/download/demo-files/#assets) with original
+warrior armour and gauntlet. It is not a downloadable Marvel asset. Both
+LODs retain the existing 22-joint rig, clip timing, animated Snap socket
+and team paint, and use standard PNG atlases with Meshopt geometry. The
+prototype must pass visual review before release. See
+[sources and rebuild](../scripts/dev/titan-art-prototype/README.md). The
 original low-cost model remains the fallback. A replacement private
 `apps/chaos-clash/assets-src/models/titan.glb` can be packed without changing
 any gameplay, replay, reward or relay rules.

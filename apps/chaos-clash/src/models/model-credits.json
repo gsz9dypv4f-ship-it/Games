@@ -471,32 +471,12 @@
   },
   {
     "cardId": "titan",
-    "assetTitle": "Heavy Power Armor Suit",
+    "assetTitle": "Human Base Meshes v1.4.1 — Realistic Head Sculpt",
     "kind": "model",
-    "author": "Mint Modeler",
-    "sourceUrl": "https://mint.gg/free-3d-models/heavy-power-armor-suit",
+    "author": "Blender Studio and contributors",
+    "sourceUrl": "https://www.blender.org/download/demo-files/#assets",
     "license": "CC0-1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "changes": "Remeshed and retextured the armour, added broad team panels and gold trim, and built an original animation rig with two phone LODs."
-  },
-  {
-    "cardId": "titan",
-    "assetTitle": "Bald Male Head",
-    "kind": "model",
-    "author": "Mint Modeler",
-    "sourceUrl": "https://mint.gg/free-3d-models/bald-male-head",
-    "license": "CC0-1.0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "changes": "Reshaped and recoloured the head for the armoured Titan, baked the paint atlas, and integrated it into both rigged LODs."
-  },
-  {
-    "cardId": "titan",
-    "assetTitle": "Armored Gauntlet",
-    "kind": "model",
-    "author": "Mint Modeler",
-    "sourceUrl": "https://mint.gg/free-3d-models/armored-gauntlet",
-    "license": "CC0-1.0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "changes": "Rebuilt the golden gauntlet for articulated snap digits, in-place ability clips and a rigged FX_Snap socket."
+    "changes": "Deformed and repainted the anatomical head, built original armour and articulated gauntlet, and reused Titan’s existing rig and animation clips."
   }
 ]

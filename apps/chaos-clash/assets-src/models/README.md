@@ -79,8 +79,8 @@ Preview of the two upcoming cards: _raven-queen-void-colossus-preview.jpg
 
 ### Titan model swap
 `titan.glb` here is the private source intake, not a file the browser downloads.
-The shipped Titan uses an original rig assembled from three CC0 Mint Modeler
-assets, credited in Settings. The code-built Titan remains the fallback when
+The art prototype uses an adapted CC0 Blender Studio head and original
+armour with the existing rig, credited in Settings. The code-built Titan remains the fallback when
 scanned models are disabled or the asset is unavailable. No raw private source
 asset belongs in Git or in the public build.
 
