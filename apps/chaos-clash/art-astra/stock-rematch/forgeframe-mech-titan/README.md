@@ -1,0 +1,9 @@
+# Mech Titan | Forgeframe
+Original replacement candidate for the existing Legendary Mech Titan, not a new card. No gameplay, sizing, loadout, balance or unit files are changed. Judged against the stock Mech Titan on the same native 390×845 Medium camera and deployment scale before any runtime use.
+
+- Hot ceramic orange chassis, cream strike edges, oversized asymmetrical left ram, lower swept-right shoulder, stepped-left pylon, visible elbow gaps, separated glass cockpit with split cyan visor.
+- Blue/red battle paint lives on a dedicated `team_tint` primitive: chest/back armor, shoulder plates, gauntlets and shin armor. Fixed optics and chassis do not recolor. Neutral GLBs and exact proof atlases are included.
+- One skinned mesh each with three opaque material primitives. GLTF +Y up, +Z front, both feet on y=0 and chassis centred on the root at (0,0,0). High rest bounds W×H×D: 1.40650×1.00000×0.66900. Low: 1.40650×1.00000×0.65982. The body width is deliberate; installed model height is not changed by it. 5,432 triangles High; 3,920 Low. One packed RGBA atlas per LOD at 1024²/512²; RGB is painted and alpha stores shade, not transparency.
+- Six 30 fps clips: idle (f1–65), walk (f1–35), attack (wind-up f9, impact f16, hold f16–19, final f41), hit (recoil f5, final f18), death (fall f20–34, final f52), deploy (first contact f10, final f35). Walk is in place over a 34-frame cycle; 16 exported joints. The root stays fixed across clips.
+- `mech-titan.blend` is the editable Blender source with packed paint, both LODs and the six labelled actions. `validation.json` records GLB structure, tris, skin, packed textures, root, clip metadata and exact export digests.
+- [Neutral, blue, red strike and rear studio sheet](forgeframe-art-review.jpg) · [Native Sunny Park and Alien World comparison at 390×845 Medium](forgeframe-native-before-after.jpg). The native comparison is an art preview at unchanged game height, not a runtime rollout.

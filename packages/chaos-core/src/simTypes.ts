@@ -1,7 +1,9 @@
+import type { EvolutionId } from './evolutionRules';
 // Simulation constants, state shapes, commands and events (no logic).
 // Split out of sim.ts so the rules file is about how a match plays.
+import type { ChaosEventRules } from './events';
 import type { Team } from './arena';
-import { RULES, type CardId, type ModEffect } from './balance';
+import { RULES, type CardId, type ExpansionCardId, type ModEffect } from './balance';
 
 /** a player's seat: in 1v1 the seat is the team (0 / 1); in 2v2 seats 0 + 2 are team 0 and
  *  1 + 3 are team 1. Each seat has its own deck, hand, elixir, chaos upgrades and abilities;
@@ -48,6 +50,8 @@ export interface Entity {
   radius: number;
   flying: boolean;
   hp: number; maxHp: number; shield: number;
+  /** Independent capped ward after a real Zeppelin secondary endpoint is accepted. */
+  zapWard?: { hp:number; until:number };
   damage: number;
   hitTicks: number;
   range: number;
@@ -75,12 +79,34 @@ export interface Entity {
   alive: boolean;
   /** last moved direction (renderer facing) */
   dirX: number; dirY: number;
+  /** Armed time for the optional Bumperworks prototype; absent from existing cards. */
+  bumperReadyAt?: number;
+  bumperCushioned?: boolean;
+  /** Only the test-stage Grand Brass currently owns this guard. */
+  finaleUntil?: number;
+  sneakUsed?: boolean;
+  sneakTravel?: {x:number;y:number;at:number};
+  lidReady?:boolean;
+  lidWeak?: boolean;
+  lidSlideLeft?: number;
+  bellGuardUntil?: number;
+  bellGuardOffered?: boolean;
+  momentum?:{distance:number,last:number,armedUntil:number,x:number,y:number};
+  jetLacesSpent?: boolean;
+  jetNoBrakesSpent?: boolean;
+  /** Present only on a real evolved deployment, never inherited by token/clone spawns. */
+  evolved?: EvolutionId;
+  evolutionSpent?: boolean;
+  evolutionGuard?: number;
+  evolutionGuardUntil?: number;
   /** ticks left of a Mythic "rage" ability (faster moves and attacks) */
   boost: number;
   boostSpeed: number;
   boostHit: number;
   /** Tempest Dive: ticks left in the air (out of reach, not attacking); then it lands on dive x/y */
   diving?: number;
+  /** Atomic Breath: ticks left standing still while it charges and breathes */
+  breathing?: number;
   diveX?: number;
   diveY?: number;
   /** Raven Queen / Graffiti Kid: ticks until the next raven / paint */
@@ -134,6 +160,12 @@ export interface Entity {
   growth?: number;
   /** units it summoned that are still alive (caps summons) */
   summonIds?: number[];
+  riftMotion?: { x: number; y: number; tx: number; ty: number; start: number; burrow: number; end: number; touched: number[] };
+  sirenTurn?: { until: number; dx: number; dy: number; team: Team; pileup: number };
+  pinball?: { at: number; x: number; y: number; visited: number[]; remaining: number; index: number; damage: number };
+  grudgeCaught?: number;
+  grudgeReady?: number;
+  mimic?: { until: number; damage: number; hitTicks: number; range: number; hitsGround: boolean; hitsAir: boolean; projectile?: Projectile['kind'] };
   /** who summoned / split it (its summons don't summon) */
   summoner?: number;
 }
@@ -151,12 +183,13 @@ export interface Projectile {
   /** effects carried by the shot (from the shooter) */
   fx: ModEffect;
   sourceCard: CardId | null;
+  reflected?: boolean;
 }
 
 export interface Zone {
   id: number;
   team: Team;
-  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm' | 'paint' | 'blackhole' | 'warp' | 'heal' | 'echo';
+  kind: 'burn' | 'slime' | 'bomb' | 'pull' | 'storm' | 'paint' | 'blackhole' | 'warp' | 'heal' | 'echo' | 'breath' | 'finale' | 'moonfall' | 'magmaMail' | 'stampCopy' | 'magmaSeal' | 'moonChip' | 'moonEclipse';
   /** the spell that made it (bombs from new damage spells, pull zones) */
   card?: CardId;
   x: number; y: number; radius: number;
@@ -175,6 +208,27 @@ export interface Zone {
   power?: number;
   /** the seat that cast it (echoes) */
   seat?: Seat;
+  /** Atomic Breath: the breathing unit, where the beam ends, ticks of charging left (plates light up),
+   *  beam width, how fast the end point turns (tiles per tick), towers' share of the damage, beam length */
+  owner?: number;
+  aimX?: number; aimY?: number;
+  charge?: number;
+  width?: number;
+  turn?: number;
+  towerFactor?: number;
+  /** Base radius for tower damage when a Stamp mark has an upgraded troop-only rim. */
+  baseImpactRadius?: number;
+  /** Optional bounded bookkeeping for staged spell collateral. */
+  touched?: number[];
+  finaleBeat?: number;
+  /** Presentation-only stamp index. The damage and schedule are already in the zone fields. */
+  stampArtBeat?:number;
+  /** Ground troops only. Does not increase the chip damage to towers. */
+  stampGroundBonus?:number;
+  /** The ability keeps its base footprint for crown towers and buildings. */
+  finaleTroopReach?: number;
+  finaleTroopWidth?: number;
+  reach?: number;
 }
 
 /** what a chaos upgrade just did, for the renderer */
@@ -209,15 +263,31 @@ export interface PlayerState {
   abilitiesUsed: number;
 }
 
+export type ExpansionCue = 'windup' | 'bounce' | 'catch' | 'return' | 'impact' | 'borrow' | 'erupt' | 'turn';
 export type SimEvent =
+  | { type: 'expansionFx'; card: ExpansionCardId; cue: ExpansionCue; x: number; y: number; team: Team; id?: number; tx?: number; ty?: number; targetId?: number; step?: number }
   | { type: 'spawn'; id: number; card: CardId | null; team: Team; x: number; y: number }
   | { type: 'death'; id: number; card: CardId | null; variant: Variant; team: Team; x: number; y: number; kind: EntityKind }
   | { type: 'hit'; id: number; amount: number; x: number; y: number; team: Team; crit?: boolean }
   | { type: 'shot'; from: number; to: number; kind: Projectile['kind']; team: Team }
   /** a unit/building/tower starts an attack (for animations; melee and ranged) */
   | { type: 'attack'; id: number; target: number }
-  | { type: 'beam'; x1: number; y1: number; x2: number; y2: number; team: Team }
-  | { type: 'spell'; card: CardId; team: Team; x: number; y: number; radius: number; phase: 'cast' | 'impact' }
+  | { type: 'beam'; x1: number; y1: number; x2: number; y2: number; team: Team; signature?: 'zeppelin-charge' }
+  | { type: 'zeppelin-charge'; team:Team; id:number; primaryId:number; x:number; y:number; tx:number; ty:number; chain?: { id:number; x:number; y:number } }
+  | { type:'zeppelin-ward'; team:Team; id:number; x:number; y:number; until:number; hp:number }
+  | { type: 'spell'; card: CardId; team: Team; x: number; y: number; radius: number; phase: 'cast' | 'impact'; cue?:'stamp1'|'stamp2'|'afterprint'|'moonChip'|'moonEclipse' }
+  | { type:'whistleworks-shot'; id:number; team:Team; phase:'puff1'|'puff2'|'finish'; x:number; y:number; tx:number; ty:number }
+  | { type:'bumperworks-rebound'; id:number; bouncedId:number; team:Team; x:number; y:number; tx:number; ty:number }
+  | { type:'checkout-trolley'; id:number; team:Team; x:number; y:number }
+  | { type: 'sneakquake'; team:Team; id:number; x:number;y:number;tx:number;ty:number;phase:'windup'|'impact' }
+  | { type: 'lid-pop'; team:Team; id:number; x:number;y:number }
+  | { type: 'momentum'; team:Team; id:number; card:CardId; x:number;y:number; phase:'armed'|'impact'; radius?:number; skid?:{id:number;x:number;y:number} }
+  /** Private expansion art contract. Exact footprints and sim hit tick, not an extra cast. */
+  | { type:'next-spell-mark'; card:CardId; team:Team; x:number; y:number; radius:number; impactTick:number; laneHalfWidth?:number; beat:number }
+  | { type: 'magma-mail'; team:Team; x:number;y:number;tx:number;ty:number;radius:number;phase:'route'|'impact'; impactTick?:number }
+  | { type:'magma-seal'; team:Team; x:number;y:number;ty:number; halfWidth:number; endTick:number }
+  | { type: 'moonfall'; team:Team; id:number; x:number;y:number;radius:number;phase:'warning'|'impact' }
+  | { type: 'finale'; team: Team; id: number; x: number; y: number; tx: number; ty: number; beat: number; reach: number; width: number; phase: 'charge' | 'wave' | 'interrupt'; troopReach?:number; troopWidth?:number }
   | { type: 'freeze'; x: number; y: number; radius: number; team: Team }
   | { type: 'teleport'; id: number; fromX: number; fromY: number; x: number; y: number; team: Team }
   | { type: 'towerDestroyed'; id: number; team: Team; towerType: 'main' | 'side'; x: number; y: number }
@@ -254,6 +324,8 @@ export type SimEvent =
   | { type: 'hatch'; id: number; x: number; y: number; team: Team }
   /** Phoenix Rebirth Flare */
   | { type: 'nova'; x: number; y: number; radius: number; team: Team }
+  /** Atomic Breath: the plates start charging / the beam fires (the zone carries the beam itself) */
+  | { type: 'breath'; x: number; y: number; team: Team; id: number; phase: 'charge' | 'fire' }
   /** a black hole collapsed */
   | { type: 'collapse'; x: number; y: number; radius: number; team: Team }
   /** (team = the seat the offer is for) */
@@ -265,23 +337,30 @@ export type SimEvent =
   /** (team = the seat whose move was refused) */
   | { type: 'rejected'; team: Seat; reason: string }
   | { type: 'ability'; team: Team; seat: Seat; card: CardId; ids: number[] }
+  | { type: 'evolution'; card: EvolutionId; team: Team; x: number; y: number; radius: number; phase: 'deploy'|'trigger' }
   | { type: 'doubleEnergy' }
   | { type: 'overtime' }
   | { type: 'end'; winner: Team | null; reason: string };
 
 export interface MatchResult {
   winner: Team | null;
-  reason: 'main tower' | 'more towers' | 'overtime tower' | 'draw';
+  reason: 'main tower' | 'more towers' | 'overtime tower' | 'first tower' | 'draw';
   stars: [number, number];
   tick: number;
 }
 
 export interface SimOptions {
   seed: number;
+  /** Authoritative stamp; absent for standard matches. */
+  event?: ChaosEventRules;
   /** one deck per seat: 2 (1v1) or 4 (2v2: seats 0 + 2 vs 1 + 3) */
   decks: CardId[][];
   /** card levels per seat (missing = level 1). Each level is +10% HP and damage. */
   levels?: Array<Partial<Record<CardId, number>>>;
   /** tower level per team (= player level; default 1) */
   towerLevels?: [number, number];
+  /** Local solo practice only: earlier repeated offers after the player's first deployment. */
+  tutorialPractice?: boolean;
+  /** In-production activation waits for server unlock validation and a replay/protocol bump. */
+  evolutions?: Array<EvolutionId|null>;
 }

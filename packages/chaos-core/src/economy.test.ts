@@ -3,8 +3,9 @@ import { CARDS, deckProblem, levelMult, registerCard, type CardDef, type CardId 
 import {
   ACHIEVEMENTS, addXp, applyBattle, ARENAS, arenaIndex, CHEST_CYCLE, CHESTS, chestState, claimAchievement, claimQuest, claimRoad,
   gemsToOpen, grantChest, newProfile, openChest, PLAYER_XP, questProgress, refreshQuests, rollChest, setDeckCard, startUnlock, STARTER_CARDS,
-  STARTER_DECK, trophyChange, TROPHY_ROAD, upgradeCard, upgradeCost, type BattleSummary,
+  STARTER_DECK, trophyChange, TROPHY_ROAD, upgradeCard, upgradeCost, rewardArena, type BattleSummary,
 } from './economy';
+import { shopItems } from './shop';
 import { checksum, exportCode, importCode, load, migrateV1, serialize } from './save';
 import { Simulation } from './sim';
 
@@ -192,12 +193,16 @@ describe('chests', () => {
     expect(r.profile.chests[1]).toMatchObject({ unlockEnd: null });
   });
 
-  it('rewards scale with the arena and only drop cards unlocked there', () => {
+  it('rewards scale with the arena, and any card can drop in any arena', () => {
     const a0 = rollChest('silver', 0, 42), a3 = rollChest('silver', 3, 42);
     const total = (r: typeof a0) => r.cards.reduce((s, c) => s + c.count, 0);
     expect(total(a3)).toBeGreaterThan(total(a0));
     expect(a3.coins).toBeGreaterThan(a0.coins);
-    for (let s = 0; s < 50; s++) for (const st of rollChest('gold', 0, s).cards) expect(ARENAS[0].cards).toContain(st.card);
+    const seen = new Set<string>();
+    for (let s = 0; s < 200; s++) for (const st of rollChest('gold', 0, s).cards) seen.add(st.card);
+    expect([...seen].some((c) => !ARENAS[0].cards.includes(c as CardId))).toBe(true);
+    const lab = new Set(ARENAS.find(a=>a.id==='lab')!.cards);
+    expect([...seen].some((c) => lab.has(c as CardId))).toBe(true);
     // Legendary chests always contain a legendary card once one is unlocked
     expect(rollChest('legendary', 4, 7).cards.some((c) => c.rarity === 'legendary')).toBe(true);
     expect(rollChest('silver', 1, 9)).toEqual(rollChest('silver', 1, 9)); // seeded
@@ -339,5 +344,41 @@ describe('saving', () => {
     bad.account = { id: 'nope', key: 'b'.repeat(64) };
     const r2 = importCode(exportCode(bad), 1);
     expect(r2.ok && r2.profile.account).toBeUndefined();
+  });
+});
+
+describe('chest growth above Lab (owner decision 2026-12-07)', () => {
+  const avg = (kind: keyof typeof CHESTS, arena: number) => {
+    let cards = 0, coins = 0;
+    for (let s = 1; s <= 300; s++) { const r = rollChest(kind, arena, s * 7919); cards += r.cards.reduce((a, c) => a + c.count, 0); coins += r.coins; }
+    return { cards: cards / 300, coins: coins / 300 };
+  };
+  it('arenas 1-5 keep their full steps; each arena above Lab adds a quarter step', () => {
+    expect([0, 1, 2, 3, 4].map(rewardArena)).toEqual([0, 1, 2, 3, 4]);
+    expect(rewardArena(5)).toBeCloseTo(4.25);
+    expect(rewardArena(9)).toBeCloseTo(5.25);
+  });
+  it('an arena-10 Gold chest gives far less than the old 132 cards / 6.4x coins', () => {
+    const a1 = avg('gold', 0), lab = avg('gold', 4), top = avg('gold', 9);
+    expect(lab.cards).toBe(72); // unchanged for live players
+    expect(top.cards).toBeGreaterThan(lab.cards);
+    expect(top.cards).toBeLessThanOrEqual(90);
+    expect(top.coins / a1.coins).toBeLessThan(4.3);
+    expect(top.coins / lab.coins).toBeLessThan(1.25);
+  });
+  it('every chest type grows gently above Lab and never shrinks', () => {
+    for (const kind of Object.keys(CHESTS) as Array<keyof typeof CHESTS>) {
+      const lab = avg(kind, 4), top = avg(kind, 9);
+      expect(top.cards).toBeGreaterThanOrEqual(lab.cards);
+      expect(top.cards / lab.cards).toBeLessThan(1.3);
+      expect(top.coins / lab.coins).toBeLessThan(1.3);
+      for (let a = 5; a <= 9; a++) expect(avg(kind, a).cards).toBeGreaterThanOrEqual(avg(kind, a - 1).cards);
+    }
+  });
+  it('the shop gift and card-deal prices follow the same gentle curve', () => {
+    const shopAt = (trophies: number) => { const p = newProfile(42); p.trophies = trophies; return shopItems(p, Date.UTC(2026, 11, 10)); };
+    const gift = (t: number) => { const g = shopAt(t).find((i) => i.kind === 'gift'); return g && g.kind === 'gift' && 'coins' in g.reward ? g.reward.coins : 0; };
+    expect(gift(ARENAS[4].trophies)).toBe(Math.round(60 * 3));
+    expect(gift(ARENAS[9].trophies)).toBe(Math.round(60 * (1 + 5.25 * 0.5)));
   });
 });

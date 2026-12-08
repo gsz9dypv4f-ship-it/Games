@@ -1,0 +1,42 @@
+.cc-mastery {
+  margin: .65rem .25rem; border-radius: .85rem; border: 1px solid #597da6;
+  color: #f7fbff; background: linear-gradient(160deg,#213a5d,#152642);
+}
+.cc-mastery-summary {
+  min-height: 44px; cursor: pointer; padding: .65rem .85rem;
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  list-style: none;
+}
+.cc-mastery-summary::-webkit-details-marker { display: none; }
+.cc-mastery-summary::after { content: '+'; min-width: .7em; color: #e0efff; text-align:center; }
+.cc-mastery[open] .cc-mastery-summary::after { content: '−'; }
+.cc-mastery-badge {
+  margin-left: auto; border-radius: 999px; padding: .18rem .54rem; white-space: nowrap;
+  background: #fee0a0; color: #3b2414; font-weight: 750; font-size: .83em;
+}
+.cc-mastery-body,.cc-mastery-status { padding: 0 .85rem; }
+.cc-mastery-summary:focus-visible,.cc-mastery button:focus-visible { outline: 2px solid #8fe3ff; outline-offset: 2px; }
+.cc-mastery-progress { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: .28rem .5rem; margin-bottom: .64rem; }
+.cc-mastery-progress progress { width: 100%; grid-column: 1/-1; accent-color: #ffcd71; }
+.cc-mastery-note { margin:.48rem 0; color:#d3e3f8; font-size:.9em; }
+.cc-mastery button {
+  min-height: 44px; border-radius: .65rem; border: 1px solid #ffd283; padding: .45rem .55rem;
+  background: linear-gradient(#ffe4a1,#f6ad3e); color: #35200a; font: inherit; font-weight: 750; cursor:pointer;
+}
+.cc-mastery button:disabled { border-color:#5d7c9e; color:#dbe7f2; background:#263e5a; cursor: default; }
+.cc-mastery-action { width:100%; }
+.cc-mastery-stars { display:flex; flex-wrap:wrap; gap:.35rem; margin-bottom:.62rem; }
+.cc-mastery-stars button[aria-pressed='false'] { background:#243d60; color:#ecf5ff; border-color:#6f95bf; }
+.cc-mastery-status { margin: .35rem 0 .52rem; color:#e2eeff; font-size:.86em; }
+.cc-mastery-status:empty { display:none; }
+
+/* Owned star look only: no effect on hitboxes or stats. */
+.ci-stage:is([data-star-level="1"],[data-star-level="2"],[data-star-level="3"]) {
+ box-shadow:inset 0 0 0 2px #eeb545,inset 0 0 22px #ffac3c78;
+}
+.ci-stage:is([data-star-level="1"],[data-star-level="2"],[data-star-level="3"])::before {
+ content:"★"; position:absolute; pointer-events:none; z-index:2; inset:.52rem auto auto .55rem;
+ font-size:1.05rem; color:#fff2ac; text-shadow:0 1px 3px #6b2910;
+}
+.ci-stage[data-star-level="2"]::before {content:"★★";}
+.ci-stage[data-star-level="3"]::before {content:"★★★";}

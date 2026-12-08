@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 76" role="img">
+ <defs><linearGradient id="enamel" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#af6658"/><stop offset="1" stop-color="#542a47"/></linearGradient></defs>
+ <g stroke="#17263c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M38 4 62 11 70 26 66 52 54 65 38 73 20 66 8 52 5 26 16 11Z" fill="#10213a"/>
+ <path d="M38 8 59 15 65 27 61 51 52 62 38 68 23 62 13 50 11 27 18 16Z" fill="url(#enamel)" stroke="#af6658" stroke-width="2"/>
+ <path d="M17 26 22 18 37 13 53 18 59 26" fill="none" stroke="#ffd0a1" stroke-width="1.7"/>
+ <path d="M17 51l8-9 3-9 5 2 3-4 10 2 4 9 9 9Z" fill="#db875c"/><path d="m19 51 9-3 22-1 8 4M28 39l10-1 8 2" stroke="#7d4260" stroke-width="2"/><path d="m35 17 13-1-8 9h8L33 42l4-13h-8Z" fill="#bee6ff"/><path d="M30 19h3m17-3h3m-6 23h4" stroke="#eeecff" stroke-width="1.6"/><path d="m27 60 11 4 12-5" fill="none" stroke="#ffd0a1" stroke-width="1.8"/>
+ </g></svg>

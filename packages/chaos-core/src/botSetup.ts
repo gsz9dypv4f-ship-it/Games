@@ -4,15 +4,18 @@
 import { CARD_IDS, CARDS, deckProblem, LEVELS, type CardId } from './balance';
 import { BOT_TIERS, TOP_TROPHIES, TUTORIAL_SKILL, type BotSkill, type BotTier } from './botTiers';
 import { ARENAS, arenaIndex, PLAYER_MAX_LEVEL } from './economy';
+import { NEXT_CARD_IDS } from './expansionNextCatalogue';
 import { Rng } from './rng';
 
 // ------------------------------------------------------------------ skill
 
 /** the tier for a trophy count and how far through its arena you are (0..1) */
 export function botTierAt(trophies: number): { tier: BotTier; index: number; t: number } {
-  const index = arenaIndex(Math.max(0, trophies));
+  // Frontier presentation/progression must not alter signed bot match
+  // reconstruction; higher trophies retain the final calibrated Lab opponent.
+  const index = Math.min(arenaIndex(Math.max(0, trophies)),BOT_TIERS.length-1);
   const from = ARENAS[index].trophies;
-  const to = ARENAS[index + 1]?.trophies ?? TOP_TROPHIES;
+  const to = index + 1 < BOT_TIERS.length ? ARENAS[index + 1].trophies : TOP_TROPHIES;
   const t = Math.max(0, Math.min(1, (trophies - from) / Math.max(1, to - from)));
   return { tier: BOT_TIERS[Math.min(index, BOT_TIERS.length - 1)], index, t };
 }
@@ -43,11 +46,15 @@ export const isWinCon = (c: CardId) => {
 const isSwarm = (c: CardId) => (CARDS[c].unit?.count ?? 1) >= 3;
 const special = (c: CardId) => CARDS[c].rarity === 'mythic' || CARDS[c].rarity === 'god';
 
-/** Cards a bot may use at an arena: everything unlocked up to it. Mythic/GOD cards
- *  that aren't tied to an arena only appear in the last arena. */
+const FRONTIER_BOT_DEBUT = BOT_TIERS.length; // Glacier Relay, not a restriction on player ownership.
+const frontierCards: ReadonlySet<CardId> = new Set(NEXT_CARD_IDS);
+/** Keep the calibrated starter/lower-ladder opponents on their familiar pool.
+ * Frontier opponents add the new cards as they become eligible, regardless of
+ * early player ownership (chests can still grant and players can use any card). */
 export function botCardPool(arena: number): CardId[] {
-  const own = ARENAS.slice(0, arena + 1).flatMap((a) => a.cards).filter((c) => c in CARDS);
-  const loose = arena >= ARENAS.length - 1 ? CARD_IDS.filter((c) => special(c) && !ARENAS.some((a) => a.cards.includes(c))) : [];
+  const own = ARENAS.slice(0, arena + 1).flatMap((a) => a.cards).filter((c) =>
+    c in CARDS && (arena >= FRONTIER_BOT_DEBUT || !frontierCards.has(c)));
+  const loose = arena >= BOT_TIERS.length - 1 ? CARD_IDS.filter((c) => special(c) && !ARENAS.some((a) => a.cards.includes(c))) : [];
   return Array.from(new Set([...own, ...loose]));
 }
 
@@ -170,7 +177,7 @@ export function makeBotOpponent(trophies: number, seed: number, opts: { tutorial
     const { deck, archetype } = buildBotDeck(0, rng);
     return { name, trophies: shown, skill: { ...TUTORIAL_SKILL }, label: 'tutorial', archetype, deck, levels: Object.fromEntries(deck.map((c) => [c, 1])), playerLevel: 1 };
   }
-  const { tier, index } = botTierAt(trophies);
-  const { deck, archetype } = buildBotDeck(index, rng);
+  const { tier } = botTierAt(trophies);
+  const { deck, archetype } = buildBotDeck(arenaIndex(Math.max(0,trophies)), rng);
   return { name, trophies: shown, skill: botSkillFor(trophies), label: tier.label, archetype, deck, levels: rollBotLevels(deck, trophies, rng), playerLevel: botPlayerLevel(trophies) };
 }

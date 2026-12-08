@@ -3,7 +3,8 @@
 // (Titan, Goo, Golem) are still clearly bigger: their circles are bigger.
 import * as THREE from 'three/webgpu';
 import { builtUnit, UNIT_MODELS, unitDef, type UnitModelKind } from '../models';
-import { scanStore, scansWanted, type Scan } from './scans';
+import { activeModelScan, type Scan } from './scans';
+import { troopDraw } from './materials';
 
 /** footprint diameter / collision diameter (a touch over 1: bases meet, bodies don't pile up) */
 const FIT = 1.3;
@@ -63,7 +64,7 @@ export const DRAW_SCALE = 1.5;
 export const HOVER_SCALE = 1.3;
 /** team rings and ground shadows grow less than the bodies (crowds would turn into a carpet of rings) */
 export const RING_SCALE = 1.25;
-const footWorld = (radius: number) => Math.max(MIN_FOOT, 2 * radius * FIT) * DRAW_SCALE;
+const footWorld = (radius: number) => Math.max(MIN_FOOT, 2 * radius * FIT) * DRAW_SCALE * troopDraw.scale;
 /** how high a flyer floats (tiles) */
 export const hoverOf = (kind: UnitModelKind) => (unitDef(kind).hover ?? 0) * HOVER_SCALE;
 /** a few units are drawn bigger than their footprint on purpose: the Storm Wyrm's footprint is
@@ -75,15 +76,18 @@ export function unitScale(kind: UnitModelKind, radius: number): number {
   return (footWorld(radius) * (SIZE_BONUS[kind] ?? 1)) / codeFootprint(kind);
 }
 
-/** world height of a scanned model (scans are 1 tall in their own units) */
+/** world height of a scanned model (scans are 1 tall in their own units). The artist's models
+ *  (heightK in the manifest) are drawn as tall as the model they replaced, whatever their own
+ *  footprint ("scale to the current visual scale, not the collision footprint"); the phone and
+ *  arena factors (troopDraw) apply as to every troop. */
 export function scanHeight(scan: Scan, radius: number): number {
-  return (footWorld(radius) * (SIZE_BONUS[scan.kind as UnitModelKind] ?? 1)) / scanFootprint(scan);
+  const bonus = SIZE_BONUS[scan.kind as UnitModelKind] ?? 1;
+  return scan.heightK ? footWorld(radius) * bonus * scan.heightK : (footWorld(radius) * bonus) / scanFootprint(scan);
 }
 
 /** the scan used for a kind right now (null = the built-in model) */
 export function activeScan(kind: UnitModelKind): Scan | null {
-  if (!scansWanted()) return null;
-  return scanStore.scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind) ?? null;
+  return activeModelScan(kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind) ?? null;
 }
 
 /** how tall a unit stands in the world (health bars sit just above) */

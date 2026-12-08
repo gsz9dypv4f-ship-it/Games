@@ -1,8 +1,10 @@
+import { sanitizeQuestJournal } from './questJournal';
 // Saving the player's progress: versioned JSON with migrations, a checksum, and
 // a "save code" to move progress to another device. (No server: the checksum is
 // a basic tamper check that stops casual edits, not a security feature.)
+import { ONBOARDING_TIPS } from './economy';
 import { CARDS, deckProblem, type CardId } from './balance';
-import { ARENAS, arenaIndex, chestMs, CHEST_SLOTS, COSMETICS, newProfile, PROFILE_VERSION, STARTER_CARDS, STARTER_DECK, type ChestKind, type Profile } from './economy';
+import { ARENAS, arenaIndex, chestMs, CHEST_SLOTS, COSMETICS, equipCosmetic, equipEmoteSlots, isFreeEmote, newProfile, PROFILE_VERSION, STARTER_CARDS, STARTER_DECK, type ChestKind, type Profile } from './economy';
 
 const SALT = 'chaos-clash/v2/no-real-money';
 
@@ -81,11 +83,20 @@ export function sanitize(o: Partial<Profile>, seed: number): Profile {
   if (o.road && Array.isArray(o.road.claimed)) p.road.claimed = o.road.claimed.filter((x) => typeof x === 'number');
   if (o.cosmetics && Array.isArray(o.cosmetics.owned)) {
     const ids = new Set(COSMETICS.map((c) => c.id));
-    p.cosmetics.owned = Array.from(new Set(['skin.classic', 'back.classic', ...o.cosmetics.owned.filter((x) => ids.has(x))]));
-    if (p.cosmetics.owned.includes(o.cosmetics.towerSkin)) p.cosmetics.towerSkin = o.cosmetics.towerSkin;
-    if (p.cosmetics.owned.includes(o.cosmetics.cardBack)) p.cosmetics.cardBack = o.cosmetics.cardBack;
+    p.cosmetics.owned = [...new Set([...p.cosmetics.owned, ...o.cosmetics.owned.filter((x) => ids.has(x))])];
+    const fallback = o.cosmetics;
+    equipEmoteSlots(p, fallback.emoteSlots);
+    for (const kind of ['towerSkin', 'cardBack', 'badge'] as const) {
+      const c = COSMETICS.find((x) => x.id === fallback[kind] && x.kind === kind);
+      if (c) equipCosmetic(p, c.id);
+    }
+    for (const { id } of ARENAS) {
+      const skin = fallback.arenaSkins?.[id];
+      if (COSMETICS.some((c) => c.id === skin && c.kind === 'towerSkin')) equipCosmetic(p, skin, id);
+    }
   }
   if (o.quests && typeof o.quests.day === 'number' && Array.isArray(o.quests.list)) p.quests = { day: o.quests.day, list: o.quests.list.filter((q) => q && typeof q.id === 'string').map((q) => ({ id: q.id, base: num(q.base, 0, 1e9, 0), claimed: !!q.claimed })) };
+  p.questJournal = sanitizeQuestJournal(o.questJournal);
   if (o.achievements && typeof o.achievements === 'object') for (const [k, v] of Object.entries(o.achievements)) if (v && (v as { claimed?: unknown }).claimed === true) p.achievements[k] = { claimed: true };
   if (o.stats && typeof o.stats === 'object') for (const [k, v] of Object.entries(o.stats)) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) p.stats[k] = Math.floor(v);
   if (Array.isArray(o.codes)) p.codes = o.codes.filter((x) => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x));
@@ -93,7 +104,7 @@ export function sanitize(o: Partial<Profile>, seed: number): Profile {
   if (Array.isArray(o.codeFails)) p.codeFails = o.codeFails.filter((x) => typeof x === 'number' && Number.isFinite(x)).slice(-10);
   if (o.login && typeof o.login.day === 'number' && typeof o.login.streak === 'number') p.login = { day: Math.floor(o.login.day), streak: Math.max(1, Math.min(7, Math.floor(o.login.streak))) };
   if (o.shop && typeof o.shop.day === 'number' && Array.isArray(o.shop.bought)) p.shop = { day: Math.floor(o.shop.day), bought: o.shop.bought.filter((x) => typeof x === 'string').slice(0, 50) };
-  if (Array.isArray(o.emotes)) p.emotes = o.emotes.filter((x) => typeof x === 'string' && /^[a-z]{1,16}$/.test(x)).slice(0, 4);
+  if (Array.isArray(o.emotes)) p.emotes = [...new Set(o.emotes.filter(isFreeEmote))].slice(0, 4);
   if (o.account && typeof o.account === 'object') {
     const a = o.account as unknown as Record<string, unknown>;
     if (typeof a.id === 'string' && /^[0-9a-f]{32}$/.test(a.id) && typeof a.key === 'string' && /^[0-9a-f]{64}$/.test(a.key)) {
@@ -105,6 +116,7 @@ export function sanitize(o: Partial<Profile>, seed: number): Profile {
       if (typeof a.rank === 'number' && Number.isFinite(a.rank)) p.account.rank = Math.max(1, Math.floor(a.rank));
     }
   }
+  if (Array.isArray(o.onboardingTips)) p.onboardingTips = ONBOARDING_TIPS.filter((tip) => o.onboardingTips!.includes(tip));
   if (o.tutorial === 'battle' || o.tutorial === 'chest' || o.tutorial === 'upgrade' || o.tutorial === 'done') p.tutorial = o.tutorial;
   return p;
 }

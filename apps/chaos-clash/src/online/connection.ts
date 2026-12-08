@@ -3,7 +3,7 @@
 // Dev/test only: ?netsim=delay,jitter,reorder,loss fakes a bad network (loss: like TCP,
 // a lost message is resent 300-500 ms later and everything behind it waits).
 import { PROTOCOL_VERSION, type ClientMsg, type ErrorCode, type Hello, type ServerMsg } from '@games/chaos-online';
-import type { CardId } from '@games/chaos-core';
+import type { CardId, ChaosEventRules } from '@games/chaos-core';
 
 const SESSION_KEY = 'chaos-clash.online';
 const DEVICE_KEY = 'chaos-clash.device';
@@ -26,7 +26,7 @@ export function deviceId(): string {
 }
 
 /** where to rejoin after a page reload (kept for this browser tab only) */
-export interface SavedSession { url: string; code: string; token: string; at: number }
+export interface SavedSession { url: string; code: string; token: string; at: number; tournament?: boolean }
 export function savedSession(): SavedSession | null {
   try {
     const s = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null') as SavedSession | null;
@@ -53,6 +53,7 @@ export class Connection {
   state: ConnState = 'connecting';
   code = '';
   token = '';
+  private tournament = false;
   /** round trip and its wobble, in ms (smoothed) */
   rtt = 0;
   jitter = 0;
@@ -74,14 +75,27 @@ export class Connection {
   private setState(s: ConnState) { if (s !== this.state) { this.state = s; for (const f of this.stateListeners) f(s); } }
 
   create(equal: boolean, size: 2 | 4 = 2) { this.open('/ws/create', { mode: 'create', code: '', equal, size }); }
+  createEvent(rules:ChaosEventRules,bot:boolean) {
+    const query=new URLSearchParams({event:rules.id,rotation:String(rules.rotation),opponent:bot?'bot':'friend'});
+    this.open(`/ws/create?${query}`,{mode:'create',code:'',equal:true,size:2});
+  }
   /** `team` (2v2): the team to join (0 = the host's) */
   join(code: string, team?: 0 | 1) { this.code = code; this.open(`/ws/join/${code}`, { mode: 'join', code, ...(team !== undefined ? { team } : {}) }); }
-  rejoin(code: string, token: string) { this.code = code; this.token = token; this.open(`/ws/rejoin/${code}`, { mode: 'rejoin', code, token }); }
+  joinTournament(ticket: string) {
+    this.tournament = true;
+    this.code = ticket;
+    this.open(`/ws/tournament/${encodeURIComponent(ticket)}`, { mode: 'create', code: ticket });
+  }
+  rejoin(code: string, token: string, tournament = this.tournament) {
+    this.tournament = tournament;
+    this.code = code; this.token = token;
+    this.open(`/ws/rejoin/${encodeURIComponent(code)}`, { mode: 'rejoin', code, token });
+  }
 
   private open(path: string, h: Pick<Hello, 'mode' | 'code' | 'token' | 'equal' | 'size' | 'team'>) {
     clearTimeout(this.retryTimer);
     let ws: WebSocket;
-    try { ws = new WebSocket(`${this.url}${path}?device=${encodeURIComponent(deviceId())}`); }
+    try { ws = new WebSocket(`${this.url}${path}${path.includes('?')?'&':'?'}device=${encodeURIComponent(deviceId())}`); }
     catch { this.fail('not_switched_on', 'Could not reach the online server.'); return; }
     this.ws = ws;
     let opened = false;
@@ -109,7 +123,7 @@ export class Connection {
 
   private deliver(m: ServerMsg) {
     const go = () => {
-      if (m.type === 'room') { this.code = m.code; this.token = m.token; saveSession({ url: this.url, code: m.code, token: m.token, at: Date.now() }); }
+      if (m.type === 'room') { this.code = m.code; this.token = m.token; saveSession({ url: this.url, code: m.code, token: m.token, at: Date.now(), ...(this.tournament ? { tournament: true } : {}) }); }
       if (m.type === 'pong') {
         const r = performance.now() - m.t;
         this.jitter = this.rtt ? this.jitter * 0.75 + Math.abs(r - this.rtt) * 0.25 : 0;

@@ -1,75 +1,54 @@
-# Card and chaos-upgrade balance results
+# Chaos Clash - bot vs bot balance report
 
-Generated 2026-12-05 by a bot-vs-bot balance run (480 battles per row; a few borderline cards were run twice with different deck draws and pooled to 960).
+400 matches, original 45-card cohort (weak/average/strong bots, same on both sides), random legal 8-card decks (max 1 Mythic). 42545 ms.
+Blue wins 218, red wins 182, draws 0. Avg length 218 s. Endings: main tower 400. Modifiers picked per match: 8.6.
 
-## How it was measured
+| Card | Rarity | Cost | Win rate when in deck | Decks | Times played per match |
+|---|---|---|---|---|---|
+| Laser Drone | common | 3 | 59.1% | 149 | 5.8 |
+| Raptor Rider | rare | 4 | 58.5% | 147 | 2.9 |
+| Mushroom Mob | common | 2 | 56.9% | 153 | 6.3 |
+| Freeze Pulse | rare | 3 | 55.8% | 147 | 0.9 |
+| Street Brawler | common | 3 | 54.4% | 158 | 5.8 |
+| Junk Golem (beta) | mythic | 6 | 54.3% | 94 | 2.4 |
+| Thunder Rhino | legendary | 5 | 54.1% | 148 | 3.8 |
+| Pogo Bot | common | 3 | 53.5% | 144 | 2.2 |
+| Firefly Drones | common | 2 | 53.4% | 148 | 6.2 |
+| Storm Wyrm | mythic | 7 | 53.3% | 92 | 1.6 |
+| Gravity Well (beta) | epic | 3 | 53.2% | 141 | 1.7 |
+| Plasma Bomb | rare | 4 | 53.0% | 149 | 4.3 |
+| Sewer Rats (beta) | common | 2 | 52.9% | 138 | 6.1 |
+| Mirror Knight | legendary | 5 | 52.6% | 154 | 4.0 |
+| Jetpack Chimp | rare | 4 | 51.9% | 133 | 3.8 |
+| Beehive | epic | 4 | 51.3% | 150 | 2.7 |
+| Octo Overlord (beta) | mythic | 5 | 51.2% | 129 | 2.9 |
+| Turret | rare | 3 | 51.1% | 139 | 5.5 |
+| Mecha Shark | epic | 5 | 51.0% | 149 | 2.2 |
+| Graffiti Kid | epic | 4 | 50.7% | 134 | 4.6 |
+| Tesla Coil (beta) | rare | 4 | 50.6% | 160 | 4.6 |
+| Hacker | epic | 4 | 50.3% | 149 | 4.8 |
+| Phoenix | mythic | 6 | 50.0% | 102 | 2.0 |
+| Goo Monster | epic | 5 | 49.7% | 153 | 3.6 |
+| Bubble Cannon | rare | 4 | 49.6% | 141 | 3.9 |
+| Portal | epic | 2 | 49.4% | 154 | 1.9 |
+| Cyber Yeti (beta) | legendary | 6 | 49.3% | 146 | 3.0 |
+| Snowball Roller | epic | 4 | 49.2% | 132 | 3.3 |
+| Sky Harpoon | rare | 3 | 49.0% | 143 | 6.1 |
+| Void Colossus | mythic | 8 | 48.5% | 103 | 2.1 |
+| Lantern Ghost | rare | 3 | 48.2% | 137 | 5.6 |
+| Boom Box | rare | 4 | 48.0% | 148 | 3.4 |
+| Scrap Bot | common | 2 | 47.8% | 134 | 6.3 |
+| Sabre-tooth | rare | 4 | 47.4% | 137 | 3.5 |
+| Alien Swarm | common | 3 | 47.4% | 135 | 5.6 |
+| Meteor Strike (beta) | rare | 4 | 47.1% | 157 | 3.1 |
+| Woolly Mammoth | epic | 6 | 47.0% | 168 | 2.7 |
+| Rocket Kid (beta) | common | 3 | 46.8% | 158 | 5.9 |
+| Healing Rain | epic | 3 | 46.1% | 152 | 1.6 |
+| Raven Queen | legendary | 6 | 45.8% | 155 | 2.1 |
+| Mech Titan | legendary | 7 | 45.5% | 156 | 1.7 |
+| Ninja Frog | rare | 3 | 44.5% | 146 | 5.0 |
+| Tar Pit | common | 2 | 42.7% | 150 | 3.2 |
+| Time Warp | epic | 2 | 41.3% | 143 | 1.7 |
+| Skate Goblins | rare | 3 | 39.3% | 145 | 2.1 |
 
-- **Card win rate:** one side's deck always holds the card; the other side's deck never does. Both decks are otherwise random (8 cards, at most one Mythic). Bots on both sides take chaos offers every 45 s, as in a real battle. Difficulty rotates weak / average / strong, and sides alternate. Target: **45-55%**.
-- **UNSTOPPABLE win rate:** as above, but the side with the card is handed that card's UNSTOPPABLE at the start (the other side still gets normal offers). Target: **clearly above 50%, at most about 75%**.
-- ± is the 95% margin of error (about ±4.5 points at 480 battles).
-
-## Summary
-
-- Cards inside 45-55%: **45 of 45**
-- UNSTOPPABLEs between 52% and 76%: **45 of 45** (average 63.7%)
-
-## Offer odds per battle phase (balance.ts CHAOS_ODDS)
-
-| Phase | Rare | Epic | Legendary | UNSTOPPABLE |
-|---|---|---|---|---|
-| early | 70 | 27 | 3 | 0 |
-| mid | 42 | 38 | 19 | 1 |
-| double | 20 | 35 | 40 | 5 |
-| overtime | 8 | 27 | 47 | 18 |
-
-Weights per offered option (3 options per offer). About 1 offer in 10 over a full battle contains an UNSTOPPABLE (checked in chaos.test.ts).
-
-## Every card
-
-| Card | Card win rate | UNSTOPPABLE | With UNSTOPPABLE |
-|---|---|---|---|
-| Storm Wyrm | 54.4% ± 4.5 | Hurricane | 54.6% ± 4.5 |
-| Mushroom Mob | 54.3% ± 3.2 (960) | Spore Bloom | 52.1% ± 4.5 |
-| Sewer Rats | 53.3% ± 4.5 | Rat Tide | 61.5% ± 4.4 |
-| Phoenix | 53.3% ± 4.5 | Eternal Flame | 58.1% ± 4.4 |
-| Lantern Ghost | 53.3% ± 4.5 | Phantom Legion | 65.0% ± 4.3 |
-| Bubble Cannon | 53.1% ± 4.5 | Bubble Prison | 62.5% ± 4.3 |
-| Jetpack Chimp | 52.9% ± 4.5 | King Chimp | 72.1% ± 4 |
-| Laser Drone | 52.9% ± 4.5 | Death Ray | 66.5% ± 4.2 |
-| Goo Monster | 52.9% ± 4.5 | Gelatinous Cube | 58.5% ± 4.4 |
-| Octo Overlord | 52.5% ± 4.5 | Kraken Brood | 70.8% ± 4.1 |
-| Hacker | 52.3% ± 4.5 | Total Takeover | 66.3% ± 4.2 |
-| Void Colossus | 52.3% ± 4.5 | World Eater | 71.0% ± 4.1 |
-| Mirror Knight | 52.3% ± 4.5 | Aegis | 72.7% ± 4 |
-| Sky Harpoon | 52.1% ± 4.5 | Sky Whaler | 71.9% ± 4 |
-| Plasma Bomb | 51.5% ± 4.5 | Chain Reaction | 58.5% ± 4.4 |
-| Firefly Drones | 51.5% ± 4.5 | Supernova Swarm | 75.2% ± 3.9 |
-| Healing Rain | 51.5% ± 4.5 | Monsoon | 56.3% ± 4.4 |
-| Raven Queen | 51.2% ± 4.5 | Queen of Night | 63.7% ± 4.3 |
-| Alien Swarm | 51.2% ± 4.5 | Endless Hive | 58.8% ± 4.4 |
-| Beehive | 50.6% ± 4.5 | Hive Queen | 68.3% ± 4.2 |
-| Tesla Coil | 50.2% ± 4.5 | Storm Tower | 72.5% ± 4 |
-| Turret | 50.0% ± 4.5 | Mega Fortress | 72.5% ± 4 |
-| Portal | 50.0% ± 4.5 | Dimension Door | 55.8% ± 4.4 |
-| Cyber Yeti | 49.6% ± 4.5 | Ice Fortress | 73.3% ± 4 |
-| Sabre-tooth | 49.6% ± 4.5 | Ice Age Hunter | 56.7% ± 4.4 |
-| Raptor Rider | 49.4% ± 4.5 | Apex Predator | 55.2% ± 4.4 |
-| Thunder Rhino | 49.2% ± 4.5 | Thunder God | 69.6% ± 4.1 |
-| Graffiti Kid | 49.0% ± 4.5 | Masterpiece | 73.8% ± 3.9 |
-| Mecha Shark | 49.0% ± 4.5 | Jaws | 54.2% ± 4.5 |
-| Meteor Strike | 48.8% ± 4.5 | Extinction Event | 61.5% ± 4.4 |
-| Snowball Roller | 48.8% ± 4.5 | Snowball Earth | 61.7% ± 4.3 |
-| Woolly Mammoth | 48.5% ± 4.5 | Mammoth Stampede | 61.3% ± 4.4 |
-| Junk Golem | 48.5% ± 4.5 | Junk Avalanche | 75.8% ± 3.8 |
-| Freeze Pulse | 48.1% ± 4.5 | Absolute Zero | 62.1% ± 4.3 |
-| Boom Box | 47.7% ± 4.5 | Sonic Boom | 72.9% ± 4 |
-| Scrap Bot | 47.5% ± 4.5 | Scrap Kaiju | 60.4% ± 4.4 |
-| Pogo Bot | 47.5% ± 4.5 | Meteor Pogo | 57.5% ± 4.4 |
-| Rocket Kid | 47.5% ± 4.5 | Nuke Kid | 64.2% ± 4.3 |
-| Mech Titan | 47.1% ± 3.2 (960) | Titanfall | 61.9% ± 4.3 |
-| Gravity Well | 46.9% ± 4.5 | Black Hole | 56.3% ± 4.4 |
-| Skate Goblins | 46.7% ± 4.5 | Rocket Skates | 57.9% ± 4.4 |
-| Tar Pit | 46.7% ± 4.5 | Swamp Monster | 63.5% ± 4.3 |
-| Ninja Frog | 46.5% ± 4.5 | Shinobi Master | 57.5% ± 4.4 |
-| Street Brawler | 46.0% ± 4.5 | Colossal Brawler | 61.0% ± 4.4 |
-| Time Warp | 45.8% ± 4.5 | Chrono Break | 63.7% ± 4.3 |
+A card far above 55% is probably too strong; far below 45% too weak (the bots also play some cards better than others).

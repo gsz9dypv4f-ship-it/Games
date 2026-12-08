@@ -1,31 +1,44 @@
+import { masteryStar, type MasteryRank, type MasteryStarLoadout } from '@games/chaos-core';
 // Units, buildings and towers with the Phase 2 models + procedural animation.
 // Each (unit type, part, team) is ONE InstancedMesh, so 30+ units cost a few
 // dozen draw calls. Materials are shared by everything.
 import * as THREE from 'three/webgpu';
-import { MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
+import { ARENA, MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { C, ease, type AnimState, type BuiltPart, type Detail, type PartPose } from '../models/kit';
 import { makeMaterials, OUTLINE_WIDTH } from './materials';
-import { builtTower, builtUnit, modelKind, unitDef, UNIT_MODELS, type UnitModelKind } from '../models';
+import { builtTower, builtUnit, modelKind, unitDef, DECK_ONLY_MODEL_IDS, FRONTIER_MODEL_IDS, UNIT_MODELS, type UnitModelKind } from '../models';
 import { hoverOf, primeFootprint, RING_SCALE, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
-import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
-import { commitPose, makeScanInstances, packPose, type Scan, type ScanInstances } from './scans';
+import { colorOf, TEAM_COLORS, toWorld, toWorldInto, viewer } from './coords';
+import { lidScanKey, commitPose, makeScanInstances, packPose, packSkin, setMoonletDetached, rexPlateGlow, type PlateGlow, type Scan, type ScanInstances } from './scans';
+import { MASTERY_MAX_PIPS, masteryPipGeometry, masteryUnitRank } from './masteryPips';
+import { sampleRexJaw } from './rexJaw';
+import { sampleSkinAttachment, wearsScrapBulwark } from './skinAttachment';
+import { BrassBellPose,type BrassBindSocket } from './brassBellPose';
+import type { BrassBell } from './grandBrassFinale';
+import brassBindings from './grandBrassBellBindings.json';
+import { isAlternatePalette } from '../accessibility';
+import type { StormwakeCrest } from './stormwakeCrest';
+import type { BoundEvolutionArmor } from './boundEvolutionArmor';
+import { EVOLUTION_ARMOR, type ArmorCard } from './evolutionArmorSpecs';
+import type { ScrapBulwarkInstances } from './scrapBulwark';
+import { chooseClip, clipSeconds, stepBlend, type ClipBlend } from './skinClips';
 import { CARDS, inRiver, onBridge, TICK_RATE } from '@games/chaos-core';
 
 /** Tempest Dive time in the air, in ticks (the renderer draws the climb and the swoop) */
 const DIVE_TICKS = (() => { const e = CARDS.stormWyrm.ability?.effect; return e && e.kind === 'dive' ? Math.round(e.airSeconds * TICK_RATE) : 22; })();
+import { ThemedTowerPack, ThemedTowerSlot, towerArtStage, type TowerArtStage, type TowerArtTier } from './themedTowers';
 import { TOWER_HEIGHT } from '../models/towers';
 
 const RARITY_COLOR = { rare: new THREE.Color('#3db1ff'), epic: new THREE.Color('#b45cff'), legendary: new THREE.Color('#ffc93d'), unstoppable: new THREE.Color('#ff2d78') };
 const RANK = { rare: 1, epic: 2, legendary: 3, unstoppable: 4 } as const;
-const UNSTOP2 = new THREE.Color('#ffd34a');
 /** clones / holograms / decoys look ghostly blue */
 const GHOST = new THREE.Color(0.55, 0.85, 1.6);
-const SMALL_UNITS = new Set<UnitModelKind>(['alienSwarm', 'miniBot', 'laserDrone', 'ratPack']);
+const SMALL_UNITS = new Set<UnitModelKind>(['alienSwarm', 'miniBot', 'laserDrone', 'ratPack','lidLarcenists']);
 /** Ultra: Mythics wear a glowing aura and rising sparks in their own colour */
 const MYTHIC_AURA: Partial<Record<UnitModelKind, THREE.Color>> = {
   octoOverlord: new THREE.Color('#d06bff'), junkGolem: new THREE.Color('#ffa034'), stormWyrm: new THREE.Color('#62dcff'),
-  voidColossus: new THREE.Color('#a05cff'), phoenix: new THREE.Color('#ffb02a'),
+  voidColossus: new THREE.Color('#a05cff'), phoenix: new THREE.Color('#ffb02a'), reactorRex: new THREE.Color('#3fb8ff'),
 };
 const SPARKS_PER_MYTHIC = 10;
 /** soft radial blob (contact shadows, auras): white centre fading to clear */
@@ -47,7 +60,22 @@ function softDisc(inner = 0.0, power = 1.6): THREE.Texture | null {
 const TOWER_TOP = { main: 3.6, side: 2.6 };
 
 interface PartMeshes { part: BuiltPart; lit: (THREE.InstancedMesh | null)[]; glow: (THREE.InstancedMesh | null)[]; outline: (THREE.InstancedMesh | null)[] }
+const brassPose=new BrassBellPose(sampleSkinAttachment);
+const brassSockets=brassBindings.variants.map(v=>({bytes:v.bytes,file:'grand-brass.'+v.lod+'.glb',
+  sockets:v.slots.map(s=>({index:s.index,point:s.point as [number,number,number]} satisfies BrassBindSocket)),
+}));
 interface Visual {
+  lidKey?:string;
+  grandBrass?: {time:number;x:number;y:number};
+  brassBells?:[THREE.Vector3,THREE.Vector3,THREE.Vector3];
+  brassBellsCurrent?:boolean;
+  moonletPoint?: THREE.Vector3;
+  moonletCurrent?: boolean;
+  moonfallWindup?: number;
+  scrapBulwark?: boolean;
+  evolutionArmor?: ArmorCard;
+  stormwake?: boolean;
+  starRank?: MasteryRank;
   born: number; phase: number; move: number; attack: number; yaw: number; lastX: number; lastY: number; seed: number;
   /** smoothed turning speed (rad/s): flyers bank into turns */
   turn?: number;
@@ -62,12 +90,30 @@ interface Visual {
   pose?: Record<string, PartPose>;
   /** Update D: last drawn root transform + what's needed to keep drawing it while it dies */
   root?: THREE.Matrix4; kind?: UnitModelKind; team?: 0 | 1; scanH?: number; flying?: boolean;
+  /** rigged units (keyframed clips): the clip being played (and the one fading out) */
+  blend?: ClipBlend;
+  /** blows landed (alternate attack clips take turns) */
+  attacks?: number;
+  /** seconds until the next blow lands while standing and fighting (Infinity otherwise) */
+  untilAttack?: number;
+  /** charging last frame / when the last blow landed (the Thunder Rhino's charge clip) */
+  wasCharging?: boolean; chargedBlow?: boolean;
+  riftImpact?: number;
+  externalAbility?: number;
+  zeppelinAt?: number; zeppelinPoint?: THREE.Vector3; zeppelinCurrent?: boolean;
+  launchPoint?: THREE.Vector3; launchCurrent?: boolean;
+  /** Mouth on the actual rendered instance, only valid while breathing. */
+  rexMouth?: THREE.Vector3;
+  rexMouthLive?: boolean;
+  rexTailHold?: number; rexTailStart?: number;
 }
 
 /** Update D: a unit that just died keeps being drawn for a moment: it flinches, topples and
  *  shrinks into the ground while its debris flies (render/fx.ts) */
-interface Dying { v: Visual; t: number; pose: Record<string, PartPose>; dir: number }
+interface Dying { v: Visual; t: number; pose: Record<string, PartPose>; dir: number; /** how long it stays (keyframed deaths play out in full) */ dur: number }
 export const DEATH_SECONDS = 0.42;
+/** keyframed deaths: after the fall, the body sinks into the ground for this long */
+export const SKIN_SINK = 0.5;
 /** how fast drawn poses follow their target (1/s): fast enough to keep attack snaps crisp */
 export const POSE_BLEND = 24;
 const UNIT_SCALE_KEYS = new Set(['s', 'sx', 'sy', 'sz']);
@@ -92,6 +138,7 @@ export function blendPose(cur: Record<string, PartPose>, target: Record<string, 
 }
 const X_AXIS = new THREE.Vector3(1, 0, 0), Z_AXIS = new THREE.Vector3(0, 0, 1);
 const flinchQ = new THREE.Quaternion(), deathM = new THREE.Matrix4(), deathR = new THREE.Matrix4();
+const colY = new THREE.Vector3();
 
 export interface TowerView {
   group: THREE.Group; parts: Map<string, THREE.Object3D>; rubble: THREE.Object3D; destroyed: boolean; entityId: number;
@@ -100,6 +147,7 @@ export interface TowerView {
   fellAt: number;
   /** the scanned tower model (null = code-built parts) */
   scan: ScanInstances | null; team: 0 | 1;
+  stock: THREE.Group; themed: ThemedTowerSlot | null; themedLiveStage: TowerArtStage;
 }
 
 const tmpM = new THREE.Matrix4(), tmpM2 = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
@@ -164,25 +212,91 @@ export class UnitRenderer {
   private state: AnimState = { age: 0, phase: 0, move: 0, attack: 99, time: 0, seed: 0, deploy: 1, special: false };
   /** titan footsteps etc. report here; the FX layer turns them into shake */
   onStomp: ((x: number, y: number) => void) | null = null;
+  moonletDetached: ((id:number)=>boolean) | null = null;
 
   /** scanned models in use (one InstancedMesh per unit type; code-built parts are skipped for these) */
   private scanned = new Map<UnitModelKind, { si: ScanInstances; scan: Scan; n: number }>();
 
-  /** skin: the player's tower skin colours (trophy road cosmetic); null = classic
+  private scrapBulwark: ScrapBulwarkInstances | null = null;
+  private readonly evolutionArmor = new Map<ArmorCard,BoundEvolutionArmor>();
+  private stormwakeCrest: StormwakeCrest | undefined;
+  private disposed = false;
+  private readonly scanDrawOrder: Array<{si:ScanInstances;scan:Scan;n:number}>=[];
+  private readonly starScans=new Map<MasteryRank,{si:ScanInstances;scan:Scan;n:number}>();
+  private readonly masteryPips: THREE.InstancedMesh | null;
+  private skinResources: Array<THREE.Material | THREE.BufferGeometry> = [];
+
+  /** skin: the player's cosmetic motif colours; null = classic
    *  scans: the scanned models (from render/scans.ts); kinds missing there use the code-built model */
-  constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null) {
+  private readonly towerArt: ThemedTowerPack | null;
+  constructor(private scene: THREE.Scene, sim: Simulation, readonly detail: Detail, private shadowsOn: boolean, skin: [string, string] | null = null, scans: Map<string, Scan> | null = null, towerTier?: TowerArtTier, private readonly masteryStars?: readonly MasteryStarLoadout[]) {
+    this.masteryPips = masteryStars?.some(map=>Object.values(map).some(r=>masteryStar(r)))
+      ? this.instanced(masteryPipGeometry(),new THREE.MeshBasicMaterial({vertexColors:true}),MASTERY_MAX_PIPS,false) : null;
+    if(this.masteryPips)this.masteryPips.name='mastery-unit-stars';
+    this.towerArt = ThemedTowerPack.forScene(scene, towerTier);
+    // A valid equipped slot opts into preparation, not visibility. The simulated deployment gates each draw.
+    if (scans?.get('scrapBot')?.skin?.scrapBulwarkBone != null
+      && sim.players.some(p => sim.evolutionStatus(p.seat)?.equipped === 'scrapBot')) {
+      void import('./scrapBulwark').then(({ ScrapBulwarkInstances }) => {
+        if (!this.disposed) this.scrapBulwark = new ScrapBulwarkInstances(scene);
+      }).catch(() => { /* asset is optional; retain stock renderer */ });
+    }
+    for(const card of Object.keys(EVOLUTION_ARMOR) as ArmorCard[]){
+      if(!scans?.get(card)?.skin?.evolutionArmor || !sim.players.some(p=>sim.evolutionStatus(p.seat)?.equipped===card))continue;
+      const spec=EVOLUTION_ARMOR[card];
+      void import('./boundEvolutionArmor').then(async mod=>{
+        if(this.disposed)return;
+        const asset=await mod.prepareEvolutionArmor(spec);
+        if(!asset)return;
+        if(this.disposed)mod.disposeEvolutionArmorAsset(asset);
+        else this.evolutionArmor.set(card,new mod.BoundEvolutionArmor(scene,asset,spec));
+      }).catch(()=>{/* retain the stock renderer on optional-asset failure */});
+    }
+    const stormwake = sim.players.some(p=>sim.evolutionStatus(p.seat)?.equipped==='stormWyrm');
+    const wyrmScan=stormwake?scans?.get('stormWyrm'):undefined;
+    if(wyrmScan&&wyrmScan.rig==='wyrm'&&!wyrmScan.skin){
+      void import('./stormwakeCrest').then(async mod=>{
+        if(this.disposed)return;
+        const crest=await mod.prepareStormwakeCrest(scene,wyrmScan,()=>this.disposed);
+        if(this.disposed)crest?.dispose();
+        else this.stormwakeCrest=crest;
+      }).catch(()=>{/* optional crest; painted wings still work */});
+    }
     const mats = makeMaterials();
+    const skinTrim = skin ? (() => {
+      const motif = parseInt(skin[0].slice(1), 16) % 3; // pennant, kite and shield silhouettes
+      const shape = new THREE.Shape();
+      shape.moveTo(0, .35);
+      for (const [x, y] of (motif === 0 ? [[.78, .18], [.57, -.05], [.76, -.28], [0, -.35]]
+        : motif === 1 ? [[.48, .20], [.75, 0], [.48, -.21], [0, -.35]]
+        : [[.70, .30], [.74, -.08], [.48, -.35], [0, -.25]])) shape.lineTo(x, y);
+      shape.closePath();
+      const cloth = new THREE.ShapeGeometry(shape);
+      const pin = new THREE.OctahedronGeometry(.23, 0);
+      const pole = new THREE.CylinderGeometry(.045, .065, 1.3, 6);
+      const paint = new THREE.MeshToonMaterial({ color: skin[0], side: THREE.DoubleSide });
+      const trim = new THREE.MeshToonMaterial({ color: skin[1] });
+      const lowlight = new THREE.MeshToonMaterial({ color: '#293d71' });
+      this.skinResources.push(cloth, pin, pole, paint, trim, lowlight);
+      return { cloth, pin, pole, paint, trim, lowlight };
+    })() : null;
     for (const kind of Object.keys(UNIT_MODELS) as UnitModelKind[]) {
+      // Lazy new art does not remove the stock unit's rendering pool. A roster
+      // unit may appear even when it was not in either initial deck.
+      if(DECK_ONLY_MODEL_IDS.has(kind)&&!sim.players.some(p=>p.deck.some(card=>card===kind)))continue;
       const max = kind === 'alienSwarm' || kind === 'miniBot' ? 90 : kind === 'smallGoo' ? 30 : 40;
       const list: PartMeshes[] = [];
       // the split-off small goo blobs use the Goo Monster scan too
       const scan = scans?.get(kind === 'smallGoo' ? 'gooMonster' : kind === 'smallWyrm' ? 'stormWyrm' : kind);
       if (scan) {
         // the cartoon outline on every tier (as the cartoon troops have; small units skip it on the low tier)
-        const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn, outline: detail === 'high' || !SMALL_UNITS.has(kind) });
+        const si = makeScanInstances(scan, max, { shadows: detail === 'high' && shadowsOn, outline: detail === 'high' || !SMALL_UNITS.has(kind), stormwake: kind==='stormWyrm'&&stormwake });
+        if(kind==='stormWyrm'&&stormwake)si.mesh.name='evolution-stormwake-body';
+        if(FRONTIER_MODEL_IDS.has(kind))si.mesh.name="frontier-unit-"+kind;
         if (si.mesh.castShadow) this.casters.push(si.mesh);
         scene.add(si.mesh);
-        this.scanned.set(kind, { si, scan, n: 0 });
+        const draw={si,scan,n:0};
+        this.scanned.set(kind,draw);this.scanDrawOrder.push(draw);
         this.kinds.set(kind, list);
         this.counts.set(kind, [0, 0]);
         continue;
@@ -202,6 +316,39 @@ export class UnitRenderer {
       }
       this.kinds.set(kind, list);
       this.counts.set(kind, [0, 0]);
+    }
+    // Three authored siblings and their shield-spent meshes share one rig each.
+    // Only allocate their instancing pools when someone actually selected this card.
+    if(sim.players.some(p=>p.deck.includes('lidLarcenists'))){
+      for(let sibling=0;sibling<3;sibling++)for(const spent of [false,true]){
+        const key=lidScanKey(sibling,spent),scan=scans?.get(key);
+        if(!scan?.skin)continue;
+        const si=makeScanInstances(scan,30,{outline:false,shadows:false});
+        si.mesh.name='frontier-unit-'+key;
+        scene.add(si.mesh);
+        const draw={si,scan,n:0};
+        this.lidScans.set(key,draw);this.scanDrawOrder.push(draw);
+      }
+    }
+    const scrap=this.scanned.get('scrapBot')?.scan;
+    if(scrap?.skin&&masteryStars?.some(stars=>masteryStar(stars.scrapBot))){
+      const ranks=[...new Set(masteryStars.map(stars=>masteryStar(stars.scrapBot)).filter((rank):rank is MasteryRank=>!!rank))];
+      void import('./masteryScrapAtlas').then(async art=>{
+        const pixels=await art.readMasteryScrapBase(scrap);
+        if(!pixels||this.disposed)return;
+        for(const rank of ranks.slice(0,art.MAX_MASTERY_SCRAP_RANKS)){
+          const map=await art.createMasteryScrapAtlas(scrap,pixels,rank);
+          if(!map)continue;
+          if(this.disposed){map.dispose();return;}
+          const scan={...scrap,map};
+          const si=makeScanInstances(scan,40,{shadows:detail==='high'&&shadowsOn,outline:detail==='high'||!SMALL_UNITS.has('scrapBot')});
+          si.mesh.name='mastery-scrap-bot-rank-'+rank;
+          if(si.mesh.castShadow)this.casters.push(si.mesh);
+          scene.add(si.mesh);
+          const draw={si,scan,n:0};
+          this.starScans.set(rank,draw);this.scanDrawOrder.push(draw);
+        }
+      }).catch(()=>{/* optional artwork never holds a battle or replaces the stock fallback */});
     }
     const flat = (r: number) => new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2);
     // Ultra: soft contact shadows (dark in the middle, fading out) instead of hard-edged discs
@@ -223,6 +370,10 @@ export class UnitRenderer {
       const type = t.towerType!;
       const towerScale = TOWER_SCALE[type] * TOWER_VISUAL * (t.radius / (type === 'main' ? 1.6 : 1.2));
       const group = new THREE.Group();
+      const stock = new THREE.Group();
+      group.add(stock);
+      const themed = this.towerArt ? new ThemedTowerSlot(this.towerArt, type, colorOf(t.team), shadowsOn) : null;
+      if (themed) group.add(themed.root);
       const parts = new Map<string, THREE.Object3D>();
       const towerScan = scans?.get(type === 'main' ? 'mainTower' : 'sideTower');
       let scanSi: ScanInstances | null = null;
@@ -233,7 +384,7 @@ export class UnitRenderer {
         if (scanSi.outline) { scanSi.outline.count = 1; scanSi.outlineWidth!.value = OUTLINE_WIDTH * 1.4 / (TOWER_HEIGHT[type] * towerScale); }
         scanSi.mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(TOWER_HEIGHT[type], TOWER_HEIGHT[type], TOWER_HEIGHT[type]));
         scanSi.mesh.receiveShadow = shadowsOn;
-        group.add(scanSi.mesh);
+        stock.add(scanSi.mesh);
       }
       for (const bp of towerScan ? [] : builtTower(type, detail)) {
         const holder = new THREE.Group();
@@ -244,7 +395,7 @@ export class UnitRenderer {
         if (bp.lit[colorOf(t.team)]) { const m = new THREE.Mesh(bp.lit[colorOf(t.team)]!, mats.lit); m.castShadow = shadowsOn && !/^(flag|crack)/.test(bp.name); m.receiveShadow = shadowsOn; inner.add(m); } // small flags / damage marks: no shadow pass
         if (bp.glow[colorOf(t.team)]) inner.add(new THREE.Mesh(bp.glow[colorOf(t.team)]!, mats.glow));
         if (bp.outline) inner.add(new THREE.Mesh(bp.outline, towerOutline(type, towerScale)));
-        group.add(holder);
+        stock.add(holder);
         parts.set(bp.name, holder);
         if (bp.name.startsWith('crack')) holder.visible = false; // damage stages, shown as health drops
       }
@@ -271,18 +422,18 @@ export class UnitRenderer {
       shard.castShadow = shadowsOn;
       rubble.add(shard);
       rubble.visible = false;
-      group.add(rubble);
-      // tower skin: a pennant in the skin's colours on top of the player's towers
-      if (skin && colorOf(t.team) === 0) {
+      stock.add(rubble);
+      // Personal trim only; never recolor or replace the broad gameplay team panels.
+      if (skinTrim && colorOf(t.team) === 0) {
         const flag = new THREE.Group();
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.6, 6), new THREE.MeshToonMaterial({ color: skin[1] }));
-        pole.position.y = 0.8;
-        const clothGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.95, -0.22, 0), new THREE.Vector3(0, -0.55, 0)]);
-        clothGeo.computeVertexNormals();
-        const cloth = new THREE.Mesh(clothGeo, new THREE.MeshToonMaterial({ color: skin[0], side: THREE.DoubleSide }));
-        cloth.position.y = 1.55;
-        flag.add(pole, cloth);
-        flag.position.set(type === 'main' ? 0.9 : 0.75, (type === 'main' ? TOWER_TOP.main : TOWER_TOP.side) - 0.2, 0);
+        const stem = new THREE.Mesh(skinTrim.pole, skinTrim.lowlight);
+        stem.position.y = .65;
+        const cloth = new THREE.Mesh(skinTrim.cloth, skinTrim.paint);
+        cloth.position.y = 1.25;
+        const clasp = new THREE.Mesh(skinTrim.pin, skinTrim.trim);
+        clasp.position.set(.14, .78, .04);
+        flag.add(stem, cloth, clasp);
+        flag.position.set(type === 'main' ? .95 : .73, (type === 'main' ? TOWER_TOP.main : TOWER_TOP.side) - .14, 0);
         group.add(flag);
         parts.set('skinFlag', flag);
       }
@@ -291,12 +442,14 @@ export class UnitRenderer {
       // blue faces the enemy (away from camera), red faces the camera
       group.rotation.y = t.team === 0 ? Math.PI : 0;
       scene.add(group);
-      this.towers.set(t.id, { group, parts, rubble, destroyed: false, fellAt: -1, entityId: t.id, type, aim: group.rotation.y, recoil: 0, lastShot: -9, scan: scanSi, team: colorOf(t.team) });
+      this.towers.set(t.id, { group, parts, rubble, destroyed: false, fellAt: -1, entityId: t.id, type, aim: group.rotation.y, recoil: 0, lastShot: -9, scan: scanSi, team: colorOf(t.team), stock, themed, themedLiveStage: 'intact' });
     }
   }
 
   /** meshes that cast real shadows; in a crowded fight only the cheap blob shadows are drawn */
   private casters: THREE.Object3D[] = [];
+  private readonly lidScans = new Map<string,{si:ScanInstances;scan:Scan;n:number}>();
+  private readonly lidPops = new Map<number,number>();
   private crowded = false;
   static readonly SHADOW_UNITS = 16;
 
@@ -327,12 +480,33 @@ export class UnitRenderer {
         if (v?.root && v.kind && this.dying.length < 40) {
           const pose: Record<string, PartPose> = {};
           for (const n in v.pose ?? {}) pose[n] = { ...v.pose![n] };
-          this.dying.push({ v, t: time, pose, dir: v.seed < 0.5 ? 1 : -1 });
+          const skin = ((v.lidKey?this.lidScans.get(v.lidKey):undefined)??this.scanned.get(v.kind))?.scan.skin;
+          this.dying.push({ v, t: time, pose, dir: v.seed < 0.5 ? 1 : -1, dur: skin?.anim.clips.death ? clipSeconds(skin.anim, 'death') + SKIN_SINK : DEATH_SECONDS });
+        }
+      }
+      if (ev.type === 'expansionFx' && ev.card === 'riftjawLeviathan' && ev.cue === 'impact' && !ev.step && ev.id !== undefined) {
+        const v = this.visuals.get(ev.id);
+        if (v) v.riftImpact = time;
+      }
+      if(ev.type==='lid-pop')this.lidPops.set(ev.id,time);
+      if(ev.type==='finale'){
+        const v=this.visuals.get(ev.id);
+        if(v&&ev.phase==='charge')v.grandBrass={time,x:ev.tx,y:ev.ty};
+        if(v&&ev.phase==='interrupt')v.grandBrass=undefined;
+      }
+      if (ev.type === 'zeppelin-charge') {
+        const v = this.visuals.get(ev.id);
+        if (v) v.zeppelinAt = time;
+      }
+      if (ev.type === 'ability' && ev.card === 'phoenix') {
+        for (const id of ev.ids) {
+          const v = this.visuals.get(id);
+          if (v) v.externalAbility = time;
         }
       }
       if (ev.type === 'attack') {
         const v = this.visuals.get(ev.id);
-        if (v) v.attack = time;
+        if (v) { v.attack = time; v.attacks = (v.attacks ?? 0) + 1; v.chargedBlow = !!v.wasCharging; }
         const tv = this.towers.get(ev.id);
         if (tv) tv.lastShot = time;
       }
@@ -340,9 +514,13 @@ export class UnitRenderer {
   }
 
   update(sim: Simulation, alpha: number, time: number, dt: number, _camera: THREE.Camera) {
+    this.scrapBulwark?.begin();
+    this.stormwakeCrest?.begin();
+    for(const part of this.evolutionArmor.values())part.begin();
     const counts = this.counts;
     for (const c of counts.values()) { c[0] = 0; c[1] = 0; }
-    let shadows = 0, rings = 0, auras = 0, myth = 0, sparks = 0;
+    for(const [id,since] of this.lidPops)if(time-since>1)this.lidPops.delete(id);
+    let shadows = 0, rings = 0, auras = 0, myth = 0, sparks = 0, marks = 0;
     const bars = 0;
     const seen = this.seen;
     seen.clear();
@@ -368,7 +546,8 @@ export class UnitRenderer {
       const scanned = this.scanned.get(kind);
       // leg length in the world: the scan's hip height, or the built model's leg
       const legWorld = scanned ? (scanned.scan.bones.legL?.[1] ?? 0.4) * scanHeight(scanned.scan, e.radius) : (g?.legLen ?? 0.5) * unitScale(kind, e.radius);
-      const stride = g ? Math.max(0.05, 2 * legWorld * Math.sin(g.swing)) : 0.6;
+      const skinAnim = scanned?.scan.skin?.anim;
+      const stride = skinAnim ? Math.max(0.05, skinAnim.stride * scanHeight(scanned!.scan, e.radius)) : g ? Math.max(0.05, 2 * legWorld * Math.sin(g.swing)) : 0.6;
       const prevPhase = v.phase;
       v.phase += (moved * Math.PI) / stride;
       // stomp shake for the titan on each footfall
@@ -377,9 +556,31 @@ export class UnitRenderer {
       let wantYaw = Math.atan2(e.dirX, -e.dirY);
       const target = e.targetId >= 0 ? sim.entity(e.targetId) : undefined;
       if (target && (v.move < 0.3 || e.kind === 'building')) wantYaw = Math.atan2(target.x - x, -(target.y - y));
+      v.brassBellsCurrent=false;
+      v.moonletCurrent=false;
+      v.zeppelinCurrent=false;
+      v.launchCurrent=false;
+      if(v.grandBrass&&time-v.grandBrass.time>2.78)v.grandBrass=undefined;
+      if(v.grandBrass)wantYaw=Math.atan2(v.grandBrass.x,-v.grandBrass.y);
+      // Face the existing canonical aim only on the exact uploaded scan. Never change sim directions.
+      const breath = scanned?.scan.rexJawSocket && e.breathing
+        ? sim.zones.find((z) => z.kind === 'breath' && z.owner === e.id) : undefined;
+      if (breath?.aimX !== undefined && breath.aimY !== undefined) {
+        wantYaw = Math.atan2(breath.aimX - x, -(breath.aimY - y));
+      }
+      v.rexMouthLive = !!breath;
       let dy = wantYaw - v.yaw;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      v.yaw += dy * Math.min(1, dt * 10);
+      const tightening = scanned?.scan.rexTailTurn && (breath || Math.abs(dy) > 0.82);
+      if (tightening) {
+        if ((v.rexTailHold ?? -1) <= time) v.rexTailStart = time;
+        v.rexTailHold = time + 0.42;
+      }
+      // Let the pose begin to fold before the root makes its sharpest turn, not afterwards.
+      const enteringCurl = tightening && time - (v.rexTailStart ?? -1) < 0.11;
+      v.yaw += dy * Math.min(1, dt * (enteringCurl ? 6.5 : breath ? 14 : 10));
+      // rigged units wind up before the blow: seconds until the sim's cooldown runs out (in range, standing)
+      v.untilAttack = target && (v.move < 0.3 || e.kind === 'building') && !(e.frozen > 0 || e.stunned > 0) ? Math.max(0, e.cooldown - alpha) / TICK_RATE : Infinity;
       v.turn = (v.turn ?? 0) + ((dt > 0 ? (dy * Math.min(1, dt * 10)) / dt : 0) - (v.turn ?? 0)) * Math.min(1, dt * 4);
 
       // animation pose
@@ -388,7 +589,7 @@ export class UnitRenderer {
       const held = e.frozen > 0 || e.stunned > 0;
       v.animT = (v.animT ?? time) + (held ? 0 : dt);
       st.age = time - v.born; st.phase = v.phase; st.move = held ? 0 : v.move; st.attack = time - v.attack; st.time = v.animT; st.seed = v.seed;
-      st.deploy = 1 - Math.min(1, e.deployTicks / 20); st.special = e.charging;
+      st.deploy = 1 - Math.min(1, e.deployTicks / 20); st.special = e.charging || !!e.riftMotion;
       // Skate Goblins kickflip over the water; Pogo Bot is mid-bounce
       const skating = !!e.fx.leap && !e.flying && inRiver(y) && !onBridge(x);
       const hopK = v.hop ? (time - v.hop.t) / 0.4 : 2;
@@ -403,7 +604,7 @@ export class UnitRenderer {
       for (const n in v.pose) this.poses[n] = v.pose[n];
       // turrets aim the whole head instead of the body
       let rootYaw = v.yaw;
-      if (kind === 'turret') { Object.assign(headPose, this.poses.head); headPose.ry = v.yaw; this.poses.head = headPose; rootYaw = 0; }
+      if (kind === 'turret' && !this.scanned.get(kind)?.scan.skin) { Object.assign(headPose, this.poses.head); headPose.ry = v.yaw; this.poses.head = headPose; rootYaw = 0; }
 
       // root transform: spawn drop (stretch, squash, overshoot), hover, hit knockback, scale
       const dr = ease.drop(st.age);
@@ -427,10 +628,24 @@ export class UnitRenderer {
         lift = k < 0.45 ? 7 * Math.sin((k / 0.45) * (Math.PI / 2)) : 7 * (1 - glide * glide);
         rootYaw = Math.atan2(e.diveX - x, -(e.diveY - y));
       }
+      // Only pose the authoritative burrow. The simulation already advances x/y along this route.
+      if (e.riftMotion) {
+        const m = e.riftMotion;
+        rootYaw = Math.atan2(m.tx - m.x, -(m.ty - m.y));
+        tmpQ.setFromAxisAngle(UP, rootYaw);
+        const age = Math.max(0, sim.tick + alpha - m.start) / Math.max(1, m.end - m.start);
+        lift -= age < 0.43 ? age * 0.44 : Math.sin(Math.PI * Math.min(1, (age - 0.43) / 0.57)) * 2.1;
+      }
       const base = toWorldInto(baseV, bx - Math.sin(rootYaw) * kbDist, by + Math.cos(rootYaw) * kbDist, hover + dr.y + lift);
       const root = rootM.compose(base, tmpQ, tmpS.set(scale / land ** 0.5, scale * land, scale / land ** 0.5));
       (v.root ??= new THREE.Matrix4()).copy(root);
       v.kind = kind; v.team = colorOf(e.team); v.flying = e.flying;
+      v.stormwake = kind==='stormWyrm' && e.card===kind && e.evolved===kind && !e.clone
+        && sim.evolutionStatus(e.owner)?.equipped===kind;
+      v.evolutionArmor = (kind === 'woollyMammoth' || kind === 'cyberYeti' || kind === 'streetBrawler') && e.card === kind
+        && e.evolved === kind && !e.clone && sim.evolutionStatus(e.owner)?.equipped === kind ? kind : undefined;
+      v.scrapBulwark = kind === 'scrapBot' && e.evolved === 'scrapBot'
+        && wearsScrapBulwark(e.card, sim.evolutionStatus(e.owner)?.equipped ?? null, e.evolved, e.clone);
 
       // colour: hit flash / frozen / stunned / deploying
       tint.copy(WHITE);
@@ -445,8 +660,32 @@ export class UnitRenderer {
       const list = this.kinds.get(kind)!;
       const cnt = counts.get(kind)!;
       const ct = colorOf(e.team);
-      const sc = this.scanned.get(kind);
-      if (sc) { v.scanH = scanHeight(sc.scan, e.radius) / scale; this.writeScan(sc, kind, root, v.scanH, st.move, v, time, ct); }
+      const rank = masteryUnitRank(e,this.masteryStars);
+      v.starRank = e.card==='scrapBot'?rank:undefined;
+      const popAt=kind==='lidLarcenists'?this.lidPops.get(e.id):undefined;
+      const popAge=popAt===undefined?Infinity:time-popAt;
+      if(popAt!==undefined&&popAge>.52)this.lidPops.delete(e.id);
+      v.lidKey=kind==='lidLarcenists'?lidScanKey(e.id,!e.lidReady&&popAge>.52):undefined;
+      const lid=v.lidKey?this.lidScans.get(v.lidKey):undefined;
+      const sc = lid??this.pickMasteryScan(kind,v.starRank);
+      if (sc) {
+        v.scanH = scanHeight(sc.scan, e.radius) / scale;
+        if (sc.scan.skin) {
+          // a building "walks" (its tracking loop) while it has a target
+          const move = e.kind === 'building' ? (target && !held ? 1 : 0) : st.move;
+          const charged = time - v.attack < 1.5 ? !!v.chargedBlow : e.charging;
+          const optionalMotion = kind === 'pogoBot' && hopK >= 0 && hopK < 1 && sc.scan.skin.anim.clips.hop_flight
+            ? {clip:'hop_flight',t:hopK*clipSeconds(sc.scan.skin.anim,'hop_flight')}
+            : kind === 'skateGoblins' && skating && sc.scan.skin.anim.clips.kickflip
+              ? {clip:'kickflip',t:Math.max(0,Math.min(1,(e.team ? ARENA.riverMax-y : y-ARENA.riverMin)/(ARENA.riverMax-ARENA.riverMin)))*clipSeconds(sc.scan.skin.anim,'kickflip')}
+              : null;
+          const riftAnim = e.riftMotion
+            ? Math.max(0, sim.tick + alpha - e.riftMotion.start) / TICK_RATE
+            : v.riftImpact !== undefined && time - v.riftImpact < .35 ? 1.08 + (time - v.riftImpact) * 1.7 : null;
+          this.writeSkin(sc, root, v.scanH, v, time, ct, e.id, optionalMotion ?? (riftAnim !== null && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: riftAnim } : lid && popAge<=.52 && sc.scan.skin.anim.clips.shield_pop ? {clip:'shield_pop',t:Math.max(0,popAge)} : v.grandBrass&&sc.scan.skin.anim.clips.ability ? {clip:'ability',t:Math.max(0,time-v.grandBrass.time)} : v.moonfallWindup!==undefined && time-v.moonfallWindup<.55 && sc.scan.skin.anim.clips.attack_alt ? {clip:'attack_alt',t:Math.max(0,time-v.moonfallWindup)} : v.externalAbility !== undefined && sc.scan.skin.anim.clips.ability && time - v.externalAbility < clipSeconds(sc.scan.skin.anim, 'ability') ? {clip:'ability',t:Math.max(0,time-v.externalAbility)} : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged })));
+        } else this.writeScan(sc, kind, root, v.scanH, st.move, v, time, ct);
+      }
+      v.wasCharging = e.charging;
       const i = sc ? 0 : cnt[ct]++;
       for (const pm of sc ? [] : list) {
         const local = poseMatrix(pm.part.pivot, this.poses[pm.part.name], tmpM);
@@ -461,6 +700,13 @@ export class UnitRenderer {
       if (rings < 240) {
         this.rings.setMatrixAt(rings, tmpM.compose(tmpV.copy(ground).setY(0.03), tmpQ.identity(), tmpS.set(r, 1, r)));
         this.rings.setColorAt(rings++, TEAM_COLORS[ct]);
+      }
+      if (rank && this.masteryPips && marks+rank<=MASTERY_MAX_PIPS) {
+        const size=Math.min(.31,Math.max(.23,r*.28)), forward=viewer.team===0?1:-1;
+        for(let i=0;i<rank;i++){
+          tmpV.set(ground.x+(i-(rank-1)/2)*size*1.85,.07,ground.z+forward*(r+size*.8));
+          this.masteryPips.setMatrixAt(marks++,tmpM.compose(tmpV,tmpQ.identity(),tmpS.set(size,1,size)));
+        }
       }
       // Ultra: Mythic aura: a pulsing glow pool on the ground and sparks rising around the body
       const mc = MYTHIC_AURA[kind];
@@ -482,15 +728,12 @@ export class UnitRenderer {
       if (e.mods.length && auras < 238) {
         let best: keyof typeof RANK = 'rare';
         for (const id of e.mods) { const r = MOD_BY_ID[id]?.rarity; if (r && RANK[r] > RANK[best]) best = r; }
-        const u = best === 'unstoppable';
-        const pulse = (u ? 1.55 : 1.35) + Math.sin(time * (u ? 7 : 4) + v.seed * 6) * (u ? 0.2 : 0.12);
-        this.auras.setMatrixAt(auras, tmpM.compose(tmpV.copy(ground).setY(0.04), tmpQ.identity(), tmpS.set(r * pulse, 1, r * pulse)));
-        this.auras.setColorAt(auras++, RARITY_COLOR[best]);
-        // UNSTOPPABLE: a second, golden ring pulsing out of step, so it reads from across the arena
-        if (u) {
-          const p2 = 1.2 + ((time * 1.6 + v.seed) % 1) * 1.1;
-          this.auras.setMatrixAt(auras, tmpM.compose(tmpV.copy(ground).setY(0.05), tmpQ.identity(), tmpS.set(r * p2, 1, r * p2)));
-          this.auras.setColorAt(auras++, UNSTOP2);
+        // FxRenderer owns the new hollow UNSTOPPABLE halo. Other tiers
+        // keep their old glows and all actual blue/red team rings are unchanged.
+        if (best !== 'unstoppable') {
+          const pulse = 1.35 + Math.sin(time * 4 + v.seed * 6) * 0.12;
+          this.auras.setMatrixAt(auras, tmpM.compose(tmpV.copy(ground).setY(0.04), tmpQ.identity(), tmpS.set(r * pulse, 1, r * pulse)));
+          this.auras.setColorAt(auras++, RARITY_COLOR[best]);
         }
       }
       // health bars are drawn by the HUD (crisp DOM, only once damaged)
@@ -498,9 +741,21 @@ export class UnitRenderer {
     // dying troops: flinch, topple sideways and sink / shrink away (a flyer drops)
     for (let i = this.dying.length - 1; i >= 0; i--) {
       const d = this.dying[i];
-      const k = (time - d.t) / DEATH_SECONDS;
+      const k = (time - d.t) / d.dur;
       if (k >= 1 || k < 0) { this.dying.splice(i, 1); continue; }
       const v = d.v, kind = v.kind!, ct = v.team!;
+      const sk = (v.lidKey?this.lidScans.get(v.lidKey):undefined)??this.pickMasteryScan(kind,v.starRank);
+      if (sk?.scan.skin && d.dur !== DEATH_SECONDS) {
+        // keyframed death: the clip plays out where it fell, then the body sinks away
+        const since = time - d.t, sink = Math.max(0, since - (d.dur - SKIN_SINK)) / SKIN_SINK;
+        // a flyer falls to the ground (no further), then sinks like the rest
+        const drop = v.flying ? Math.min(since * since * 2, hoverOf(kind) / colY.setFromMatrixColumn(v.root!, 1).length()) : 0;
+        deathM.copy(v.root!).multiply(tmpM2.makeTranslation(0, -drop - sink * sink * 0.9, 0));
+        const flash = 1 + 1.2 * Math.max(0, 1 - since * 6);
+        tint.setRGB(flash, flash, flash).multiplyScalar(1 - 0.35 * sink);
+        this.writeSkin(sk, deathM, v.scanH ?? 1, v, time, ct, -1, { clip: 'death', t: since });
+        continue;
+      }
       const fall = k * k;
       const shrink = 1 - 0.75 * fall;
       deathR.makeRotationAxis(Z_AXIS, d.dir * fall * 1.2).premultiply(tmpM.makeRotationAxis(X_AXIS, -Math.sin(Math.min(1, k * 3) * Math.PI) * 0.25));
@@ -509,7 +764,7 @@ export class UnitRenderer {
       tint.setRGB(flash, flash, flash).multiplyScalar(1 - 0.5 * fall);
       for (const n in this.poses) delete this.poses[n];
       Object.assign(this.poses, d.pose);
-      const sc = this.scanned.get(kind);
+      const sc = this.pickMasteryScan(kind,v.starRank);
       if (sc) { this.writeScan(sc, kind, deathM, v.scanH ?? 1, 0, v, time, ct); continue; }
       const cnt = counts.get(kind)!;
       const idx = cnt[ct]++;
@@ -520,7 +775,7 @@ export class UnitRenderer {
     }
     // write counts
     let scanned = 0;
-    for (const sc of this.scanned.values()) {
+    for (const sc of this.scanDrawOrder) {
       scanned += sc.n;
       const im = sc.si.mesh;
       const was = im.count;
@@ -544,6 +799,10 @@ export class UnitRenderer {
     }
     setCount(this.shadows, shadows, true); setCount(this.rings, rings, true); setCount(this.auras, auras, true); setCount(this.mythGlow, myth, true); setCount(this.mythSparks, sparks, true);
     setCount(this.barBg, bars, true); setCount(this.barFill, bars, true);
+    this.scrapBulwark?.end();
+    this.stormwakeCrest?.end();
+    for(const part of this.evolutionArmor.values())part.end(isAlternatePalette());
+    setCount(this.masteryPips, marks, true);
     for (const id of this.visuals.keys()) if (!seen.has(id)) this.visuals.delete(id);
   }
 
@@ -566,11 +825,117 @@ export class UnitRenderer {
     if (i === 0 && sc.si.outlineWidth) sc.si.outlineWidth.value = (OUTLINE_WIDTH * 1.2) / height;
     sc.si.mesh.setColorAt(i, tint);
     const rig = sc.scan.rig;
-    const rotor = rig === 'drone' ? time * 26 : 0;
+    const stormwake = kind==='stormWyrm' && !!v.stormwake;
+    const rotor = rig === 'drone' ? time * 26 : stormwake?1:0;
     const wiggle = rig === 'alien' ? v.phase * 2.2 + time * 9 : rig === 'goo' ? time * 4.5 + v.seed * 10 : 0;
     const amt = rig === 'alien' ? 0.35 + move : rig === 'goo' ? 0.55 + 0.45 * move : 0;
     packPose(sc.si.pose, i, this.poses, team, rotor, wiggle, amt);
-    void kind;
+    if(stormwake)this.stormwakeCrest?.write(world,this.poses,team,tint);
+  }
+
+  /** one rigged unit: plain root transform (the clip holds every body motion) + its clip rows */
+  /** Reactor Rex's plate glow per unit id (0..1 fill height), e.g. FxRenderer.plateGlow; merged with
+   *  anything set through setRexPlateGlow(id, ...) */
+  plateGlow: ReadonlyMap<number, number> | null = null;
+
+  atomicBreathMouth(id: number): THREE.Vector3 | undefined {
+    const v = this.visuals.get(id);
+    return v?.rexMouthLive ? v.rexMouth : undefined;
+  }
+
+  private pickMasteryScan(kind:UnitModelKind,rank:MasteryRank|undefined){
+    return (kind==='scrapBot'&&rank?this.starScans.get(rank):undefined)??this.scanned.get(kind);
+  }
+
+  brassBell(id:number,bell:BrassBell,out:THREE.Vector3){
+    const v=this.visuals.get(id);
+    if(!v?.brassBellsCurrent||!v.brassBells)return false;
+    out.copy(v.brassBells[bell]);return true;
+  }
+
+  projectileMuzzle(id: number) {
+    const v = this.visuals.get(id);
+    return v?.launchCurrent ? v.launchPoint : undefined;
+  }
+
+  zeppelinMuzzle(id: number) {
+    const v = this.visuals.get(id);
+    return v?.zeppelinCurrent ? v.zeppelinPoint : undefined;
+  }
+
+  moonletTip(id:number) {
+    const v=this.visuals.get(id);
+    return v?.moonletCurrent ? v.moonletPoint : undefined;
+  }
+
+  noteMoonfallWindup(id:number, time:number) {
+    const v=this.visuals.get(id);
+    if(v)v.moonfallWindup=time;
+  }
+
+  private writeSkin(sc: { si: ScanInstances; scan: Scan; n: number }, root: THREE.Matrix4, height: number, v: Visual, time: number, team: 0 | 1, id: number, pick: { clip: string; t: number }) {
+    const i = sc.n;
+    if (i >= sc.si.max) return;
+    sc.n++;
+    const anim = sc.scan.skin!.anim;
+    sc.si.mesh.setMatrixAt(i, rootScanM.multiplyMatrices(root, scaleM.makeScale(height, height, height)));
+    if (i === 0 && sc.si.outlineWidth) sc.si.outlineWidth.value = (OUTLINE_WIDTH * 1.2) / height;
+    sc.si.mesh.setColorAt(i, tint);
+    const b = (v.blend ??= { clip: pick.clip, row: 0, prevRow: 0, since: -9 });
+    const turn = id > 0 && sc.scan.rexTailTurn && (v.rexTailHold ?? -1) > time ? `turn:${pick.clip}` : '';
+    if (turn && anim.clips[turn]) pick.clip = turn;
+    const kPrev = stepBlend(b, anim, pick, time);
+    const jaw = sc.scan.rexJawSocket, skin = sc.scan.skin!;
+    if (id > 0 && v.rexMouthLive && jaw) {
+      sampleRexJaw(v.rexMouth ??= new THREE.Vector3(),
+        skin.tex.image.data as Float32Array, skin.bones, jaw.bone, jaw.point, b.row, b.prevRow, kPrev)
+        .applyMatrix4(rootScanM);
+    }
+    const moon=sc.scan.moonletSocket;
+    if(id>0&&moon){
+      sampleRexJaw(v.moonletPoint??=new THREE.Vector3(),skin.tex.image.data as Float32Array,
+        skin.bones,moon.bone,moon.point,b.row,b.prevRow,kPrev).applyMatrix4(rootScanM);
+      v.moonletCurrent=true;
+    }
+    // Shared live and death clip path: exact same transform and pose values sent to the stock mesh.
+    if (v.scrapBulwark && skin.scrapBulwarkBone != null) {
+      this.scrapBulwark?.write(rootScanM, team, skin.tex.image.data as Float32Array,
+        skin.bones, skin.scrapBulwarkBone, b.row, b.prevRow, kPrev, tint);
+    }
+    if(v.evolutionArmor && skin.evolutionArmor?.card===v.evolutionArmor){
+      this.evolutionArmor.get(v.evolutionArmor)?.write(rootScanM,team,skin.tex.image.data as Float32Array,
+        skin.bones,skin.evolutionArmor.bones,b.row,b.prevRow,kPrev,tint);
+    }
+    if(id>0&&v.grandBrass&&sc.scan.kind==='theGrandBrass'){
+      const bindings=brassSockets.find(b0=>b0.file===sc.scan.sourceFile&&b0.bytes===sc.scan.bytes);
+      if(bindings?.sockets.length===3){
+        const positions=v.brassBells??=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+        const pose={rootScanM,data:skin.tex.image.data as Float32Array,bones:skin.bones,row:b.row,previous:b.prevRow,previousWeight:kPrev};
+        v.brassBellsCurrent=bindings.sockets.every((socket,j)=>brassPose.project(positions[j]!,socket,pose));
+      }
+    }
+    const launcher = sc.scan.launchSocket;
+    if (id > 0 && launcher) {
+      v.launchCurrent = brassPose.project(v.launchPoint ??= new THREE.Vector3(), { index: launcher.bone, point: launcher.point }, {
+        rootScanM, data: skin.tex.image.data as Float32Array, bones: skin.bones,
+        row: b.row, previous: b.prevRow, previousWeight: kPrev,
+      });
+    }
+    const zap = sc.scan.zeppelinSocket;
+    if (id > 0 && zap && v.zeppelinAt !== undefined && time - v.zeppelinAt < .24) {
+      const out = v.zeppelinPoint ??= new THREE.Vector3();
+      v.zeppelinCurrent = brassPose.project(out, {index:zap.bone,point:zap.point}, {
+        rootScanM, data:skin.tex.image.data as Float32Array,
+        bones:skin.bones,row:b.row,previous:b.prevRow,previousWeight:kPrev,
+      });
+    }
+    let plate: PlateGlow | undefined;
+    if (sc.si.plates) {
+      const set = rexPlateGlow.get(id), fx = this.plateGlow?.get(id) ?? 0;
+      plate = set && set.charge >= fx ? set : fx > 0 ? { charge: fx, intensity: 1 } : undefined;
+    }
+    packSkin(sc.si.pose, i, b.row, b.prevRow, kPrev, team, plate);
+    if(id>0&&moon&&this.moonletDetached?.(id))setMoonletDetached(sc.si.pose,i);
   }
 
   private updateTower(e: Entity, sim: Simulation, time: number, dt: number) {
@@ -587,6 +952,10 @@ export class UnitRenderer {
         const t = Math.min(1, (time - tv.fellAt) / 1.4);
         const ease = t * t;
         const lean = (e.id % 2 ? 1 : -1);
+        if (tv.themed) {
+          tv.stock.visible = !tv.themed.show(tv.themedLiveStage);
+          tv.themed.fall(ease, lean);
+        }
         let i = 0;
         for (const [name, p] of tv.parts) {
           if (name.startsWith('crack')) { p.visible = true; continue; }
@@ -605,6 +974,10 @@ export class UnitRenderer {
           tv.rubble.scale.setScalar(1);
           tv.group.position.x = tv.group.userData.x0 ?? tv.group.position.x;
         }
+      }
+      if (tv.destroyed && tv.themed) {
+        tv.stock.visible = !tv.themed.show('rubble');
+        tv.themed.stand();
       }
       return;
     }
@@ -631,6 +1004,15 @@ export class UnitRenderer {
     if (dish) dish.rotation.y = Math.sin(time * 0.4 + e.id) * 0.7;
     // aim at the current target, recoil when firing
     const target = e.targetId >= 0 ? sim.entity(e.targetId) : undefined;
+    if (tv.themed) {
+      tv.themedLiveStage = towerArtStage(e.hp, e.maxHp);
+      tv.stock.visible = !tv.themed.show(tv.themedLiveStage);
+      tv.themed.stand();
+      const yaw = target ? Math.atan2(target.x - e.x, -(target.y - e.y)) - tv.group.rotation.y : null;
+      const since = time - tv.lastShot;
+      const recoil = since < 0.25 ? Math.sin((since / 0.25) * Math.PI) * 0.12 : 0;
+      tv.themed.pose(yaw, dt, recoil, e.frozen > 0, disabled && Math.floor(time * 12) % 2 === 0);
+    }
     const head = tv.parts.get('head');
     if (head) {
       let want = tv.aim;
@@ -677,9 +1059,34 @@ export class UnitRenderer {
   }
 
   dispose() {
+    this.disposed = true;
+    this.scrapBulwark?.dispose();
+    this.scrapBulwark = null;
+    this.stormwakeCrest?.dispose();
+    this.stormwakeCrest=undefined;
+    for(const part of this.evolutionArmor.values())part.dispose();
+    this.evolutionArmor.clear();
     for (const list of this.kinds.values()) for (const pm of list) for (const im of [...pm.lit, ...pm.glow, ...pm.outline]) if (im) this.scene.remove(im);
     for (const im of [this.shadows, this.rings, this.auras, this.barBg, this.barFill]) this.scene.remove(im);
-    for (const t of this.towers.values()) this.scene.remove(t.group);
-    for (const sc of this.scanned.values()) this.scene.remove(sc.si.mesh);
+    for (const t of this.towers.values()) { t.themed?.dispose(); this.scene.remove(t.group); }
+    if(this.masteryPips){
+      this.scene.remove(this.masteryPips);
+      this.masteryPips.geometry.dispose();
+      (this.masteryPips.material as THREE.Material).dispose();
+      this.masteryPips.dispose();
+    }
+    this.towerArt?.dispose();
+    for (const item of this.skinResources) item.dispose();
+    for (const sc of this.scanDrawOrder) this.scene.remove(sc.si.mesh);
+    for (const sc of this.starScans.values()) {
+      for(const mesh of [sc.si.mesh,sc.si.outline]){
+        if(!mesh)continue;
+        const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+        for(const m of materials)m.dispose();
+        mesh.dispose();
+      }
+      sc.scan.map.dispose();
+    }
+    this.starScans.clear();this.scanDrawOrder.length=0;
   }
 }

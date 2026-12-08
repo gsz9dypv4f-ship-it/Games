@@ -1,0 +1,202 @@
+{
+  "apple-touch-icon.png": {
+    "size": [
+      180,
+      180
+    ],
+    "colorMode": "RGB",
+    "before": "bdb9a4e6023da0c19f3eafe25c53ac8700645d243a02743588619358f831b13c",
+    "after": "900fb35189278fcf19efeae3b028c65a5ffd0bfea1a71a0d71b2b6351b9cc28d",
+    "bytes": 33841
+  },
+  "favicon-32.png": {
+    "size": [
+      32,
+      32
+    ],
+    "colorMode": "RGBA",
+    "before": "29f1bc1052ebf7cae1903eec797b9e8b8cdec009ad10ea1b30de3366a61f21a1",
+    "after": "d4c98a2f1cce468e83f1bb5ae6ed299a370343b30b672341f2e57bd5f7ceee75",
+    "bytes": 2459
+  },
+  "icon-192.png": {
+    "size": [
+      192,
+      192
+    ],
+    "colorMode": "RGBA",
+    "before": "f200284678f0d62c7ff5f7e1b9ace7e1401f05d1d158741bc630bcf1d2ff8bee",
+    "after": "d852a73424684f63a3ff1ced343dbc09453370676ccac82e70dbc8d771647081",
+    "bytes": 41959
+  },
+  "icon-512.png": {
+    "size": [
+      512,
+      512
+    ],
+    "colorMode": "RGBA",
+    "before": "484dc59f55fa2985cc9d2cfcb9086ff30fa1fb5349284cc288b791611266c721",
+    "after": "bad255a726e9296360d008eca874f49e6d84633b3d0b9e061a9007eae577c511",
+    "bytes": 203822
+  },
+  "icon-maskable-512.png": {
+    "size": [
+      512,
+      512
+    ],
+    "colorMode": "RGB",
+    "before": "0119c03b3442669c89f75d1b86b14fe1ddfc316815bc00c5a33a926c668d0135",
+    "after": "b4e06b941561ad427f35ae4a51598b3987a8c91e7f3fa55a7d9c6057c9ef07b1",
+    "bytes": 199681
+  },
+  "splash-1080x2340.png": {
+    "size": [
+      1080,
+      2340
+    ],
+    "colorMode": "P",
+    "before": "24cde21e3f308d9040811990e6add229ba0af6c7789806b936afcd600a379015",
+    "after": "45b0c8d3bf55d356dcc6d8025313b1a228e56e4a3c18724875b6caaa20f2dd9a",
+    "bytes": 523458
+  },
+  "splash-1125x2436.png": {
+    "size": [
+      1125,
+      2436
+    ],
+    "colorMode": "P",
+    "before": "96e95428c7a7455e3cc81def0ee69fe2a16a826575e5051f0f22ca20e4dace0c",
+    "after": "21df67d4ae23b82ff5efeb269c7c577b5cee8636649f9689bffc2134705960a2",
+    "bytes": 554574
+  },
+  "splash-1170x2532.png": {
+    "size": [
+      1170,
+      2532
+    ],
+    "colorMode": "P",
+    "before": "d446d636eea7304639b571dcf0777acf43027e6183e4630a7789ff4143ec0fa6",
+    "after": "ba8ce7585d057168a91140d3326acb4e00532775f10df197745cdb61ec02a207",
+    "bytes": 587067
+  },
+  "splash-1179x2556.png": {
+    "size": [
+      1179,
+      2556
+    ],
+    "colorMode": "P",
+    "before": "0f2b8748c53ef0655afec7f3bb324b48a980ace7cb639fcb1baa2d0339297877",
+    "after": "cd7b66f7741f83f5874e917891f108e7078cd739f81a964716f488a7ef76e686",
+    "bytes": 591676
+  },
+  "splash-1206x2622.png": {
+    "size": [
+      1206,
+      2622
+    ],
+    "colorMode": "P",
+    "before": "0115f17b761b567c663dcbc8012ebe4d13731953d829334a04e58fc6297fa979",
+    "after": "202944dda657cb233a20707480dfc87d76f4a403ea8c9cbab97fc0b5c87a329c",
+    "bytes": 610880
+  },
+  "splash-1242x2208.png": {
+    "size": [
+      1242,
+      2208
+    ],
+    "colorMode": "P",
+    "before": "4692578d6f0b0d2367f02992295c04bfc674b08bb5b10dd2282653e650a2211e",
+    "after": "13891e31ecd8a5be3146d681fcf23c54f42872a2ab0742956215f62ab5981cc9",
+    "bytes": 640284
+  },
+  "splash-1242x2688.png": {
+    "size": [
+      1242,
+      2688
+    ],
+    "colorMode": "P",
+    "before": "b05e73abbba29e264d745f8181a1ae7fda11e8d1a4447bcbc25702c1717719cc",
+    "after": "66626456064fb8d9aca928c3ab68d73cb2aa06600414c58efff4f7ce1d869e75",
+    "bytes": 638648
+  },
+  "splash-1284x2778.png": {
+    "size": [
+      1284,
+      2778
+    ],
+    "colorMode": "P",
+    "before": "553a6188f050cca72e05d5759a1718e83441bf98dc69628c0485e10173d6358b",
+    "after": "5827afc7149436a8981178918c16395a1d782ca5dd1db1840b884c5f540f8ea1",
+    "bytes": 666167
+  },
+  "splash-1290x2796.png": {
+    "size": [
+      1290,
+      2796
+    ],
+    "colorMode": "P",
+    "before": "533ca0c4f39d6d9585b4982e866a5a2d712df3c9e808c47e7a302bcf320652c1",
+    "after": "aac87011dae3babcfde851facbf00970efc263212cf8ed924a56b37394ba4793",
+    "bytes": 670653
+  },
+  "splash-1320x2868.png": {
+    "size": [
+      1320,
+      2868
+    ],
+    "colorMode": "P",
+    "before": "70f037fc5a22d92e98d27a670b3cf55e12852369710c04cd2495e5823cfea862",
+    "after": "53e931c2d11e08160d89a9a1e1a452572a27dcfc0b11fda57ee62232a3bdb182",
+    "bytes": 690650
+  },
+  "splash-1536x2048.png": {
+    "size": [
+      1536,
+      2048
+    ],
+    "colorMode": "P",
+    "before": "3a320dd22accbafb7877f467cf515124766d6bf1aacb00c9dd224a06353f80dc",
+    "after": "cd510b654f4efc66915637fda1f7e9d521afa87e471121dabd904466f3e53d4a",
+    "bytes": 840146
+  },
+  "splash-1668x2388.png": {
+    "size": [
+      1668,
+      2388
+    ],
+    "colorMode": "P",
+    "before": "8639ff6e1a9ec395b8fb280cfa581e8baa24b3bc6ea93afb7188e9ef9e8b52c4",
+    "after": "09b1afb47277424194037fc8a764e29597c2eeec65583622f78f40f611daa475",
+    "bytes": 944633
+  },
+  "splash-2048x2732.png": {
+    "size": [
+      2048,
+      2732
+    ],
+    "colorMode": "P",
+    "before": "125274448709a65b1fd51d62fd5d4b2e0c3d91484f18f758b742519604295840",
+    "after": "aecb592ce9054f5f08bc81b060aaed85cd6d373ee4626b6f9fdc6a23cae6092b",
+    "bytes": 1215626
+  },
+  "splash-750x1334.png": {
+    "size": [
+      750,
+      1334
+    ],
+    "colorMode": "P",
+    "before": "d2c86773f58b8f03747afa64ce2f3d31adf1a399fb762caad88c48c635098881",
+    "after": "b685f25b786ba3b3cde7e816d15580e3ab3e0dad8f147836310fdc37729b6982",
+    "bytes": 302778
+  },
+  "splash-828x1792.png": {
+    "size": [
+      828,
+      1792
+    ],
+    "colorMode": "P",
+    "before": "3605a7dc315c492dd7ca8a3aff290440ec54c98f5ae9015c13eadf4aa573435d",
+    "after": "c28c50a8e2ca17ec0d0577e5f3ef964e3510efe72665d3c10fb85650ca7f4222",
+    "bytes": 350015
+  }
+}

@@ -1,12 +1,13 @@
 // The Friends panel (Friends tab): requests, online / in battle / offline friends, sent
 // requests; "Add Friends!" by name#tag; a friend's profile with Invite / Remove / Block;
 // and the invite popup that appears when a friend asks you to battle.
-import { parseFullName } from '@games/chaos-core';
+import { CARDS, parseFullName, type CardId } from '@games/chaos-core';
 import { hasName, type PublicProfile } from '../online/account';
 import type { Friend, Invite, Social } from '../online/social';
 import { button, el } from './dom';
 import { toast } from './economyUi';
 import { ICON } from './icons';
+import { cardArt } from './art';
 import { openNameSheet, openProfile } from './identity';
 import type { Menus } from './menus';
 
@@ -18,7 +19,8 @@ const nameHtml = (f: PublicProfile) => `<b>${esc(f.name)}<span class="tag">#${f.
 
 function row(f: PublicProfile, sub: string, cls = ''): HTMLElement {
   const r = el('div', `row ${cls}`);
-  r.innerHTML = `<span class="av">${ICON.user}</span><div class="who">${nameHtml(f)}<small>${sub}</small></div><div class="tro">${ICON.trophy}<b>${f.trophies}</b></div>`;
+  const portrait = f.fav && Object.hasOwn(CARDS, f.fav) ? cardArt(f.fav as CardId) : null;
+  r.innerHTML = `<span class="av">${portrait ? `<img src="${portrait}" alt="" loading="lazy">` : ICON.user}</span><div class="who">${nameHtml(f)}<small>${sub}</small></div><div class="tro">${ICON.trophy}<b>${f.trophies}</b></div>`;
   return r;
 }
 
@@ -40,6 +42,9 @@ export function buildFriendsPanel(m: Menus, social: Social | null, invite: (f: F
     const b = button('Choose a name', 'small blue', () => { m.cb.click(); openNameSheet(m); });
     b.classList.add('cc-social-cta');
     inset.appendChild(b);
+  } else if (!social.loaded) {
+    const pending = empty('Loading your friends…');
+    pending.setAttribute('role', 'status');
   } else {
     if (list!.incoming.length) {
       sec('Friend requests');
@@ -60,7 +65,13 @@ export function buildFriendsPanel(m: Menus, social: Social | null, invite: (f: F
       const r = row(f, `<i class="dot ${f.presence}"></i>${PRESENCE[f.presence]}`, `friend ${f.presence}`);
       r.setAttribute('role', 'button');
       r.setAttribute('aria-label', `${f.name}#${f.tag}, ${PRESENCE[f.presence]}`);
-      r.addEventListener('click', () => { m.cb.click(); openFriend(m, social, f, invite); });
+      r.tabIndex = 0;
+      const enter = () => { m.cb.click(); openFriend(m, social, f, invite); };
+      r.addEventListener('click', enter);
+      r.addEventListener('keydown', e => {
+        if (e.target !== r || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault(); enter();
+      });
       if (f.presence === 'online') {
         const b = button(`${ICON.swords}`, 'tiny green cc-invitebtn', () => { m.cb.click(); invite(f, '1v1'); });
         b.addEventListener('click', (e) => e.stopPropagation());
@@ -98,21 +109,21 @@ export function buildFriendsPanel(m: Menus, social: Social | null, invite: (f: F
   inset.appendChild(me);
 
   const btns = el('div', 'cc-social-btns one');
-  const add = button(`<span class="plus" aria-hidden="true">${PLUS}</span>Add Friends!`, 'small green', () => {
+  const add = button(`<span class="plus" aria-hidden="true">${PLUS}</span>Add Friends`, 'small blue', () => {
     m.cb.click();
     if (!hasName(m.p)) { openNameSheet(m); return; }
     openAddFriend(m, social!);
   });
   add.setAttribute('aria-label', 'Add Friends');
   add.disabled = !social || !m.cb.online?.available();
-  btns.append(add);
+  if (hasName(m.p)) btns.append(add);
   panel.appendChild(btns);
   return panel;
 }
 
 /** "Add a friend": type their name#tag */
 export function openAddFriend(m: Menus, social: Social) {
-  const box = el('div', 'box cc-namebox');
+  const box = el('div', 'box cc-namebox aw-secondary-sheet');
   box.appendChild(el('h2', '', 'Add a friend'));
   box.appendChild(el('p', 'cc-namehelp', `Type your friend's name and tag, like <b>Milo#4821</b>. Yours is <b>${esc(m.p.name)}#${m.p.account?.tag ?? ''}</b>.`));
   const inp = el('input') as HTMLInputElement;
@@ -146,7 +157,7 @@ function openFriend(m: Menus, social: Social, f: Friend, invite: (f: Friend, mod
   openProfile(m, f, (row) => {
     row.parentElement!.querySelector('.pf-name')!.insertAdjacentHTML('beforeend', `<small class="pres"><i class="dot ${f.presence}"></i>${PRESENCE[f.presence]}</small>`);
     const one = button('Invite 1v1', 'small green', () => { m.cb.click(); m.closeSheet(); invite(f, '1v1'); });
-    const two = button('Invite 2v2', 'small green', () => { m.cb.click(); m.closeSheet(); invite(f, '2v2'); });
+    const two = button('Invite 2v2', 'small blue', () => { m.cb.click(); m.closeSheet(); invite(f, '2v2'); });
     one.disabled = two.disabled = f.presence !== 'online';
     two.disabled ||= !m.has2v2;
     const rm = button('Remove', 'small', async () => {

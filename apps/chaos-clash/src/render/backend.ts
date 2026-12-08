@@ -82,6 +82,7 @@ export async function benchmark(kind: BackendChoice, quality: Quality, w: number
     while (n < 36) { const t = (i % 2) as 0 | 1; n += sim.debugSpawn(t, BENCH_DECK[i % 8], 3.5 + ((i * 5) % 15) * 1.16, t === 0 ? 17 + (i % 3) : 35 - (i % 3)).length; i++; }
     units = new UnitRenderer(view.scene, sim, quality === 'low' ? 'low' : 'high', true);
     fx = new FxRenderer(view.scene, box, quality === 'low' ? 'low' : 'high');
+    units.plateGlow = fx.plateGlow;
     await view.warmUp();
     const frame = (dt: number, t: number) => {
       sim.step();

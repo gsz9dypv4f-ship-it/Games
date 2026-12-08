@@ -6,6 +6,7 @@
 import { C, ease, type AnimFn, type Kit, type ModelDef, type PartSpec } from './kit';
 import { UNIT_MODELS_A } from './unitsA';
 import { UNIT_MODELS_C } from './unitsC';
+import { EXPANSION_MODELS } from './expansion';
 import { UNIT_MODELS_F } from './unitsF';
 import { UNIT_MODELS_U } from './ultra';
 
@@ -928,6 +929,20 @@ const stormWyrm: ModelDef = {
   },
 };
 
+// Placeholders are kept cheap and used only if a deferred authored GLB is missing.
+// They are not presented as final art.
+export const FRONTIER_UNIT_MODELS = {
+  sneakquake:{...streetBrawler,scale:1},
+  bumperworks:turret,
+  whistleworks:turret,
+  lidLarcenists:ratPack,
+  bellhopBehemoth:junkGolem,
+  mutinyMoon:{...laserDrone,hover:1.3},
+  jetRinkCourier:scrapBot,
+  zeppelinZapper:{...laserDrone,hover:1},
+  theGrandBrass:{...junkGolem,scale:1.25},
+} satisfies Record<string,ModelDef>;
+
 const UNIT_MODELS_OLD = {
   scrapBot, miniBot: { ...scrapBot, scale: scrapBot.scale * 1.15 } as ModelDef,
   laserDrone, streetBrawler, alienSwarm, hacker, mechTitan, raptorRider,
@@ -938,6 +953,8 @@ const UNIT_MODELS_OLD = {
   ...UNIT_MODELS_A,
   ...UNIT_MODELS_C,
   ...UNIT_MODELS_F,
+  ...EXPANSION_MODELS,
+  ...FRONTIER_UNIT_MODELS,
 };
 // Ultra graphics update: the rebuilt models replace the older ones of the same name
 export const UNIT_MODELS: typeof UNIT_MODELS_OLD = { ...UNIT_MODELS_OLD, ...UNIT_MODELS_U } as typeof UNIT_MODELS_OLD;

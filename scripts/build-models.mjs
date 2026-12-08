@@ -290,6 +290,8 @@ try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')); } catch { /* ne
 for (const [name, cfg] of Object.entries(MODELS)) {
   if (ONLY && name !== ONLY) continue;
   if (cfg.optional && !existsSync(join(SRC, `${name}.glb`))) continue;
+  // the artist's rigged models (scripts/pack-astra-units.mjs) replace these scans: never auto-rig over them
+  if (manifest[cfg.kind]?.pipeline === 'astra' && !process.env.FORCE_AUTORIG) { console.log(`${name.padEnd(15)} (Astra's rigged model: skipped)`); continue; }
   const high = await build(name, cfg, 'high');
   const low = await build(name, cfg, 'low');
   const src = statSync(join(SRC, `${name}.glb`)).size;

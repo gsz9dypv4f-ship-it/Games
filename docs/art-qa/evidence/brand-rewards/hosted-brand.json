@@ -1,0 +1,66 @@
+{
+  "page": {
+    "status": 200,
+    "title": "Chaos Clash",
+    "hasNewLoadingArtRef": false,
+    "publicLaunchLinks": 15
+  },
+  "assets": {
+    "apple-touch-icon.png": {
+      "status": 200,
+      "hostedSha256": "bdb9a4e6023da0c19f3eafe25c53ac8700645d243a02743588619358f831b13c",
+      "approvedArtSha256": "900fb35189278fcf19efeae3b028c65a5ffd0bfea1a71a0d71b2b6351b9cc28d",
+      "localRuntimeSha256": "bdb9a4e6023da0c19f3eafe25c53ac8700645d243a02743588619358f831b13c",
+      "matchesApproved": false,
+      "matchesRuntime": true
+    },
+    "icon-192.png": {
+      "status": 200,
+      "hostedSha256": "f200284678f0d62c7ff5f7e1b9ace7e1401f05d1d158741bc630bcf1d2ff8bee",
+      "approvedArtSha256": "d852a73424684f63a3ff1ced343dbc09453370676ccac82e70dbc8d771647081",
+      "localRuntimeSha256": "f200284678f0d62c7ff5f7e1b9ace7e1401f05d1d158741bc630bcf1d2ff8bee",
+      "matchesApproved": false,
+      "matchesRuntime": true
+    },
+    "icon-512.png": {
+      "status": 200,
+      "hostedSha256": "484dc59f55fa2985cc9d2cfcb9086ff30fa1fb5349284cc288b791611266c721",
+      "approvedArtSha256": "bad255a726e9296360d008eca874f49e6d84633b3d0b9e061a9007eae577c511",
+      "localRuntimeSha256": "484dc59f55fa2985cc9d2cfcb9086ff30fa1fb5349284cc288b791611266c721",
+      "matchesApproved": false,
+      "matchesRuntime": true
+    },
+    "icon-maskable-512.png": {
+      "status": 200,
+      "hostedSha256": "0119c03b3442669c89f75d1b86b14fe1ddfc316815bc00c5a33a926c668d0135",
+      "approvedArtSha256": "b4e06b941561ad427f35ae4a51598b3987a8c91e7f3fa55a7d9c6057c9ef07b1",
+      "localRuntimeSha256": "0119c03b3442669c89f75d1b86b14fe1ddfc316815bc00c5a33a926c668d0135",
+      "matchesApproved": false,
+      "matchesRuntime": true
+    },
+    "favicon-32.png": {
+      "status": 200,
+      "hostedSha256": "29f1bc1052ebf7cae1903eec797b9e8b8cdec009ad10ea1b30de3366a61f21a1",
+      "approvedArtSha256": "d4c98a2f1cce468e83f1bb5ae6ed299a370343b30b672341f2e57bd5f7ceee75",
+      "localRuntimeSha256": "29f1bc1052ebf7cae1903eec797b9e8b8cdec009ad10ea1b30de3366a61f21a1",
+      "matchesApproved": false,
+      "matchesRuntime": true
+    },
+    "splash-1170x2532.png": {
+      "status": 200,
+      "hostedSha256": "d446d636eea7304639b571dcf0777acf43027e6183e4630a7789ff4143ec0fa6",
+      "approvedArtSha256": "ba8ce7585d057168a91140d3326acb4e00532775f10df197745cdb61ec02a207",
+      "localRuntimeSha256": "d446d636eea7304639b571dcf0777acf43027e6183e4630a7789ff4143ec0fa6",
+      "matchesApproved": false,
+      "matchesRuntime": true
+    }
+  },
+  "hostedRewardPack": [
+    {
+      "asset": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/assets/reward-pictures-By6guaJb.json",
+      "bytes": 367101,
+      "sha256": "7726d41bf3af7839a40b7947e38700adf715f85bdbd97e1673e98316c6c264cc",
+      "byteIdenticalToLocalPack": true
+    }
+  ]
+}

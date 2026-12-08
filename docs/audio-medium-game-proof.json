@@ -1,0 +1,320 @@
+{
+  "command": "laserDrone",
+  "spell": "plasmaBomb",
+  "responses": {
+    "sfx.json": 200,
+    "sfx.mp3": 200,
+    "menu.mp3": 200,
+    "battle.mp3": 200,
+    "double.mp3": 200,
+    "overtime.mp3": 200
+  },
+  "errors": [],
+  "proof": {
+    "audio": {
+      "starts": [
+        {
+          "bytes": 154412,
+          "hash": 3399728870,
+          "duration": 19.2,
+          "channels": 2,
+          "loop": true,
+          "loopEnd": 19.2,
+          "at": 14.48,
+          "args": [
+            14.48,
+            0
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 18.152,
+          "args": [
+            18.152,
+            0.064,
+            0.088
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 21.66,
+          "args": [
+            21.66,
+            18.915,
+            0.82
+          ]
+        },
+        {
+          "bytes": 128780,
+          "hash": 3440387401,
+          "duration": 16,
+          "channels": 2,
+          "loop": true,
+          "loopEnd": 16,
+          "at": 73.78,
+          "args": [
+            73.78,
+            0
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 74.38,
+          "args": [
+            74.38,
+            14.119,
+            0.19
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 74.38,
+          "args": [
+            74.38,
+            26.662688,
+            0.457062
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 96.66,
+          "args": [
+            96.66,
+            14.119,
+            0.19
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 96.66,
+          "args": [
+            96.66,
+            47.568125,
+            0.659406
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 96.852,
+          "args": [
+            96.852,
+            48.291531,
+            0.45
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 96.88,
+          "args": [
+            96.88,
+            7.227,
+            0.19
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 96.88,
+          "args": [
+            96.88,
+            27.18375,
+            0.24
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 96.88,
+          "args": [
+            96.88,
+            6.943,
+            0.22
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 96.88,
+          "args": [
+            96.88,
+            27.74175,
+            0.520312
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 96.9,
+          "args": [
+            96.9,
+            9.369,
+            0.65
+          ]
+        },
+        {
+          "bytes": 128780,
+          "hash": 1556056317,
+          "duration": 16,
+          "channels": 2,
+          "loop": true,
+          "loopEnd": 16,
+          "at": 96.9,
+          "args": [
+            96.9,
+            7.1200000000000045
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 96.92,
+          "args": [
+            96.92,
+            14.373,
+            0.44
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 96.992,
+          "args": [
+            96.992,
+            10.083,
+            0.89
+          ]
+        },
+        {
+          "bytes": 128780,
+          "hash": 224602731,
+          "duration": 16,
+          "channels": 2,
+          "loop": true,
+          "loopEnd": 16,
+          "at": 96.992,
+          "args": [
+            96.992,
+            7.212000000000003
+          ]
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1,
+          "loop": false,
+          "loopEnd": 0,
+          "at": 97,
+          "args": [
+            97,
+            1.443,
+            1.29
+          ]
+        }
+      ],
+      "decodes": [
+        {
+          "bytes": 154412,
+          "hash": 3399728870,
+          "duration": 19.2,
+          "channels": 2
+        },
+        {
+          "bytes": 1311704,
+          "hash": 1154966575,
+          "duration": 187.28409375,
+          "channels": 1
+        },
+        {
+          "bytes": 128780,
+          "hash": 3440387401,
+          "duration": 16,
+          "channels": 2
+        },
+        {
+          "bytes": 128780,
+          "hash": 224602731,
+          "duration": 16,
+          "channels": 2
+        },
+        {
+          "bytes": 128780,
+          "hash": 1556056317,
+          "duration": 16,
+          "channels": 2
+        }
+      ]
+    },
+    "screen": "match",
+    "frames": 32,
+    "backend": "webgpu-webgl2-fallback",
+    "view": [
+      390,
+      845
+    ]
+  }
+}

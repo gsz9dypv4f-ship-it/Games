@@ -1,0 +1,45 @@
+scrapBot	Great	Rust-orange/white full body and wrench replace the tightly cropped native junkbot. Face and hand separate at 58 px; clear increase in recognition.
+laserDrone	Great	Four rotor lobes and lens read as one unmistakable silhouette instead of the old partly cropped body; lined factory backdrop stays quiet.
+streetBrawler	Great	White hood, dark pants and raised cyber glove remain distinct in the full-body pose; the collection footer hides shoes rather than the face or glove.
+alienSwarm	OK	Two lavender stock critters establish a group rather than the old single close-up. Thin legs below both bodies merge at 58 px, but paired heads still distinguish this from Firefly Drones.
+hacker	Great	Stock hood and wide cyan keyboard are readable together; white edging separates the faceless visor from the cool backdrop. The keyboard stays clear of the footer.
+mechTitan	Great	Bulky orange-white shoulders, paired fists and cockpit read better as a unit than the old chopped stock close-up. The shipped stock mesh remains correct; Forgeframe is not the active preview selection.
+raptorRider	Great	Vertical stock profile retains both the rider head and raptor snout without the old crop swallowing the lower mount. Safe face clearance from the top-left cost chip.
+gooMonster	Great	Bright lime shoulders and one glob silhouette pop against violet. Solving the old excessive crop keeps the face and body readable, even though the feet no longer matter.
+turret	Great	Pale round turret with two warm lenses is easy to distinguish from the taller Tesla Coil and the barrel-shaped Sky Harpoon despite shared cool metal.
+plasmaBomb	Great	Purple orb, bright gold ring and center crystal communicate projectile and danger with stronger contrast than the old striped sphere. Frame is correctly Rare, not Epic.
+freezePulse	Great	Hard cyan ice facets retain a crisp pointed shape and pale highlight; snow-colored edge does not clip the model or become a white blur.
+portal	Great	Mint void inside the upright gold arch survives reduction much better than the old neighboring circular spell glyphs; the face of the portal stays clear of the Level band.
+ratPack	Great	Three staggered close stock rats signal pack behavior at native width. Orange background and cool bodies separate the repeated silhouettes; only snouts close to the level overlay.
+rocketKid	OK	Stock goggled subject now fits fully instead of the overlarge weapon-side close-up. Boots/hoverboard are mostly behind the collection band, making class read rely on goggles and the small side nozzle.
+teslaCoil	OK	Correct pale tower and branching hot top replace the bolder native glow. Pale-blue shapes on cool Lab art flatten slightly and can initially resemble Boom Box, but yellow ribbing and vertical coil still read.
+meteorStrike	Great	Hot diagonal trail and warm diagonal motion read immediately; low value around the face of the rock is intentional and does not look like a compressed asset.
+gravityWell	Great	Dark vortex center and bright spiral are a strong tiny-icon read; no similarity to the new upright Portal and easy distinction from Time Warp's clock.
+cyberYeti	Great	White fur, brow and cyber glove are visible together; warm eyes and ice-blue shadow keep this readable as the approved Yeti despite its luminance.
+octoOverlord	OK	Correct stock bulb head, crown silhouette and visible tentacle arc. Pale cyan-violet form on purple is softer at 58 px than the old loud purple character close-up, but facial landmarks remain.
+junkGolem	Great	Salvage orange background, block crown and broad round chest/arms are coherent and read differentiated from Mech Titan's stock shoulder domes.
+stormWyrm	Great	Cool wings, frill and bent tail separate cleanly on orange; the body fits inside the frame compared with the oversized old dragon close-up. Both wings remain distinguishable.
+voidColossus	Great	Magenta plate, thick gauntlets and broad low silhouette anchor the Mythic without the old near-black mass; the pale violet surface still retains helmet/visor separation.
+ravenQueen	OK	The narrower pale body and mid-frame wings leave more negative space than other Legendary cards. At 58 px the crown and torso recede into the violet backdrop. Keep costume and wings; consider a modest tighter crop/edge contrast if revisiting.
+mechaShark	Great	Long unmistakable snout, teeth and tread read under blue lighting; sharper jaw separation against Lab blue than the close-up stock face on purple.
+graffitiKid	OK	Portrait faithfully shows hood, face, shoes and spray tab, but straight-on neutral pose makes the tiny tool secondary. Retain actual character; this is pose/readability, not a wrong asset.
+skateGoblins	OK	Two correct green stock riders and orange boards can be picked out, but teal-green heads against Park green lose separation at 58 px and in the HUD filter. Highest-value small backdrop adjustment with Firefly Drones.
+bubbleCannon	Great	The tilted round barrel and bright bubble eye form one large silhouette; no missing lens, and the nearby turret and tall coil remain distinct despite a cool background.
+fireflyDrones	OK	Two half-blue bodies communicate a different swarm, but the thin wings lose edges against similar-value Park green at 58 px. Darker/desaturated ground around the wing tips would make the biggest small improvement.
+pogoBot	Great	Eye, round body and the visible yellow spring distinguish the small stock bot even after the collection band; the blue body is an intentional match to the stock stance.
+sabreTooth	Great	Warm face, separated ivory fangs and cool harness stay clear at reduced size. Slight softer finish than the original yellow tank-cat, but no blur or strong misread.
+ninjaFrog	Great	Saturated lime face, big dark eyes and squat body stand out in spite of green backdrop; not confused with slim paired Skate Goblins.
+boomBox	Great	Front woofer and handle silhouette are unmistakable even in muted pale-blue paint; gives a very different vertical read from Tesla Coil's ribbed tower head.
+jetpackChimp	Great	Big stock expressive face, goggles, side tanks and mitts stay legible. The compressed lower feet are hidden by the collection badge but no useful facial detail is lost.
+woollyMammoth	Great	Low-profile trunk, curved tusks and broad blue armored back clearly show the mammoth instead of the old front-heavy crop. Warm head contrast holds at 58 px.
+timeWarp	Great	The large yellow clock and clean orbit keep their face clear at 58 px. Distinguishable from the circular Gravity Well immediately.
+thunderRhino	OK	Rhino profile, double horns and cyan leading edge remain right; pale body over bright orange lighting looks washed beside most Legendary cards. Worth preserving unless a palette pass is already planned.
+phoenix	Great	Warm bird mass and one strong angular wing read better than the old sharp crop; no identity or hue confusion with the cooler Storm Wyrm.
+mushroomMob	Great	Very clear cap, white polka-dot pattern and little face give one unmistakable size-readable silhouette; the larger stock cap-only crop no longer obscures the face.
+skyHarpoon	Great	Thin angled weapon has a strong diagonal over a wide stable platform; blue flag and metallic tube are identifiable in actual stock stance.
+mirrorKnight	Great	Tall blue crest, shield and bright face form a unique staged silhouette; no important crest is cropped inside the Legendary frame at 72 px.
+snowballRoller	OK	Cool goggles and arms stay visible over the dominant white snowball. Level band's top edge hides the ball's lower curve in collection and the large white shape is the brightest character element; role still reads.
+lanternGhost	Great	Off-white ghost trail, blue cap and warm lamp form three different value shapes. Clearly differentiated from the pale Snowball Roller.
+beehive	Great	Orange hive tiers have clear, regular contour on green, and bee/tool dots are secondary rather than required for identification. Correct Epic version.
+tarPit	OK	Dark bowl is clearly different from the old tilted icon but lower tar interior flattens in collection as the orange cone is the brightest isolated cue. Keep the puddle but any later touch-up can brighten the near rim rather than the whole card.
+healingRain	Great	Bright mint medical core and cloud communicate restorative rain together, rather than the old lookalike stock spell cloud. Lower drops under the level band do not change its identity.

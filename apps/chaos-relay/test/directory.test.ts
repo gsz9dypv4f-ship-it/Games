@@ -1,5 +1,6 @@
 // The player directory on the local Cloudflare runtime: register, pick a name#tag,
 // the name rules, the weekly rename limit, profiles, and that a key can't be guessed.
+import { PROTOCOL_VERSION } from '@games/chaos-online';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Bot, BOT_MATCH_VERSION, BOT_PRESETS, botBrainSeed, botMatchOptions, MAX_MATCH_TICKS, newProfile, profileFromProgress, progressOf, Simulation, towerLevel, type BotMatchRecord, type CardId, type Profile, type ServerProgress } from '@games/chaos-core';
 import { startLocalRelay, type LocalRelay } from './local';
@@ -11,7 +12,7 @@ afterAll(() => relay?.stop());
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const newPlayer = () => ({ id: hex(16), key: hex(32) });
 async function api(path: string, body: unknown) {
-  const r = await fetch(`${relay.url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(body) });
+  const r = await fetch(`${relay.url}/api/${path}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ cv: PROTOCOL_VERSION, ...(body as object) }) });
   return { status: r.status, body: (await r.json()) as Record<string, unknown>, cors: r.headers.get('access-control-allow-origin') };
 }
 
@@ -29,9 +30,9 @@ describe('player directory', () => {
     expect(String(na.body.tag)).toMatch(/^\d{4}$/);
     expect(na.body.tag).not.toBe(nb.body.tag);
     // profiles by name#tag (any case, spaces round the #)
-    await api('me', { ...a, stats: { trophies: 1234, best: 1500, level: 7, fav: 'stormWyrm', wins: 42 } });
+    await api('me', { ...a, stats: { fav: 'stormWyrm' } });
     const p = await api('profile', { ...b, who: `MILO # ${na.body.tag}` });
-    expect(p.body).toMatchObject({ id: a.id, name: 'Milo', tag: na.body.tag, trophies: 1234, best: 1500, level: 7, fav: 'stormWyrm', wins: 42 });
+    expect(p.body).toMatchObject({ id: a.id, name: 'Milo', tag: na.body.tag, trophies: 0, best: 0, level: 1, fav: 'stormWyrm', wins: 0 });
     expect(p.body.key).toBeUndefined();
     expect((await api('profile', { ...b, who: 'Nobody#0000' })).status).toBe(404);
   });
@@ -77,7 +78,7 @@ async function named(name: string) {
 }
 type Live = { ws: WebSocket; inbox: Array<Record<string, unknown>>; wait(type: string, ms?: number): Promise<Record<string, unknown>> };
 async function social(p: { id: string; key: string }, status = 'online'): Promise<Live> {
-  const ws = new WebSocket(`${relay.url.replace('http', 'ws')}/social?id=${p.id}`);
+  const ws = new WebSocket(`${relay.url.replace('http', 'ws')}/social?id=${p.id}&cv=${PROTOCOL_VERSION}`);
   const inbox: Array<Record<string, unknown>> = [];
   ws.onmessage = (e) => inbox.push(JSON.parse(String(e.data)));
   await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error('socket')); });
@@ -166,7 +167,7 @@ describe('friends', () => {
 
   it('a live connection needs the right key', async () => {
     const a = await named('Joy');
-    const ws = new WebSocket(`${relay.url.replace('http', 'ws')}/social?id=${a.id}`);
+    const ws = new WebSocket(`${relay.url.replace('http', 'ws')}/social?id=${a.id}&cv=${PROTOCOL_VERSION}`);
     const msgs: string[] = [];
     ws.onmessage = (e) => msgs.push(String(e.data));
     await new Promise<void>((res) => { ws.onopen = () => res(); });
@@ -214,13 +215,18 @@ describe('verified trophies + leaderboard', () => {
     }
     expect(wins).toBeGreaterThan(0);
     // claiming a win that didn't happen: not counted
+    // the server picks the bot from its own copy of your trophies (the 50 sent here is ignored), never below your verified ones
     const m = (await api('match', { ...a, trophies: 50 })).body as { match: string; seed: number; botTrophies: number };
-    expect(m.botTrophies).toBeGreaterThanOrEqual(Math.max(50, verified));
+    expect(m.botTrophies).toBeGreaterThanOrEqual(verified);
     const rec = playBattle(prog, m.seed, m.botTrophies, BOT_PRESETS.weak);
     const lie: BotMatchRecord = { ...rec, result: { winner: 0, stars: [3, 0], tick: rec.result.tick } };
-    const bad = (await api('result', { ...a, match: m.match, record: rec.result.winner === 0 ? { ...rec, botTrophies: 0 } : lie })).body as { verified: boolean; vtrophies: number };
+    const bad = (await api('result', { ...a, match: m.match, record: rec.result.winner === 0 ? { ...rec, botTrophies: 0 } : lie })).body as { verified: boolean; vtrophies: number; outcome: string; change: number };
     expect(bad.verified).toBe(false);
-    expect(bad.vtrophies).toBe(verified);
+    // ...and it counts as a loss, like a battle never reported (audit S4)
+    expect(bad.outcome).toBe('loss');
+    expect(bad.vtrophies).toBe(verified + bad.change);
+    expect(bad.vtrophies).toBeLessThanOrEqual(verified);
+    verified = bad.vtrophies;
     // the leaderboard
     const top = (await api('top', a)).body as { top: Array<{ rank: number; name: string; tag: string; trophies: number; level: number }>; me: { rank: number; trophies: number } };
     expect(top.me.trophies).toBe(verified);
@@ -232,16 +238,35 @@ describe('verified trophies + leaderboard', () => {
   }, 120_000);
 });
 
-describe('Update B decisions', () => {
-  it("a phone's own trophies never reach the leaderboard: everyone starts at 0, only server-checked battles count", async () => {
+describe('public progress', () => {
+  it('shows starter counters until a server save exists, then displays its progress without changing the verified rank', async () => {
     const a = await named('Hugo');
-    // the phone says 5000 trophies (an old save, or an edited one)
-    await api('me', { ...a, stats: { trophies: 5000, best: 6000, level: 12, fav: null, wins: 900 } });
-    const top = (await api('top', a)).body as { top: Array<{ id: string; trophies: number }>; me: { trophies: number } };
-    expect(top.me.trophies).toBe(0);
-    for (const e of top.top) if (e.id === a.id) expect(e.trophies).toBe(0);
-    // ... and the profile shows the phone's number as its own trophies, not as leaderboard trophies
-    const prof = (await api('profile', { ...a, who: a.full })).body as { trophies: number };
-    expect(prof.trophies).toBe(5000);
+    const saved = newProfile();
+    saved.trophies = 1234;
+    saved.bestTrophies = 1500;
+    saved.level = 7;
+    saved.stats.wins = 42;
+    // A returning phone can choose a favourite before its first sync.
+    await api('me', { ...a, stats: { fav: 'stormWyrm' } });
+    const read = () => api('profile', { ...a, who: a.full });
+    const top = async () => (await api('top', a)).body as { top: Array<{ id: string; trophies: number; level: number }>; me: { trophies: number } };
+    expect((await read()).body).toMatchObject({ trophies: 0, best: 0, level: 1, wins: 0, fav: 'stormWyrm' });
+    const before = await top();
+    expect(before.me.trophies).toBe(0);
+    expect(before.top.find(e => e.id === a.id)).toMatchObject({ trophies: 0, level: 1 });
+
+    // This local fixture uses the existing allowed legacy migration path.
+    const sync = await api('sync', { ...a, migrate: saved, ops: [] });
+    expect(sync.status).toBe(200);
+    expect(sync.body.migrated).toBe(true);
+    const progress = sync.body.progress as ServerProgress;
+    expect(progress.level).toBeGreaterThan(1);
+    expect((await read()).body).toMatchObject({
+      trophies: progress.trophies, best: progress.bestTrophies,
+      level: progress.level, wins: progress.stats.wins ?? 0, fav: 'stormWyrm',
+    });
+    const after = await top();
+    expect(after.me.trophies).toBe(0);
+    expect(after.top.find(e => e.id === a.id)).toMatchObject({ trophies: 0, level: progress.level });
   });
 });

@@ -10,6 +10,7 @@
 // then add it to SECRET_CODES below with its reward. Rewards can be combined with 'bundle'.
 // A code for a card that isn't in the game yet still works: the unlock is saved in the
 // profile and granted automatically once the card is added in a later update.
+import './godCards'; // registers the GOD cards (Reactor Rex) wherever the sim, chests or codes are used
 import { CARD_IDS, CARDS, type CardId } from './balance';
 import { arenaIndex, freeSlot, grantCards, grantChest, type ChestKind, type ChestReward, type Profile } from './economy';
 import { sha256 } from './sha256';
@@ -41,6 +42,7 @@ export const SECRET_CODES: SecretCode[] = [
   { note: 'Junk Golem + 500 copies', salt: '95ab7d10818f9a05', hash: 'd2e380f539c88e127a08d372a2fb50bc9f3dc5b9af6167aace0a78f49d07f7bc', reward: { type: 'card', card: 'junkGolem', count: 500 } },
   { note: 'Storm Wyrm + 500 copies', salt: '6a0fb27ac98614d8', hash: '5200de749ca9669acc51ea710dd788cb42c85b7cd2a00f4f60eeee567ad24b8b', reward: { type: 'card', card: 'stormWyrm', count: 500 } },
   { note: 'GOD card Dexter (saved until the card arrives)', salt: '88f52287a59beb0a', hash: 'ce8b38d03eecf7d1355549ca79d8372a6c080afa79b1ca4daec5e6daf88fc316', reward: { type: 'card', card: 'dexter' } },
+  { note: 'GOD card Reactor Rex (saved until the card arrives)', salt: '6f8e8ef51dd271de', hash: '2a62d46e80d1812d88eaaf49cd65fcfcd152af5b11ac750c575f157be9f6a376', reward: { type: 'card', card: 'reactorRex' } },
   { note: '1 Chaos Chest, opens at once', salt: 'e5b86f89866f4d30', hash: '187380d780cc8d4a83f521b6b65aef6f4e75e06f680571a9fb1befdabb4a2341', reward: { type: 'chests', kind: 'chaos', count: 1, open: true } },
   { note: '5 Chaos Chests', salt: '1238368d1a6f06a8', hash: '479fc3587934bc8978fe73d7088820704ff3640bc0cd80ca30656658a62e43e5', reward: { type: 'chests', kind: 'chaos', count: 5 } },
   { note: '20 Chaos Chests', salt: '5800ecb8b23608ac', hash: '786fa0f72ef30bd66423ffbba1f739449b1f9ef6515a15d057f8625f07527bc4', reward: { type: 'chests', kind: 'chaos', count: 20 } },

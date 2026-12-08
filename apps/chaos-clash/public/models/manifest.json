@@ -1,176 +1,134 @@
 {
  "scrapBot": {
   "name": "scrap-bot",
-  "rig": "humanoid",
-  "sourceBytes": 3493816,
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 835932,
+  "heightK": 1.5078,
   "high": {
    "file": "scrap-bot.high.glb",
-   "tris": 10500,
-   "trisBefore": 38184,
-   "bytes": 276092,
-   "rig": {
-    "legL": [
-     0.135,
-     0.21,
-     -0.021809784695506096
-    ],
-    "legR": [
-     -0.135,
-     0.21,
-     0.017706356942653656
-    ],
-    "armL": [
-     0.24,
-     0.5,
-     -0.025351444259285927
-    ],
-    "armR": [
-     -0.24,
-     0.5,
-     0.007945409044623375
-    ],
-    "head": [
-     0,
-     0.56,
-     0.010136106982827187
-    ]
+   "tris": 9498,
+   "bytes": 517260,
+   "bones": 20,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 237858,
+    "mask": 512,
+    "maskBytes": 9270
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 0.9906385096258514,
-    "depth": 0.44476409666283084,
-    "srcHeight": 0.981231689453125
-   }
+   "rig": {}
   },
   "low": {
    "file": "scrap-bot.low.glb",
-   "tris": 4198,
-   "trisBefore": 38184,
-   "bytes": 117736,
-   "rig": {
-    "legL": [
-     0.135,
-     0.21,
-     -0.02902722917497158
-    ],
-    "legR": [
-     -0.135,
-     0.21,
-     0.02823025919497013
-    ],
-    "armL": [
-     0.24,
-     0.5,
-     -0.025209544226527214
-    ],
-    "armR": [
-     -0.24,
-     0.5,
-     0.005430092103779316
-    ],
-    "head": [
-     0,
-     0.56,
-     0.010136106982827187
-    ]
+   "tris": 3798,
+   "bytes": 272312,
+   "bones": 20,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 84652,
+    "mask": 256,
+    "maskBytes": 4198
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 30,
+     "loop": false
+    },
+    "death": {
+     "frames": 45,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 23,
+     "loop": false
+    },
+    "hit": {
+     "frames": 15,
+     "loop": false
+    },
+    "idle": {
+     "frames": 49,
+     "loop": true
+    },
+    "walk": {
+     "frames": 31,
+     "loop": true
+    }
    },
-   "dims": {
-    "width": 0.9906385096258514,
-    "depth": 0.44476409666283084,
-    "srcHeight": 0.981231689453125
-   }
+   "stride": 0.14,
+   "impact": 0.3333,
+   "impactSource": "readme"
   }
  },
  "streetBrawler": {
   "name": "street-brawler",
-  "rig": "humanoid",
-  "sourceBytes": 3246284,
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 819548,
+  "heightK": 1.9699,
   "high": {
    "file": "street-brawler.high.glb",
-   "tris": 10484,
-   "trisBefore": 37994,
-   "bytes": 258844,
-   "rig": {
-    "legL": [
-     0.11,
-     0.4,
-     0.08870681375265121
-    ],
-    "legR": [
-     -0.11,
-     0.4,
-     0.08711382001638412
-    ],
-    "armL": [
-     0.22,
-     0.74,
-     -0.026073073968291283
-    ],
-    "armR": [
-     -0.22,
-     0.74,
-     -0.008922629058361053
-    ],
-    "head": [
-     0,
-     0.81,
-     0.033148616552352905
-    ]
+   "tris": 9998,
+   "bytes": 490676,
+   "bones": 19,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 201666,
+    "mask": 512,
+    "maskBytes": 7788
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 0.8212488000202102,
-    "depth": 0.3140662894098626,
-    "srcHeight": 0.98150634765625
-   }
+   "rig": {}
   },
   "low": {
    "file": "street-brawler.low.glb",
-   "tris": 4200,
-   "trisBefore": 37994,
-   "bytes": 113116,
-   "rig": {
-    "legL": [
-     0.11,
-     0.4,
-     0.09346406161785126
-    ],
-    "legR": [
-     -0.11,
-     0.4,
-     0.08947685360908508
-    ],
-    "armL": [
-     0.22,
-     0.74,
-     -0.019697148352861404
-    ],
-    "armR": [
-     -0.22,
-     0.74,
-     -0.001977708889171481
-    ],
-    "head": [
-     0,
-     0.81,
-     0.02990332804620266
-    ]
+   "tris": 3998,
+   "bytes": 269044,
+   "bones": 19,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 75756,
+    "mask": 256,
+    "maskBytes": 3694
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    }
    },
-   "dims": {
-    "width": 0.8212488000202102,
-    "depth": 0.3140662894098626,
-    "srcHeight": 0.98150634765625
-   }
+   "stride": 0.2261,
+   "impact": 0.3,
+   "impactSource": "readme"
   }
  },
  "hacker": {
@@ -262,89 +220,68 @@
  },
  "mechTitan": {
   "name": "mech-titan",
-  "rig": "humanoid",
-  "sourceBytes": 3658524,
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 5978432,
+  "heightK": 1.5519643193,
   "high": {
    "file": "mech-titan.high.glb",
-   "tris": 16798,
-   "trisBefore": 39294,
-   "bytes": 377300,
-   "rig": {
-    "legL": [
-     0.16,
-     0.38,
-     0.018832383677363396
-    ],
-    "legR": [
-     -0.16,
-     0.38,
-     -0.007948045618832111
-    ],
-    "armL": [
-     0.3,
-     0.72,
-     -0.0038987244479358196
-    ],
-    "armR": [
-     -0.3,
-     0.72,
-     -0.033797625452280045
-    ],
-    "head": [
-     0,
-     0.76,
-     0.12844350934028625
-    ]
+   "tris": 8273,
+   "bytes": 722460,
+   "bones": 16,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 204302,
+    "mask": 256,
+    "maskBytes": 28110
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 0.9565015220796281,
-    "depth": 0.43486101610596356,
-    "srcHeight": 0.98150634765625
-   }
+   "rig": {}
   },
   "low": {
    "file": "mech-titan.low.glb",
-   "tris": 6298,
-   "trisBefore": 39294,
-   "bytes": 159708,
-   "rig": {
-    "legL": [
-     0.16,
-     0.38,
-     0.01971658319234848
-    ],
-    "legR": [
-     -0.16,
-     0.38,
-     -0.024697234854102135
-    ],
-    "armL": [
-     0.3,
-     0.72,
-     0.02522580511868
-    ],
-    "armR": [
-     -0.3,
-     0.72,
-     -0.0053882235661149025
-    ],
-    "head": [
-     0,
-     0.76,
-     0.133480504155159
-    ]
+   "tris": 3281,
+   "bytes": 395092,
+   "bones": 16,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 71144,
+    "mask": 128,
+    "maskBytes": 8726
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 65,
+     "loop": true
+    },
+    "walk": {
+     "frames": 35,
+     "loop": true
+    },
+    "attack": {
+     "frames": 41,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "death": {
+     "frames": 52,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 35,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 0.9565015220796281,
-    "depth": 0.43486101610596356,
-    "srcHeight": 0.98150634765625
-   }
+   "stride": 0.231,
+   "impact": 0.5,
+   "impactSource": "readme"
   }
  },
  "raptorRider": {
@@ -426,123 +363,68 @@
  },
  "laserDrone": {
   "name": "laser-drone",
-  "rig": "drone",
-  "sourceBytes": 3171592,
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1865828,
+  "heightK": 0.8332,
   "high": {
    "file": "laser-drone.high.glb",
-   "tris": 8400,
-   "trisBefore": 38838,
-   "bytes": 225540,
-   "rig": {
-    "rotor0": [
-     0.5707058012485504,
-     0.8295035362243652,
-     -0.0583316832780838
-    ],
-    "rotor1": [
-     -0.5703818202018738,
-     0.8173162937164307,
-     -0.08057522028684616
-    ],
-    "rotor2": [
-     0.5707431882619858,
-     0.2814026474952698,
-     -0.05596402287483215
-    ],
-    "rotor3": [
-     -0.5703568756580353,
-     0.2779882252216339,
-     -0.0754411369562149
-    ]
+   "tris": 7978,
+   "bytes": 401636,
+   "bones": 6,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 214742,
+    "mask": 512,
+    "maskBytes": 15958
    },
-   "rigInfo": {
-    "pods": 4,
-    "centres": [
-     [
-      0.5707058012485504,
-      0.8295035362243652,
-      -0.0583316832780838
-     ],
-     [
-      -0.5703818202018738,
-      0.8173162937164307,
-      -0.08057522028684616
-     ],
-     [
-      0.5707431882619858,
-      0.2814026474952698,
-      -0.05596402287483215
-     ],
-     [
-      -0.5703568756580353,
-      0.2779882252216339,
-      -0.0754411369562149
-     ]
-    ]
-   },
-   "dims": {
-    "width": 1.6023327684179045,
-    "depth": 0.8988635230784567,
-    "srcHeight": 0.61224365234375
-   }
+   "rig": {}
   },
   "low": {
    "file": "laser-drone.low.glb",
-   "tris": 3146,
-   "trisBefore": 38838,
-   "bytes": 94516,
-   "rig": {
-    "rotor0": [
-     0.5708054900169373,
-     0.8371797204017639,
-     -0.08097399026155472
-    ],
-    "rotor1": [
-     -0.5703818202018738,
-     0.8179892301559448,
-     -0.08027613908052444
-    ],
-    "rotor2": [
-     0.5702447444200516,
-     0.2804306745529175,
-     -0.0548175573348999
-    ],
-    "rotor3": [
-     -0.570880264043808,
-     0.275919646024704,
-     -0.0754411369562149
-    ]
+   "tris": 2970,
+   "bytes": 191504,
+   "bones": 6,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 83536,
+    "mask": 256,
+    "maskBytes": 7386
    },
-   "rigInfo": {
-    "pods": 4,
-    "centres": [
-     [
-      0.5708054900169373,
-      0.8371797204017639,
-      -0.08097399026155472
-     ],
-     [
-      -0.5703818202018738,
-      0.8179892301559448,
-      -0.08027613908052444
-     ],
-     [
-      0.5702447444200516,
-      0.2804306745529175,
-      -0.0548175573348999
-     ],
-     [
-      -0.570880264043808,
-      0.275919646024704,
-      -0.0754411369562149
-     ]
-    ]
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 56,
+     "loop": true
+    },
+    "walk": {
+     "frames": 30,
+     "loop": true
+    },
+    "attack": {
+     "frames": 32,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "death": {
+     "frames": 47,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 39,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 1.6023327684179045,
-    "depth": 0.8988635230784567,
-    "srcHeight": 0.61224365234375
-   }
+   "stride": 0,
+   "impact": 0.4,
+   "impactSource": "measured"
   }
  },
  "alienSwarm": {
@@ -609,49 +491,68 @@
  },
  "turret": {
   "name": "turret",
-  "rig": "turret",
-  "sourceBytes": 3073844,
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 668104,
+  "heightK": 0.9489,
   "high": {
    "file": "turret.high.glb",
-   "tris": 12598,
-   "trisBefore": 37804,
-   "bytes": 263232,
-   "rig": {
-    "head": [
-     -0.001533418893814087,
-     0.42,
-     0.10876838117837906
-    ]
+   "tris": 9998,
+   "bytes": 365580,
+   "bones": 5,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 171816,
+    "mask": 512,
+    "maskBytes": 13088
    },
-   "rigInfo": {
-    "cut": 0.42
-   },
-   "dims": {
-    "width": 1.1199902418624104,
-    "depth": 0.9910782742036662,
-    "srcHeight": 0.87567138671875
-   }
+   "rig": {}
   },
   "low": {
    "file": "turret.low.glb",
-   "tris": 5248,
-   "trisBefore": 37804,
-   "bytes": 120792,
-   "rig": {
-    "head": [
-     -0.0019516348838806152,
-     0.42,
-     0.06737035512924194
-    ]
+   "tris": 3998,
+   "bytes": 167052,
+   "bones": 5,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 63146,
+    "mask": 256,
+    "maskBytes": 5912
    },
-   "rigInfo": {
-    "cut": 0.42
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 24,
+     "loop": false
+    },
+    "death": {
+     "frames": 40,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    },
+    "hit": {
+     "frames": 16,
+     "loop": false
+    },
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 45,
+     "loop": true
+    }
    },
-   "dims": {
-    "width": 1.1199902418624104,
-    "depth": 0.9910782742036662,
-    "srcHeight": 0.87567138671875
-   }
+   "stride": 0,
+   "impact": 0.2667,
+   "impactSource": "readme"
   }
  },
  "sideTower": {
@@ -839,176 +740,3079 @@
  },
  "voidColossus": {
   "name": "void-colossus",
-  "rig": "humanoid",
-  "sourceBytes": 6084644,
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 2589584,
+  "heightK": 1.3594,
   "high": {
    "file": "void-colossus.high.glb",
-   "tris": 16800,
-   "trisBefore": 38272,
-   "bytes": 442964,
-   "rig": {
-    "legL": [
-     0.13,
-     0.42,
-     0.02033110335469246
-    ],
-    "legR": [
-     -0.13,
-     0.42,
-     -0.015293827280402184
-    ],
-    "armL": [
-     0.38,
-     0.82,
-     0.10160713642835617
-    ],
-    "armR": [
-     -0.38,
-     0.82,
-     0.08539754152297974
-    ],
-    "head": [
-     0,
-     0.9,
-     0.13668951392173767
-    ]
+   "tris": 15899,
+   "bytes": 670592,
+   "bones": 16,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 280126,
+    "mask": 512,
+    "maskBytes": 24792
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 1.1844152014449483,
-    "depth": 0.4570938847727524,
-    "srcHeight": 0.827911376953125
-   }
+   "rig": {}
   },
   "low": {
    "file": "void-colossus.low.glb",
-   "tris": 6300,
-   "trisBefore": 38272,
-   "bytes": 171392,
-   "rig": {
-    "legL": [
-     0.13,
-     0.42,
-     0.023015039041638374
-    ],
-    "legR": [
-     -0.13,
-     0.42,
-     0.0023642827291041613
-    ],
-    "armL": [
-     0.38,
-     0.82,
-     0.1085185557603836
-    ],
-    "armR": [
-     -0.38,
-     0.82,
-     -0.007037556730210781
-    ],
-    "head": [
-     0,
-     0.9,
-     0.13320615887641907
-    ]
+   "tris": 5919,
+   "bytes": 329240,
+   "bones": 16,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 102218,
+    "mask": 256,
+    "maskBytes": 10572
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 50,
+     "loop": true
+    },
+    "walk": {
+     "frames": 30,
+     "loop": true
+    },
+    "attack": {
+     "frames": 40,
+     "loop": false
+    },
+    "hit": {
+     "frames": 20,
+     "loop": false
+    },
+    "death": {
+     "frames": 47,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 35,
+     "loop": false
+    }
    },
-   "dims": {
-    "width": 1.1844152014449483,
-    "depth": 0.4570938847727524,
-    "srcHeight": 0.827911376953125
-   }
+   "stride": 0.2083,
+   "impact": 0.5667,
+   "impactSource": "measured"
   }
  },
  "ravenQueen": {
   "name": "raven-queen",
-  "rig": "humanoid",
-  "sourceBytes": 6239560,
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1238928,
+  "heightK": 1.1931,
   "high": {
    "file": "raven-queen.high.glb",
-   "tris": 12594,
-   "trisBefore": 38096,
-   "bytes": 452288,
-   "rig": {
-    "legL": [
-     0.05,
-     0.1,
-     -0.20599554479122162
-    ],
-    "legR": [
-     -0.05,
-     0.1,
-     -0.19829808175563812
-    ],
-    "armL": [
-     0.1,
-     0.72,
-     0.04953479766845703
-    ],
-    "armR": [
-     -0.1,
-     0.72,
-     0.040831007063388824
-    ],
-    "head": [
-     0,
-     0.8,
-     0.020947353914380074
-    ]
+   "tris": 11998,
+   "bytes": 724964,
+   "bones": 17,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 282590,
+    "mask": 512,
+    "maskBytes": 29930
    },
-   "rigInfo": {
-    "skeleton": "measured"
-   },
-   "dims": {
-    "width": 1.1369301931428974,
-    "depth": 0.6178807245506868,
-    "srcHeight": 0.864288330078125
-   }
+   "rig": {}
   },
   "low": {
    "file": "raven-queen.low.glb",
-   "tris": 5250,
-   "trisBefore": 38096,
-   "bytes": 202160,
-   "rig": {
-    "legL": [
-     0.05,
-     0.1,
-     -0.2103915810585022
-    ],
-    "legR": [
-     -0.05,
-     0.1,
-     -0.2113979011774063
-    ],
-    "armL": [
-     0.1,
-     0.72,
-     0.053101055324077606
-    ],
-    "armR": [
-     -0.1,
-     0.72,
-     0.051591575145721436
-    ],
-    "head": [
-     0,
-     0.8,
-     0.012605487369000912
-    ]
+   "tris": 4998,
+   "bytes": 382992,
+   "bones": 17,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 90734,
+    "mask": 256,
+    "maskBytes": 13552
    },
-   "rigInfo": {
-    "skeleton": "measured"
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "death": {
+     "frames": 41,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 21,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    }
    },
-   "dims": {
-    "width": 1.1369301931428974,
-    "depth": 0.6178807245506868,
-    "srcHeight": 0.864288330078125
+   "stride": 0,
+   "impact": 0.3,
+   "impactSource": "readme"
+  }
+ },
+ "cyberYeti": {
+  "name": "cyber-yeti",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 2092384,
+  "heightK": 1.268,
+  "high": {
+   "file": "cyber-yeti.high.glb",
+   "tris": 15840,
+   "bytes": 356360,
+   "bones": 16,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 27234,
+    "mask": 512,
+    "maskBytes": 618
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "cyber-yeti.low.glb",
+   "tris": 5910,
+   "bytes": 213408,
+   "bones": 16,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 10110,
+    "mask": 256,
+    "maskBytes": 244
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 28,
+     "loop": true
+    },
+    "attack": {
+     "frames": 36,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 35,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "death": {
+     "frames": 52,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 35,
+     "loop": false
+    }
+   },
+   "stride": 0.1975,
+   "impact": 0.4667,
+   "impactAlt": 0.5,
+   "altUse": "alternate",
+   "impactSource": "readme"
+  }
+ },
+ "teslaCoil": {
+  "name": "tesla-coil",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1778608,
+  "heightK": 1.3796433448791503,
+  "high": {
+   "file": "tesla-coil.high.glb",
+   "tris": 7409,
+   "bytes": 319100,
+   "bones": 5,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 76672,
+    "mask": 512,
+    "maskBytes": 37642
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "tesla-coil.low.glb",
+   "tris": 2840,
+   "bytes": 151972,
+   "bones": 5,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 31552,
+    "mask": 256,
+    "maskBytes": 16196
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 24,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 27,
+     "loop": false
+    },
+    "death": {
+     "frames": 26,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "idle": {
+     "frames": 45,
+     "loop": true
+    },
+    "walk": {
+     "frames": 31,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3,
+   "impactAlt": 0.3333,
+   "altUse": "alternate",
+   "impactSource": "readme"
+  }
+ },
+ "junkGolem": {
+  "name": "junk-golem",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 2028452,
+  "heightK": 1.528,
+  "high": {
+   "file": "junk-golem.high.glb",
+   "tris": 11112,
+   "bytes": 320936,
+   "bones": 18,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 27288,
+    "mask": 512,
+    "maskBytes": 618
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "junk-golem.low.glb",
+   "tris": 5990,
+   "bytes": 231356,
+   "bones": 18,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 10206,
+    "mask": 256,
+    "maskBytes": 244
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 28,
+     "loop": true
+    },
+    "attack": {
+     "frames": 36,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 35,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "death": {
+     "frames": 52,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 35,
+     "loop": false
+    }
+   },
+   "stride": 0.1769,
+   "impact": 0.4667,
+   "impactAlt": 0.5,
+   "altUse": "alternate",
+   "impactSource": "measured"
+  }
+ },
+ "mechaShark": {
+  "name": "mecha-shark",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "sharedRig": true,
+  "sourceBytes": 3519496,
+  "heightK": 0.856,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 31,
+     "loop": true
+    },
+    "attack": {
+     "frames": 30,
+     "loop": false
+    },
+    "hit": {
+     "frames": 20,
+     "loop": false
+    },
+    "death": {
+     "frames": 45,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 31,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0,
+   "impact": 0.36666666666666664
+  },
+  "high": {
+   "file": "mecha-shark.high.glb",
+   "tris": 9400,
+   "bytes": 399620,
+   "bones": 9,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 92742
+   }
+  },
+  "low": {
+   "file": "mecha-shark.low.glb",
+   "tris": 3800,
+   "bytes": 198204,
+   "bones": 9,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 37808
    }
   }
+ },
+ "ninjaFrog": {
+  "name": "ninja-frog",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1497672,
+  "heightK": 0.9631423711776733,
+  "high": {
+   "file": "ninja-frog.high.glb",
+   "tris": 8239,
+   "bytes": 311664,
+   "bones": 13,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 56154,
+    "mask": 512,
+    "maskBytes": 11430
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "ninja-frog.low.glb",
+   "tris": 3340,
+   "bytes": 195440,
+   "bones": 13,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 24300,
+    "mask": 256,
+    "maskBytes": 5604
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 24,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 25,
+     "loop": false
+    },
+    "death": {
+     "frames": 28,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "idle": {
+     "frames": 40,
+     "loop": true
+    },
+    "walk": {
+     "frames": 24,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3,
+   "impactAlt": 0.3333,
+   "altUse": "alternate",
+   "impactSource": "readme"
+  }
+ },
+ "boomBox": {
+  "name": "boom-box",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1403692,
+  "heightK": 1.1957937598228456,
+  "high": {
+   "file": "boom-box.high.glb",
+   "tris": 7750,
+   "bytes": 342264,
+   "bones": 8,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 56764,
+    "mask": 512,
+    "maskBytes": 36144
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "boom-box.low.glb",
+   "tris": 3010,
+   "bytes": 181736,
+   "bones": 8,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 23136,
+    "mask": 256,
+    "maskBytes": 16130
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 24,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 27,
+     "loop": false
+    },
+    "death": {
+     "frames": 26,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "idle": {
+     "frames": 45,
+     "loop": true
+    },
+    "walk": {
+     "frames": 31,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3,
+   "impactAlt": 0.3333,
+   "altUse": "alternate",
+   "impactSource": "readme"
+  }
+ },
+ "woollyMammoth": {
+  "name": "woolly-mammoth",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 2466088,
+  "heightK": 1.449,
+  "high": {
+   "file": "woolly-mammoth.high.glb",
+   "tris": 14731,
+   "bytes": 779544,
+   "bones": 24,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 261542,
+    "mask": 1024,
+    "maskBytes": 100
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "woolly-mammoth.low.glb",
+   "tris": 5136,
+   "bytes": 332680,
+   "bones": 24,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 45508,
+    "mask": 512,
+    "maskBytes": 64
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 58,
+     "loop": true
+    },
+    "walk": {
+     "frames": 38,
+     "loop": true
+    },
+    "attack": {
+     "frames": 33,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "death": {
+     "frames": 46,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 31,
+     "loop": false
+    }
+   },
+   "stride": 0.274,
+   "impact": 0.3333,
+   "impactSource": "readme"
+  }
+ },
+ "thunderRhino": {
+  "name": "thunder-rhino",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 2107028,
+  "heightK": 0.99,
+  "noOutline": true,
+  "high": {
+   "file": "thunder-rhino.high.glb",
+   "tris": 11883,
+   "bytes": 565784,
+   "bones": 20,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 205356,
+    "mask": 1024,
+    "maskBytes": 100
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "thunder-rhino.low.glb",
+   "tris": 4534,
+   "bytes": 254108,
+   "bones": 20,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 34926,
+    "mask": 512,
+    "maskBytes": 64
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 31,
+     "loop": true
+    },
+    "attack": {
+     "frames": 42,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 35,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 52,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 34,
+     "loop": false
+    }
+   },
+   "stride": 0.2433,
+   "impact": 0.5667,
+   "impactAlt": 0.5,
+   "altUse": "charge",
+   "impactSource": "readme"
+  }
+ },
+ "mushroomMob": {
+  "name": "mushroom-mob",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 216832,
+  "heightK": 1.113,
+  "high": {
+   "file": "mushroom-mob.high.glb",
+   "tris": 2790,
+   "bytes": 115368,
+   "bones": 9,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 28432,
+    "mask": 512,
+    "maskBytes": 1648
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "mushroom-mob.low.glb",
+   "tris": 1190,
+   "bytes": 78912,
+   "bones": 9,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 10562,
+    "mask": 256,
+    "maskBytes": 916
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 24,
+     "loop": true
+    },
+    "attack": {
+     "frames": 24,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 31,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    }
+   },
+   "stride": 0.1461,
+   "impact": 0.4,
+   "impactSource": "measured"
+  }
+ },
+ "mirrorKnight": {
+  "name": "mirror-knight",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 2044140,
+  "heightK": 1.402,
+  "high": {
+   "file": "mirror-knight.high.glb",
+   "tris": 7768,
+   "bytes": 404008,
+   "bones": 22,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 63862,
+    "mask": 256,
+    "maskBytes": 20760
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "mirror-knight.low.glb",
+   "tris": 3246,
+   "bytes": 228708,
+   "bones": 22,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 24712,
+    "mask": 128,
+    "maskBytes": 7728
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 50,
+     "loop": true
+    },
+    "walk": {
+     "frames": 34,
+     "loop": true
+    },
+    "attack": {
+     "frames": 34,
+     "loop": false
+    },
+    "hit": {
+     "frames": 20,
+     "loop": false
+    },
+    "death": {
+     "frames": 47,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 28,
+     "loop": false
+    },
+    "reflect": {
+     "frames": 32,
+     "loop": false
+    }
+   },
+   "stride": 0.1447,
+   "impact": 0.5333,
+   "impactSource": "readme"
+  }
+ },
+ "snowballRoller": {
+  "name": "snowball-roller",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "sharedRig": true,
+  "sourceBytes": 2744080,
+  "heightK": 1.58,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 55,
+     "loop": true
+    },
+    "attack": {
+     "frames": 35,
+     "loop": false
+    },
+    "hit": {
+     "frames": 20,
+     "loop": false
+    },
+    "death": {
+     "frames": 43,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0.39,
+   "impact": 0.43333333333333335
+  },
+  "high": {
+   "file": "snowball-roller.high.glb",
+   "tris": 9400,
+   "bytes": 304316,
+   "bones": 9,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 60524
+   }
+  },
+  "low": {
+   "file": "snowball-roller.low.glb",
+   "tris": 3800,
+   "bytes": 161572,
+   "bones": 9,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 24468
+   }
+  }
+ },
+ "lanternGhost": {
+  "name": "lantern-ghost",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1021812,
+  "heightK": 1.145,
+  "high": {
+   "file": "lantern-ghost.high.glb",
+   "tris": 9712,
+   "bytes": 212064,
+   "bones": 10,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 27474,
+    "mask": 512,
+    "maskBytes": 594
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "lantern-ghost.low.glb",
+   "tris": 3899,
+   "bytes": 135928,
+   "bones": 10,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 11450,
+    "mask": 256,
+    "maskBytes": 224
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 47,
+     "loop": true
+    },
+    "walk": {
+     "frames": 27,
+     "loop": true
+    },
+    "attack": {
+     "frames": 38,
+     "loop": false
+    },
+    "hit": {
+     "frames": 20,
+     "loop": false
+    },
+    "death": {
+     "frames": 33,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 33,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.4333,
+   "impactSource": "measured"
+  }
+ },
+ "riftjawLeviathan": {
+  "name": "riftjaw-leviathan",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "sharedRig": true,
+  "sourceBytes": 1669768,
+  "heightK": 1.29,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 67,
+     "loop": true
+    },
+    "walk": {
+     "frames": 49,
+     "loop": true
+    },
+    "attack": {
+     "frames": 40,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "death": {
+     "frames": 54,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 35,
+     "loop": false
+    },
+    "ability": {
+     "frames": 62,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0,
+   "impact": 0.43333333333333335
+  },
+  "high": {
+   "file": "riftjaw-leviathan.high.glb",
+   "tris": 9399,
+   "bytes": 362964,
+   "bones": 7,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 71796
+   }
+  },
+  "low": {
+   "file": "riftjaw-leviathan.low.glb",
+   "tris": 5150,
+   "bytes": 230076,
+   "bones": 7,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 32552
+   }
+  }
+ },
+ "pinballPunk": {
+  "name": "pinball-punk",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 532064,
+  "heightK": 1.65,
+  "high": {
+   "file": "pinball-punk.high.glb",
+   "tris": 8746,
+   "bytes": 178568,
+   "bones": 9,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 4528,
+    "mask": 512,
+    "maskBytes": 580
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "pinball-punk.low.glb",
+   "tris": 3906,
+   "bytes": 124256,
+   "bones": 9,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 3934,
+    "mask": 256,
+    "maskBytes": 222
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 43,
+     "loop": true
+    },
+    "walk": {
+     "frames": 30,
+     "loop": true
+    },
+    "attack": {
+     "frames": 32,
+     "loop": false
+    },
+    "hit": {
+     "frames": 15,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.4,
+   "impactSource": "readme"
+  }
+ },
+ "grudgeGorilla": {
+  "name": "grudge-gorilla",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "sharedRig": true,
+  "sourceBytes": 2058500,
+  "heightK": 1.55,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 37,
+     "loop": true
+    },
+    "attack": {
+     "frames": 36,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "death": {
+     "frames": 44,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 33,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0.18,
+   "impact": 0.4
+  },
+  "high": {
+   "file": "grudge-gorilla.high.glb",
+   "tris": 8804,
+   "bytes": 368116,
+   "bones": 16,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 103950
+   }
+  },
+  "low": {
+   "file": "grudge-gorilla.low.glb",
+   "tris": 3814,
+   "bytes": 197088,
+   "bones": 16,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 17908
+   }
+  }
+ },
+ "wreckingDuchess": {
+  "name": "wrecking-duchess",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 2334968,
+  "heightK": 1.55,
+  "high": {
+   "file": "wrecking-duchess.high.glb",
+   "tris": 11673,
+   "bytes": 477248,
+   "bones": 12,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 113062,
+    "mask": 256,
+    "maskBytes": 7716
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "wrecking-duchess.low.glb",
+   "tris": 4982,
+   "bytes": 191896,
+   "bones": 12,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 31756,
+    "mask": 128,
+    "maskBytes": 4676
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 43,
+     "loop": true
+    },
+    "walk": {
+     "frames": 30,
+     "loop": true
+    },
+    "attack": {
+     "frames": 32,
+     "loop": false
+    },
+    "hit": {
+     "frames": 15,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.4,
+   "impactSource": "readme"
+  }
+ },
+ "mimicMuncher": {
+  "name": "mimic-muncher",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 562032,
+  "heightK": 1.48,
+  "high": {
+   "file": "mimic-muncher.high.glb",
+   "tris": 8530,
+   "bytes": 185172,
+   "bones": 10,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 4528,
+    "mask": 512,
+    "maskBytes": 580
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "mimic-muncher.low.glb",
+   "tris": 2626,
+   "bytes": 107752,
+   "bones": 10,
+   "texture": {
+    "atlas": 384,
+    "atlasBytes": 3934,
+    "mask": 256,
+    "maskBytes": 222
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 43,
+     "loop": true
+    },
+    "walk": {
+     "frames": 30,
+     "loop": true
+    },
+    "attack": {
+     "frames": 32,
+     "loop": false
+    },
+    "hit": {
+     "frames": 15,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    }
+   },
+   "stride": 0.18,
+   "impact": 0.4,
+   "impactSource": "readme"
+  }
+ },
+ "boomerangBakery": {
+  "name": "boomerang-bakery",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 2332136,
+  "heightK": 1.3327757930755615,
+  "high": {
+   "file": "boomerang-bakery.high.glb",
+   "tris": 10200,
+   "bytes": 446136,
+   "bones": 6,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 89984,
+    "mask": 512,
+    "maskBytes": 21612
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "boomerang-bakery.low.glb",
+   "tris": 4350,
+   "bytes": 199804,
+   "bones": 6,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 29648,
+    "mask": 256,
+    "maskBytes": 9098
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 26,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 27,
+     "loop": false
+    },
+    "death": {
+     "frames": 27,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "idle": {
+     "frames": 47,
+     "loop": true
+    },
+    "walk": {
+     "frames": 32,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3333,
+   "impactAlt": 0.3667,
+   "altUse": "alternate",
+   "impactSource": "readme"
+  }
+ },
+ "reactorRex": {
+  "name": "reactor-rex",
+  "rig": "skinned",
+  "pipeline": "blender",
+  "pbr": true,
+  "sourceBytes": 4304688,
+  "heightK": 1.32,
+  "high": {
+   "file": "reactor-rex.high.glb",
+   "tris": 14950,
+   "bytes": 797312,
+   "bones": 23,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 116098
+   },
+   "rig": {
+    "head": [
+     -0.028,
+     0.742,
+     0.014
+    ],
+    "legL": [
+     0.118,
+     0.456,
+     -0.039
+    ],
+    "legR": [
+     -0.137,
+     0.456,
+     -0.039
+    ],
+    "armL": [
+     0.069,
+     0.707,
+     0.032
+    ],
+    "armR": [
+     -0.145,
+     0.72,
+     0.036
+    ],
+    "tail": [
+     0,
+     0.48,
+     -0.18
+    ],
+    "mouth": [
+     -0.114,
+     0.887,
+     0.252
+    ]
+   }
+  },
+  "low": {
+   "file": "reactor-rex.low.glb",
+   "tris": 5246,
+   "bytes": 397520,
+   "bones": 23,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 35434
+   },
+   "rig": {
+    "head": [
+     -0.028,
+     0.742,
+     0.014
+    ],
+    "legL": [
+     0.118,
+     0.456,
+     -0.039
+    ],
+    "legR": [
+     -0.137,
+     0.456,
+     -0.039
+    ],
+    "armL": [
+     0.069,
+     0.707,
+     0.032
+    ],
+    "armR": [
+     -0.145,
+     0.72,
+     0.036
+    ],
+    "tail": [
+     0,
+     0.48,
+     -0.18
+    ],
+    "mouth": [
+     -0.114,
+     0.887,
+     0.252
+    ]
+   }
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 91,
+     "loop": true
+    },
+    "walk": {
+     "frames": 49,
+     "loop": true
+    },
+    "attack": {
+     "frames": 45,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 45,
+     "loop": false
+    },
+    "hit": {
+     "frames": 16,
+     "loop": false
+    },
+    "death": {
+     "frames": 73,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 49,
+     "loop": false
+    }
+   },
+   "stride": 0.16,
+   "impact": 0.8,
+   "impactAlt": 0.8,
+   "altUse": "alternate",
+   "impactSource": "authored"
+  },
+  "rexJawSocket": true,
+  "rexTailTurn": true
+ },
+ "sneakquake": {
+  "name": "sneakquake",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 2647276,
+  "heightK": 1.1192,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 37,
+     "loop": true
+    },
+    "attack": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 43,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 27,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0.28,
+   "impact": 0.4
+  },
+  "high": {
+   "file": "sneakquake.high.glb",
+   "tris": 9399,
+   "bytes": 303700,
+   "bones": 10,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 61540
+   }
+  },
+  "low": {
+   "file": "sneakquake.low.glb",
+   "tris": 3800,
+   "bytes": 169788,
+   "bones": 10,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 24636
+   }
+  }
+ },
+ "bumperworks": {
+  "name": "bumperworks",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1569212,
+  "heightK": 1.0148723018169403,
+  "high": {
+   "file": "bumperworks.high.glb",
+   "tris": 9600,
+   "bytes": 367976,
+   "bones": 6,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 76948,
+    "mask": 512,
+    "maskBytes": 38198
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "bumperworks.low.glb",
+   "tris": 4110,
+   "bytes": 184828,
+   "bones": 6,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 32146,
+    "mask": 256,
+    "maskBytes": 16810
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 26,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 27,
+     "loop": false
+    },
+    "death": {
+     "frames": 27,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "idle": {
+     "frames": 47,
+     "loop": true
+    },
+    "walk": {
+     "frames": 32,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3333,
+   "impactAlt": 0.3667,
+   "altUse": "alternate",
+   "impactSource": "readme"
+  },
+  "lazy": true
+ },
+ "whistleworks": {
+  "name": "whistleworks",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1660696,
+  "heightK": 1.2030046033859254,
+  "high": {
+   "file": "whistleworks.high.glb",
+   "tris": 9600,
+   "bytes": 433412,
+   "bones": 6,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 72548,
+    "mask": 512,
+    "maskBytes": 27090
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "whistleworks.low.glb",
+   "tris": 4110,
+   "bytes": 207692,
+   "bones": 6,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 29566,
+    "mask": 256,
+    "maskBytes": 12724
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 26,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 27,
+     "loop": false
+    },
+    "death": {
+     "frames": 27,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "idle": {
+     "frames": 47,
+     "loop": true
+    },
+    "walk": {
+     "frames": 32,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3333,
+   "impactAlt": 0.3667,
+   "altUse": "alternate",
+   "impactSource": "readme"
+  },
+  "lazy": true
+ },
+ "bellhopBehemoth": {
+  "name": "bellhop-behemoth",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 3095836,
+  "heightK": 1.56,
+  "high": {
+   "file": "bellhop-behemoth.high.glb",
+   "tris": 11501,
+   "bytes": 346816,
+   "bones": 18,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 42340,
+    "mask": 256,
+    "maskBytes": 7612
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "bellhop-behemoth.low.glb",
+   "tris": 4914,
+   "bytes": 214824,
+   "bones": 18,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 17860,
+    "mask": 128,
+    "maskBytes": 3310
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 40,
+     "loop": false
+    },
+    "charge": {
+     "frames": 40,
+     "loop": false
+    },
+    "death": {
+     "frames": 55,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 40,
+     "loop": false
+    },
+    "hit": {
+     "frames": 21,
+     "loop": false
+    },
+    "idle": {
+     "frames": 55,
+     "loop": true
+    },
+    "walk": {
+     "frames": 41,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.5,
+   "impactSource": "Frame 15/30, measured native striker-to-boss contact"
+  },
+  "lazy": true
+ },
+ "mutinyMoon": {
+  "name": "mutiny-moon",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 16692592,
+  "heightK": 0.8256,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 41,
+     "loop": true
+    },
+    "fly": {
+     "frames": 41,
+     "loop": true
+    },
+    "attack": {
+     "frames": 21,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 31,
+     "loop": false
+    },
+    "hit": {
+     "frames": 13,
+     "loop": false
+    },
+    "death": {
+     "frames": 34,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 24,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0,
+   "impact": 0.3333333333333333,
+   "impactAlt": 0.5
+  },
+  "high": {
+   "file": "mutiny-moon.high.glb",
+   "tris": 11396,
+   "bytes": 496400,
+   "bones": 8,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 131554
+   }
+  },
+  "low": {
+   "file": "mutiny-moon.low.glb",
+   "tris": 4757,
+   "bytes": 257016,
+   "bones": 8,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 37204
+   }
+  }
+ },
+ "jetRinkCourier": {
+  "name": "jet-rink-courier",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1522748,
+  "heightK": 1.6679000079631805,
+  "high": {
+   "file": "jet-rink-courier.high.glb",
+   "tris": 8540,
+   "bytes": 396860,
+   "bones": 16,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 94780,
+    "mask": 512,
+    "maskBytes": 32420
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "jet-rink-courier.low.glb",
+   "tris": 3680,
+   "bytes": 242008,
+   "bones": 16,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 41458,
+    "mask": 256,
+    "maskBytes": 15112
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "death": {
+     "frames": 29,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "idle": {
+     "frames": 38,
+     "loop": true
+    },
+    "walk": {
+     "frames": 31,
+     "loop": true
+    }
+   },
+   "stride": 0.17015408516399802,
+   "impact": 0.3667,
+   "impactSource": "readme"
+  },
+  "lazy": true
+ },
+ "theGrandBrass": {
+  "name": "grand-brass",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 4482104,
+  "heightK": 1.22,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 49,
+     "loop": true
+    },
+    "walk": {
+     "frames": 37,
+     "loop": true
+    },
+    "attack": {
+     "frames": 25,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "death": {
+     "frames": 48,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 28,
+     "loop": false
+    },
+    "ability": {
+     "frames": 85,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0.1333,
+   "impact": 0.3
+  },
+  "high": {
+   "file": "grand-brass.high.glb",
+   "tris": 14247,
+   "bytes": 537000,
+   "bones": 17,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 133344
+   }
+  },
+  "low": {
+   "file": "grand-brass.low.glb",
+   "tris": 5800,
+   "bytes": 293908,
+   "bones": 17,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 38242
+   }
+  }
+ },
+ "zeppelinZapper": {
+  "name": "zeppelin-zapper",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 3061668,
+  "heightK": 0.747,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 38,
+     "loop": true
+    },
+    "fly": {
+     "frames": 38,
+     "loop": true
+    },
+    "attack": {
+     "frames": 26,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "death": {
+     "frames": 33,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 30,
+     "loop": false
+    },
+    "ability": {
+     "frames": 35,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0,
+   "impact": 0.26666666666666666
+  },
+  "high": {
+   "file": "zeppelin-zapper.high.glb",
+   "tris": 10500,
+   "bytes": 501576,
+   "bones": 5,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 149018
+   }
+  },
+  "low": {
+   "file": "zeppelin-zapper.low.glb",
+   "tris": 4429,
+   "bytes": 218976,
+   "bones": 5,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 38832
+   }
+  }
+ },
+ "lidLarcenistsLeftShield": {
+  "name": "lidLarcenistsLeftShield",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "lazy": true,
+  "noOutline": true,
+  "heightK": 1.32,
+  "high": {
+   "file": "lid-larcenist-left-high.glb",
+   "tris": 2178,
+   "bytes": 210916,
+   "rig": {},
+   "bones": 10
+  },
+  "low": {
+   "file": "lid-larcenist-left-low.glb",
+   "tris": 1094,
+   "bytes": 142040,
+   "rig": {},
+   "bones": 10
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 26,
+     "loop": true
+    },
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "shield_pop": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.34
+  }
+ },
+ "lidLarcenistsLeftSpent": {
+  "name": "lidLarcenistsLeftSpent",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "lazy": true,
+  "noOutline": true,
+  "heightK": 1.32,
+  "high": {
+   "file": "lid-larcenist-left-high-spent.glb",
+   "tris": 1802,
+   "bytes": 196144,
+   "rig": {},
+   "bones": 10
+  },
+  "low": {
+   "file": "lid-larcenist-left-low-spent.glb",
+   "tris": 918,
+   "bytes": 134964,
+   "rig": {},
+   "bones": 10
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 26,
+     "loop": true
+    },
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "shield_pop": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.34
+  }
+ },
+ "lidLarcenistsCenterShield": {
+  "name": "lidLarcenistsCenterShield",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "lazy": true,
+  "noOutline": true,
+  "heightK": 1.32,
+  "high": {
+   "file": "lid-larcenist-center-high.glb",
+   "tris": 2178,
+   "bytes": 210804,
+   "rig": {},
+   "bones": 10
+  },
+  "low": {
+   "file": "lid-larcenist-center-low.glb",
+   "tris": 1094,
+   "bytes": 141944,
+   "rig": {},
+   "bones": 10
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 26,
+     "loop": true
+    },
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "shield_pop": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.34
+  }
+ },
+ "lidLarcenistsCenterSpent": {
+  "name": "lidLarcenistsCenterSpent",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "lazy": true,
+  "noOutline": true,
+  "heightK": 1.32,
+  "high": {
+   "file": "lid-larcenist-center-high-spent.glb",
+   "tris": 1802,
+   "bytes": 196032,
+   "rig": {},
+   "bones": 10
+  },
+  "low": {
+   "file": "lid-larcenist-center-low-spent.glb",
+   "tris": 918,
+   "bytes": 134868,
+   "rig": {},
+   "bones": 10
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 26,
+     "loop": true
+    },
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "shield_pop": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.34
+  }
+ },
+ "lidLarcenistsRightShield": {
+  "name": "lidLarcenistsRightShield",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "lazy": true,
+  "noOutline": true,
+  "heightK": 1.32,
+  "high": {
+   "file": "lid-larcenist-right-high.glb",
+   "tris": 2178,
+   "bytes": 210864,
+   "rig": {},
+   "bones": 10
+  },
+  "low": {
+   "file": "lid-larcenist-right-low.glb",
+   "tris": 1094,
+   "bytes": 142056,
+   "rig": {},
+   "bones": 10
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 26,
+     "loop": true
+    },
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "shield_pop": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.34
+  }
+ },
+ "lidLarcenistsRightSpent": {
+  "name": "lidLarcenistsRightSpent",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sharedRig": true,
+  "lazy": true,
+  "noOutline": true,
+  "heightK": 1.32,
+  "high": {
+   "file": "lid-larcenist-right-high-spent.glb",
+   "tris": 1802,
+   "bytes": 196092,
+   "rig": {},
+   "bones": 10
+  },
+  "low": {
+   "file": "lid-larcenist-right-low-spent.glb",
+   "tris": 918,
+   "bytes": 134980,
+   "rig": {},
+   "bones": 10
+  },
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "idle": {
+     "frames": 62,
+     "loop": true
+    },
+    "walk": {
+     "frames": 26,
+     "loop": true
+    },
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "death": {
+     "frames": 38,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "shield_pop": {
+     "frames": 30,
+     "loop": false
+    }
+   },
+   "stride": 0,
+   "impact": 0.34
+  }
+ },
+ "phoenix": {
+  "name": "phoenix",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 1721264,
+  "heightK": 1.58,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 49,
+     "loop": true
+    },
+    "walk": {
+     "frames": 28,
+     "loop": true
+    },
+    "attack": {
+     "frames": 33,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "death": {
+     "frames": 48,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 33,
+     "loop": false
+    },
+    "ability": {
+     "frames": 49,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0,
+   "impact": 0.43333333333333335
+  },
+  "high": {
+   "file": "phoenix.high.glb",
+   "tris": 10300,
+   "bytes": 371080,
+   "bones": 8,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 65594
+   }
+  },
+  "low": {
+   "file": "phoenix.low.glb",
+   "tris": 5400,
+   "bytes": 232744,
+   "bones": 8,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 28742
+   }
+  }
+ },
+ "sabreTooth": {
+  "name": "sabre-tooth",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 2484444,
+  "heightK": 1.28,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 29,
+     "loop": false
+    },
+    "hit": {
+     "frames": 16,
+     "loop": false
+    },
+    "death": {
+     "frames": 43,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0.31,
+   "impact": 0.4
+  },
+  "high": {
+   "file": "sabre-tooth.high.glb",
+   "tris": 9450,
+   "bytes": 329960,
+   "bones": 12,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 89128
+   }
+  },
+  "low": {
+   "file": "sabre-tooth.low.glb",
+   "tris": 3600,
+   "bytes": 169080,
+   "bones": 12,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 16462
+   }
+  }
+ },
+ "jetpackChimp": {
+  "name": "jetpack-chimp",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 4078156,
+  "heightK": 1.43,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "fly": {
+     "frames": 43,
+     "loop": true
+    },
+    "walk": {
+     "frames": 43,
+     "loop": true
+    },
+    "attack": {
+     "frames": 30,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "death": {
+     "frames": 44,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 23,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0,
+   "impact": 0.36666666666666664
+  },
+  "high": {
+   "file": "jetpack-chimp.high.glb",
+   "tris": 9400,
+   "bytes": 386216,
+   "bones": 10,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 95114
+   }
+  },
+  "low": {
+   "file": "jetpack-chimp.low.glb",
+   "tris": 3800,
+   "bytes": 199612,
+   "bones": 10,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 37212
+   }
+  }
+ },
+ "graffitiKid": {
+  "name": "graffiti-kid",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 2836572,
+  "heightK": 1.6166,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 35,
+     "loop": true
+    },
+    "attack": {
+     "frames": 32,
+     "loop": false
+    },
+    "hit": {
+     "frames": 20,
+     "loop": false
+    },
+    "death": {
+     "frames": 43,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 31,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0.29,
+   "impact": 0.4
+  },
+  "high": {
+   "file": "graffiti-kid.high.glb",
+   "tris": 9400,
+   "bytes": 359428,
+   "bones": 12,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 77474
+   }
+  },
+  "low": {
+   "file": "graffiti-kid.low.glb",
+   "tris": 3800,
+   "bytes": 191236,
+   "bones": 12,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 30808
+   }
+  }
+ },
+ "skateGoblins": {
+  "name": "skate-goblins",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1232948,
+  "heightK": 1.5963025903701784,
+  "high": {
+   "file": "skate-goblins.high.glb",
+   "tris": 2960,
+   "bytes": 225488,
+   "bones": 8,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 75618,
+    "mask": 512,
+    "maskBytes": 16430
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "skate-goblins.low.glb",
+   "tris": 1160,
+   "bytes": 128852,
+   "bones": 8,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 29310,
+    "mask": 256,
+    "maskBytes": 7682
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 25,
+     "loop": false
+    },
+    "death": {
+     "frames": 28,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 24,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "idle": {
+     "frames": 37,
+     "loop": true
+    },
+    "kickflip": {
+     "frames": 17,
+     "loop": false
+    },
+    "walk": {
+     "frames": 25,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3667,
+   "impactSource": "readme"
+  },
+  "lazy": true
+ },
+ "pogoBot": {
+  "name": "pogo-bot",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1733032,
+  "heightK": 1.9522614419460296,
+  "high": {
+   "file": "pogo-bot.high.glb",
+   "tris": 9300,
+   "bytes": 412716,
+   "bones": 9,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 91548,
+    "mask": 512,
+    "maskBytes": 39516
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "pogo-bot.low.glb",
+   "tris": 3719,
+   "bytes": 216292,
+   "bones": 9,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 36834,
+    "mask": 256,
+    "maskBytes": 17822
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 28,
+     "loop": false
+    },
+    "death": {
+     "frames": 34,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 27,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "hop_flight": {
+     "frames": 13,
+     "loop": false
+    },
+    "idle": {
+     "frames": 34,
+     "loop": true
+    },
+    "walk": {
+     "frames": 21,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3333,
+   "impactSource": "readme"
+  },
+  "lazy": true
+ },
+ "rocketKid": {
+  "name": "rocket-kid",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1726844,
+  "heightK": 1.743308708667755,
+  "high": {
+   "file": "rocket-kid.high.glb",
+   "tris": 8920,
+   "bytes": 393840,
+   "bones": 9,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 96948,
+    "mask": 512,
+    "maskBytes": 40200
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "rocket-kid.low.glb",
+   "tris": 3489,
+   "bytes": 199152,
+   "bones": 9,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 36916,
+    "mask": 256,
+    "maskBytes": 17330
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "death": {
+     "frames": 31,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 26,
+     "loop": false
+    },
+    "hit": {
+     "frames": 17,
+     "loop": false
+    },
+    "idle": {
+     "frames": 39,
+     "loop": true
+    },
+    "walk": {
+     "frames": 31,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3333,
+   "impactSource": "readme"
+  },
+  "lazy": true
+ },
+ "fireflyDrones": {
+  "name": "firefly-drones",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1002028,
+  "heightK": 0.590399340391159,
+  "high": {
+   "file": "firefly-drones.high.glb",
+   "tris": 2930,
+   "bytes": 211264,
+   "bones": 9,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 46466,
+    "mask": 512,
+    "maskBytes": 24480
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "firefly-drones.low.glb",
+   "tris": 1150,
+   "bytes": 127280,
+   "bones": 9,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 19804,
+    "mask": 256,
+    "maskBytes": 10950
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 27,
+     "loop": false
+    },
+    "death": {
+     "frames": 26,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "fly": {
+     "frames": 37,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 37,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3333,
+   "impactSource": "readme"
+  },
+  "lazy": true
+ },
+ "beehive": {
+  "name": "beehive",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1558408,
+  "heightK": 0.9794151544570924,
+  "high": {
+   "file": "beehive.high.glb",
+   "tris": 8700,
+   "bytes": 346872,
+   "bones": 6,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 58528,
+    "mask": 512,
+    "maskBytes": 34234
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "beehive.low.glb",
+   "tris": 3649,
+   "bytes": 162680,
+   "bones": 6,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 22566,
+    "mask": 256,
+    "maskBytes": 15518
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 26,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 27,
+     "loop": false
+    },
+    "death": {
+     "frames": 27,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "idle": {
+     "frames": 47,
+     "loop": true
+    },
+    "walk": {
+     "frames": 32,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3333,
+   "impactAlt": 0.3667,
+   "altUse": "alternate",
+   "impactSource": "readme"
+  },
+  "lazy": true
+ },
+ "bubbleCannon": {
+  "name": "bubble-cannon",
+  "rig": "skinned",
+  "pipeline": "astra",
+  "sourceBytes": 1712808,
+  "heightK": 1.1446000337600708,
+  "high": {
+   "file": "bubble-cannon.high.glb",
+   "tris": 9600,
+   "bytes": 345156,
+   "bones": 6,
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 88564,
+    "mask": 512,
+    "maskBytes": 24238
+   },
+   "rig": {}
+  },
+  "low": {
+   "file": "bubble-cannon.low.glb",
+   "tris": 4110,
+   "bytes": 183764,
+   "bones": 6,
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 34340,
+    "mask": 256,
+    "maskBytes": 11340
+   },
+   "rig": {}
+  },
+  "sharedRig": true,
+  "anim": {
+   "fps": 30,
+   "clips": {
+    "attack": {
+     "frames": 26,
+     "loop": false
+    },
+    "attack_alt": {
+     "frames": 27,
+     "loop": false
+    },
+    "death": {
+     "frames": 27,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    },
+    "hit": {
+     "frames": 19,
+     "loop": false
+    },
+    "idle": {
+     "frames": 47,
+     "loop": true
+    },
+    "walk": {
+     "frames": 32,
+     "loop": true
+    }
+   },
+   "stride": 0,
+   "impact": 0.3333,
+   "impactAlt": 0.3667,
+   "altUse": "alternate",
+   "impactSource": "readme"
+  },
+  "lazy": true
  }
 }

@@ -1,0 +1,45 @@
+{
+  "id": "fire",
+  "atlas": "atlas.png",
+  "lowAtlas": "atlas-low.png",
+  "preview": "preview.png",
+  "width": 512,
+  "height": 384,
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "lowFrameWidth": 64,
+  "lowFrameHeight": 64,
+  "columns": 4,
+  "rows": 3,
+  "frames": 12,
+  "order": "row-major",
+  "frameDurationsMs": [
+    74,
+    74,
+    74,
+    74,
+    74,
+    74,
+    74,
+    74,
+    74,
+    74,
+    74,
+    74
+  ],
+  "ttlMs": 888,
+  "loop": true,
+  "pivot": [
+    0.5,
+    0.5
+  ],
+  "recommendedScreenSizeCssPx": 40,
+  "supportedReviewSizesCssPx": [
+    24,
+    40,
+    72
+  ],
+  "blend": "normal",
+  "alpha": "straight",
+  "authoring": "Art only; no runtime hooks or variable coverage from random noise."
+}

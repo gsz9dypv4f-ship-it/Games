@@ -11,6 +11,9 @@
 //   WebKit, so the swipe is sent as touch events through the page (checks nothing cancels it)
 //   and the area is then scrolled to its bottom.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { waitForCardArt } from './readiness';
+import type { ModelCredit } from '../../apps/chaos-clash/src/models/modelCredits';
+import { readFileSync } from 'node:fs';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 const RELAY = process.env.RELAY_URL ?? 'ws://127.0.0.1:8787';
@@ -79,9 +82,10 @@ async function boot(page: Page, extra = '') {
   await page.addInitScript(() => {
     if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 3600, coins: 9000, gems: 900, deck: ['stormWyrm', 'rocketKid', 'teslaCoil', 'meteorStrike', 'gravityWell', 'cyberYeti', 'ratPack', 'streetBrawler'] }));
   });
-  await page.goto(`${URL}?debug${extra}`);
-  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
-  await page.waitForTimeout(800);
+  // Match WebKit’s production asset loading before opening or reloading sheets.
+  const preload = page.context().browser()?.browserType().name() === 'webkit' ? '&preload' : '';
+  await page.goto(`${URL}?debug${extra}${preload}`);
+  await waitForCardArt(page);
 }
 const closeSheet = (page: Page) => page.evaluate(() => document.querySelectorAll('.cc-sheet').forEach((e) => e.setAttribute('hidden', '')));
 
@@ -154,9 +158,9 @@ test('every sheet and popup scrolls to its bottom on a small iPhone', { tag: '@s
   await page.getByRole('button', { name: 'OK' }).click();
 
   // the 1v1 Friends screen, and the online room screen
-  await page.getByRole('tab', { name: 'Friends tab' }).click();
+  await page.getByRole('tab', { name: 'Social tab' }).click();
   await page.waitForTimeout(700);
-  await page.getByRole('button', { name: 'Open 1v1 Friends' }).click();
+  await page.getByRole('button', { name: 'Invite a friend' }).click();
   const duel = page.locator('.cc-duelbody');
   await check(page, '1v1 Friends', duel, duel.locator('> *').last(), browserName);
   await page.getByRole('button', { name: 'Create room' }).click();
@@ -168,9 +172,9 @@ test('every sheet and popup scrolls to its bottom on a small iPhone', { tag: '@s
 
   // results after a battle (a fresh load: straight back to the main menu)
   await page.reload();
-  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
-  await page.waitForTimeout(800);
+  await waitForCardArt(page);
   await page.getByRole('button', { name: 'Battle vs Bot' }).click();
+  await expect(page.locator('.cc-battle-warmup')).toBeHidden();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match', null, { timeout: 30_000 });
   // win for sure: the bot stops playing and the enemy towers hold fire, so nothing can stop the Rocket Kid
   // (with the bot still playing, its troops sometimes killed the Rocket Kid first and the battle never ended)
@@ -184,4 +188,38 @@ test('every sheet and popup scrolls to its bottom on a small iPhone', { tag: '@s
   const results = page.locator('.cc-results');
   await check(page, 'Results', results, results.getByRole('button').last(), browserName);
   expect(errors).toEqual([]);
+});
+
+test('Settings Credits is readable and returns focus to Settings', async ({ page }, testInfo) => {
+  await page.setViewportSize(testInfo.project.name.includes('iphone') ? { width: 390, height: 845 } : { width: 1366, height: 768 });
+  await boot(page);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const creditsButton = page.getByRole('button', { name: 'Credits', exact: true });
+  await creditsButton.click();
+  const credits = page.getByRole('region', { name: 'Credits' });
+  await expect(credits.getByRole('heading', { name: 'Credits', exact: true })).toBeFocused();
+  await expect(credits).toContainText('Third-party battle models');
+  const rows: readonly ModelCredit[] = JSON.parse(readFileSync(new globalThis.URL('../../apps/chaos-clash/src/models/model-credits.json', import.meta.url), 'utf8'));
+  if (rows.length === 0) {
+    await expect(credits).toContainText('No third-party model credits in this build.');
+  } else {
+    const entries = credits.getByRole('listitem');
+    await expect(entries).toHaveCount(rows.length);
+    for (const [i, row] of rows.entries()) {
+      const entry = entries.nth(i);
+      await expect(entry).toContainText(`${row.assetTitle} (${row.kind}) by ${row.author}`);
+      await expect(entry).toContainText(`Changes: ${row.changes}`);
+      await expect(entry.getByRole('link', { name: `Source for ${row.assetTitle}` })).toHaveAttribute('href', row.sourceUrl);
+      await expect(entry.getByRole('link', { name: `${row.license} licence for ${row.assetTitle}` })).toHaveAttribute('href', row.licenseUrl);
+    }
+  }
+  expect(await credits.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  await expect(page.getByRole('navigation', { name: 'Settings sections' })).toBeHidden();
+  await credits.getByRole('button', { name: 'Back to settings' }).click();
+  await expect(credits).toBeHidden();
+  await expect(creditsButton).toBeFocused();
+  await creditsButton.click();
+  await page.keyboard.press('Escape');
+  await expect(credits).toBeHidden();
+  await expect(creditsButton).toBeFocused();
 });

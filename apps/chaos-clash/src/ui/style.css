@@ -218,6 +218,8 @@ button { font-family: var(--body); }
 .cc-deploy .n { font-size: 19px; }
 .cc-deploy .l { font-size: 12px; }
 .cc-deploy.blue .l { color: #9fd6ff; } .cc-deploy.red .l { color: #ffb0bd; }
+/* Cosmetic badge sits by the existing blue/red level line; it never alters team paint. */
+.cc-deploy-mastery{display:inline-block;margin-inline-start:.25em;color:#ffe096;letter-spacing:.03em;font-size:.88em;line-height:1}
 
 /* bottom panel */
 .cc-panel { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 17% 1fr; gap: 6px; padding: 6px 6px calc(var(--sab) + 3px);
@@ -1224,3 +1226,16 @@ svg[data-3d] image { image-rendering: auto; }
 @keyframes cc-shine { 0% { left: -40%; } 28%, 100% { left: 120%; } }
 .cc-chestslot.ready { box-shadow: 0 0 0 3px rgba(255, 240, 140, 0.9), 0 0 22px 6px rgba(120, 255, 110, 0.65); }
 @media (prefers-reduced-motion: reduce) { .cc-battlebtn .cc-shine { display: none; } }
+
+/* ---- Astra's card art: the rarity frame and backdrop are part of the picture ---- */
+.cc-card:has(> img) { border: none; background: none; box-shadow: none; border-radius: 7% / 5.6%; }
+.cc-card:has(> img) > img { object-fit: contain; border-radius: 0; filter: drop-shadow(0 2px 0 rgba(13, 18, 48, 0.85)); }
+.cc-card:has(> img)::before { content: none !important; }
+.cc-card:has(> img).mod-rare > img { filter: drop-shadow(0 0 7px #3db1ff); }
+.cc-card:has(> img).mod-epic > img { filter: drop-shadow(0 0 8px #b45cff); }
+.cc-card:has(> img).mod-legendary, .cc-card:has(> img).mod-unstoppable { animation: none; }
+.cc-card:has(> img).mod-legendary > img { filter: drop-shadow(0 0 9px #ffc93d); }
+.cc-card:has(> img).mod-unstoppable > img { filter: drop-shadow(0 0 10px #ff2d78) drop-shadow(0 0 4px #ffd34a); }
+.cc-card:has(> img) .nm, .cc-card:has(> img) .lvband { border-radius: 0 0 10px 10px; margin: 0 4.5% 3.5%; }
+.cc-slot > .cc-card, .cc-next > .cc-card, .cc-empty { aspect-ratio: 4 / 5; }
+.cc-slot { max-width: calc(12vh * 4 / 5); max-width: calc(12dvh * 4 / 5); }

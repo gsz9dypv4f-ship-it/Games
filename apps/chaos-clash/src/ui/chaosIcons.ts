@@ -1,6 +1,7 @@
 // Update E: chaos upgrade pictures. One bold drawing per kind of behaviour (chaos.ts ChaosIcon),
 // white with a dark outline so it reads on any tier colour, plus the tier colours and badges.
 import type { ChaosIcon, ModDef } from '@games/chaos-core';
+import paintedUpgradeIds from './chaosUpgradeAssetIds.json';
 
 const O = 'stroke="#17203a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
 const W = `fill="#fff" ${O}`;
@@ -42,7 +43,38 @@ const ICONS: Record<ChaosIcon, string> = {
   stealth: svg(`<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" ${W}/><path d="M4 20L20 4" fill="none" ${O} stroke-width="2.6"/>`),
 };
 
-export const chaosIcon = (m: Pick<ModDef, 'icon'>): string => ICONS[m.icon ?? 'blast'];
+const paintedIds = new Set<string>(paintedUpgradeIds);
+const sprite = `${import.meta.env.BASE_URL}chaos-upgrades/glyphs.svg`;
+const sparkle = `${import.meta.env.BASE_URL}chaos-upgrades/unstoppable-sparkle.svg`;
+
+// Safari can't use gradients that live inside a separate sprite file (most painted glyphs have
+// them), so the sprite is loaded once into a hidden <svg> on the page and icons point at it
+// locally. Not display:none, which also hides gradients in some browsers.
+let spriteState: 'none' | 'loading' | 'ready' = 'none';
+export function loadChaosIconSprite(): Promise<void> {
+  if (spriteState !== 'none' || typeof document === 'undefined' || typeof fetch !== 'function') return Promise.resolve();
+  spriteState = 'loading';
+  return fetch(sprite).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))).then((text) => {
+    const box = document.createElement('div');
+    box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
+    box.innerHTML = text.replace('<svg ', '<svg width="0" height="0" focusable="false" ');
+    document.body.appendChild(box);
+    spriteState = 'ready';
+  }).catch(() => { spriteState = 'none'; });
+}
+if (typeof window !== 'undefined') setTimeout(() => void loadChaosIconSprite(), 1500);
+
+/** Image-only replacement. Keep scripted/synthetic mods on the existing behaviour glyphs. */
+export function chaosIcon(m: Pick<ModDef, 'icon'> & Partial<Pick<ModDef, 'id' | 'rarity'>>): string {
+  if (!m.id || !m.rarity || !Object.hasOwn(TIER_COLOR, m.rarity) || !paintedIds.has(m.id)) return ICONS[m.icon ?? 'blast'];
+  void loadChaosIconSprite();
+  const id = m.id.replace('.', '--');
+  const tier = m.rarity;
+  const animated = tier === 'unstoppable' && typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const glow = animated ? `<image href="${sparkle}" width="80" height="80"/>` : '';
+  return `<svg viewBox="0 0 80 80" aria-hidden="true" focusable="false" class="cc-painted-upgrade" style="width:36px;height:36px"><use href="#f-${tier}" width="80" height="80"/>${glow}<use href="#u-${id}" x="3" y="3" width="74" height="74"/></svg>`;
+}
 
 /** tier colours: base, light, dark (frames, badges, auras) */
 export const TIER_COLOR: Record<ModDef['rarity'], { c: string; light: string; dark: string; label: string }> = {

@@ -11,7 +11,8 @@ import { TOWER_HEIGHT } from '../models/towers';
 import { spellGroup } from './cardArt';
 import { makeMaterials, OUTLINE_WIDTH } from './materials';
 import { loadModel } from './modelUnits';
-import { commitPose, makeScanInstances, packPose, scanStore, scansWanted } from './scans';
+import { activeModelScan, commitPose, makeScanInstances, packPose, packSkin, setRexPlateGlow } from './scans';
+import { clipRow } from './skinClips';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 /** card backdrops by rarity: [glow centre, edge] - a soft spotlight behind the hero */
@@ -185,7 +186,7 @@ function blank(c: HTMLCanvasElement): boolean {
  *  its code-built model, or a spell icon. */
 function cardModel(id: CardId, mats: ReturnType<typeof makeMaterials>, files: Map<CardId, THREE.Object3D>): THREE.Object3D {
   const kind = CARD_MODEL[id];
-  const scan = kind && scansWanted() ? scanStore.scans?.get(kind) : undefined;
+  const scan = kind ? activeModelScan(kind) : undefined;
   let model: THREE.Object3D;
   if (scan && kind) {
     // the scanned model (blue team), at the code model's size so framing stays the same
@@ -196,8 +197,12 @@ function cardModel(id: CardId, mats: ReturnType<typeof makeMaterials>, files: Ma
     const h = unitDef(kind).height;
     if (si.outline) si.outline.count = 1;
     if (si.outlineWidth) si.outlineWidth.value = (OUTLINE_WIDTH * 0.9) / h;
-    packPose(si.pose, 0, heroPose(kind), 0, 0, 0, 0);
+    // the artist's rigged models: a confident moment from their own idle clip; scans: the code-built hero pose
+    if (scan.skin) packSkin(si.pose, 0, clipRow(scan.skin.anim, 'idle', 0.4), 0, 0, 0);
+    else packPose(si.pose, 0, heroPose(kind), 0, 0, 0, 0);
     commitPose(si);
+    // Reactor Rex shows its plates charged (the card picture's look)
+    if (si.plates) setRexPlateGlow(si.mesh, 1, 0.6);
     const holder = new THREE.Group();
     si.mesh.scale.setScalar(h);
     holder.add(si.mesh);

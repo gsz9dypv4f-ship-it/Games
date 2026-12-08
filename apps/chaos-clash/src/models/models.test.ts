@@ -76,7 +76,7 @@ describe('card models', () => {
         const idle: Record<string, PartPose> = {}, walk: Record<string, PartPose> = {};
         def.anim({ age: 2, phase: 0.8, move: 0, attack: 99, time: 2, seed: 0.5, deploy: 1, special: false }, idle);
         def.anim({ age: 2, phase: 0.8, move: 1, attack: 99, time: 2, seed: 0.5, deploy: 1, special: false }, walk);
-        if (kind !== 'turret' && kind !== 'teslaCoil' && kind !== 'bubbleCannon' && kind !== 'boomBox' && kind !== 'phoenixEgg' && kind !== 'skyHarpoon' && kind !== 'beehive') expect(JSON.stringify(walk)).not.toBe(JSON.stringify(idle)); // buildings don't walk
+        if (kind !== 'phoenixEgg' && !CARD_IDS.some(id=>CARD_MODEL[id]===kind && CARDS[id].kind==='building')) expect(JSON.stringify(walk)).not.toBe(JSON.stringify(idle)); // buildings don't walk
       });
 
       it('has a death effect and debris colours', () => {

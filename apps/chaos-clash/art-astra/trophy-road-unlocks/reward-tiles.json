@@ -1,0 +1,46 @@
+{
+  "tiles": {
+    "coins": "tiles/coins.svg",
+    "gems": "tiles/gems.svg",
+    "chest.silver": "tiles/chest-silver.svg",
+    "chest.gold": "tiles/chest-gold.svg",
+    "chest.legendary": "tiles/chest-legendary.svg",
+    "chest.chaos": "tiles/chest-chaos.svg",
+    "back.bolt": "tiles/back-bolt.svg",
+    "back.circuit": "tiles/back-circuit.svg",
+    "back.lab": "tiles/back-lab.svg",
+    "skin.gold": "tiles/skin-gold.svg",
+    "skin.neon": "tiles/skin-neon.svg",
+    "skin.alien": "tiles/skin-alien.svg",
+    "arena.sunny": "tiles/arena-sunny.svg",
+    "arena.neon": "tiles/arena-neon.svg",
+    "arena.junkyard": "tiles/arena-junkyard.svg",
+    "arena.alien": "tiles/arena-alien.svg",
+    "arena.lab": "tiles/arena-lab.svg"
+  },
+  "earnedTileKeys": [
+    "coins",
+    "gems",
+    "chest.silver",
+    "chest.gold",
+    "chest.legendary",
+    "chest.chaos",
+    "back.bolt",
+    "back.circuit",
+    "back.lab",
+    "skin.gold",
+    "skin.neon",
+    "skin.alien",
+    "arena.neon",
+    "arena.junkyard",
+    "arena.alien",
+    "arena.lab"
+  ],
+  "arenaIndexTileKeys": {
+    "0": "arena.sunny",
+    "1": "arena.neon",
+    "2": "arena.junkyard",
+    "3": "arena.alien",
+    "4": "arena.lab"
+  }
+}

@@ -10,6 +10,7 @@ Weights come from Blender's bone-heat (automatic weights); any vertex heat leave
 unweighted (scans are rarely watertight) is filled from its nearest bone segment,
 then the weights are smoothed a little and limited to 4 bones per vertex (glTF).
 """
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -130,16 +131,57 @@ def _nearest_bone(co, segs, radius=None):
     return np.argmin(_bone_dists(co, segs, radius), axis=1)
 
 
-def skin(obj, arm, smooth_repeat=2, limit=4, radius=None):
+def _heat_from_body(obj, arm, materials):
+    """bone heat on the closed body only (material-name prefixes `materials`), then every vertex of the
+    whole model takes the weights of the body surface under it (plates ride the skin they sit on,
+    claws their hand or foot). Bone heat on the full model fails when small separate parts (teeth,
+    shards) overlap the body."""
+    body = obj.copy()
+    body.data = obj.data.copy()
+    bpy.context.scene.collection.objects.link(body)
+    keep = {i for i, m in enumerate(body.data.materials) if m and any(m.name.startswith(k) for k in materials)}
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index not in keep], context='FACES')
+    bm.to_mesh(body.data)
+    bm.free()
+    select_only(body)
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    select_only(obj)
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.parent_set(type='ARMATURE_NAME')
+    select_only(obj)
+    dt = obj.modifiers.new('heat', 'DATA_TRANSFER')
+    dt.object = body
+    dt.use_vert_data = True
+    dt.data_types_verts = {'VGROUP_WEIGHTS'}
+    dt.vert_mapping = 'POLYINTERP_NEAREST'
+    dt.layers_vgroup_select_src = 'ALL'
+    dt.layers_vgroup_select_dst = 'NAME'
+    while obj.modifiers[0].name != 'heat':
+        bpy.ops.object.modifier_move_up(modifier='heat')
+    bpy.ops.object.modifier_apply(modifier='heat')
+    bpy.data.objects.remove(body)
+
+
+def skin(obj, arm, smooth_repeat=2, limit=4, radius=None, heat_materials=None):
     """automatic (bone heat) weights, gaps filled from the nearest bone, smoothed, max 4 bones.
     radius: {bone: r} keeps thin bones (a staff, wing tips) from grabbing far-away vertices.
+    heat_materials: solve bone heat on those faces only (the closed body) and give every other part
+    the weights of the body under it (see _heat_from_body).
     If bone heat fails on most of the mesh (non-manifold scans), every vertex is blended between its two
     nearest bones by distance instead (soft seams, no tearing)."""
     select_only(obj)
     arm.select_set(True)
     bpy.context.view_layer.objects.active = arm
     try:
-        bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+        if heat_materials:
+            _heat_from_body(obj, arm, heat_materials)
+        else:
+            bpy.ops.object.parent_set(type='ARMATURE_AUTO')
     except RuntimeError as e:
         log('bone heat failed, nearest-bone weights only:', e)
         bpy.ops.object.parent_set(type='ARMATURE_NAME')
@@ -195,3 +237,26 @@ def skin(obj, arm, smooth_repeat=2, limit=4, radius=None):
     bpy.ops.object.vertex_group_normalize_all(group_select_mode='BONE_DEFORM', lock_active=False)
     bpy.ops.object.mode_set(mode='OBJECT')
     return len(miss)
+
+
+def material_bones(obj, rules):
+    """rigid parts named by material: {material-name prefix: bone} gives every vertex of those faces
+    one bone, weight 1 (teeth on the jaw or the skull, eyes in the head: nearest-bone filling can't
+    tell an upper tooth from a lower one)"""
+    me = obj.data
+    groups = {g.name: g for g in obj.vertex_groups}
+    hits = {}
+    for p in me.polygons:
+        m = me.materials[p.material_index] if p.material_index < len(me.materials) else None
+        if not m:
+            continue
+        for pre, bone in rules.items():
+            if m.name.startswith(pre):
+                hits.setdefault(bone, set()).update(p.vertices)
+    for bone, vs in hits.items():
+        vs = [int(v) for v in vs]
+        for g in obj.vertex_groups:
+            g.remove(vs)
+        g = groups.get(bone) or obj.vertex_groups.new(name=bone)
+        g.add(vs, 1.0, 'REPLACE')
+    log('material bones:', {b: len(v) for b, v in hits.items()})

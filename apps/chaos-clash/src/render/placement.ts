@@ -3,7 +3,9 @@
 import * as THREE from 'three/webgpu';
 import { ARENA, CARDS, type CardId, type Simulation, type Team , type Seat, seatTeam } from '@games/chaos-core';
 import { builtUnit, CARD_MODEL, unitDef } from '../models';
-import { hoverOf, unitScale } from './unitSize';
+import { activeScan, hoverOf, scanHeight, unitScale } from './unitSize';
+import { posedGeometry, type Scan } from './scans';
+import { texture, uv, vec4 } from 'three/tsl';
 import { toWorld, colorOf } from './coords';
 
 const GOOD = new THREE.Color('#3dff8a');
@@ -20,6 +22,8 @@ export class PlacementView {
   private preview = new THREE.Group();
   private previewMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false });
   private previewCard: CardId | null = null;
+  /** see-through look for the artist's rigged models (their own paint, no vertex colours) */
+  private scanPreviewMats = new Map<Scan, THREE.MeshBasicNodeMaterial>();
 
   constructor(scene: THREE.Scene) {
     const zoneMat = (c: THREE.Color, o: number) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
@@ -113,12 +117,22 @@ export class PlacementView {
     if (!kind || !unit) return;
     const def = unitDef(kind);
     const count = unit.count ?? 1;
-    const scale = unitScale(kind, unit.radius);
+    // the artist's rigged models: the model itself, standing in its idle pose
+    const scan = activeScan(kind);
+    const rigged = scan?.skin ? scan : null;
+    const scale = rigged ? scanHeight(rigged, unit.radius) : unitScale(kind, unit.radius);
+    let mat = rigged ? this.scanPreviewMats.get(rigged) : undefined;
+    if (rigged && !mat) {
+      mat = new THREE.MeshBasicNodeMaterial({ transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+      mat.colorNode = vec4(texture(rigged.map, uv()).rgb, 1); // (the atlas alpha is shade, not opacity)
+      this.scanPreviewMats.set(rigged, mat);
+    }
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2;
       const r = count > 1 ? 0.55 : 0;
       const g = new THREE.Group();
-      for (const part of builtUnit(kind, 'low')) {
+      if (rigged) g.add(new THREE.Mesh(posedGeometry(rigged, 'idle', 0), mat));
+      else for (const part of builtUnit(kind, 'low')) {
         const geo = part.lit[colorOf(team)] ?? part.lit[0];
         const glow = part.glow[colorOf(team)];
         if (geo) g.add(new THREE.Mesh(geo, this.previewMat));

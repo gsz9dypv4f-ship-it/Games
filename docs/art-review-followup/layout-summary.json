@@ -1,0 +1,958 @@
+{
+  "source": "1c666cb766975a118c8f1a82e29cf9fe9f9b656f",
+  "cssFix": "473f92b0b856ba32624d7ff2297f568dbad4dc3a",
+  "layout": [
+    {
+      "mode": "iphone",
+      "variant": "before",
+      "viewport": [
+        390,
+        845
+      ],
+      "instances": 47,
+      "overflow": [
+        {
+          "card": "streetBrawler",
+          "text": "Street Brawler",
+          "aria": "Street Brawler, costs 3 elixir",
+          "overflow": 12.61,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            75.453125,
+            14
+          ]
+        },
+        {
+          "card": "plasmaBomb",
+          "text": "Plasma Bomb",
+          "aria": "Plasma Bomb, costs 4 elixir",
+          "overflow": 6.28,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            69.125,
+            14
+          ]
+        },
+        {
+          "card": "freezePulse",
+          "text": "Freeze Pulse",
+          "aria": "Freeze Pulse, costs 3 elixir",
+          "overflow": 3.19,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            66.03125,
+            14
+          ]
+        },
+        {
+          "card": "raptorRider",
+          "text": "Raptor Rider",
+          "aria": "Raptor Rider, costs 4 elixir",
+          "overflow": 2.13,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            64.96875,
+            14
+          ]
+        },
+        {
+          "card": "raptorRider",
+          "text": "Raptor Rider",
+          "aria": "Raptor Rider, costs 4 elixir",
+          "overflow": 2.13,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            64.96875,
+            14
+          ]
+        },
+        {
+          "card": "gooMonster",
+          "text": "Goo Monster",
+          "aria": "Goo Monster, costs 5 elixir",
+          "overflow": 3.44,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            66.28125,
+            14
+          ]
+        },
+        {
+          "card": "freezePulse",
+          "text": "Freeze Pulse",
+          "aria": "Freeze Pulse, costs 3 elixir",
+          "overflow": 3.19,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            66.03125,
+            14
+          ]
+        },
+        {
+          "card": "meteorStrike",
+          "text": "Meteor Strike",
+          "aria": "Meteor Strike, costs 4 elixir",
+          "overflow": 6.94,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            69.78125,
+            14
+          ]
+        },
+        {
+          "card": "octoOverlord",
+          "text": "Octo Overlord",
+          "aria": "Octo Overlord, costs 5 elixir",
+          "overflow": 10.72,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            73.5625,
+            14
+          ]
+        },
+        {
+          "card": "voidColossus",
+          "text": "Void Colossus",
+          "aria": "Void Colossus, costs 8 elixir",
+          "overflow": 8.05,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            70.890625,
+            14
+          ]
+        },
+        {
+          "card": "ravenQueen",
+          "text": "Raven Queen",
+          "aria": "Raven Queen, costs 6 elixir",
+          "overflow": 5.14,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            67.984375,
+            14
+          ]
+        },
+        {
+          "card": "mechaShark",
+          "text": "Mecha Shark",
+          "aria": "Mecha Shark, costs 5 elixir",
+          "overflow": 3.09,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            65.9375,
+            14
+          ]
+        },
+        {
+          "card": "skateGoblins",
+          "text": "Skate Goblins",
+          "aria": "Skate Goblins, costs 3 elixir",
+          "overflow": 7.45,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            70.296875,
+            14
+          ]
+        },
+        {
+          "card": "bubbleCannon",
+          "text": "Bubble Cannon",
+          "aria": "Bubble Cannon, costs 4 elixir",
+          "overflow": 14.83,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            77.671875,
+            14
+          ]
+        },
+        {
+          "card": "fireflyDrones",
+          "text": "Firefly Drones",
+          "aria": "Firefly Drones, costs 2 elixir",
+          "overflow": 10.05,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            72.890625,
+            14
+          ]
+        },
+        {
+          "card": "jetpackChimp",
+          "text": "Jetpack Chimp",
+          "aria": "Jetpack Chimp, costs 4 elixir",
+          "overflow": 12.72,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            75.5625,
+            14
+          ]
+        },
+        {
+          "card": "woollyMammoth",
+          "text": "Woolly Mammoth",
+          "aria": "Woolly Mammoth, costs 6 elixir",
+          "overflow": 26.69,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            89.53125,
+            14
+          ]
+        },
+        {
+          "card": "thunderRhino",
+          "text": "Thunder Rhino",
+          "aria": "Thunder Rhino, costs 5 elixir",
+          "overflow": 12.58,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            75.421875,
+            14
+          ]
+        },
+        {
+          "card": "mushroomMob",
+          "text": "Mushroom Mob",
+          "aria": "Mushroom Mob, costs 2 elixir",
+          "overflow": 15.53,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            78.375,
+            14
+          ]
+        },
+        {
+          "card": "skyHarpoon",
+          "text": "Sky Harpoon",
+          "aria": "Sky Harpoon, costs 3 elixir",
+          "overflow": 1.98,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            64.828125,
+            14
+          ]
+        },
+        {
+          "card": "mirrorKnight",
+          "text": "Mirror Knight",
+          "aria": "Mirror Knight, costs 5 elixir",
+          "overflow": 5.63,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            68.46875,
+            14
+          ]
+        },
+        {
+          "card": "snowballRoller",
+          "text": "Snowball Roller",
+          "aria": "Snowball Roller, costs 4 elixir",
+          "overflow": 17.03,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            79.875,
+            14
+          ]
+        },
+        {
+          "card": "lanternGhost",
+          "text": "Lantern Ghost",
+          "aria": "Lantern Ghost, costs 3 elixir",
+          "overflow": 11.59,
+          "lines": 1,
+          "font": "11.4px",
+          "available": [
+            63.84375,
+            19.734375
+          ],
+          "textBox": [
+            74.4375,
+            14
+          ]
+        }
+      ],
+      "settings": {
+        "color": "rgb(27, 53, 94)",
+        "heading": "Settings",
+        "font": "24px",
+        "closeOnscreen": true
+      },
+      "errors": []
+    },
+    {
+      "mode": "iphone",
+      "variant": "after",
+      "viewport": [
+        390,
+        845
+      ],
+      "instances": 47,
+      "overflow": [],
+      "settings": {
+        "color": "rgb(255, 244, 215)",
+        "heading": "Settings",
+        "font": "28px",
+        "closeOnscreen": true
+      },
+      "errors": []
+    },
+    {
+      "mode": "chromebook",
+      "variant": "before",
+      "viewport": [
+        1366,
+        768
+      ],
+      "instances": 47,
+      "overflow": [
+        {
+          "card": "streetBrawler",
+          "text": "Street Brawler",
+          "aria": "Street Brawler, costs 3 elixir",
+          "overflow": 8.38,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.734375,
+            24.328125
+          ],
+          "textBox": [
+            86.109375,
+            16
+          ]
+        },
+        {
+          "card": "meteorStrike",
+          "text": "Meteor Strike",
+          "aria": "Meteor Strike, costs 4 elixir",
+          "overflow": 1.91,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.734375,
+            24.328125
+          ],
+          "textBox": [
+            79.640625,
+            16
+          ]
+        },
+        {
+          "card": "octoOverlord",
+          "text": "Octo Overlord",
+          "aria": "Octo Overlord, costs 5 elixir",
+          "overflow": 6.25,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.71875,
+            24.328125
+          ],
+          "textBox": [
+            83.96875,
+            16
+          ]
+        },
+        {
+          "card": "voidColossus",
+          "text": "Void Colossus",
+          "aria": "Void Colossus, costs 8 elixir",
+          "overflow": 3.17,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.734375,
+            24.328125
+          ],
+          "textBox": [
+            80.90625,
+            16
+          ]
+        },
+        {
+          "card": "skateGoblins",
+          "text": "Skate Goblins",
+          "aria": "Skate Goblins, costs 3 elixir",
+          "overflow": 2.48,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.734375,
+            24.328125
+          ],
+          "textBox": [
+            80.21875,
+            16
+          ]
+        },
+        {
+          "card": "bubbleCannon",
+          "text": "Bubble Cannon",
+          "aria": "Bubble Cannon, costs 4 elixir",
+          "overflow": 10.92,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.71875,
+            24.328125
+          ],
+          "textBox": [
+            88.640625,
+            16
+          ]
+        },
+        {
+          "card": "fireflyDrones",
+          "text": "Firefly Drones",
+          "aria": "Firefly Drones, costs 2 elixir",
+          "overflow": 5.45,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.734375,
+            24.328125
+          ],
+          "textBox": [
+            83.1875,
+            16
+          ]
+        },
+        {
+          "card": "jetpackChimp",
+          "text": "Jetpack Chimp",
+          "aria": "Jetpack Chimp, costs 4 elixir",
+          "overflow": 8.5,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.734375,
+            24.328125
+          ],
+          "textBox": [
+            86.234375,
+            16
+          ]
+        },
+        {
+          "card": "woollyMammoth",
+          "text": "Woolly Mammoth",
+          "aria": "Woolly Mammoth, costs 6 elixir",
+          "overflow": 24.45,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.734375,
+            24.328125
+          ],
+          "textBox": [
+            102.1875,
+            16
+          ]
+        },
+        {
+          "card": "thunderRhino",
+          "text": "Thunder Rhino",
+          "aria": "Thunder Rhino, costs 5 elixir",
+          "overflow": 8.33,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.734375,
+            24.328125
+          ],
+          "textBox": [
+            86.0625,
+            16
+          ]
+        },
+        {
+          "card": "mushroomMob",
+          "text": "Mushroom Mob",
+          "aria": "Mushroom Mob, costs 2 elixir",
+          "overflow": 11.7,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.734375,
+            24.328125
+          ],
+          "textBox": [
+            89.4375,
+            16
+          ]
+        },
+        {
+          "card": "snowballRoller",
+          "text": "Snowball Roller",
+          "aria": "Snowball Roller, costs 4 elixir",
+          "overflow": 13.42,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.734375,
+            24.328125
+          ],
+          "textBox": [
+            91.15625,
+            16
+          ]
+        },
+        {
+          "card": "lanternGhost",
+          "text": "Lantern Ghost",
+          "aria": "Lantern Ghost, costs 3 elixir",
+          "overflow": 7.22,
+          "lines": 1,
+          "font": "13px",
+          "available": [
+            78.734375,
+            24.328125
+          ],
+          "textBox": [
+            84.953125,
+            16
+          ]
+        }
+      ],
+      "settings": {
+        "color": "rgb(27, 53, 94)",
+        "heading": "Settings",
+        "font": "24px",
+        "closeOnscreen": true
+      },
+      "errors": []
+    },
+    {
+      "mode": "chromebook",
+      "variant": "after",
+      "viewport": [
+        1366,
+        768
+      ],
+      "instances": 47,
+      "overflow": [],
+      "settings": {
+        "color": "rgb(255, 244, 215)",
+        "heading": "Settings",
+        "font": "28px",
+        "closeOnscreen": true
+      },
+      "errors": []
+    }
+  ],
+  "dailyDeals": [
+    {
+      "variant": "before",
+      "mode": "iphone",
+      "geometry": [
+        {
+          "title": "Street Brawler",
+          "text": {
+            "x": 120.03125,
+            "y": 174,
+            "width": 101.453125,
+            "height": 19,
+            "top": 174,
+            "right": 221.484375,
+            "bottom": 193,
+            "left": 120.03125
+          },
+          "info": {
+            "x": 212.484375,
+            "y": 161,
+            "width": 22,
+            "height": 22,
+            "top": 161,
+            "right": 234.484375,
+            "bottom": 183,
+            "left": 212.484375
+          },
+          "card": {
+            "x": 112.03125,
+            "y": 166,
+            "width": 117.453125,
+            "height": 196.640625,
+            "top": 166,
+            "right": 229.484375,
+            "bottom": 362.640625,
+            "left": 112.03125
+          },
+          "intersection": 81,
+          "overflow": 0
+        },
+        {
+          "title": "Woolly Mammoth",
+          "text": {
+            "x": 245.484375,
+            "y": 174,
+            "width": 119.515625,
+            "height": 19,
+            "top": 174,
+            "right": 365,
+            "bottom": 193,
+            "left": 245.484375
+          },
+          "info": {
+            "x": 356,
+            "y": 161,
+            "width": 22,
+            "height": 22,
+            "top": 161,
+            "right": 378,
+            "bottom": 183,
+            "left": 356
+          },
+          "card": {
+            "x": 237.484375,
+            "y": 166,
+            "width": 135.515625,
+            "height": 196.640625,
+            "top": 166,
+            "right": 373,
+            "bottom": 362.640625,
+            "left": 237.484375
+          },
+          "intersection": 81,
+          "overflow": 0
+        }
+      ]
+    },
+    {
+      "variant": "before",
+      "mode": "chromebook",
+      "geometry": [
+        {
+          "title": "Street Brawler",
+          "text": {
+            "x": 632.25,
+            "y": 174,
+            "width": 101.453125,
+            "height": 19,
+            "top": 174,
+            "right": 733.703125,
+            "bottom": 193,
+            "left": 632.25
+          },
+          "info": {
+            "x": 734.453125,
+            "y": 161,
+            "width": 22,
+            "height": 22,
+            "top": 161,
+            "right": 756.453125,
+            "bottom": 183,
+            "left": 734.453125
+          },
+          "card": {
+            "x": 614.515625,
+            "y": 166,
+            "width": 136.9375,
+            "height": 201.671875,
+            "top": 166,
+            "right": 751.453125,
+            "bottom": 367.671875,
+            "left": 614.515625
+          },
+          "intersection": 0,
+          "overflow": 0
+        },
+        {
+          "title": "Woolly Mammoth",
+          "text": {
+            "x": 768.15625,
+            "y": 174,
+            "width": 119.515625,
+            "height": 19,
+            "top": 174,
+            "right": 887.671875,
+            "bottom": 193,
+            "left": 768.15625
+          },
+          "info": {
+            "x": 879.390625,
+            "y": 161,
+            "width": 22,
+            "height": 22,
+            "top": 161,
+            "right": 901.390625,
+            "bottom": 183,
+            "left": 879.390625
+          },
+          "card": {
+            "x": 759.453125,
+            "y": 166,
+            "width": 136.9375,
+            "height": 201.671875,
+            "top": 166,
+            "right": 896.390625,
+            "bottom": 367.671875,
+            "left": 759.453125
+          },
+          "intersection": 74.53125,
+          "overflow": 0
+        }
+      ]
+    },
+    {
+      "variant": "after",
+      "mode": "iphone",
+      "geometry": [
+        {
+          "title": "Street Brawler",
+          "text": {
+            "x": 167.625,
+            "y": 174,
+            "width": 54.71875,
+            "height": 34.75,
+            "top": 174,
+            "right": 222.34375,
+            "bottom": 208.75,
+            "left": 167.625
+          },
+          "info": {
+            "x": 234.65625,
+            "y": 151,
+            "width": 22,
+            "height": 22,
+            "top": 151,
+            "right": 256.65625,
+            "bottom": 173,
+            "left": 234.65625
+          },
+          "card": {
+            "x": 138.328125,
+            "y": 166,
+            "width": 113.328125,
+            "height": 195.984375,
+            "top": 166,
+            "right": 251.65625,
+            "bottom": 361.984375,
+            "left": 138.328125
+          },
+          "intersection": 0,
+          "overflow": 0
+        },
+        {
+          "title": "Woolly Mammoth",
+          "text": {
+            "x": 282.140625,
+            "y": 174,
+            "width": 68.359375,
+            "height": 34.75,
+            "top": 174,
+            "right": 350.5,
+            "bottom": 208.75,
+            "left": 282.140625
+          },
+          "info": {
+            "x": 356,
+            "y": 151,
+            "width": 22,
+            "height": 22,
+            "top": 151,
+            "right": 378,
+            "bottom": 173,
+            "left": 356
+          },
+          "card": {
+            "x": 259.65625,
+            "y": 166,
+            "width": 113.34375,
+            "height": 195.984375,
+            "top": 166,
+            "right": 373,
+            "bottom": 361.984375,
+            "left": 259.65625
+          },
+          "intersection": 0,
+          "overflow": 0
+        }
+      ]
+    },
+    {
+      "variant": "after",
+      "mode": "chromebook",
+      "geometry": [
+        {
+          "title": "Street Brawler",
+          "text": {
+            "x": 632.25,
+            "y": 174,
+            "width": 101.453125,
+            "height": 19,
+            "top": 174,
+            "right": 733.703125,
+            "bottom": 193,
+            "left": 632.25
+          },
+          "info": {
+            "x": 734.453125,
+            "y": 151,
+            "width": 22,
+            "height": 22,
+            "top": 151,
+            "right": 756.453125,
+            "bottom": 173,
+            "left": 734.453125
+          },
+          "card": {
+            "x": 614.515625,
+            "y": 166,
+            "width": 136.9375,
+            "height": 201.671875,
+            "top": 166,
+            "right": 751.453125,
+            "bottom": 367.671875,
+            "left": 614.515625
+          },
+          "intersection": 0,
+          "overflow": 0
+        },
+        {
+          "title": "Woolly Mammoth",
+          "text": {
+            "x": 768.15625,
+            "y": 174,
+            "width": 119.515625,
+            "height": 19,
+            "top": 174,
+            "right": 887.671875,
+            "bottom": 193,
+            "left": 768.15625
+          },
+          "info": {
+            "x": 879.390625,
+            "y": 151,
+            "width": 22,
+            "height": 22,
+            "top": 151,
+            "right": 901.390625,
+            "bottom": 173,
+            "left": 879.390625
+          },
+          "card": {
+            "x": 759.453125,
+            "y": 166,
+            "width": 136.9375,
+            "height": 201.671875,
+            "top": 166,
+            "right": 896.390625,
+            "bottom": 367.671875,
+            "left": 759.453125
+          },
+          "intersection": 0,
+          "overflow": 0
+        }
+      ]
+    }
+  ]
+}

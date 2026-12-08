@@ -1,3 +1,4 @@
+import type { MasteryStarLoadout } from '@games/chaos-core';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  CHAOS CLASH ONLINE - MESSAGES between the game and the relay server  ║
 // ╚══════════════════════════════════════════════════════════════════════╝
@@ -13,10 +14,10 @@
 // both phones (and the server's own copy) apply exactly the same moves on
 // exactly the same ticks. Messages carry sequence numbers / tick ranges, so
 // late or out-of-order delivery can't change the outcome.
-import type { CardId, Command, Seat, SimOptions, Team } from '@games/chaos-core';
+import type { CardId, ChaosEventRules, DraftPair, Command, Seat, SimOptions, Team } from '@games/chaos-core';
 
 // bump with every rules / stats change too: players on different versions must not share a room (v3: balance pass)
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 7;
 
 /** a move as the phone sends it (the server adds the team) */
 export type NetCommand =
@@ -73,6 +74,7 @@ export type ClientMsg =
   | { type: 'leave' }
   /** 2v2 host: start now (empty seats get bots) */
   | { type: 'begin' }
+  | { type: 'draftPick'; round: number; choice: 0 | 1 }
   /** 2v2 lobby: move to the other team (if it has a free seat) */
   | { type: 'switch' }
   /** 2v2: a quick ping for your teammate */
@@ -80,7 +82,7 @@ export type ClientMsg =
 
 export interface NetResult {
   winner: Team | null;
-  reason: 'main tower' | 'more towers' | 'overtime tower' | 'draw' | 'opponent left';
+  reason: 'main tower' | 'more towers' | 'overtime tower' | 'first tower' | 'draw' | 'opponent left';
   stars: [number, number];
   tick: number;
 }
@@ -95,13 +97,17 @@ export interface MatchStart {
   /** your seat (= your team in 1v1) */
   you: Seat;
   equal: boolean;
+  /** Verified appearance per seat, not replay or gameplay input. */
+  masteryStars?: MasteryStarLoadout[];
   /** 2v2: which seats a bot plays */
   bots?: boolean[];
 }
 
+export interface EventRoomConfig { rules: ChaosEventRules; bot: boolean }
 export type ServerMsg =
-  | { type: 'room'; code: string; you: Seat; token: string; equal: boolean; names: Array<string | null>; expiresIn: number; size?: 2 | 4; seats?: SeatInfo[] }
+  | { type: 'room'; code: string; you: Seat; token: string; equal: boolean; names: Array<string | null>; expiresIn: number; event?: EventRoomConfig; size?: 2 | 4; seats?: SeatInfo[]; publicPair?: true }
   /** 2v2 lobby changed (someone joined / switched / left) */
+  | { type: 'eventDraft'; rules: ChaosEventRules; round: number; total: number; ms: number; pair: DraftPair; picked: boolean; deck: CardId[] }
   | { type: 'lobby'; seats: SeatInfo[]; you: Seat }
   | ({ type: 'start'; startIn: number } & MatchStart)
   | { type: 'frame'; m: number; from: number; upto: number; cmds: Command[] }

@@ -1,0 +1,2087 @@
+{
+  "status": {
+    "Great": 37,
+    "OK": 13
+  },
+  "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/",
+  "native": "Fresh iPhone-width Playwright context. Medium explicitly chosen in isolated storage. No sign-in, external requests, writes, player state persistence or real match; collection ownership is synthetic in-memory for color review.",
+  "localPreviewCommit": "041d0192957c1066a0762ab99eb3ae46e79c2d38",
+  "target": "390x845 iPhone 14 viewport; emulated DPR 1; Medium; WebGL2 fallback; Chromium, not actual iPhone Safari",
+  "cardBytesMatch": 45,
+  "heroBytesMatch": 45,
+  "loadedNative": 45,
+  "shippedCardRows": [
+    {
+      "id": "scrapBot",
+      "name": "Scrap Bot",
+      "rarity": "common",
+      "class": "Great",
+      "observation": "Rust-orange/white full body and wrench replace the tightly cropped native junkbot. Face and hand separate at 58 px; clear increase in recognition.",
+      "oldSource": "card-root/stock/scrapBot.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/scrapBot.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/scrapBot.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/scrapBot.webp",
+      "portraitModelSource": "scrap-bot-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "scrapBot",
+        "selected": "/Games/chaos-clash-preview/cards/scrapBot.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/scrapBot.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          68.25,
+          85.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.06,
+          57.94,
+          62.13,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(184, 201, 218), rgb(125, 148, 171))",
+        "aria": "Scrap Bot, costs 2 elixir",
+        "rarity": "common"
+      },
+      "meanCompressionRgbChangeAt58px": 0.95
+    },
+    {
+      "id": "laserDrone",
+      "name": "Laser Drone",
+      "rarity": "common",
+      "class": "Great",
+      "observation": "Four rotor lobes and lens read as one unmistakable silhouette instead of the old partly cropped body; lined factory backdrop stays quiet.",
+      "oldSource": "card-root/stock/laserDrone.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/laserDrone.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/laserDrone.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/laserDrone.webp",
+      "portraitModelSource": "laser-drone-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "laserDrone",
+        "selected": "/Games/chaos-clash-preview/cards/laserDrone.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/laserDrone.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          68.25,
+          85.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.06,
+          57.94,
+          62.13,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(184, 201, 218), rgb(125, 148, 171))",
+        "aria": "Laser Drone, costs 3 elixir",
+        "rarity": "common"
+      },
+      "meanCompressionRgbChangeAt58px": 0.83
+    },
+    {
+      "id": "streetBrawler",
+      "name": "Street Brawler",
+      "rarity": "common",
+      "class": "Great",
+      "observation": "White hood, dark pants and raised cyber glove remain distinct in the full-body pose; the collection footer hides shoes rather than the face or glove.",
+      "oldSource": "card-root/stock/streetBrawler.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/streetBrawler.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/streetBrawler.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/streetBrawler.webp",
+      "portraitModelSource": "street-brawler-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "streetBrawler",
+        "selected": "/Games/chaos-clash-preview/cards/streetBrawler.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/streetBrawler.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          68.25,
+          85.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.06,
+          57.94,
+          62.13,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(184, 201, 218), rgb(125, 148, 171))",
+        "aria": "Street Brawler, costs 3 elixir",
+        "rarity": "common"
+      },
+      "meanCompressionRgbChangeAt58px": 0.89
+    },
+    {
+      "id": "alienSwarm",
+      "name": "Alien Swarm",
+      "rarity": "common",
+      "class": "OK",
+      "observation": "Two lavender stock critters establish a group rather than the old single close-up. Thin legs below both bodies merge at 58 px, but paired heads still distinguish this from Firefly Drones.",
+      "oldSource": "card-root/stock/alienSwarm.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/alienSwarm.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/alienSwarm.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/alienSwarm.webp",
+      "portraitModelSource": "alien-swarm-game-blue.glb",
+      "currentModelPipeline": "scan",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "alienSwarm",
+        "selected": "/Games/chaos-clash-preview/cards/alienSwarm.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/alienSwarm.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          68.25,
+          85.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.06,
+          57.94,
+          62.13,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(184, 201, 218), rgb(125, 148, 171))",
+        "aria": "Alien Swarm, costs 3 elixir",
+        "rarity": "common"
+      },
+      "meanCompressionRgbChangeAt58px": 0.85
+    },
+    {
+      "id": "hacker",
+      "name": "Hacker",
+      "rarity": "epic",
+      "class": "Great",
+      "observation": "Stock hood and wide cyan keyboard are readable together; white edging separates the faceless visor from the cool backdrop. The keyboard stays clear of the footer.",
+      "oldSource": "card-root/stock/hacker.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/hacker.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/hacker.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hacker.webp",
+      "portraitModelSource": "hacker-game-blue.glb",
+      "currentModelPipeline": "scan",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "hacker",
+        "selected": "/Games/chaos-clash-preview/cards/hacker.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hacker.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(199, 139, 255), rgb(138, 63, 224))",
+        "aria": "Hacker, costs 4 elixir",
+        "rarity": "epic"
+      },
+      "meanCompressionRgbChangeAt58px": 0.92
+    },
+    {
+      "id": "mechTitan",
+      "name": "Mech Titan",
+      "rarity": "legendary",
+      "class": "Great",
+      "observation": "Bulky orange-white shoulders, paired fists and cockpit read better as a unit than the old chopped stock close-up. The shipped stock mesh remains correct; Forgeframe is not the active preview selection.",
+      "oldSource": "card-root/stock/mechTitan.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/mechTitan.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/mechTitan.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/mechTitan.webp",
+      "portraitModelSource": "mech-titan-game-blue.glb",
+      "currentModelPipeline": "scan",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "mechTitan",
+        "selected": "/Games/chaos-clash-preview/cards/mechTitan.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/mechTitan.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(143, 255, 244), rgb(24, 179, 165))",
+        "aria": "Mech Titan, costs 7 elixir",
+        "rarity": "legendary"
+      },
+      "meanCompressionRgbChangeAt58px": 1.06
+    },
+    {
+      "id": "raptorRider",
+      "name": "Raptor Rider",
+      "rarity": "rare",
+      "class": "Great",
+      "observation": "Vertical stock profile retains both the rider head and raptor snout without the old crop swallowing the lower mount. Safe face clearance from the top-left cost chip.",
+      "oldSource": "card-root/stock/raptorRider.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/raptorRider.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/raptorRider.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/raptorRider.webp",
+      "portraitModelSource": "raptor-rider-game-blue.glb",
+      "currentModelPipeline": "scan",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "raptorRider",
+        "selected": "/Games/chaos-clash-preview/cards/raptorRider.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/raptorRider.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          68.25,
+          85.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.06,
+          57.94,
+          62.13,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Raptor Rider, costs 4 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 0.97
+    },
+    {
+      "id": "gooMonster",
+      "name": "Goo Monster",
+      "rarity": "epic",
+      "class": "Great",
+      "observation": "Bright lime shoulders and one glob silhouette pop against violet. Solving the old excessive crop keeps the face and body readable, even though the feet no longer matter.",
+      "oldSource": "card-root/stock/gooMonster.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/gooMonster.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/gooMonster.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/gooMonster.webp",
+      "portraitModelSource": "goo-monster-game-blue.glb",
+      "currentModelPipeline": "scan",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "gooMonster",
+        "selected": "/Games/chaos-clash-preview/cards/gooMonster.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/gooMonster.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(199, 139, 255), rgb(138, 63, 224))",
+        "aria": "Goo Monster, costs 5 elixir",
+        "rarity": "epic"
+      },
+      "meanCompressionRgbChangeAt58px": 0.95
+    },
+    {
+      "id": "turret",
+      "name": "Turret",
+      "rarity": "rare",
+      "class": "Great",
+      "observation": "Pale round turret with two warm lenses is easy to distinguish from the taller Tesla Coil and the barrel-shaped Sky Harpoon despite shared cool metal.",
+      "oldSource": "card-root/stock/turret.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/turret.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/turret.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/turret.webp",
+      "portraitModelSource": "turret-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "turret",
+        "selected": "/Games/chaos-clash-preview/cards/turret.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/turret.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          68.25,
+          85.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.06,
+          57.94,
+          62.13,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Turret, costs 3 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 0.99
+    },
+    {
+      "id": "plasmaBomb",
+      "name": "Plasma Bomb",
+      "rarity": "rare",
+      "class": "Great",
+      "observation": "Purple orb, bright gold ring and center crystal communicate projectile and danger with stronger contrast than the old striped sphere. Frame is correctly Rare, not Epic.",
+      "oldSource": "card-root/stock/plasmaBomb.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/plasmaBomb.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/plasmaBomb.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/plasmaBomb.webp",
+      "portraitModelSource": "original painted spell",
+      "currentModelPipeline": "spell",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "plasmaBomb",
+        "selected": "/Games/chaos-clash-preview/cards/plasmaBomb.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/plasmaBomb.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          68.25,
+          85.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.06,
+          57.94,
+          62.13,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Plasma Bomb, costs 4 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 0.94
+    },
+    {
+      "id": "freezePulse",
+      "name": "Freeze Pulse",
+      "rarity": "rare",
+      "class": "Great",
+      "observation": "Hard cyan ice facets retain a crisp pointed shape and pale highlight; snow-colored edge does not clip the model or become a white blur.",
+      "oldSource": "card-root/stock/freezePulse.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/freezePulse.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/freezePulse.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/freezePulse.webp",
+      "portraitModelSource": "original painted spell",
+      "currentModelPipeline": "spell",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "freezePulse",
+        "selected": "/Games/chaos-clash-preview/cards/freezePulse.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/freezePulse.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          68.25,
+          85.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.06,
+          57.94,
+          62.13,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Freeze Pulse, costs 3 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 0.96
+    },
+    {
+      "id": "portal",
+      "name": "Portal",
+      "rarity": "epic",
+      "class": "Great",
+      "observation": "Mint void inside the upright gold arch survives reduction much better than the old neighboring circular spell glyphs; the face of the portal stays clear of the Level band.",
+      "oldSource": "card-root/stock/portal.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/portal.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/portal.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/portal.webp",
+      "portraitModelSource": "original painted spell",
+      "currentModelPipeline": "spell",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "portal",
+        "selected": "/Games/chaos-clash-preview/cards/portal.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/portal.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(199, 139, 255), rgb(138, 63, 224))",
+        "aria": "Portal, costs 2 elixir",
+        "rarity": "epic"
+      },
+      "meanCompressionRgbChangeAt58px": 1.04
+    },
+    {
+      "id": "ratPack",
+      "name": "Sewer Rats",
+      "rarity": "common",
+      "class": "Great",
+      "observation": "Three staggered close stock rats signal pack behavior at native width. Orange background and cool bodies separate the repeated silhouettes; only snouts close to the level overlay.",
+      "oldSource": "card-root/stock/ratPack.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/ratPack.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/ratPack.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/ratPack.webp",
+      "portraitModelSource": "rat-pack-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "ratPack",
+        "selected": "/Games/chaos-clash-preview/cards/ratPack.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/ratPack.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(184, 201, 218), rgb(125, 148, 171))",
+        "aria": "Sewer Rats, costs 2 elixir",
+        "rarity": "common"
+      },
+      "meanCompressionRgbChangeAt58px": 0.92
+    },
+    {
+      "id": "rocketKid",
+      "name": "Rocket Kid",
+      "rarity": "common",
+      "class": "OK",
+      "observation": "Stock goggled subject now fits fully instead of the overlarge weapon-side close-up. Boots/hoverboard are mostly behind the collection band, making class read rely on goggles and the small side nozzle.",
+      "oldSource": "card-root/stock/rocketKid.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/rocketKid.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/rocketKid.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/rocketKid.webp",
+      "portraitModelSource": "rocket-kid-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "rocketKid",
+        "selected": "/Games/chaos-clash-preview/cards/rocketKid.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/rocketKid.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(184, 201, 218), rgb(125, 148, 171))",
+        "aria": "Rocket Kid, costs 3 elixir",
+        "rarity": "common"
+      },
+      "meanCompressionRgbChangeAt58px": 0.89
+    },
+    {
+      "id": "teslaCoil",
+      "name": "Tesla Coil",
+      "rarity": "rare",
+      "class": "OK",
+      "observation": "Correct pale tower and branching hot top replace the bolder native glow. Pale-blue shapes on cool Lab art flatten slightly and can initially resemble Boom Box, but yellow ribbing and vertical coil still read.",
+      "oldSource": "card-root/stock/teslaCoil.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/teslaCoil.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/teslaCoil.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/teslaCoil.webp",
+      "portraitModelSource": "tesla-coil-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "teslaCoil",
+        "selected": "/Games/chaos-clash-preview/cards/teslaCoil.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/teslaCoil.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Tesla Coil, costs 4 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 0.88
+    },
+    {
+      "id": "meteorStrike",
+      "name": "Meteor Strike",
+      "rarity": "rare",
+      "class": "Great",
+      "observation": "Hot diagonal trail and warm diagonal motion read immediately; low value around the face of the rock is intentional and does not look like a compressed asset.",
+      "oldSource": "card-root/stock/meteorStrike.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/meteorStrike.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/meteorStrike.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/meteorStrike.webp",
+      "portraitModelSource": "original painted spell",
+      "currentModelPipeline": "spell",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "meteorStrike",
+        "selected": "/Games/chaos-clash-preview/cards/meteorStrike.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/meteorStrike.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Meteor Strike, costs 4 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 0.88
+    },
+    {
+      "id": "gravityWell",
+      "name": "Gravity Well",
+      "rarity": "epic",
+      "class": "Great",
+      "observation": "Dark vortex center and bright spiral are a strong tiny-icon read; no similarity to the new upright Portal and easy distinction from Time Warp's clock.",
+      "oldSource": "card-root/stock/gravityWell.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/gravityWell.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/gravityWell.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/gravityWell.webp",
+      "portraitModelSource": "original painted spell",
+      "currentModelPipeline": "spell",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "gravityWell",
+        "selected": "/Games/chaos-clash-preview/cards/gravityWell.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/gravityWell.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(199, 139, 255), rgb(138, 63, 224))",
+        "aria": "Gravity Well, costs 3 elixir",
+        "rarity": "epic"
+      },
+      "meanCompressionRgbChangeAt58px": 1.01
+    },
+    {
+      "id": "cyberYeti",
+      "name": "Cyber Yeti",
+      "rarity": "legendary",
+      "class": "Great",
+      "observation": "White fur, brow and cyber glove are visible together; warm eyes and ice-blue shadow keep this readable as the approved Yeti despite its luminance.",
+      "oldSource": "card-root/stock/cyberYeti.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/cyberYeti.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/cyberYeti.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/cyberYeti.webp",
+      "portraitModelSource": "cyber-yeti-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "cyberYeti",
+        "selected": "/Games/chaos-clash-preview/cards/cyberYeti.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/cyberYeti.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(143, 255, 244), rgb(24, 179, 165))",
+        "aria": "Cyber Yeti, costs 6 elixir",
+        "rarity": "legendary"
+      },
+      "meanCompressionRgbChangeAt58px": 0.99
+    },
+    {
+      "id": "octoOverlord",
+      "name": "Octo Overlord",
+      "rarity": "mythic",
+      "class": "OK",
+      "observation": "Correct stock bulb head, crown silhouette and visible tentacle arc. Pale cyan-violet form on purple is softer at 58 px than the old loud purple character close-up, but facial landmarks remain.",
+      "oldSource": "card-root/stock/octoOverlord.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/octoOverlord.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/octoOverlord.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/octoOverlord.webp",
+      "portraitModelSource": "octo-overlord-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "octoOverlord",
+        "selected": "/Games/chaos-clash-preview/cards/octoOverlord.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/octoOverlord.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(90deg, rgb(255, 79, 216), rgb(122, 92, 255), rgb(47, 243, 255))",
+        "aria": "Octo Overlord, costs 5 elixir",
+        "rarity": "mythic"
+      },
+      "meanCompressionRgbChangeAt58px": 1.02
+    },
+    {
+      "id": "junkGolem",
+      "name": "Junk Golem",
+      "rarity": "mythic",
+      "class": "Great",
+      "observation": "Salvage orange background, block crown and broad round chest/arms are coherent and read differentiated from Mech Titan's stock shoulder domes.",
+      "oldSource": "card-root/stock/junkGolem.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/junkGolem.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/junkGolem.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/junkGolem.webp",
+      "portraitModelSource": "junk-golem-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "junkGolem",
+        "selected": "/Games/chaos-clash-preview/cards/junkGolem.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/junkGolem.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(90deg, rgb(255, 79, 216), rgb(122, 92, 255), rgb(47, 243, 255))",
+        "aria": "Junk Golem, costs 6 elixir",
+        "rarity": "mythic"
+      },
+      "meanCompressionRgbChangeAt58px": 1.06
+    },
+    {
+      "id": "stormWyrm",
+      "name": "Storm Wyrm",
+      "rarity": "mythic",
+      "class": "Great",
+      "observation": "Cool wings, frill and bent tail separate cleanly on orange; the body fits inside the frame compared with the oversized old dragon close-up. Both wings remain distinguishable.",
+      "oldSource": "card-root/stock/stormWyrm.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/stormWyrm.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/stormWyrm.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/stormWyrm.webp",
+      "portraitModelSource": "storm-wyrm-game-blue.glb",
+      "currentModelPipeline": "scan",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "stormWyrm",
+        "selected": "/Games/chaos-clash-preview/cards/stormWyrm.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/stormWyrm.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(90deg, rgb(255, 79, 216), rgb(122, 92, 255), rgb(47, 243, 255))",
+        "aria": "Storm Wyrm, costs 7 elixir",
+        "rarity": "mythic"
+      },
+      "meanCompressionRgbChangeAt58px": 1.11
+    },
+    {
+      "id": "voidColossus",
+      "name": "Void Colossus",
+      "rarity": "mythic",
+      "class": "Great",
+      "observation": "Magenta plate, thick gauntlets and broad low silhouette anchor the Mythic without the old near-black mass; the pale violet surface still retains helmet/visor separation.",
+      "oldSource": "card-root/stock/voidColossus.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/voidColossus.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/voidColossus.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/voidColossus.webp",
+      "portraitModelSource": "void-colossus-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "voidColossus",
+        "selected": "/Games/chaos-clash-preview/cards/voidColossus.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/voidColossus.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(90deg, rgb(255, 79, 216), rgb(122, 92, 255), rgb(47, 243, 255))",
+        "aria": "Void Colossus, costs 8 elixir",
+        "rarity": "mythic"
+      },
+      "meanCompressionRgbChangeAt58px": 0.97
+    },
+    {
+      "id": "ravenQueen",
+      "name": "Raven Queen",
+      "rarity": "legendary",
+      "class": "OK",
+      "observation": "The narrower pale body and mid-frame wings leave more negative space than other Legendary cards. At 58 px the crown and torso recede into the violet backdrop. Keep costume and wings; consider a modest tighter crop/edge contrast if revisiting.",
+      "oldSource": "card-root/stock/ravenQueen.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/ravenQueen.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/ravenQueen.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/ravenQueen.webp",
+      "portraitModelSource": "raven-queen-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "ravenQueen",
+        "selected": "/Games/chaos-clash-preview/cards/ravenQueen.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/ravenQueen.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(143, 255, 244), rgb(24, 179, 165))",
+        "aria": "Raven Queen, costs 6 elixir",
+        "rarity": "legendary"
+      },
+      "meanCompressionRgbChangeAt58px": 0.94
+    },
+    {
+      "id": "mechaShark",
+      "name": "Mecha Shark",
+      "rarity": "epic",
+      "class": "Great",
+      "observation": "Long unmistakable snout, teeth and tread read under blue lighting; sharper jaw separation against Lab blue than the close-up stock face on purple.",
+      "oldSource": "card-root/stock/mechaShark.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/mechaShark.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/mechaShark.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/mechaShark.webp",
+      "portraitModelSource": "mecha-shark-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "mechaShark",
+        "selected": "/Games/chaos-clash-preview/cards/mechaShark.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/mechaShark.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(199, 139, 255), rgb(138, 63, 224))",
+        "aria": "Mecha Shark, costs 5 elixir",
+        "rarity": "epic"
+      },
+      "meanCompressionRgbChangeAt58px": 0.9
+    },
+    {
+      "id": "graffitiKid",
+      "name": "Graffiti Kid",
+      "rarity": "epic",
+      "class": "OK",
+      "observation": "Portrait faithfully shows hood, face, shoes and spray tab, but straight-on neutral pose makes the tiny tool secondary. Retain actual character; this is pose/readability, not a wrong asset.",
+      "oldSource": "card-root/stock/graffitiKid.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/graffitiKid.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/graffitiKid.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/graffitiKid.webp",
+      "portraitModelSource": "graffiti-kid-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "graffitiKid",
+        "selected": "/Games/chaos-clash-preview/cards/graffitiKid.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/graffitiKid.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(199, 139, 255), rgb(138, 63, 224))",
+        "aria": "Graffiti Kid, costs 4 elixir",
+        "rarity": "epic"
+      },
+      "meanCompressionRgbChangeAt58px": 0.91
+    },
+    {
+      "id": "skateGoblins",
+      "name": "Skate Goblins",
+      "rarity": "rare",
+      "class": "OK",
+      "observation": "Two correct green stock riders and orange boards can be picked out, but teal-green heads against Park green lose separation at 58 px and in the HUD filter. Highest-value small backdrop adjustment with Firefly Drones.",
+      "oldSource": "card-root/stock/skateGoblins.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/skateGoblins.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/skateGoblins.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/skateGoblins.webp",
+      "portraitModelSource": "skate-goblins-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "skateGoblins",
+        "selected": "/Games/chaos-clash-preview/cards/skateGoblins.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/skateGoblins.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Skate Goblins, costs 3 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 0.92
+    },
+    {
+      "id": "bubbleCannon",
+      "name": "Bubble Cannon",
+      "rarity": "rare",
+      "class": "Great",
+      "observation": "The tilted round barrel and bright bubble eye form one large silhouette; no missing lens, and the nearby turret and tall coil remain distinct despite a cool background.",
+      "oldSource": "card-root/stock/bubbleCannon.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/bubbleCannon.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/bubbleCannon.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/bubbleCannon.webp",
+      "portraitModelSource": "bubble-cannon-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "bubbleCannon",
+        "selected": "/Games/chaos-clash-preview/cards/bubbleCannon.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/bubbleCannon.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Bubble Cannon, costs 4 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 0.89
+    },
+    {
+      "id": "fireflyDrones",
+      "name": "Firefly Drones",
+      "rarity": "common",
+      "class": "OK",
+      "observation": "Two half-blue bodies communicate a different swarm, but the thin wings lose edges against similar-value Park green at 58 px. Darker/desaturated ground around the wing tips would make the biggest small improvement.",
+      "oldSource": "card-root/stock/fireflyDrones.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/fireflyDrones.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/fireflyDrones.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/fireflyDrones.webp",
+      "portraitModelSource": "firefly-drones-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "fireflyDrones",
+        "selected": "/Games/chaos-clash-preview/cards/fireflyDrones.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/fireflyDrones.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(184, 201, 218), rgb(125, 148, 171))",
+        "aria": "Firefly Drones, costs 2 elixir",
+        "rarity": "common"
+      },
+      "meanCompressionRgbChangeAt58px": 0.86
+    },
+    {
+      "id": "pogoBot",
+      "name": "Pogo Bot",
+      "rarity": "common",
+      "class": "Great",
+      "observation": "Eye, round body and the visible yellow spring distinguish the small stock bot even after the collection band; the blue body is an intentional match to the stock stance.",
+      "oldSource": "card-root/stock/pogoBot.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/pogoBot.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/pogoBot.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/pogoBot.webp",
+      "portraitModelSource": "pogo-bot-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "pogoBot",
+        "selected": "/Games/chaos-clash-preview/cards/pogoBot.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/pogoBot.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(184, 201, 218), rgb(125, 148, 171))",
+        "aria": "Pogo Bot, costs 3 elixir",
+        "rarity": "common"
+      },
+      "meanCompressionRgbChangeAt58px": 0.86
+    },
+    {
+      "id": "sabreTooth",
+      "name": "Sabre-tooth",
+      "rarity": "rare",
+      "class": "Great",
+      "observation": "Warm face, separated ivory fangs and cool harness stay clear at reduced size. Slight softer finish than the original yellow tank-cat, but no blur or strong misread.",
+      "oldSource": "card-root/stock/sabreTooth.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/sabreTooth.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/sabreTooth.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/sabreTooth.webp",
+      "portraitModelSource": "sabre-tooth-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "sabreTooth",
+        "selected": "/Games/chaos-clash-preview/cards/sabreTooth.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/sabreTooth.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Sabre-tooth, costs 4 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 1.08
+    },
+    {
+      "id": "ninjaFrog",
+      "name": "Ninja Frog",
+      "rarity": "rare",
+      "class": "Great",
+      "observation": "Saturated lime face, big dark eyes and squat body stand out in spite of green backdrop; not confused with slim paired Skate Goblins.",
+      "oldSource": "card-root/stock/ninjaFrog.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/ninjaFrog.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/ninjaFrog.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/ninjaFrog.webp",
+      "portraitModelSource": "ninja-frog-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "ninjaFrog",
+        "selected": "/Games/chaos-clash-preview/cards/ninjaFrog.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/ninjaFrog.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Ninja Frog, costs 3 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 0.95
+    },
+    {
+      "id": "boomBox",
+      "name": "Boom Box",
+      "rarity": "rare",
+      "class": "Great",
+      "observation": "Front woofer and handle silhouette are unmistakable even in muted pale-blue paint; gives a very different vertical read from Tesla Coil's ribbed tower head.",
+      "oldSource": "card-root/stock/boomBox.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/boomBox.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/boomBox.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/boomBox.webp",
+      "portraitModelSource": "boom-box-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "boomBox",
+        "selected": "/Games/chaos-clash-preview/cards/boomBox.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/boomBox.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Boom Box, costs 4 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 0.91
+    },
+    {
+      "id": "jetpackChimp",
+      "name": "Jetpack Chimp",
+      "rarity": "rare",
+      "class": "Great",
+      "observation": "Big stock expressive face, goggles, side tanks and mitts stay legible. The compressed lower feet are hidden by the collection badge but no useful facial detail is lost.",
+      "oldSource": "card-root/stock/jetpackChimp.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/jetpackChimp.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/jetpackChimp.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/jetpackChimp.webp",
+      "portraitModelSource": "jetpack-chimp-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "jetpackChimp",
+        "selected": "/Games/chaos-clash-preview/cards/jetpackChimp.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/jetpackChimp.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Jetpack Chimp, costs 4 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 1.01
+    },
+    {
+      "id": "woollyMammoth",
+      "name": "Woolly Mammoth",
+      "rarity": "epic",
+      "class": "Great",
+      "observation": "Low-profile trunk, curved tusks and broad blue armored back clearly show the mammoth instead of the old front-heavy crop. Warm head contrast holds at 58 px.",
+      "oldSource": "card-root/stock/woollyMammoth.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/woollyMammoth.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/woollyMammoth.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/woollyMammoth.webp",
+      "portraitModelSource": "woolly-mammoth-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "woollyMammoth",
+        "selected": "/Games/chaos-clash-preview/cards/woollyMammoth.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/woollyMammoth.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(199, 139, 255), rgb(138, 63, 224))",
+        "aria": "Woolly Mammoth, costs 6 elixir",
+        "rarity": "epic"
+      },
+      "meanCompressionRgbChangeAt58px": 0.95
+    },
+    {
+      "id": "timeWarp",
+      "name": "Time Warp",
+      "rarity": "epic",
+      "class": "Great",
+      "observation": "The large yellow clock and clean orbit keep their face clear at 58 px. Distinguishable from the circular Gravity Well immediately.",
+      "oldSource": "card-root/stock/timeWarp.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/timeWarp.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/timeWarp.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/timeWarp.webp",
+      "portraitModelSource": "original painted spell",
+      "currentModelPipeline": "spell",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "timeWarp",
+        "selected": "/Games/chaos-clash-preview/cards/timeWarp.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/timeWarp.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(199, 139, 255), rgb(138, 63, 224))",
+        "aria": "Time Warp, costs 2 elixir",
+        "rarity": "epic"
+      },
+      "meanCompressionRgbChangeAt58px": 1.0
+    },
+    {
+      "id": "thunderRhino",
+      "name": "Thunder Rhino",
+      "rarity": "legendary",
+      "class": "OK",
+      "observation": "Rhino profile, double horns and cyan leading edge remain right; pale body over bright orange lighting looks washed beside most Legendary cards. Worth preserving unless a palette pass is already planned.",
+      "oldSource": "card-root/stock/thunderRhino.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/thunderRhino.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/thunderRhino.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/thunderRhino.webp",
+      "portraitModelSource": "thunder-rhino-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "thunderRhino",
+        "selected": "/Games/chaos-clash-preview/cards/thunderRhino.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/thunderRhino.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(143, 255, 244), rgb(24, 179, 165))",
+        "aria": "Thunder Rhino, costs 5 elixir",
+        "rarity": "legendary"
+      },
+      "meanCompressionRgbChangeAt58px": 1.04
+    },
+    {
+      "id": "phoenix",
+      "name": "Phoenix",
+      "rarity": "mythic",
+      "class": "Great",
+      "observation": "Warm bird mass and one strong angular wing read better than the old sharp crop; no identity or hue confusion with the cooler Storm Wyrm.",
+      "oldSource": "card-root/stock/phoenix.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/phoenix.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/phoenix.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/phoenix.webp",
+      "portraitModelSource": "phoenix-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "phoenix",
+        "selected": "/Games/chaos-clash-preview/cards/phoenix.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/phoenix.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(90deg, rgb(255, 79, 216), rgb(122, 92, 255), rgb(47, 243, 255))",
+        "aria": "Phoenix, costs 6 elixir",
+        "rarity": "mythic"
+      },
+      "meanCompressionRgbChangeAt58px": 0.93
+    },
+    {
+      "id": "mushroomMob",
+      "name": "Mushroom Mob",
+      "rarity": "common",
+      "class": "Great",
+      "observation": "Very clear cap, white polka-dot pattern and little face give one unmistakable size-readable silhouette; the larger stock cap-only crop no longer obscures the face.",
+      "oldSource": "card-root/stock/mushroomMob.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/mushroomMob.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/mushroomMob.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/mushroomMob.webp",
+      "portraitModelSource": "mushroom-mob-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "mushroomMob",
+        "selected": "/Games/chaos-clash-preview/cards/mushroomMob.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/mushroomMob.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(184, 201, 218), rgb(125, 148, 171))",
+        "aria": "Mushroom Mob, costs 2 elixir",
+        "rarity": "common"
+      },
+      "meanCompressionRgbChangeAt58px": 0.91
+    },
+    {
+      "id": "skyHarpoon",
+      "name": "Sky Harpoon",
+      "rarity": "rare",
+      "class": "Great",
+      "observation": "Thin angled weapon has a strong diagonal over a wide stable platform; blue flag and metallic tube are identifiable in actual stock stance.",
+      "oldSource": "card-root/stock/skyHarpoon.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/skyHarpoon.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/skyHarpoon.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/skyHarpoon.webp",
+      "portraitModelSource": "sky-harpoon-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "skyHarpoon",
+        "selected": "/Games/chaos-clash-preview/cards/skyHarpoon.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/skyHarpoon.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Sky Harpoon, costs 3 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 1.0
+    },
+    {
+      "id": "mirrorKnight",
+      "name": "Mirror Knight",
+      "rarity": "legendary",
+      "class": "Great",
+      "observation": "Tall blue crest, shield and bright face form a unique staged silhouette; no important crest is cropped inside the Legendary frame at 72 px.",
+      "oldSource": "card-root/stock/mirrorKnight.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/mirrorKnight.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/mirrorKnight.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/mirrorKnight.webp",
+      "portraitModelSource": "mirror-knight-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "mirrorKnight",
+        "selected": "/Games/chaos-clash-preview/cards/mirrorKnight.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/mirrorKnight.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(143, 255, 244), rgb(24, 179, 165))",
+        "aria": "Mirror Knight, costs 5 elixir",
+        "rarity": "legendary"
+      },
+      "meanCompressionRgbChangeAt58px": 1.01
+    },
+    {
+      "id": "snowballRoller",
+      "name": "Snowball Roller",
+      "rarity": "epic",
+      "class": "OK",
+      "observation": "Cool goggles and arms stay visible over the dominant white snowball. Level band's top edge hides the ball's lower curve in collection and the large white shape is the brightest character element; role still reads.",
+      "oldSource": "card-root/stock/snowballRoller.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/snowballRoller.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/snowballRoller.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/snowballRoller.webp",
+      "portraitModelSource": "snowball-roller-high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "snowballRoller",
+        "selected": "/Games/chaos-clash-preview/cards/snowballRoller.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/snowballRoller.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(199, 139, 255), rgb(138, 63, 224))",
+        "aria": "Snowball Roller, costs 4 elixir",
+        "rarity": "epic"
+      },
+      "meanCompressionRgbChangeAt58px": 0.9
+    },
+    {
+      "id": "lanternGhost",
+      "name": "Lantern Ghost",
+      "rarity": "rare",
+      "class": "Great",
+      "observation": "Off-white ghost trail, blue cap and warm lamp form three different value shapes. Clearly differentiated from the pale Snowball Roller.",
+      "oldSource": "card-root/stock/lanternGhost.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/lanternGhost.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/lanternGhost.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/lanternGhost.webp",
+      "portraitModelSource": "lantern-ghost.high.glb",
+      "currentModelPipeline": "astra",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "lanternGhost",
+        "selected": "/Games/chaos-clash-preview/cards/lanternGhost.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/lanternGhost.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Lantern Ghost, costs 3 elixir",
+        "rarity": "rare"
+      },
+      "meanCompressionRgbChangeAt58px": 0.91
+    },
+    {
+      "id": "beehive",
+      "name": "Beehive",
+      "rarity": "epic",
+      "class": "Great",
+      "observation": "Orange hive tiers have clear, regular contour on green, and bee/tool dots are secondary rather than required for identification. Correct Epic version.",
+      "oldSource": "card-root/stock/beehive.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/beehive.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/beehive.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/beehive.webp",
+      "portraitModelSource": "beehive-game-blue.glb",
+      "currentModelPipeline": "built-in",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "beehive",
+        "selected": "/Games/chaos-clash-preview/cards/beehive.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/beehive.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(199, 139, 255), rgb(138, 63, 224))",
+        "aria": "Beehive, costs 4 elixir",
+        "rarity": "epic"
+      },
+      "meanCompressionRgbChangeAt58px": 0.95
+    },
+    {
+      "id": "tarPit",
+      "name": "Tar Pit",
+      "rarity": "common",
+      "class": "OK",
+      "observation": "Dark bowl is clearly different from the old tilted icon but lower tar interior flattens in collection as the orange cone is the brightest isolated cue. Keep the puddle but any later touch-up can brighten the near rim rather than the whole card.",
+      "oldSource": "card-root/stock/tarPit.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/tarPit.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/tarPit.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/tarPit.webp",
+      "portraitModelSource": "original painted spell",
+      "currentModelPipeline": "spell",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "tarPit",
+        "selected": "/Games/chaos-clash-preview/cards/tarPit.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/tarPit.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(184, 201, 218), rgb(125, 148, 171))",
+        "aria": "Tar Pit, costs 2 elixir",
+        "rarity": "common"
+      },
+      "meanCompressionRgbChangeAt58px": 0.9
+    },
+    {
+      "id": "healingRain",
+      "name": "Healing Rain",
+      "rarity": "epic",
+      "class": "Great",
+      "observation": "Bright mint medical core and cloud communicate restorative rain together, rather than the old lookalike stock spell cloud. Lower drops under the level band do not change its identity.",
+      "oldSource": "card-root/stock/healingRain.png",
+      "oldCommit": "d6ca7216cd99d1fa37c70e898495259d59dbb5b5",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/portraits/healingRain.png",
+      "approvedBranch": "art/astra-card-portraits",
+      "localPreviewPath": "apps/chaos-clash/public/cards/healingRain.webp",
+      "deployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/healingRain.webp",
+      "portraitModelSource": "original painted spell",
+      "currentModelPipeline": "spell",
+      "imagesMatchBranch": true,
+      "runtime": {
+        "id": "healingRain",
+        "selected": "/Games/chaos-clash-preview/cards/healingRain.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/healingRain.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(199, 139, 255), rgb(138, 63, 224))",
+        "aria": "Healing Rain, costs 3 elixir",
+        "rarity": "epic"
+      },
+      "meanCompressionRgbChangeAt58px": 1.04
+    }
+  ],
+  "frameRows": [
+    {
+      "id": "frame/common",
+      "rarity": "common",
+      "class": "Great",
+      "observation": "Old steel-blue CSS line replaced by blue enamel edges and one small footer round rivet. At native scale top/side blue read cleanly; the neutral gray Level badge covers the low rivet in the collection slot.",
+      "oldSource": "apps/chaos-clash/src/ui/style.css @ d6ca721; legacy CSS .cc-card.r-common",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/frames/common.svg",
+      "approvedRaster": "apps/chaos-clash/art-astra/cards/frames/common.png",
+      "representativeDeployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/scrapBot.webp",
+      "proof": "rarity-frame-comparison.jpg",
+      "native": {
+        "id": "scrapBot",
+        "selected": "/Games/chaos-clash-preview/cards/scrapBot.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/scrapBot.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          68.25,
+          85.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.06,
+          57.94,
+          62.13,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(184, 201, 218), rgb(125, 148, 171))",
+        "aria": "Scrap Bot, costs 2 elixir",
+        "rarity": "common"
+      }
+    },
+    {
+      "id": "frame/rare",
+      "rarity": "rare",
+      "class": "OK",
+      "observation": "Old amber CSS line replaced by aqua notches and a pointed down-chevron. Correct packed frame selected, but the legacy orange Level badge directly contradicts the aqua tier and obscures its bottom chevron.",
+      "oldSource": "apps/chaos-clash/src/ui/style.css @ d6ca721; legacy CSS .cc-card.r-rare",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/frames/rare.svg",
+      "approvedRaster": "apps/chaos-clash/art-astra/cards/frames/rare.png",
+      "representativeDeployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/turret.webp",
+      "proof": "rarity-frame-comparison.jpg",
+      "native": {
+        "id": "turret",
+        "selected": "/Games/chaos-clash-preview/cards/turret.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/turret.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          68.25,
+          85.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.06,
+          57.94,
+          62.13,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(255, 190, 92), rgb(224, 128, 30))",
+        "aria": "Turret, costs 3 elixir",
+        "rarity": "rare"
+      }
+    },
+    {
+      "id": "frame/epic",
+      "rarity": "epic",
+      "class": "Great",
+      "observation": "Old thick violet rim is now faceted orchid with a kite/diamond footer. Violet Level badge agrees with the top/side palette; collection footer shape is mostly covered, not lost in the WebP.",
+      "oldSource": "apps/chaos-clash/src/ui/style.css @ d6ca721; legacy CSS .cc-card.r-epic",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/frames/epic.svg",
+      "approvedRaster": "apps/chaos-clash/art-astra/cards/frames/epic.png",
+      "representativeDeployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hacker.webp",
+      "proof": "rarity-frame-comparison.jpg",
+      "native": {
+        "id": "hacker",
+        "selected": "/Games/chaos-clash-preview/cards/hacker.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/hacker.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(199, 139, 255), rgb(138, 63, 224))",
+        "aria": "Hacker, costs 4 elixir",
+        "rarity": "epic"
+      }
+    },
+    {
+      "id": "frame/legendary",
+      "rarity": "legendary",
+      "class": "OK",
+      "observation": "Old teal CSS line replaced by pronounced gold bevel, side ornaments and crown footer. The legacy teal badge fights the new gold edge and obscures the crown. Gold reads especially cleanly in the approved resource and unmasked card.",
+      "oldSource": "apps/chaos-clash/src/ui/style.css @ d6ca721; legacy CSS .cc-card.r-legendary",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/frames/legendary.svg",
+      "approvedRaster": "apps/chaos-clash/art-astra/cards/frames/legendary.png",
+      "representativeDeployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/cyberYeti.webp",
+      "proof": "rarity-frame-comparison.jpg",
+      "native": {
+        "id": "cyberYeti",
+        "selected": "/Games/chaos-clash-preview/cards/cyberYeti.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/cyberYeti.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(rgb(143, 255, 244), rgb(24, 179, 165))",
+        "aria": "Cyber Yeti, costs 6 elixir",
+        "rarity": "legendary"
+      }
+    },
+    {
+      "id": "frame/mythic",
+      "rarity": "mythic",
+      "class": "Great",
+      "observation": "Rose/aqua corner facets replace the old generic animated spectrum rim. Highest tier remains obvious from the paired saturated edge colors; the gradient Level badge covers the footer spark in collection, but does not clip the subject.",
+      "oldSource": "apps/chaos-clash/src/ui/style.css @ d6ca721; legacy CSS .cc-card.r-mythic",
+      "approvedSource": "apps/chaos-clash/art-astra/cards/frames/mythic.svg",
+      "approvedRaster": "apps/chaos-clash/art-astra/cards/frames/mythic.png",
+      "representativeDeployed": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/junkGolem.webp",
+      "proof": "rarity-frame-comparison.jpg",
+      "native": {
+        "id": "junkGolem",
+        "selected": "/Games/chaos-clash-preview/cards/junkGolem.webp",
+        "currentSrc": "https://gsz9dypv4f-ship-it.github.io/Games/chaos-clash-preview/cards/junkGolem.webp",
+        "loaded": true,
+        "natural": [
+          384,
+          480
+        ],
+        "displayed": [
+          72.25,
+          90.3125
+        ],
+        "filter": "drop-shadow(rgba(13, 18, 48, 0.85) 0px 2px 0px)",
+        "objectFit": "contain",
+        "levelBandRect": [
+          3.25,
+          62.8,
+          65.75,
+          25
+        ],
+        "levelBandBg": "linear-gradient(90deg, rgb(255, 79, 216), rgb(122, 92, 255), rgb(47, 243, 255))",
+        "aria": "Junk Golem, costs 6 elixir",
+        "rarity": "mythic"
+      }
+    }
+  ]
+}

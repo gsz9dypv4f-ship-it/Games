@@ -1,3 +1,6 @@
+import { NEXT_ARENA_CARDS } from './expansionNextCatalogue';
+import './godCards'; // registers the GOD cards (Reactor Rex) wherever the sim, chests or codes are used
+import type { QuestJournal } from './questJournal';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║  CHAOS CLASH - ECONOMY & PROGRESSION DATA + RULES                    ║
 // ║  Rarities, upgrade costs, player XP, arenas, chests, trophies, the   ║
@@ -59,7 +62,7 @@ export const LOSS_XP = 4;
 // ------------------------------------------------------------------ arenas
 
 export interface ArenaDef {
-  id: 'sunny' | 'neon' | 'junkyard' | 'alien' | 'lab';
+  id: 'sunny' | 'neon' | 'junkyard' | 'alien' | 'lab' | 'glacier-relay' | 'sunken-foundry' | 'crownfall-citadel' | 'thunder-mesa' | 'celestial-observatory';
   name: string;
   /** trophies needed */
   trophies: number;
@@ -68,18 +71,30 @@ export interface ArenaDef {
 }
 
 export const ARENAS: ArenaDef[] = [
-  { id: 'sunny', name: 'Sunny Park', trophies: 0, cards: ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider', 'fireflyDrones', 'pogoBot', 'jetpackChimp', 'mushroomMob'] },
-  { id: 'neon', name: 'Neon Rooftop', trophies: 400, cards: ['hacker', 'rocketKid', 'ratPack', 'skateGoblins', 'graffitiKid', 'ninjaFrog', 'boomBox', 'lanternGhost', 'tarPit'] },
-  { id: 'junkyard', name: 'Junkyard', trophies: 1000, cards: ['gooMonster', 'teslaCoil', 'junkGolem', 'bubbleCannon', 'mechaShark', 'sabreTooth', 'woollyMammoth', 'skyHarpoon', 'snowballRoller'] },
-  { id: 'alien', name: 'Alien World', trophies: 2000, cards: ['portal', 'gravityWell', 'octoOverlord', 'stormWyrm', 'ravenQueen', 'timeWarp', 'thunderRhino', 'beehive', 'healingRain'] },
-  { id: 'lab', name: 'Lab', trophies: 3500, cards: ['mechTitan', 'meteorStrike', 'cyberYeti', 'voidColossus', 'phoenix', 'mirrorKnight'] },
+  { id: 'sunny', name: 'Sunny Park', trophies: 0, cards: ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider', 'fireflyDrones', 'pogoBot', 'jetpackChimp', 'mushroomMob', 'uTurnSiren'] },
+  { id: 'neon', name: 'Neon Rooftop', trophies: 400, cards: ['hacker', 'rocketKid', 'ratPack', 'skateGoblins', 'graffitiKid', 'ninjaFrog', 'boomBox', 'lanternGhost', 'tarPit', 'pinballPunk', 'floorIsLava'] },
+  { id: 'junkyard', name: 'Junkyard', trophies: 1000, cards: ['gooMonster', 'teslaCoil', 'junkGolem', 'bubbleCannon', 'mechaShark', 'sabreTooth', 'woollyMammoth', 'skyHarpoon', 'snowballRoller', 'grudgeGorilla', 'boomerangBakery'] },
+  { id: 'alien', name: 'Alien World', trophies: 2000, cards: ['portal', 'gravityWell', 'octoOverlord', 'stormWyrm', 'ravenQueen', 'timeWarp', 'thunderRhino', 'beehive', 'healingRain', 'mimicMuncher', 'wreckingDuchess'] },
+  { id: 'lab', name: 'Lab', trophies: 3500, cards: ['mechTitan', 'meteorStrike', 'cyberYeti', 'voidColossus', 'phoenix', 'mirrorKnight', 'riftjawLeviathan'] },
+  { id: 'glacier-relay', name: 'Glacier Relay', trophies: 5300, cards: [] },
+  { id: 'sunken-foundry', name: 'Sunken Foundry', trophies: 7400, cards: [] },
+  { id: 'crownfall-citadel', name: 'Crownfall Citadel', trophies: 9800, cards: [] },
+  { id: 'thunder-mesa', name: 'Thunder Mesa', trophies: 12500, cards: [] },
+  { id: 'celestial-observatory', name: 'Celestial Observatory', trophies: 15500, cards: [] },
 ];
+for (const [card, arena] of NEXT_ARENA_CARDS) ARENAS[arena]!.cards.push(card);
 /** the cards a new player owns (Commons + 2 Rares) */
 export const STARTER_CARDS: CardId[] = ['scrapBot', 'alienSwarm', 'streetBrawler', 'laserDrone', 'turret', 'plasmaBomb'];
 /** the tutorial's first chest completes the deck with these two */
 export const TUTORIAL_CARDS: CardId[] = ['freezePulse', 'raptorRider'];
 export const STARTER_DECK: CardId[] = [...STARTER_CARDS, ...TUTORIAL_CARDS];
 
+/** Arena used to scale rewards: full steps up to Lab (index 4), then a quarter step per arena,
+ *  so the frontier arenas grow gently (arena-10 Gold: ~87 cards, not 132). Owner decision 2026-12-07. */
+export const REWARD_FULL_STEPS = 4;
+export const REWARD_STEP_ABOVE_LAB = 0.25;
+export const rewardArena = (arena: number) =>
+  Math.min(arena, REWARD_FULL_STEPS) + Math.max(0, arena - REWARD_FULL_STEPS) * REWARD_STEP_ABOVE_LAB;
 export const arenaIndex = (trophies: number) => {
   let i = 0;
   for (let k = 0; k < ARENAS.length; k++) if (trophies >= ARENAS[k].trophies) i = k;
@@ -166,29 +181,57 @@ export interface ChestReward {
   cards: Array<{ card: CardId; count: number; rarity: CardRarity; isNew: boolean }>;
 }
 
-/** Roll a chest's contents. Seeded, so the same profile + chest number always gives the same result. */
+/** Cards with their own chest drop chance per chest kind (the GOD card Reactor Rex). The roll is
+ *  always made, so registering the card later doesn't change what other chests give; a hit only
+ *  drops the card once it is in the game. */
+export const SPECIAL_DROPS: ReadonlyArray<{ card: string; chance: Partial<Record<ChestKind, number>> }> = [
+  { card: 'reactorRex', chance: { chaos: 0.005, legendary: 0.001 } },
+];
+/** a card you don't own yet is this many times likelier to be picked (within its rarity) */
+export const NEW_CARD_BOOST = 3;
+/** every card a chest can give, whatever the arena (arena only scales the amounts) */
+export const chestPool = (): CardId[] => CARD_IDS.filter((c) => !CARDS[c].dev && CARDS[c].rarity !== 'god');
+
+/** Roll a chest's contents. Seeded, so the same profile + chest number always gives the same result.
+ *  Any card can drop in any arena; cards not owned yet get a NEW_CARD_BOOST. */
 export function rollChest(kind: ChestKind, arena: number, seed: number, owned: ReadonlySet<CardId> = new Set()): ChestReward {
   const d = CHESTS[kind];
   const rng = new Rng((seed ^ 0x51ed27) >>> 0);
   const between = ([a, b]: [number, number]) => a + rng.int(b - a + 1);
-  const arenaK = 1 + arena * 0.6;
+  const step = rewardArena(arena);
+  const arenaK = 1 + step * 0.6;
   const coins = Math.round(between(d.coins) * arenaK);
   const gems = between(d.gems);
-  let total = d.cards + d.cardsPerArena * arena;
-  const pool = cardPool(arena);
+  let total = Math.round(d.cards + d.cardsPerArena * step);
+  const pool = chestPool();
+  const special = new Set(SPECIAL_DROPS.map((s) => s.card));
   const byRarity = (r: CardRarity) => pool.filter((c) => CARDS[c].rarity === r);
   const out: ChestReward['cards'] = [];
-  const add = (r: CardRarity, n: number) => {
-    let list = byRarity(r);
-    if (r === 'god') list = CARD_IDS.filter((c) => CARDS[c].rarity === 'god'); // GOD cards only come from Chaos Chests, any arena
-    if (!list.length || n <= 0) return false;
-    const card = list[rng.int(list.length)];
+  const pick = (list: CardId[]) => {
+    // weighted: unowned cards (and not already in this chest) count NEW_CARD_BOOST times
+    const w = list.map((c) => (owned.has(c) || out.some((s) => s.card === c) ? 1 : NEW_CARD_BOOST));
+    let x = rng.next() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < list.length; i++) { x -= w[i]; if (x < 0) return list[i]; }
+    return list[list.length - 1];
+  };
+  const put = (card: CardId, n: number, r: CardRarity) => {
     const have = out.find((s) => s.card === card);
     if (have) have.count += n; else out.push({ card, count: n, rarity: r, isNew: !owned.has(card) });
     total -= n;
+  };
+  const add = (r: CardRarity, n: number) => {
+    let list = byRarity(r);
+    // GOD cards only come from Chaos Chests; ones with their own SPECIAL_DROPS chance only from that
+    if (r === 'god') list = CARD_IDS.filter((c) => CARDS[c].rarity === 'god' && !CARDS[c].dev && !special.has(c));
+    if (!list.length || n <= 0) return false;
+    put(pick(list), n, r);
     return true;
   };
-  // special drops first (each one card)
+  for (const s of SPECIAL_DROPS) {
+    const hit = rng.next() < (s.chance[kind] ?? 0);
+    if (hit && s.card in CARDS) put(s.card as CardId, 1, CARDS[s.card as CardId].rarity);
+  }
+  // other special drops (each one card)
   if (d.godChance > 0 && rng.next() < d.godChance) add('god', 1);
   if (d.mythicChance > 0 && rng.next() < d.mythicChance) add('mythic', 1);
   if (d.guaranteed === 'legendary' || rng.next() < d.legendaryChance) add('legendary', 1) || add('epic', 2);
@@ -219,7 +262,49 @@ export type RoadReward =
   | { type: 'arena'; arena: number }
   | { type: 'cosmetic'; id: string };
 
-export interface Cosmetic { id: string; kind: 'towerSkin' | 'cardBack'; name: string; colors: [string, string] }
+export type CosmeticArena = ArenaDef['id'];
+export interface Cosmetic {
+  id: string;
+  kind: 'towerSkin' | 'cardBack' | 'badge' | 'emote';
+  name: string;
+  colors: [string, string];
+  /** An arena-only skin. Original Trophy Road skins still work in all arenas. */
+  arena?: CosmeticArena;
+  /** Eligibility from relay-verified leaderboard trophies, not migrated progress. */
+  verifiedTrophies?: number;
+  chestKinds?: readonly ChestKind[];
+  achievement?: string;
+  /** Edition-specific, server-verified Season Pass reward. */
+  seasonEdition?: number;
+}
+
+export interface CosmeticLoadout {
+  towerSkin: string;
+  cardBack: string;
+  badge: string;
+  emoteSlots: string[];
+  arenaSkins: Partial<Record<CosmeticArena, string>>;
+}
+export interface PlayerCosmetics extends CosmeticLoadout { owned: string[] }
+
+export const defaultCosmetics = (): PlayerCosmetics => ({
+  owned: ['skin.classic', 'back.classic', 'badge.none'],
+  towerSkin: 'skin.classic', cardBack: 'back.classic', badge: 'badge.none', arenaSkins: {}, emoteSlots: [],
+});
+/** Earned arena pennants. Armor remains faction-coloured. */
+export const FRONTIER_TOWER_SKINS: readonly Cosmetic[] = [
+  { id: 'skin.glacier-relay.aurora-pennant', kind: 'towerSkin', arena: 'glacier-relay', name: 'Aurora Pennant', colors: ['#8be8f9', '#5269aa'], verifiedTrophies: 5300 },
+  { id: 'skin.glacier-relay.relay-lantern', kind: 'towerSkin', arena: 'glacier-relay', name: 'Relay Lantern', colors: ['#ffc776', '#427fbd'], verifiedTrophies: 6200 },
+  { id: 'skin.sunken-foundry.tide-guard', kind: 'towerSkin', arena: 'sunken-foundry', name: 'Tide Guard', colors: ['#75e6be', '#57415a'], verifiedTrophies: 7400 },
+  { id: 'skin.sunken-foundry.brass-valve', kind: 'towerSkin', arena: 'sunken-foundry', name: 'Brass Valve', colors: ['#ffc567', '#4b8c7b'], verifiedTrophies: 8500 },
+  { id: 'skin.crownfall-citadel.court-pennant', kind: 'towerSkin', arena: 'crownfall-citadel', name: 'Court Pennant', colors: ['#ffcf65', '#624577'], verifiedTrophies: 9800 },
+  { id: 'skin.crownfall-citadel.aqueduct-order', kind: 'towerSkin', arena: 'crownfall-citadel', name: 'Aqueduct Order', colors: ['#9ae7f5', '#955446'], verifiedTrophies: 11100 },
+  { id: 'skin.thunder-mesa.storm-marshal', kind: 'towerSkin', arena: 'thunder-mesa', name: 'Storm Marshal', colors: ['#f7a374', '#593a76'], verifiedTrophies: 12500 },
+  { id: 'skin.thunder-mesa.copper-signal', kind: 'towerSkin', arena: 'thunder-mesa', name: 'Copper Signal', colors: ['#ffcb73', '#5c5cad'], verifiedTrophies: 14000 },
+  { id: 'skin.celestial-observatory.starlight-pennant', kind: 'towerSkin', arena: 'celestial-observatory', name: 'Starlight Pennant', colors: ['#bdaaff', '#364faf'], verifiedTrophies: 15500 },
+  { id: 'skin.celestial-observatory.golden-orbit', kind: 'towerSkin', arena: 'celestial-observatory', name: 'Golden Orbit', colors: ['#f8d687', '#5a4690'], verifiedTrophies: 17400 },
+];
+
 export const COSMETICS: Cosmetic[] = [
   { id: 'skin.classic', kind: 'towerSkin', name: 'Classic', colors: ['#2f9bff', '#ffffff'] },
   { id: 'skin.gold', kind: 'towerSkin', name: 'Gold Trim', colors: ['#ffcf3a', '#7a4a00'] },
@@ -229,9 +314,85 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'back.bolt', kind: 'cardBack', name: 'Lightning', colors: ['#6d2c9e', '#ffcf4a'] },
   { id: 'back.circuit', kind: 'cardBack', name: 'Circuit', colors: ['#0e5a4a', '#3df0e0'] },
   { id: 'back.lab', kind: 'cardBack', name: 'Lab Hazard', colors: ['#202430', '#ffd84a'] },
+  { id: 'skin.sunny.kite', kind: 'towerSkin', arena: 'sunny', name: 'Kite Parade', colors: ['#ffd858', '#e65e8a'], verifiedTrophies: 40 },
+  { id: 'skin.sunny.fountain', kind: 'towerSkin', arena: 'sunny', name: 'Fountain Guard', colors: ['#66eee2', '#2746b5'], verifiedTrophies: 180 },
+  { id: 'skin.neon.arcade', kind: 'towerSkin', arena: 'neon', name: 'Arcade Ace', colors: ['#ff66cd', '#504de9'], verifiedTrophies: 400 },
+  { id: 'skin.neon.pixel', kind: 'towerSkin', arena: 'neon', name: 'Pixel Blast', colors: ['#fbd852', '#653bb7'], verifiedTrophies: 700 },
+  { id: 'skin.junkyard.derrick', kind: 'towerSkin', arena: 'junkyard', name: 'Derrick Crew', colors: ['#ffbf4c', '#813b44'], verifiedTrophies: 1000 },
+  { id: 'skin.junkyard.rally', kind: 'towerSkin', arena: 'junkyard', name: 'Scrap Rally', colors: ['#fb9159', '#5a3ba2'], verifiedTrophies: 1500 },
+  { id: 'skin.alien.crystal', kind: 'towerSkin', arena: 'alien', name: 'Crystal Crown', colors: ['#d291ff', '#502aac'], verifiedTrophies: 2000 },
+  { id: 'skin.alien.spore', kind: 'towerSkin', arena: 'alien', name: 'Spore Patrol', colors: ['#c6f55f', '#6350b6'], verifiedTrophies: 2600 },
+  { id: 'skin.lab.reactor', kind: 'towerSkin', arena: 'lab', name: 'Reactor Core', colors: ['#90fba2', '#304f98'], verifiedTrophies: 3500 },
+  { id: 'skin.lab.cryostat', kind: 'towerSkin', arena: 'lab', name: 'Cryostat', colors: ['#82f5ff', '#7954c4'], verifiedTrophies: 4200 },
+  { id: 'back.rally', kind: 'cardBack', name: 'Rally Stripe', colors: ['#ffb34a', '#9f4146'], verifiedTrophies: 40, chestKinds: ['gold'] },
+  { id: 'back.starfield', kind: 'cardBack', name: 'Starfield', colors: ['#795eea', '#ffd867'], verifiedTrophies: 2200 },
+  { id: 'back.reactor', kind: 'cardBack', name: 'Reactor Seal', colors: ['#47d8aa', '#20538f'], verifiedTrophies: 1000, chestKinds: ['legendary', 'chaos'] },
+  { id: 'badge.none', kind: 'badge', name: 'No badge', colors: ['#8298bb', '#233a72'] },
+  { id: 'badge.rival', kind: 'badge', name: 'Rising Rival', colors: ['#9abadf', '#2b5ab4'], verifiedTrophies: 40 },
+  { id: 'badge.ace', kind: 'badge', name: 'Arena Ace', colors: ['#ffcb49', '#b0612f'], verifiedTrophies: 400, achievement: 'cosmeticAce' },
+  { id: 'badge.chaos', kind: 'badge', name: 'Chaos Champion', colors: ['#ff88de', '#813bd4'], verifiedTrophies: 2000, achievement: 'cosmeticChaos' },
+  { id: 'skin.season.arcade-crown', kind: 'towerSkin', name: 'Arcade Crown', colors: ['#b654f6', '#ffe887'], seasonEdition: 0 },
+  { id: 'neonarcadesalute', kind: 'emote', name: 'Arcade Salute', colors: ['#67ecff', '#aa4cf2'], seasonEdition: 0 },
+  { id: 'skin.season.copper-shift', kind: 'towerSkin', name: 'Copper Shift', colors: ['#f99444', '#5af0c9'], seasonEdition: 1 },
+  { id: 'junkyardbonk', kind: 'emote', name: 'Scrap Bonk', colors: ['#f88c40', '#ffe080'], seasonEdition: 1 },
+  { id: 'skin.season.spore-night', kind: 'towerSkin', name: 'Spore Night', colors: ['#b85ef2', '#c4ff79'], seasonEdition: 2 },
+  { id: 'alienblinks', kind: 'emote', name: 'Alien Blinks', colors: ['#c2ff64', '#a368f4'], seasonEdition: 2 },
+  { id: 'skin.season.ionic-leak', kind: 'towerSkin', name: 'Ionic Leak', colors: ['#42e4e3', '#f7d36e'], seasonEdition: 3 },
+  { id: 'labboil', kind: 'emote', name: 'Lab Boil', colors: ['#78fcce', '#577cea'], seasonEdition: 3 },
+  { id: 'yeticheer', kind: 'emote', name: 'Yeti Cheer', colors: ['#a1efff', '#3166bc'], verifiedTrophies: 90 },
+  { id: 'overload', kind: 'emote', name: 'Overload', colors: ['#ffac51', '#db4f8c'], verifiedTrophies: 180, chestKinds: ['gold'], achievement: 'cosmeticOverload' },
+  ...FRONTIER_TOWER_SKINS,
 ];
 
-export const TROPHY_ROAD: Array<{ trophies: number; reward: RoadReward }> = [
+export const cosmeticById = (id: unknown): Cosmetic | undefined => typeof id === 'string' ? COSMETICS.find((c) => c.id === id) : undefined;
+
+export const FREE_EMOTES = ['laugh', 'wow', 'angry', 'gg', 'cry', 'cool', 'think', 'chaos'] as const;
+const INITIAL_EMOTES = ['laugh', 'wow', 'angry', 'gg'] as const;
+export function isFreeEmote(id: unknown): boolean { return (FREE_EMOTES as readonly unknown[]).includes(id); }
+export function isEarnableEmote(id: unknown): boolean { return cosmeticById(id)?.kind === 'emote'; }
+export function canEquipEmote(p: Profile, id: unknown): id is string {
+  return typeof id === 'string' && (isFreeEmote(id) || (isEarnableEmote(id) && p.cosmetics.owned.includes(id)));
+}
+export function equippedEmotes(p: Profile): string[] {
+  const ids = p.cosmetics.emoteSlots.length ? p.cosmetics.emoteSlots : (p.emotes ?? INITIAL_EMOTES).filter(isFreeEmote);
+  const legal = ids.filter((id) => canEquipEmote(p, id));
+  return legal.length ? legal : [...INITIAL_EMOTES];
+}
+export function equipEmoteSlots(p: Profile, ids: unknown): string | null {
+  if (!Array.isArray(ids) || !ids.length || ids.length > 4 || new Set(ids).size !== ids.length) return 'choose one to four different emotes';
+  if (!ids.every((id) => canEquipEmote(p, id))) return 'emote not earned';
+  p.cosmetics.emoteSlots = ids.slice();
+  return null;
+}
+
+export function grantChestCosmetics(p: Profile, kind: ChestKind, verifiedTrophies = 0): string[] {
+  const newlyEarned = COSMETICS.filter((c) => c.chestKinds?.includes(kind)
+    && verifiedTrophies >= (c.verifiedTrophies ?? Infinity) && !p.cosmetics.owned.includes(c.id)).map((c) => c.id);
+  p.cosmetics.owned.push(...newlyEarned);
+  return newlyEarned;
+}
+
+export function equipCosmetic(p: Profile, id: unknown, arena?: unknown): string | null {
+  const c = cosmeticById(id);
+  if (!c) return 'unknown cosmetic';
+  if (c.kind === 'emote') return 'equip an emote in the reaction tray';
+  if (!p.cosmetics.owned.includes(c.id)) return 'cosmetic not earned';
+  if (arena !== undefined && !ARENAS.some((a) => a.id === arena)) return 'unknown arena';
+  if (c.kind !== 'towerSkin' && arena !== undefined) return 'not an arena cosmetic';
+  if (c.arena && c.arena !== arena) return 'wrong arena for skin';
+  if (c.kind === 'towerSkin' && arena !== undefined) p.cosmetics.arenaSkins[arena as CosmeticArena] = c.id;
+  else p.cosmetics[c.kind] = c.id;
+  return null;
+}
+
+/** Aura/pennant trims are cosmetic only; retain the team's main armor color. */
+export function towerSkinFor(p: Profile, arena: number): Cosmetic | undefined {
+  const key = ARENAS[arena]?.id;
+  const id = (key && p.cosmetics.arenaSkins[key]) || p.cosmetics.towerSkin;
+  return id === 'skin.classic' ? undefined : cosmeticById(id);
+}
+
+export const TROPHY_ROAD: Array<{ trophies: number; reward: RoadReward; verified?: true }> = [
   { trophies: 30, reward: { type: 'coins', amount: 100 } },
   { trophies: 60, reward: { type: 'chest', chest: 'silver' } },
   { trophies: 100, reward: { type: 'gems', amount: 10 } },
@@ -258,6 +419,15 @@ export const TROPHY_ROAD: Array<{ trophies: number; reward: RoadReward }> = [
   { trophies: 4200, reward: { type: 'chest', chest: 'chaos' } },
   { trophies: 4600, reward: { type: 'cosmetic', id: 'skin.alien' } },
   { trophies: 5000, reward: { type: 'gems', amount: 150 } },
+  // Append-only: existing claimed milestones store their numeric index.
+  ...COSMETICS.filter((c) => c.verifiedTrophies !== undefined && !c.chestKinds && !c.achievement)
+    .map((c): { trophies: number; reward: RoadReward; verified: true } => ({ trophies: c.verifiedTrophies!, reward: { type: 'cosmetic', id: c.id }, verified: true })),
+  // Arena milestones append after the existing numeric road claim indices.
+  { trophies: 5300, reward: { type: 'arena', arena: 5 }, verified: true },
+  { trophies: 7400, reward: { type: 'arena', arena: 6 }, verified: true },
+  { trophies: 9800, reward: { type: 'arena', arena: 7 }, verified: true },
+  { trophies: 12500, reward: { type: 'arena', arena: 8 }, verified: true },
+  { trophies: 15500, reward: { type: 'arena', arena: 9 }, verified: true },
 ];
 
 // ------------------------------------------------------------------ quests & achievements
@@ -280,7 +450,7 @@ export const QUEST_POOL: QuestDef[] = [
   { id: 'upgrade1', text: 'Upgrade a card', stat: 'upgrades', goal: 1, coins: 80, gems: 2 },
 ];
 
-export interface AchievementDef { id: string; text: string; stat: StatKey | 'maxCardLevel' | 'cardsFound' | 'bestTrophies'; goal: number; gems: number }
+export interface AchievementDef { id: string; text: string; stat: StatKey | 'maxCardLevel' | 'cardsFound' | 'bestTrophies' | 'verifiedTrophies'; goal: number; gems: number }
 export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'firstWin', text: 'Win your first battle', stat: 'wins', goal: 1, gems: 10 },
   { id: 'wins10', text: 'Win 10 battles', stat: 'wins', goal: 10, gems: 20 },
@@ -298,6 +468,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'junk', text: 'Reach the Junkyard', stat: 'bestTrophies', goal: 1000, gems: 40 },
   { id: 'alien', text: 'Reach Alien World', stat: 'bestTrophies', goal: 2000, gems: 80 },
   { id: 'lab', text: 'Reach the Lab', stat: 'bestTrophies', goal: 3500, gems: 150 },
+  { id: 'cosmeticAce', text: 'Arena Ace badge: reach 400 verified trophies', stat: 'verifiedTrophies', goal: 400, gems: 0 },
+  { id: 'cosmeticChaos', text: 'Chaos Champion badge: reach 2,000 verified trophies', stat: 'verifiedTrophies', goal: 2000, gems: 0 },
+  { id: 'cosmeticOverload', text: 'Overload emote: reach 400 verified trophies', stat: 'verifiedTrophies', goal: 400, gems: 0 },
 ];
 
 // ------------------------------------------------------------------ the profile
@@ -306,6 +479,8 @@ export interface OwnedCard { level: number; count: number }
 /** base: the quest's stat value when it was handed out (progress = stat now - base) */
 export interface QuestState { id: string; base: number; claimed: boolean }
 export type TutorialStep = 'battle' | 'chest' | 'upgrade' | 'done';
+export const ONBOARDING_TIPS = ['cards', 'road', 'modes'] as const;
+export type OnboardingTip = (typeof ONBOARDING_TIPS)[number];
 
 export interface Profile {
   v: number;
@@ -324,11 +499,14 @@ export interface Profile {
   /** position in CHEST_CYCLE */
   cycle: number;
   road: { claimed: number[] };
-  cosmetics: { owned: string[]; towerSkin: string; cardBack: string };
+  cosmetics: PlayerCosmetics;
   quests: { day: number; list: QuestState[] };
+  questJournal?: QuestJournal;
   achievements: Record<string, { claimed: boolean }>;
   stats: Record<string, number>;
   tutorial: TutorialStep;
+  /** First-open tips acknowledged on this account. No gameplay or reward effect. */
+  onboardingTips: OnboardingTip[];
   /** hashes of redeemed secret codes */
   codes?: string[];
   /** unlocks from codes for cards that aren't in the game yet (granted when they arrive) */
@@ -368,8 +546,8 @@ export function newProfile(seed: number, name = 'You'): Profile {
   return {
     v: PROFILE_VERSION, seed: seed >>> 0, name, coins: 100, gems: 10, xp: 0, level: 1, trophies: 0, bestTrophies: 0,
     cards, deck: STARTER_DECK.slice(), chests: Array(CHEST_SLOTS).fill(null), cycle: 0,
-    road: { claimed: [] }, cosmetics: { owned: ['skin.classic', 'back.classic'], towerSkin: 'skin.classic', cardBack: 'back.classic' },
-    quests: { day: -1, list: [] }, achievements: {}, stats: {}, tutorial: 'battle',
+    road: { claimed: [] }, cosmetics: defaultCosmetics(),
+    quests: { day: -1, list: [] }, achievements: {}, stats: {}, tutorial: 'battle', onboardingTips: [],
   };
 }
 
@@ -538,6 +716,14 @@ export interface BattleRewards {
   newArena: number | null;
 }
 
+/** Both first-battle paths grant the same single guaranteed starter chest. */
+export function finishFirstBattle(p: Profile, now: number): boolean {
+  if (p.tutorial !== 'battle') return false;
+  p.chests[0] = { kind: 'wooden', arena: 0, unlockStart: now, unlockEnd: now };
+  p.tutorial = 'chest';
+  return true;
+}
+
 /** Apply a finished battle to the profile: trophies, XP, chest, quest & stat progress. */
 export function applyBattle(p: Profile, b: BattleSummary, now: number, tzOffsetMin = 0): BattleRewards {
   refreshQuests(p, now, tzOffsetMin);
@@ -557,11 +743,8 @@ export function applyBattle(p: Profile, b: BattleSummary, now: number, tzOffsetM
   const levelsGained = addXp(p, xp);
   let chest: ChestKind | null = null;
   let slotsFull = false;
-  if (p.tutorial === 'battle') {
-    // tutorial: the first battle always gives a chest that opens right away
+  if (finishFirstBattle(p, now)) {
     chest = 'wooden';
-    p.chests[0] = { kind: 'wooden', arena: 0, unlockStart: now, unlockEnd: now };
-    p.tutorial = 'chest';
   } else if (b.result === 'win') {
     const slot = freeSlot(p);
     if (slot >= 0) {
@@ -618,20 +801,21 @@ export function claimQuest(p: Profile, id: string): { coins: number; gems: numbe
 
 // ---- achievements ----
 
-export const achievementProgress = (p: Profile, a: AchievementDef) => Math.min(a.goal, a.stat === 'bestTrophies' ? p.bestTrophies : a.stat === 'cardsFound' ? Object.keys(p.cards).length : p.stats[a.stat] ?? (a.stat === 'maxCardLevel' ? 1 : 0));
-export function claimAchievement(p: Profile, id: string): number | null {
+export const achievementProgress = (p: Profile, a: AchievementDef, verifiedTrophies = p.account?.vtrophies ?? 0) => Math.min(a.goal, a.stat === 'verifiedTrophies' ? verifiedTrophies : a.stat === 'bestTrophies' ? p.bestTrophies : a.stat === 'cardsFound' ? Object.keys(p.cards).length : p.stats[a.stat] ?? (a.stat === 'maxCardLevel' ? 1 : 0));
+export function claimAchievement(p: Profile, id: string, verifiedTrophies = 0): number | null {
   const a = ACHIEVEMENTS.find((x) => x.id === id);
-  if (!a || p.achievements[id]?.claimed || achievementProgress(p, a) < a.goal) return null;
+  if (!a || p.achievements[id]?.claimed || achievementProgress(p, a, verifiedTrophies) < a.goal) return null;
   p.achievements[id] = { claimed: true };
   p.gems += a.gems;
+  for (const c of COSMETICS) if (c.achievement === id && !p.cosmetics.owned.includes(c.id)) p.cosmetics.owned.push(c.id);
   return a.gems;
 }
 
 // ---- trophy road ----
 
-export function claimRoad(p: Profile, index: number, now: number): RoadReward | null {
+export function claimRoad(p: Profile, index: number, now: number, verifiedTrophies = 0): RoadReward | null {
   const m = TROPHY_ROAD[index];
-  if (!m || p.road.claimed.includes(index) || p.bestTrophies < m.trophies) return null;
+  if (!m || p.road.claimed.includes(index) || (m.verified ? verifiedTrophies : p.bestTrophies) < m.trophies) return null;
   p.road.claimed.push(index);
   const r = m.reward;
   if (r.type === 'coins') p.coins += r.amount;
@@ -647,7 +831,7 @@ export function claimables(p: Profile, now: number) {
   return {
     upgrades: (Object.keys(p.cards) as CardId[]).filter((c) => cardProgress(p, c).canUpgrade).length,
     chests: p.chests.filter((c) => c && chestState(c, now) === 'ready').length,
-    road: TROPHY_ROAD.filter((m, i) => p.bestTrophies >= m.trophies && !p.road.claimed.includes(i)).length,
+    road: TROPHY_ROAD.filter((m, i) => (m.verified ? (p.account?.vtrophies ?? 0) : p.bestTrophies) >= m.trophies && !p.road.claimed.includes(i)).length,
     quests: p.quests.list.filter((q) => !q.claimed && questProgress(p, q) >= QUEST_BY_ID[q.id].goal).length,
     achievements: ACHIEVEMENTS.filter((a) => !p.achievements[a.id]?.claimed && achievementProgress(p, a) >= a.goal).length,
   };

@@ -1,0 +1,13 @@
+<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="foil" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#fff0bb"/><stop offset=".48" stop-color="#f6bf62"/><stop offset="1" stop-color="#a75d2f"/></linearGradient>
+    <linearGradient id="slate" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#355d85"/><stop offset="1" stop-color="#121e38"/></linearGradient>
+  </defs>
+  <path d="M128 10 226 57v73c0 52-40 92-98 116-58-24-98-64-98-116V57z" fill="#101a31" stroke="#0b1528" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M128 19 216 62v68c0 48-37 84-88 106-51-22-88-58-88-106V62z" fill="url(#slate)" stroke="url(#foil)" stroke-width="8"/>
+  <circle cx="128" cy="125" r="56" fill="#152745" stroke="#986c4f" stroke-width="6"/>
+  <path d="M62 127c11-29 39-43 66-43 31 0 53 15 66 43-14 28-38 44-66 44-28 0-51-14-66-44z" fill="none" stroke="url(#foil)" stroke-width="7"/>
+  <path d="M126 58c30 31 31 94 0 136-28-31-30-94 0-136z" fill="none" stroke="url(#foil)" stroke-width="7"/>
+  <path d="m129 91 9 26 25 9-25 9-9 27-10-27-26-9 26-9z" fill="#ffdc83" stroke="#12203b" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="129" cy="126" r="7" fill="#e6f3ff"/>
+</svg>

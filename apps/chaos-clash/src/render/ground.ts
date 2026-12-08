@@ -5,7 +5,7 @@
 // ambient occlusion along the edges and the river. Everything is painted once into
 // the field texture, so it costs nothing per frame and looks the same on every tier.
 import { ARENA, towerSpots } from '@games/chaos-core';
-import type { ArenaId, ArenaTheme } from './arenaThemes';
+import { proceduralBase, type BaseArenaId, type ArenaTheme } from './arenaThemes';
 
 type G = CanvasRenderingContext2D;
 type Rnd = () => number;
@@ -133,7 +133,7 @@ const checker = (g: G, a: string, b: string) => {
   for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.fillStyle = (i + j) % 2 ? a : b; g.fillRect(i * 64, j * 64, 64, 64); }
 };
 
-const STYLES: Record<ArenaId, GroundStyle> = {
+const STYLES: Record<BaseArenaId, GroundStyle> = {
   // lush mowed park grass, warm grey cobble paths, white-and-yellow flowers
   sunny: {
     base: (g, r, T) => {
@@ -296,7 +296,7 @@ const hazardPattern = (g: G) => {
  * width W*px and height (y1-y0)*px. Canvas top = far end of the half.
  */
 export function paintField(g: G, T: ArenaTheme, y0: number, y1: number, team: 0 | 1, px: number, seed: number) {
-  const st = STYLES[T.id];
+  const st = STYLES[proceduralBase(T.id)];
   const W = ARENA.width, rows = y1 - y0;
   const cw = W * px, ch = rows * px;
   const r = seeded(seed);

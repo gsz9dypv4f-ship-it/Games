@@ -1,3 +1,4 @@
+import { prefersLessMotion } from '../accessibility';
 // Renderer + camera. Uses three's WebGPURenderer (WebGL2 backend fallback when
 // WebGPU isn't available) via the shared engine, and frames the arena so it
 // fills the space between the top bar and the card tray.
@@ -9,9 +10,10 @@
 import * as THREE from 'three/webgpu';
 import { ARENA, towerSpots } from '@games/chaos-core';
 import { createRenderer } from '@games/engine';
-import { float, length, mrt, output, pass, saturation, screenUV, smoothstep, vec3, vec4 } from 'three/tsl';
+import { float, length, mix, mrt, output, pass, screenUV, smoothstep, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { bloomState, gfx } from './materials';
+import { bloomState, GRADE, gfx, gradeAmount, gradeRGB, PHONE_TROOP_SCALE, troopDraw } from './materials';
+export { GRADE };
 import { fromWorld } from './coords';
 
 /** Overnight update: three render tiers (plus Auto in the settings).
@@ -20,16 +22,12 @@ import { fromWorld } from './coords';
  *  high: medium + selective bloom on glowing parts, 2048 shadows, pixel ratio up to 2. */
 export type Quality = 'low' | 'medium' | 'high';
 
-/** Update D colour grading (High only; it rides on the bloom pass, so Low pays nothing):
- *  a little more saturation and contrast, warm highlights and a soft dark vignette. */
-export const GRADE = { saturation: 1.12, contrast: 1.06, vignette: 0.22 };
+/** Update D colour grading (Medium/High: the output pass; Low pays nothing): the grade
+ *  itself (materials.ts gradeRGB) and a soft dark vignette */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function grade(c: any) {
-  const sat = saturation(c.rgb, GRADE.saturation);
-  const con = sat.sub(0.5).mul(GRADE.contrast).add(0.5).max(0);
-  const warm = con.mul(vec3(1.02, 1.0, 0.97));
   const v = float(1).sub(smoothstep(0.45, 0.95, length(screenUV.sub(0.5)).mul(1.25)).mul(GRADE.vignette));
-  return vec4(warm.mul(v), 1);
+  return vec4(mix(c.rgb, gradeRGB(c.rgb).mul(v), gradeAmount), 1);
 }
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -111,6 +109,18 @@ export class View {
   private zero = new THREE.Matrix4().makeScale(0, 0, 0);
 
   /** make the empty instanced meshes drawable with ONE zero-size (invisible) instance; returns the undo */
+  /** An instanced batch with no copies still costs a draw call (and a shadow-pass one) in three:
+   *  hide those for the frame, and show them again once they have copies. Batches hidden on
+   *  purpose are never touched (only ones this hid come back). */
+  private hideEmptyBatches() {
+    this.scene.traverse((o) => {
+      const im = o as THREE.InstancedMesh;
+      if (!im.isInstancedMesh) return;
+      if (im.count === 0 && im.visible) { im.visible = false; im.userData.emptyHidden = true; }
+      else if (im.count > 0 && im.userData.emptyHidden) { im.visible = true; delete im.userData.emptyHidden; }
+    });
+  }
+
   private showHidden(): () => void {
     const restore: Array<() => void> = [];
     this.scene.traverse((o) => {
@@ -126,6 +136,8 @@ export class View {
   }
 
   async warmUp() {
+    const oldSize = this.renderer.getDrawingBufferSize(this.sizeTmp);
+    const key = `${oldSize.x}x${oldSize.y}`;
     const restore: Array<() => void> = [this.showHidden()];
     const plain: Array<THREE.Mesh & { count: number }> = [];
     this.scene.traverse((o) => {
@@ -145,12 +157,17 @@ export class View {
     // screen; battles go through the post-processing and shadow passes, so one real, out-of-sight
     // frame down that path builds those versions too.
     const frame = () => { try { if (this.pipeline) this.pipeline.render(); else this.renderer.render(this.scene, this.camera); } catch { /* next frame draws anyway */ } };
-    for (const copies of plain.length ? [1, 2] : [1]) {
-      for (const m of plain) m.count = copies;
-      try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* older backends: compiled on first draw */ }
-      frame();
+    try {
+      for (const copies of plain.length ? [1, 2] : [1]) {
+        for (const m of plain) m.count = copies;
+        try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* older backends: compiled on first draw */ }
+        frame();
+      }
+      const size = this.renderer.getDrawingBufferSize(this.sizeTmp);
+      if (key === `${size.x}x${size.y}`) this.drawnSize = key; // don't prime the identical size again on the first visible frame
+    } finally {
+      for (const r of restore) r();
     }
-    for (const r of restore) r();
   }
 
   setQuality(q: Quality) {
@@ -214,6 +231,8 @@ export class View {
     const cam = this.camera;
     cam.aspect = this.width / this.height;
     const portrait = this.height > this.width;
+    // troops drawn bigger on a portrait phone (visual only)
+    troopDraw.screen = portrait && this.width < 700 ? PHONE_TROOP_SCALE : 1;
     // narrow lens, almost top-down with a slight tilt from behind your
     // towers: the far side stays as big as the near side
     cam.fov = portrait ? 22 : 20;
@@ -366,7 +385,7 @@ export class View {
   render(dt: number, shake: number) {
     this.adapt(dt);
     const cam = this.camera;
-    if (shake > 0) {
+    if (shake > 0 && !prefersLessMotion()) {
       const a = shake * 0.35;
       cam.position.set(this.baseCamPos.x + (Math.random() - 0.5) * a, this.baseCamPos.y + (Math.random() - 0.5) * a, this.baseCamPos.z + (Math.random() - 0.5) * a);
     } else cam.position.copy(this.baseCamPos);
@@ -380,6 +399,7 @@ export class View {
     const key = `${size.x}x${size.y}`;
     const prime = this.warmOnResize && key !== this.drawnSize;
     this.drawnSize = key;
+    this.hideEmptyBatches();
     const restore = prime ? this.showHidden() : null;
     if (this.pipeline) this.pipeline.render();
     else this.renderer.render(this.scene, cam);

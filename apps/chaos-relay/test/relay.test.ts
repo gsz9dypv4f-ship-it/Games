@@ -2,7 +2,7 @@
 // rooms over real WebSockets, a full bot-vs-bot match, errors, expiry, reconnect,
 // forfeit and rate limits. Timers are shortened with --var for the test.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Bot, newProfile, progressOf, type CardId, type Team } from '@games/chaos-core';
+import { Bot, collectMasteryPlays, newProfile, progressOf, type CardId, type MasteryBattleCounts, type Team } from '@games/chaos-core';
 import { LockstepClient, PROTOCOL_VERSION, type ClientMsg, type Hello, type MoveRequest, type ServerMsg } from '@games/chaos-online';
 import { startLocalRelay, type LocalRelay } from './local';
 
@@ -10,8 +10,9 @@ const DECK_A: CardId[] = ['octoOverlord', 'mechTitan', 'rocketKid', 'meteorStrik
 const DECK_B: CardId[] = ['junkGolem', 'cyberYeti', 'gravityWell', 'gooMonster', 'turret', 'alienSwarm', 'plasmaBomb', 'raptorRider'];
 
 let relay: LocalRelay;
+const seasonEpoch = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 beforeAll(async () => {
-  relay = await startLocalRelay(8790, { ROOM_EXPIRE_MS: 2500, RECONNECT_MS: 2500, REPLAY_WAIT_MS: 4000, COUNTDOWN_MS: 100, CREATES_PER_DEVICE: 3, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, MIGRATE_BEFORE: 9e15 });
+  relay = await startLocalRelay(8790, { ROOM_EXPIRE_MS: 2500, RECONNECT_MS: 2500, REPLAY_WAIT_MS: 4000, COUNTDOWN_MS: 100, CREATES_PER_DEVICE: 3, CREATES_PER_IP: 1000, JOINS_PER_DEVICE: 1000, MIGRATE_BEFORE: 9e15, SEASON_START_UTC: seasonEpoch, CARD_MASTERY: 1 });
 }, 120_000);
 afterAll(() => relay?.stop());
 
@@ -27,6 +28,7 @@ class Phone {
   token = '';
   private timer: ReturnType<typeof setInterval> | null = null;
   replaySent = 0;
+  readonly masterySeen: MasteryBattleCounts = {};
   constructor(readonly name: string, readonly deck: CardId[], readonly device = `dev-${Math.random().toString(36).slice(2)}`) {}
 
   async open(path: string, hello: Partial<Hello>) {
@@ -63,7 +65,10 @@ class Phone {
       }
       // fast-forward: a long input delay lets each round trip cover many ticks
       c.delay = 12;
-      for (let i = 0; i < 12 && c.canStep(); i++) c.step();
+      for (let i = 0; i < 12 && c.canStep(); i++) {
+        c.step();
+        collectMasteryPlays(c.sim.events,c.you,this.masterySeen);
+      }
       c.flush();
     }, 20);
   }
@@ -166,13 +171,25 @@ describe('relay on the local Cloudflare runtime', () => {
     a.close();
   }, 30_000);
 
-  it('online 1v1 counts for trophies: a verified win/loss moves both players\' server trophies and leaderboard trophies, once', async () => {
+  it('online 1v1 counts verified trophies, mastery use and Season Pass crowns once for both players', async () => {
     const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
-    const api = async (path: string, body: unknown) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify(body) })).json()) as Record<string, any>;
+    const api = async (path: string, body: unknown) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify({ cv: PROTOCOL_VERSION, ...(body as object) }) })).json()) as Record<string, any>;
     const ids = [{ id: hex(16), key: hex(32) }, { id: hex(16), key: hex(32) }];
-    for (const acc of ids) {
+    for (const [seat, acc] of ids.entries()) {
       const p = newProfile(7); p.tutorial = 'done'; p.trophies = p.bestTrophies = 1200;
-      await api('sync', { ...acc, ops: [], migrate: progressOf(p) });
+      const deck = seat === 0 ? DECK_A : DECK_B;
+      for (const card of deck) p.cards[card] ??= { level: 1, count: 0 };
+      const synced = await api('sync', { ...acc, ops: [], migrate: progressOf(p) });
+      expect(synced.migrated).toBe(true);
+      expect(synced.progress.cards).toEqual(expect.objectContaining(
+        Object.fromEntries(deck.map((card) => [card, expect.objectContaining({ level: 1 })])),
+      ));
+    }
+    for (const acc of ids) {
+      expect((await api('season-pass', { ...acc, action: 'read' })).current).toMatchObject({ crowns: 0, claimed: [] });
+      const card=(acc===ids[0]?DECK_A:DECK_B)[0];
+      expect(await api('card-mastery',{...acc,card,action:'read'})).toMatchObject({card,plays:0,wins:0,claimed:0,star:0});
+
     }
     const a = new Phone('Ana', DECK_A), b = new Phone('Ben', DECK_B);
     await a.open('/ws/create', { mode: 'create', account: ids[0] });
@@ -182,6 +199,7 @@ describe('relay on the local Cloudflare runtime', () => {
     a.play(); b.play();
     const r = await a.waitFor('result', 60_000);
     expect(r.verified).toBe(true);
+    expect(r.result.stars.some(crowns => crowns > 0)).toBe(true);
     const [ta, tb] = await Promise.all([a.waitFor('trophies', 15_000), b.waitFor('trophies', 15_000)]);
     const w = r.result.winner;
     const want = (seat: number) => (w === null ? 0 : w === seat ? 30 : -20);
@@ -191,8 +209,71 @@ describe('relay on the local Cloudflare runtime', () => {
       const s = await api('sync', { ...acc, ops: [] });
       expect(s.progress.trophies).toBe(1200 + want(seat));
       expect(s.vtrophies).toBe(Math.max(0, want(seat)));
+      const crowns = r.result.stars[seat];
+      expect((await api('season-pass', { ...acc, action: 'read' })).current).toMatchObject({ crowns, claimed: [] });
+      expect((await api('season-pass', { ...acc, action: 'read' })).current).toMatchObject({ crowns });
+      const phone=seat===0?a:b;
+      expect(Object.values(phone.masterySeen).reduce((sum,n)=>sum+n,0)).toBeGreaterThan(0);
+      for(const card of phone.deck){
+        const expected=phone.masterySeen[card]??0;
+        const stats=await api('card-mastery',{...acc,card,action:'read'});
+        expect(stats).toMatchObject({card,plays:expected,wins:(w===seat&&expected>0)?1:0,claimed:0,star:0});
+        expect(await api('card-mastery',{...acc,card,action:'read'})).toEqual(stats);
+      }
+
     }
     a.close(); b.close();
+  }, 90_000);
+
+  it('win-trading: an early leave wins nothing, and the same two players count at most 3 times a day (audit S5)', async () => {
+    const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    const api = async (path: string, body: Record<string, unknown>) => (await (await fetch(`${relay.url}/api/${path}`, { method: 'POST', body: JSON.stringify({ cv: PROTOCOL_VERSION, ...body }) })).json()) as Record<string, any>;
+    const ids = [{ id: hex(16), key: hex(32) }, { id: hex(16), key: hex(32) }];
+    for (const [seat, acc] of ids.entries()) {
+      const p = newProfile(8); p.tutorial = 'done'; p.trophies = p.bestTrophies = 1200;
+      for (const card of seat === 0 ? DECK_A : DECK_B) p.cards[card] ??= { level: 1, count: 0 };
+      expect((await api('sync', { ...acc, ops: [], migrate: progressOf(p) })).migrated).toBe(true);
+    }
+    const trophies = async () => Promise.all(ids.map(async (acc) => (await api('sync', { ...acc, ops: [] })).progress.trophies as number));
+    // B joins A's room and leaves straight away, four times
+    const seen: number[][] = [];
+    for (let round = 0; round < 4; round++) {
+      const a = new Phone('Ana', DECK_A), b = new Phone('Ben', DECK_B);
+      await a.open('/ws/create', { mode: 'create', account: ids[0] });
+      const room = await a.waitFor('room');
+      await b.open(`/ws/join/${room.code}`, { mode: 'join', code: room.code, account: ids[1] });
+      await a.waitFor('start'); await b.waitFor('start');
+      if(round===0) {
+        // Establish real accepted plays before the test forfeit without reaching the payout threshold.
+        for(const phone of [a,b]){
+          const lock=phone.client!, y=lock.you===0?8:44,x=13;
+          const card=lock.sim.players[lock.you].hand.find(id=>lock.sim.canPlay(lock.you,id,x,y).ok);
+          expect(card).toBeTruthy();
+          lock.issue({type:'play',card:card!,x,y});
+        }
+        a.play(); b.play();
+        const deadline=Date.now()+7_000;
+        while(Date.now()<deadline&&a.client!.sim.tick<300&&
+          (!Object.keys(a.masterySeen).length||!Object.keys(b.masterySeen).length))await sleep(20);
+        expect(Object.keys(a.masterySeen).length).toBeGreaterThan(0);
+        expect(Object.keys(b.masterySeen).length).toBeGreaterThan(0);
+        a.stop();b.stop();
+      }
+      b.send({ type: 'leave' });
+      const r = await a.waitFor('result', 15_000);
+      expect(r.result).toMatchObject({ winner: 0, reason: 'opponent left' });
+      await sleep(600); // the directory counts it in the background
+      seen.push(await trophies());
+      a.close(); b.close();
+    }
+    // the leaver loses each counted time; the "winner" gains nothing; the 4th time doesn't count
+    expect(seen).toEqual([[1200, 1180], [1200, 1160], [1200, 1140], [1200, 1140]]);
+    for (const [seat,acc] of ids.entries()) {
+      expect((await api('season-pass', { ...acc, action: 'read' })).current).toMatchObject({ crowns: 0, claimed: [] });
+      for(const card of seat===0?DECK_A:DECK_B) {
+        expect(await api('card-mastery',{...acc,card,action:'read'})).toMatchObject({card,plays:0,wins:0,claimed:0,star:0});
+      }
+    }
   }, 90_000);
 
   it('rate limits room creation per device', async () => {

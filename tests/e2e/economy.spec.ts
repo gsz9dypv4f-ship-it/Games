@@ -9,6 +9,11 @@ async function boot(page: Page) {
   page.on('dialog', (d) => d.accept());
   await page.goto(URL);
   await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
+  // Like a real player: the loading screen holds the menu until the detailed troops are in.
+  // (Tests skip that wait to save time. Tapping Battle while the troops still stream in crashes
+  // the Linux build of WebKit used by Playwright in its own drawing thread, ~3 runs in 5; with
+  // the troops in first: 0 in 8. Real players never tap that early: see docs/audit.md, T3.)
+  await page.waitForFunction(() => (window.__chaos.scansReady?.() ?? 0) > 0, null, { timeout: 120_000 });
 }
 const tap = async (page: Page, sel: Parameters<Page['locator']>[0] | ReturnType<Page['getByRole']>) => {
   const loc = typeof sel === 'string' ? page.locator(sel) : sel;
@@ -22,7 +27,7 @@ test('new player: tutorial battle -> first chest -> first upgrade', { tag: '@smo
   await boot(page);
   const prof = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__chaos!.profile!())));
   expect((await prof()).tutorial).toBe('battle');
-  await expect(page.locator('.cc-tutbubble')).toContainText('first match');
+  await expect(page.getByRole('button', { name: /Guided practice/ })).toBeVisible();
   await tap(page, page.getByRole('button', { name: 'Battle vs Bot' }));
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');
   // the tutorial bot is easy and its cards are all level 1
@@ -97,10 +102,10 @@ test('chest timers run in real time; gems finish them; road + quests claim; save
   expect(await page.evaluate(() => window.__chaos!.profile!().coins)).toBe(coins + 100);
   await page.locator('.cc-roadscreen .cc-modes-close').click();
   // quests page shows 3 daily quests
-  await tap(page, page.getByRole('tab', { name: 'Quests tab' }));
-  await expect(page.locator('.cc-page.events .cc-quests').first().locator('.cc-quest')).toHaveCount(3);
+  await tap(page, page.getByRole('button', { name: 'Quests', exact: true }));
+  await expect(page.locator('.cc-page.events .journal-period').first().locator('.journal-goal')).toHaveCount(3);
   // save code: export on this device, import on another
-  await tap(page, page.getByRole('tab', { name: 'Battle tab' }));
+  await tap(page, page.getByRole('dialog', { name: 'Quests' }).getByRole('button', { name: 'Close', exact: true }));
   await tap(page, page.getByRole('button', { name: 'Settings' }));
   await tap(page, page.getByRole('button', { name: 'Show my code' }));
   const saved = await page.getByLabel('Your save code').inputValue();
@@ -123,20 +128,33 @@ test('chest timers run in real time; gems finish them; road + quests claim; save
   await ctx2.close();
 });
 
-test('daily login reward, secret code box, GOD card pipeline (?devgod stand-in)', async ({ page }) => {
+test('verified login reward can be claimed once from the Quest Journal', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 500, quality: 'medium' }));
+  });
+  const relay = process.env.CHAOS_RELAY ?? 'ws://127.0.0.1:8787';
+  await page.goto(URL + '?relay=' + encodeURIComponent(relay));
+  await page.waitForFunction(() => window.__chaos?.artReady() && Boolean(window.__chaos?.profile!()?.questJournal), null, { timeout: 120_000 });
+  await tap(page, page.getByRole('button', { name: 'Quests', exact: true }));
+  const journal = page.getByRole('region', { name: 'Verified Quest Journal' });
+  await expect(journal).toContainText('Day 7: 1,200 coins + 30 gems');
+  const before = await page.evaluate(() => window.__chaos!.profile!().coins);
+  await journal.getByRole('button', { name: 'Claim today’s login reward' }).click();
+  await expect(journal).toContainText('Today’s reward collected');
+  await expect.poll(() => page.evaluate(() => window.__chaos!.profile!().coins)).toBe(before + 100);
+  await expect(journal.getByRole('button', { name: 'Claim today’s login reward' })).toHaveCount(0);
+});
+
+test('secret code box and GOD card pipeline (?devgod stand-in)', async ({ page }) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
   // a returning player (past the tutorial)
   await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 500, deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider'] })); });
-  await page.goto(URL + '?devgod&login');
+  await page.goto(URL + '?devgod');
   await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
-  // login calendar pops up once a day
-  await expect(page.getByRole('dialog', { name: 'Daily reward' })).toBeVisible();
-  const coins = await page.evaluate(() => window.__chaos!.profile!().coins);
-  await page.getByRole('button', { name: 'Claim!' }).click();
-  await expect.poll(() => page.evaluate(() => window.__chaos!.profile!().coins)).toBe(coins + 50);
   // secret codes: a wrong one is refused; a (made-up, test-only) right one shows what it gave, once
   await page.evaluate(() => window.__chaos!.addTestCode!('TEST-E2E-CODE', { type: 'bundle', rewards: [{ type: 'coins', amount: 50_000 }, { type: 'chests', kind: 'legendary', count: 1 }, { type: 'card', card: 'octoOverlord', count: 500 }, { type: 'card', card: 'dexter' }] }));
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -178,29 +196,52 @@ test('daily login reward, secret code box, GOD card pipeline (?devgod stand-in)'
   expect(errors).toEqual([]);
 });
 
-test('shop: free gift, a daily card deal, a chest for gems (coins and gems only)', async ({ page }) => {
-  test.setTimeout(240_000);
-  page.on('dialog', (d) => d.accept());
-  await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 600, coins: 3000, gems: 500, deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider'] })); });
-  await page.goto(URL);
-  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
-  const prof = () => page.evaluate(() => ({ coins: window.__chaos!.profile!().coins, gems: window.__chaos!.profile!().gems }));
-  await page.getByRole('tab', { name: 'Shop tab' }).click();
-  const before = await prof();
-  await page.getByRole('button', { name: 'Claim free gift' }).click();
-  await expect(page.getByRole('button', { name: 'Free gift (claimed)' })).toBeVisible();
-  expect((await prof()).coins).toBeGreaterThan(before.coins);
-  // a card deal
-  const deal = page.locator('button.cc-deal:not(.free)').first();
-  await deal.click();
-  await page.getByRole('button', { name: 'Buy!' }).click();
-  for (let i = 0; i < 6 && !(await page.locator('.cc-chestopen .sum').count()); i++) { await page.locator('.cc-chestopen').click(); await page.waitForTimeout(250); }
-  await page.locator('.cc-chestopen .cc-btn').click();
-  await expect(page.locator('button.cc-deal.sold:not(.free)')).toHaveCount(1);
-  // a Silver Chest for 60 gems
-  const g = (await prof()).gems;
-  await page.getByRole('button', { name: 'Buy Silver Chest for 60 gems' }).click();
-  await page.getByRole('button', { name: 'Buy!' }).click();
-  await expect(page.getByRole('dialog', { name: 'Silver Chest opening' })).toBeVisible();
-  expect((await prof()).gems).toBeLessThanOrEqual(g - 60 + 3);
+test.describe('daily shop (coins and gems only)', () => {
+  test.use({ timezoneId: 'UTC' });
+  for (const [giftType, day] of [['coins', '2026-12-07'], ['wooden chest', '2026-12-08']] as const) {
+    test(`shop: free ${giftType}, a daily card deal, a chest for gems`, async ({ page }) => {
+      test.setTimeout(240_000);
+      page.on('dialog', (d) => d.accept());
+      await page.clock.setFixedTime(new Date(`${day}T12:00:00Z`));
+      await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 600, coins: 3000, gems: 500, deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider'] })); });
+      await page.goto(URL);
+      await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
+      const prof = () => page.evaluate(() => ({ coins: window.__chaos!.profile!().coins, gems: window.__chaos!.profile!().gems }));
+      await page.getByRole('tab', { name: 'Shop tab' }).click();
+      const before = await prof();
+      const gift = page.getByRole('button', { name: 'Claim free gift' });
+      await expect(gift.locator('.what')).toHaveText(giftType === 'coins' ? /^\+\d+ coins$/ : 'Wooden Chest');
+      await gift.click();
+      await expect(page.getByRole('button', { name: 'Free gift (claimed)' })).toBeVisible();
+      expect((await prof()).coins).toBeGreaterThan(before.coins);
+      const giftDialog = page.getByRole('dialog', { name: 'Wooden Chest opening' });
+      if (giftType === 'wooden chest') {
+        await expect(giftDialog).toBeVisible();
+        await giftDialog.getByRole('button', { name: 'Open chest', exact: true }).click();
+        // Wait for the visible reward controls, not an assumed animation length.
+        const advance = giftDialog.getByRole('button', { name: /^(Next reward|OK)$/ });
+        for (let i = 0; i < 12; i++) {
+          await expect(advance).toBeVisible();
+          if ((await advance.textContent())?.trim() === 'OK') break;
+          await advance.click();
+        }
+        await expect(giftDialog.locator('.sum')).toBeVisible();
+        await giftDialog.getByRole('button', { name: 'OK', exact: true }).click();
+      }
+      await expect(giftDialog).toBeHidden();
+      // a card deal
+      const deal = page.locator('button.cc-deal:not(.free)').first();
+      await deal.click();
+      await page.getByRole('button', { name: 'Buy!' }).click();
+      for (let i = 0; i < 6 && !(await page.locator('.cc-chestopen .sum').count()); i++) { await page.locator('.cc-chestopen').click(); await page.waitForTimeout(250); }
+      await page.locator('.cc-chestopen .cc-btn').click();
+      await expect(page.locator('button.cc-deal.sold:not(.free)')).toHaveCount(1);
+      // a Silver Chest for 60 gems
+      const g = (await prof()).gems;
+      await page.getByRole('button', { name: 'Buy Silver Chest for 60 gems' }).click();
+      await page.getByRole('button', { name: 'Buy!' }).click();
+      await expect(page.getByRole('dialog', { name: 'Silver Chest opening' })).toBeVisible();
+      expect((await prof()).gems).toBeLessThanOrEqual(g - 60 + 3);
+    });
+  }
 });

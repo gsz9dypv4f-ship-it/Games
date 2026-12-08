@@ -1,10 +1,21 @@
+import { prefersLessMotion } from '../accessibility';
 // Visual effects driven by simulation events (Phase 2). Everything is pooled:
 // particles are one InstancedMesh per blend mode, bursts/meshes are reused.
 import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, texture, uv, vec2 } from 'three/tsl';
-import { CARDS, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
+import { CARDS, EVOLUTIONS, TICK_RATE, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { UnitRenderer } from './units';
-import { DRAW_SCALE } from './unitSize';
+import { BattleFlipbooks } from './battleFlipbooks';
+import { MythicSignatures } from './mythicSignatures';
+import { MYTHIC_SIGNATURES } from './mythicSignatureData';
+import { UnstoppableAura } from './unstoppableAura';
+import { WorldsplitterOverlay } from './worldsplitter';
+import { EvolutionFlare } from './evolutionFlare';
+import { FrostBloom } from './frostBloom';
+import { spellFlipbookSize } from './battleFlipbookData';
+import { DRAW_SCALE, unitHeight } from './unitSize';
+import { modelKind } from '../models';
+import { troopDraw } from './materials';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto } from './coords';
 
 // ---------------------------------------------------------------- particles
@@ -242,12 +253,37 @@ interface Debris { mesh: THREE.InstancedMesh; items: Array<{ p: THREE.Vector3; v
 interface Num { el: HTMLDivElement; pos: THREE.Vector3; age: number; active: boolean }
 
 const rnd = (a = 1) => (Math.random() - 0.5) * 2 * a;
+const SIGNATURE_CARDS = new Set(['octoOverlord', 'junkGolem', 'stormWyrm', 'voidColossus', 'phoenix']);
+
+/** where Atomic Breath leaves the model: near the top of the unit as drawn (the model is far
+ *  taller than its footprint, so a fixed height would start the beam inside its chest) */
+/** tiles from Rex where the drawn beam meets the ground (looks only) */
+const BREATH_VISUAL_REACH = 13;
+const breathMouthHeight = (u: Entity) => {
+  const kind = modelKind(u);
+  return kind ? unitHeight(kind, u.baseRadius ?? u.radius) * (u.scale ?? 1) * 0.82 : 2.6 + u.radius * 1.3;
+};
 
 export class FxRenderer {
+  /** Dedicated renderers own these footprints, so the legacy generic
+   * bomb decal does not double up on the same accepted event. */
+  authoredMoonfall = false;
+  authoredMagmaMail = false;
   /** units trapped in a Bubble Cannon bubble: id -> seconds left */
   private bubbles = new Map<number, number>();
   private add: ParticleSystem;
   private smoke: ParticleSystem;
+  private bigFx: BattleFlipbooks;
+  private evoFlare?:EvolutionFlare;
+  private frostBloom?:FrostBloom;
+  private signatures: MythicSignatures;
+  private upgradeAura: UnstoppableAura;
+  private effectTime = 0;
+  private signatureDeckChecked = false;
+  private announcedHoles = new Set<number>();
+  private riftFx: WorldsplitterOverlay | null = null;
+  private lastRiftTrace = -1;
+  private announcedStorms = new Set<number>();
   private bursts: Burst[] = [];
   private hackPairs = Array.from({ length: 16 }, () => [new THREE.Vector3(), new THREE.Vector3()] as [THREE.Vector3, THREE.Vector3]);
   private free: Record<BurstKind, THREE.Mesh[]> = { ring: [], dome: [], flash: [], disc: [], swirl: [] };
@@ -255,7 +291,10 @@ export class FxRenderer {
   private shots: THREE.InstancedMesh;
   private rockets: THREE.InstancedMesh;
   private beams: THREE.InstancedMesh;
-  private beamList: Array<{ a: THREE.Vector3; b: THREE.Vector3; age: number; life: number; color: THREE.Color; width: number }> = [];
+  /** Atomic Breath's beam, drawn over everything: the model is so tall that, from the battle
+   *  camera, its own head and shoulders cover the ground it breathes on */
+  private breathBeams: THREE.InstancedMesh;
+  private beamList: Array<{ a: THREE.Vector3; b: THREE.Vector3; age: number; life: number; color: THREE.Color; width: number; muzzleId?: number }> = [];
   private zones: THREE.InstancedMesh;
   private spikes: THREE.InstancedMesh;
   private spikeList: Array<{ p: THREE.Vector3; age: number; life: number; h: number; tilt: number; yaw: number }> = [];
@@ -278,9 +317,17 @@ export class FxRenderer {
   private s = new THREE.Vector3();
   private v = new THREE.Vector3();
 
-  constructor(private scene: THREE.Scene, uiRoot: HTMLElement, private quality: 'low' | 'high') {
+  constructor(private scene: THREE.Scene, uiRoot: HTMLElement, private quality: 'low' | 'high',
+    flipbooks?: { quality: 'low' | 'high'; warm: (mesh: THREE.Object3D) => Promise<void>; worldsplitter?: boolean; evolutions?: boolean; frostBloom?:boolean },
+  ) {
     this.add = new ParticleSystem(scene, quality === 'high' ? 900 : 380, true, true);
     this.smoke = new ParticleSystem(scene, quality === 'high' ? 260 : 110, false, false);
+    this.bigFx = new BattleFlipbooks(scene, flipbooks?.quality ?? quality, flipbooks?.warm);
+    this.signatures = new MythicSignatures(scene, (flipbooks?.quality ?? quality) === 'low' ? 8 : 12, flipbooks?.warm);
+    this.upgradeAura = new UnstoppableAura(scene);
+    if (flipbooks?.evolutions)this.evoFlare=new EvolutionFlare(uiRoot);
+    if (flipbooks?.frostBloom)this.frostBloom=new FrostBloom(scene);
+    if (flipbooks?.worldsplitter) this.riftFx = new WorldsplitterOverlay(uiRoot, flipbooks.quality);
     const debrisMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.7 }), 220);
     debrisMesh.count = 0; debrisMesh.frustumCulled = false; debrisMesh.castShadow = quality === 'high'; debrisMesh.setColorAt(0, new THREE.Color());
     scene.add(debrisMesh);
@@ -291,7 +338,9 @@ export class FxRenderer {
     this.beams = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 60);
     this.zones = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false }), 60);
     this.spikes = new THREE.InstancedMesh(new THREE.ConeGeometry(0.16, 1, 5).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#bff3ff', emissive: '#4fc8ff', emissiveIntensity: 0.6, flatShading: true, transparent: true, opacity: 0.9 }), 120);
-    for (const im of [this.shots, this.rockets, this.beams, this.zones, this.spikes]) { im.count = 0; im.frustumCulled = false; im.setColorAt(0, new THREE.Color()); scene.add(im); }
+    this.breathBeams = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false }), 12);
+    this.breathBeams.renderOrder = 20;
+    for (const im of [this.shots, this.rockets, this.beams, this.breathBeams, this.zones, this.spikes]) { im.count = 0; im.frustumCulled = false; im.setColorAt(0, new THREE.Color()); scene.add(im); }
     this.zones.renderOrder = 2;
     this.ice = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1).translate(0, 0.8, 0), new THREE.MeshStandardMaterial({ color: '#c8f4ff', emissive: '#5ad2ff', emissiveIntensity: 0.45, flatShading: true, transparent: true, opacity: 0.55, roughness: 0.15, depthWrite: false }), 80);
     this.scorch = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: scorchTexture(), transparent: true, depthWrite: false, toneMapped: false }), 24);
@@ -307,6 +356,14 @@ export class FxRenderer {
       this.numLayer.appendChild(el);
       this.nums.push({ el, pos: new THREE.Vector3(), age: 0, active: false });
     }
+  }
+
+  /** A blocked optional sprite download must never hold a battle forever. */
+  async battleAssetsReady() {
+    let timeout = 0;
+    try {
+      await Promise.race([Promise.all([this.bigFx.ready,this.evoFlare?.ready,this.frostBloom?.ready]), new Promise<void>((resolve) => { timeout = window.setTimeout(resolve, 4000); })]);
+    } finally { window.clearTimeout(timeout); }
   }
 
   /** one mesh per burst kind, scaled to nothing, so the shader warm-up compiles them;
@@ -333,6 +390,7 @@ export class FxRenderer {
   }
 
   private burst(kind: BurstKind, pos: THREE.Vector3, color: THREE.ColorRepresentation, from: number, to: number, life: number, opacity = 0.9, spin = 0) {
+    if (kind === 'flash' && prefersLessMotion()) opacity *= 0.28;
     const mesh = this.take(kind);
     mesh.visible = true;
     mesh.position.copy(pos);
@@ -365,49 +423,68 @@ export class FxRenderer {
 
   /** Layered explosion: flash -> impact star -> fireball flipbook -> shockwave
    *  ring -> chunky smoke -> falling embers. `scale` ~ radius in tiles. */
-  private explosion(x: number, y: number, scale: number, ringColor: THREE.ColorRepresentation) {
+  private explosion(x: number, y: number, scale: number, ringColor: THREE.ColorRepresentation, meteor = false) {
     const hi = this.quality === 'high';
     const p = toWorld(x, y, 0.6);
-    this.burst('flash', p, '#fff6d0', 0.3, scale * 1.1, 0.2, 1);
-    this.burst('flash', p, '#ff9a2a', 0.5, scale * 1.6, 0.4, 0.75);
-    this.burst('disc', toWorld(x, y, 0.05), '#ff7a1a', scale * 0.5, scale * 1.5, 0.6, 0.7);
-    this.add.emit(p, this.v.set(0, 0, 0), 0.24, scale * 2.6, scale * 3.6, '#ffffff', 0, 0, FRAME.impact, 1, 0.5);
-    this.chunks(toWorld(x, y, 0.3), ['#6b4a2a', '#8a6a48', '#4f7a2a', '#3a2a1a'], hi ? 12 : 6, 4 + scale * 1.5, 0.18 + scale * 0.04);
-    const fire = hi ? 18 : 8;
-    for (let i = 0; i < fire; i++) {
-      const a = (i / fire) * Math.PI * 2 + Math.random(), r = Math.random() * scale * 0.5;
-      this.add.emit(toWorld(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4, 0.5 + Math.random() * 0.6),
-        new THREE.Vector3(Math.cos(a) * (1.5 + r * 2), 1.5 + Math.random() * 2.5, Math.sin(a) * (1.5 + r * 2)),
-        0.55 + Math.random() * 0.3, scale * 0.9, scale * 1.5, '#ffffff', -1, 2.5, FRAME.fire, 4, rnd(2));
+    const authored = this.bigFx.emit('explosion', p, spellFlipbookSize(meteor ? 'meteor' : 'blast', scale));
+    if (!authored) {
+      this.burst('flash', p, '#fff6d0', 0.3, scale * 1.1, 0.2, 1);
+      this.burst('flash', p, '#ff9a2a', 0.5, scale * 1.6, 0.4, 0.75);
+      this.burst('disc', toWorld(x, y, 0.05), '#ff7a1a', scale * 0.5, scale * 1.5, 0.6, 0.7);
+      this.add.emit(p, this.v.set(0, 0, 0), 0.24, scale * 2.6, scale * 3.6, '#ffffff', 0, 0, FRAME.impact, 1, 0.5);
     }
+    this.chunks(toWorld(x, y, 0.3), ['#6b4a2a', '#8a6a48', '#4f7a2a', '#3a2a1a'], hi ? 12 : 6, 4 + scale * 1.5, 0.18 + scale * 0.04);
+    if (!authored) {
+      const fire = hi ? 18 : 8;
+      for (let i = 0; i < fire; i++) {
+        const a = (i / fire) * Math.PI * 2 + Math.random(), r = Math.random() * scale * 0.5;
+        this.add.emit(toWorld(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4, 0.5 + Math.random() * 0.6),
+          new THREE.Vector3(Math.cos(a) * (1.5 + r * 2), 1.5 + Math.random() * 2.5, Math.sin(a) * (1.5 + r * 2)),
+          0.55 + Math.random() * 0.3, scale * 0.9, scale * 1.5, '#ffffff', -1, 2.5, FRAME.fire, 4, rnd(2));
+      }
+    }
+    // Keep the existing ground cue and impact debris; the atlas replaces the
+    // duplicate bright flashes and fire particles, not the range indication.
     this.burst('ring', toWorld(x, y, 0.06), ringColor, 0.4, scale * 1.4, 0.45, 0.9);
-    this.burst('ring', toWorld(x, y, 0.08), '#ffffff', 0.3, scale * 1.0, 0.3, 0.7);
-    const sm = hi ? 9 : 5;
+    if (!authored) this.burst('ring', toWorld(x, y, 0.08), '#ffffff', 0.3, scale * 1.0, 0.3, 0.7);
+    const sm = authored ? (hi ? 4 : 2) : (hi ? 9 : 5);
     for (let i = 0; i < sm; i++) {
       const a = Math.random() * Math.PI * 2;
       this.smoke.emit(toWorld(x + Math.cos(a) * scale * 0.3, y + Math.sin(a) * scale * 0.3, 0.5), new THREE.Vector3(Math.cos(a) * 1.2, 1.4 + Math.random() * 1.6, Math.sin(a) * 1.2),
         1.2 + Math.random() * 0.8, scale * 0.8, scale * 1.9, '#8c827a', -0.3, 1.2, FRAME.smoke, 4, rnd(0.6));
     }
-    const em = hi ? 18 : 8;
+    const em = authored ? (hi ? 6 : 3) : (hi ? 18 : 8);
     for (let i = 0; i < em; i++) this.add.emit(p, new THREE.Vector3(rnd(5), 4 + Math.random() * 6, rnd(5)), 0.9 + Math.random() * 0.6, 0.3, 0.1, '#ffd27a', 9, 0.8, FRAME.ember, 1);
+    return authored;
   }
 
   /** Mythic ability: a gold flash on the unit, plus the effect's own look */
   ability(ev: { card: string; ids: number[] }, sim: Simulation) {
     const ab = CARDS[ev.card as keyof typeof CARDS]?.ability;
+    if (ab?.effect.kind === 'worldsplitter') return; // authoritative wind-up and impact cues below
     for (const id of ev.ids) {
       const e = sim.entity(id);
       if (!e) continue;
       const p = toWorld(e.x, e.y, 0.06);
       this.burst('ring', p, '#ffe14d', 0.3, 2.2, 0.5, 1);
-      if (ab?.effect.kind === 'shockwave') { this.explosion(e.x, e.y, ab.effect.radius * 0.6, '#b05cff'); this.burst('ring', p, '#b05cff', 0.5, ab.effect.radius * 1.3, 0.5, 1); this.shake = Math.max(this.shake, 0.6); }
-      else if (ab?.effect.kind === 'shield') this.burst('dome', toWorld(e.x, e.y, 0), '#3df0ff', 0.6, 1.8, 0.6, 0.6);
-      else if (ab?.effect.kind === 'dive') { // Tempest Dive take-off: a gust ring, dust and a flash of lightning
+      if (ab?.effect.kind === 'shockwave') {
+        const r = ab.effect.radius;
+        const custom = ev.card === 'octoOverlord' && this.signatures.emit('ink', toWorld(e.x, e.y, 0.9), r);
+        if (!custom) this.explosion(e.x, e.y, r * 0.6, '#b05cff');
+        else this.sparks(toWorld(e.x, e.y, 0.7), this.quality === 'high' ? 9 : 4, '#45e8de', 4, 0.25, 0.35);
+        this.burst('ring', p, '#b05cff', 0.5, r * 1.3, 0.5, 1);
+        this.shake = Math.max(this.shake, 0.6);
+      } else if (ab?.effect.kind === 'shield') {
+        const custom = ev.card === 'junkGolem' && this.signatures.emit('armor', toWorld(e.x, e.y, 2.0), e.radius, e.id);
+        if (!custom) this.burst('dome', toWorld(e.x, e.y, 0), '#3df0ff', 0.6, 1.8, 0.6, 0.6);
+        else this.burst('ring', p, '#ffd77b', 0.5, 2.5, 0.6, 0.78);
+      } else if (ab?.effect.kind === 'dive') { // Tempest Dive take-off: a gust ring, dust and a flash of lightning
         this.burst('ring', p, '#bff6ff', 0.5, 3.4, 0.5, 0.8);
         this.puff(toWorld(e.x, e.y, 0.3), 6, '#c8d6e6', 1.2, 0.9, 0.6);
         this.bolt(toWorld(e.x, e.y, 9), toWorld(e.x, e.y, 2.5), 0.25, 0.3, 6);
       }
-      else this.burst('dome', toWorld(e.x, e.y, 0), '#8ff07c', 0.6, 1.6, 0.6, 0.6);
+      else if (ab?.effect.kind === 'blackhole') this.burst('ring', p, '#c888ff', 0.40, 2.25, 0.50, 0.75);
+      else if (ab?.effect.kind !== 'nova') this.burst('dome', toWorld(e.x, e.y, 0), '#8ff07c', 0.6, 1.6, 0.6, 0.6);
     }
   }
 
@@ -424,7 +501,8 @@ export class FxRenderer {
     if (a.kind === 'tower' && this.quality !== 'high') return;
     const h = a.kind === 'tower' ? (a.towerType === 'main' ? 3.4 : 2.9) : a.flying ? 1.7 : 1.2;
     const d = Math.hypot(t.x - a.x, t.y - a.y) || 1, o = Math.min(0.7, a.radius + 0.15) / d;
-    const p = toWorld(a.x + (t.x - a.x) * o, a.y + (t.y - a.y) * o, h);
+    const socket = a.kind === 'building' ? this.projectileMuzzle?.(a.id) : undefined;
+    const p = socket ?? toWorld(a.x + (t.x - a.x) * o, a.y + (t.y - a.y) * o, h);
     this.add.emit(p, this.v.set(0, 0, 0), 0.1, 0.9, 0.3, '#fff6d8', 0, 0, FRAME.impact, 1, 2);
     this.add.emit(p, this.v.set(0, 0, 0), 0.14, 0.7, 1.1, TEAM_GLOW[team], 0, 0, FRAME.ember, 1);
   }
@@ -435,6 +513,48 @@ export class FxRenderer {
     const hit = this.deploys.some((d) => d.t === this.frameNo && Math.abs(d.x - x) < 2.5 && Math.abs(d.y - y) < 2.5);
     if (!hit) { if (this.deploys.length > 8) this.deploys.shift(); this.deploys.push({ x, y, t: this.frameNo }); }
     return hit;
+  }
+
+  /** Reactor Rex: how lit its dorsal plates are (0..1, filling tail to neck) per unit id; the unit renderer reads it */
+  readonly plateGlow = new Map<number, number>();
+  rexBreathMouth?: (id: number) => THREE.Vector3 | undefined;
+  zeppelinMuzzle?: (id: number) => THREE.Vector3 | undefined;
+  projectileMuzzle?: (id: number) => THREE.Vector3 | undefined;
+  private readonly zeppelinCues: Extract<SimEvent, {type:'zeppelin-charge'}>[] = [];
+
+  private breathScorchAt = new Map<number, number>();
+
+  /** Atomic Breath: plates light up bottom to top while it charges, then a blue plasma beam
+   *  from the jaws to where it's aimed (the sim turns it slowly after troops), scorching the ground */
+  private breathFx(z: Simulation['zones'][number], sim: Simulation) {
+    const u = z.owner !== undefined ? sim.entity(z.owner) : undefined;
+    if (!u) return;
+    const hi = this.quality === 'high', lo = this.quality === 'low';
+    const ab = CARDS[z.card!]?.ability?.effect;
+    const total = ab && ab.kind === 'breath' ? ab.charge * TICK_RATE : 24;
+    const height = breathMouthHeight(u);
+    const charging = (z.charge ?? 0) > 0;
+    const fill = charging ? 1 - (z.charge ?? 0) / total : 1;
+    this.plateGlow.set(u.id, fill);
+    if (charging) {
+      // blue sparks climb the back as the plates light up
+      if (Math.random() < (lo ? 0.4 : 1)) {
+        const h = 0.6 + fill * (height - 0.6);
+        this.add.emit(toWorld(u.x + rnd(0.5), u.y + rnd(0.5), h), vv(rnd(0.4), 1.5 + Math.random(), rnd(0.4)), 0.35, 0.22, 0.04, Math.random() < 0.6 ? '#4fc3ff' : '#d8f4ff', 0, 0);
+      }
+      if (fill > 0.85) this.burst('flash', this.rexBreathMouth?.(u.id) ?? toWorld(u.x, u.y, height), '#8fdcff', 0.2, 1.1, 0.12, 0.5);
+      return;
+    }
+    const ax = z.aimX ?? u.x, ay = z.aimY ?? u.y;
+    const end = toWorld(ax, ay, 0.25);
+    // impact: sparks, glow and a trail of scorch marks
+    // a hot glow where it hits
+    if (Math.random() < (lo ? 0.3 : 0.7)) this.burst('flash', toWorld(ax, ay, 0.6), '#9fe6ff', 0.4, 1.6, 0.12, 0.8);
+    if (Math.random() < (lo ? 0.3 : 0.8)) this.sparks(end, hi ? 4 : 2, Math.random() < 0.5 ? '#7fdcff' : '#ffffff', 5, 0.18, 0.35);
+    if (Math.random() < (hi ? 0.5 : 0.2)) this.puff(toWorld(ax, ay, 0.3), 1, '#2a3344', 0.6, 0.9, 0.7);
+    const last = this.breathScorchAt.get(z.id) ?? -1;
+    if (this.frameNo - last > (lo ? 10 : 5)) { this.breathScorchAt.set(z.id, this.frameNo); this.addScorch(ax, ay, 0.7 + Math.random() * 0.3); }
+    this.shake = Math.max(this.shake, 0.22);
   }
 
   /** a burn mark / crater that stays on the ground for ~10 s */
@@ -474,9 +594,166 @@ export class FxRenderer {
     }
   }
 
+  private expansion(ev: Extract<SimEvent, { type: 'expansionFx' }>) {
+    const { card, cue, x, y, tx, ty } = ev;
+    const at = toWorld(x, y, 0.09);
+    const target = tx !== undefined && ty !== undefined ? toWorld(tx, ty, 0.095) : null;
+    const hd = this.quality === 'high';
+    const colors = {
+      riftjawLeviathan: ['#71fbff', '#a567ff'], pinballPunk: ['#46ffe6', '#ff69b6'],
+      grudgeGorilla: ['#fff195', '#ff9e5d'], wreckingDuchess: ['#ff9deb', '#aa60ff'],
+      mimicMuncher: ['#cbff79', '#794fff'], boomerangBakery: ['#ffe184', '#ff7d4a'],
+      floorIsLava: ['#ffe36a', '#ff5d3e'], uTurnSiren: ['#80fff2', '#6397ff'],
+    }[card];
+    const [primary, secondary] = colors;
+    // Battle-scale indicators live at the authoritative event coordinates. Cosmetic detail is capped.
+    if (card === 'riftjawLeviathan') {
+      if (cue === 'windup') {
+        this.burst('ring', at, primary, 0.36, 2.6, 0.48, 0.87);
+        if (target) {
+          this.burst('ring', target, primary, 2.05, 2.05, 1.03, 0.76);
+          this.burst('ring', target, secondary, 1.7, 2.10, 1.02, 0.66);
+          if (this.beamList.length < 15) this.beamList.push({ a: at, b: target, age: 0, life: 0.52, color: new THREE.Color(primary), width: 0.07 });
+        }
+        this.sparks(toWorld(x, y, 0.7), hd ? 9 : 5, primary, 4, 0.29, 0.44, 6);
+      } else if (cue === 'impact') {
+        const p = toWorld(x, y, 0.75);
+        if (ev.step) { this.burst('ring', at, secondary, 1.2, 3.2, .44, .79); this.sparks(p, 4, primary, 4, .24, .33); return; }
+        const hero = this.riftFx?.emit('worldsplitter', toWorld(x, y, 1.20));
+        this.burst('ring', at, primary, 0.6, 3.7, 0.60, 0.96);
+        this.burst('ring', at, secondary, 1.5, 4.65, 0.85, 0.78);
+        if (!hero) {
+          this.add.emit(p, this.v.set(0, 0, 0), 0.32, 2.9, 4.15, primary, 0, 0, FRAME.impact, 1);
+          this.burst('flash', p, secondary, 0.75, 2.7, 0.37, 0.64);
+        }
+        this.chunks(toWorld(x, y, 0.34), ['#54eeff', '#9274ec', '#504072'], hd ? 14 : 7, 6.5, 0.31);
+        this.sparks(p, hd ? 14 : 7, primary, 7, 0.31, 0.57);
+        this.shake = Math.max(this.shake, 0.43);
+      }
+      return;
+    }
+    if (card === 'floorIsLava') {
+      this.burst('ring', at, primary, 1.44, 1.7, cue === 'windup' ? 0.69 : 0.55, 0.9);
+      if (cue === 'windup') return;
+      const hot = toWorld(x, y, 0.64);
+      if (!this.bigFx.emit('fire', hot, 104)) this.add.emit(hot, this.v.set(0, 0, 0), 0.55, 1.05, 2.35, primary, 0, 0, FRAME.fire, 4);
+      this.sparks(hot, hd ? 9 : 5, secondary, 4.2, 0.27, 0.48, 6);
+      return;
+    }
+    if (card === 'uTurnSiren') {
+      this.burst('ring', at, primary, cue === 'windup' ? 1.5 : 0.5, 2.8, 0.50, 0.84);
+      if (cue !== 'windup') {
+        const mid = toWorld(x, y, 0.57);
+        this.add.emit(mid, this.v.set(0, 0.3, 0), 0.42, 1.25, 2.15, primary, 0, 0, FRAME.swirl, 1, -11);
+        if (target && this.beamList.length < 15) this.beamList.push({ a: mid, b: target, age: 0, life: 0.25, color: new THREE.Color(secondary), width: 0.12 });
+      }
+      return;
+    }
+    // The Bakery launch has a source entity. Return/impact cues describe the
+    // projectile itself, so they must stay at the authoritative event position.
+    const socket = card === 'boomerangBakery' && cue === 'windup' && ev.id !== undefined
+      ? this.projectileMuzzle?.(ev.id) : undefined;
+    const p = socket?.clone() ?? toWorld(x, y, 0.86);
+    if (target && this.beamList.length < 15) this.beamList.push({ a: p, b: target, age: 0, life: cue === 'return' ? 0.23 : 0.15, color: new THREE.Color(primary), width: 0.10 });
+    if (cue === 'windup') {
+      this.burst('ring', at, secondary, 0.50, 1.40, 0.36, 0.71);
+      return;
+    }
+    const frame = cue === 'bounce' ? FRAME.spark : cue === 'borrow' || cue === 'catch' ? FRAME.swirl : cue === 'return' ? FRAME.slash : FRAME.impact;
+    this.add.emit(p, this.v.set(0, 0.4, 0), 0.27, 0.93, 1.72, primary, 0, 0, frame, 1, cue === 'return' ? 8 : -2);
+    this.burst('ring', at, secondary, 0.3, cue === 'impact' ? 2.25 : 1.48, 0.36, 0.80);
+    this.sparks(p, hd ? 6 : 3, primary, 3.8, 0.26, 0.36, 5);
+  }
+
+  private frontierCue(ev: Extract<SimEvent,{type:'bumperworks-rebound'|'whistleworks-shot'|'sneakquake'|'lid-pop'|'momentum'|'zeppelin-charge'|'zeppelin-ward'}>) {
+    const reduce=prefersLessMotion(), hi=this.quality==='high'&&!reduce;
+    const floor=toWorld(ev.x,ev.y,.09);
+    const socket=ev.type==='whistleworks-shot'||ev.type==='bumperworks-rebound'
+      ? this.projectileMuzzle?.(ev.id) : undefined;
+    const p=socket?.clone() ?? toWorld(ev.x,ev.y,.85);
+    if(ev.type==='lid-pop'){
+      this.burst('ring',floor,'#b0ffe0',.42,1.72,.32,.83);
+      if(!reduce) this.chunks(p,['#b7fff1','#476874','#f7ebad'],hi?6:3,3.5,.17);
+      return;
+    }
+    const side=TEAM_COLORS[colorOf(ev.team)];
+    const beam=(from:THREE.Vector3,to:THREE.Vector3,width:number,color:THREE.Color,life:number)=>{
+      if(this.beamList.length<14)this.beamList.push({a:from,b:to,age:0,life,color,width});
+    };
+    switch(ev.type){
+      case 'bumperworks-rebound': {
+        this.burst('ring',floor,'#ffe28a',.57,2.65,.36,.93);
+        this.burst('swirl',p,side,.8,1.8,.25,.95,reduce?0:7);
+        const out=toWorld(ev.tx,ev.ty,.45);
+        if(!reduce){
+          beam(p,out,.09,new THREE.Color('#ffd787'),.18);
+          this.sparks(out,hi?8:4,'#fff1ae',3,.19,.34,6);
+        }
+        break;
+      }
+      case 'whistleworks-shot': {
+        const finish=ev.phase==='finish', out=toWorld(ev.tx,ev.ty,1.2);
+        this.burst('ring',floor,finish?'#edfff9':side,.32,finish?2.42:1.38,.36,.85);
+        if(!reduce)for(let i=1;i<=(finish?4:2);i++){
+          const at=p.clone().lerp(out,i/(finish?4:2));
+          this.burst('swirl',at,finish?'#aaf8f6':'#ceeaff',.42,finish?1.49:1.0,.31,.68,5);
+        }
+        if(finish) this.burst('flash',out,'#dfedff',.46,1.35,.18,.71);
+        break;
+      }
+      case 'sneakquake': {
+        const out=toWorld(ev.tx,ev.ty,.09);
+        if(ev.phase==='windup'){
+          this.burst('ring',out,'#ffdb8e',1.36,1.62,reduce?.62:.51,.72);
+          if(!reduce)beam(floor,out,.08,new THREE.Color('#af956b'),.39);
+        }else{
+          this.burst('ring',out,'#ffcd79',.61,2.45,.39,.93);
+          if(!reduce)this.chunks(toWorld(ev.tx,ev.ty,.55),['#634f47','#c39260','#ffdd95'],hi?9:4,3.9,.26);
+        }
+        break;
+      }
+      case 'momentum': {
+        const gong=ev.card==='bellhopBehemoth', accent=gong?'#ffe0a0':'#a0fffd';
+        this.burst('ring',floor,accent,.38,ev.phase==='armed'?1.72:(ev.radius??1.65)*1.3,.38,.84);
+        if(ev.phase==='impact'&&!reduce){
+          this.burst('flash',p,accent,.50,gong?2.15:1.43,.21,.90);
+          this.sparks(p,hi?9:4,accent,3.5,.23,.35);
+        }
+        break;
+      }
+      case 'zeppelin-charge': {
+        const high=this.zeppelinMuzzle?.(ev.id)?.clone() ?? toWorld(ev.x,ev.y,1.92), target=toWorld(ev.tx,ev.ty,1.22);
+        beam(high,target,.26,side.clone().lerp(new THREE.Color('#ffffff'),.56),.20);
+        if(!reduce)beam(high,target,.08,new THREE.Color('#ffffff'),.16);
+        this.burst('flash',target,'#eaffff',.38,1.44,.21,.89);
+        if(ev.chain){
+          const hit=toWorld(ev.chain.x,ev.chain.y,1.22);
+          beam(target,hit,.15,new THREE.Color('#ecddff'),.17);
+          if(!reduce)this.sparks(hit,hi?6:3,'#f0e9ff',3,.19,.30);
+        }
+        break;
+      }
+      case 'zeppelin-ward':
+        this.burst('dome',p,side,.39,1.82,.36,.65);
+        this.burst('ring',floor,'#c6eeff',.52,1.74,.33,.71);
+        break;
+    }
+  }
+
   onEvents(events: SimEvent[], sim: Simulation, _myTeam: number) {
-    for (const ev of events) {
+    let renderedFrost:SimEvent|undefined;
+    for (let idx=0;idx<events.length;idx++) {
+      const ev=events[idx]!;
       switch (ev.type) {
+        case 'expansionFx': this.expansion(ev); break;
+        case 'bumperworks-rebound': case 'whistleworks-shot': case 'sneakquake':
+        case 'lid-pop': case 'momentum': case 'zeppelin-ward':
+          this.frontierCue(ev); break;
+        case 'zeppelin-charge':
+          // Resolve after UnitRenderer.update so the point matches this frame's skin pose.
+          if (this.zeppelinMuzzle && this.zeppelinCues.length < 16) this.zeppelinCues.push(ev);
+          else this.frontierCue(ev);
+          break;
         case 'hit': {
           const e = sim.entity(ev.id) ?? sim.entities.find((x) => x.id === ev.id);
           const h = e?.kind === 'tower' ? (e.towerType === 'main' ? 3.2 : 2.6) : e?.flying ? 2.0 : 1.1;
@@ -490,6 +767,7 @@ export class FxRenderer {
           break;
         }
         case 'beam':
+          if(ev.signature==='zeppelin-charge')break;
           this.beamList.push({ a: toWorld(ev.x1, ev.y1, 1.6), b: toWorld(ev.x2, ev.y2, 0.9), age: 0, life: 0.24, color: new THREE.Color('#3fd8ff'), width: 0.28 });
           this.beamList.push({ a: toWorld(ev.x1, ev.y1, 1.6), b: toWorld(ev.x2, ev.y2, 0.9), age: 0, life: 0.2, color: new THREE.Color('#ffffff'), width: 0.07 });
           this.sparks(toWorld(ev.x2, ev.y2, 0.9), 4, '#9ff4ff', 3, 0.22, 0.3, 4);
@@ -566,10 +844,10 @@ export class FxRenderer {
         }
         case 'spell':
           if (ev.card === 'plasmaBomb' && ev.phase === 'impact') {
-            this.explosion(ev.x, ev.y, ev.radius * 0.9, '#ffb13d');
+            const authored = this.explosion(ev.x, ev.y, ev.radius * 0.9, '#ffb13d');
             this.burst('disc', toWorld(ev.x, ev.y, 0.04), '#3a1a08', ev.radius * 0.6, ev.radius * 0.9, 2.2, 0.5); // scorch mark
             this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#fff0b0', ev.radius * 0.4, ev.radius * 1.5, 0.45, 0.9); // shockwave
-            this.burst('flash', toWorld(ev.x, ev.y, 1.2), '#ffe08a', 0.4, ev.radius * 1.1, 0.25, 0.9);
+            if (!authored) this.burst('flash', toWorld(ev.x, ev.y, 1.2), '#ffe08a', 0.4, ev.radius * 1.1, 0.25, 0.9);
             this.addScorch(ev.x, ev.y, ev.radius * 0.95);
             this.shake = Math.max(this.shake, 0.6);
           } else if (ev.card === 'plasmaBomb') {
@@ -578,7 +856,7 @@ export class FxRenderer {
             this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#ffb13d', ev.radius, ev.radius, 0.7, 0.6);
             for (let i = 0; i < 12; i++) this.add.emit(p.clone().setY(12 - i * 0.9), new THREE.Vector3(0, -16, 0), 0.7 - i * 0.04, 0.9, 0.5, '#ffcf6a', 0, 0);
           } else if (ev.card === 'meteorStrike' && ev.phase === 'impact') {
-            this.explosion(ev.x, ev.y, ev.radius, '#ff6a2a');
+            this.explosion(ev.x, ev.y, ev.radius, '#ff6a2a', true);
             this.burst('disc', toWorld(ev.x, ev.y, 0.04), '#2a1408', ev.radius * 0.7, ev.radius * 1.0, 2.6, 0.55); // crater
             this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#ffb070', ev.radius * 0.5, ev.radius * 1.7, 0.55, 0.9); // shockwave
             this.addScorch(ev.x, ev.y, ev.radius * 1.1);
@@ -593,7 +871,11 @@ export class FxRenderer {
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#7a3cff', ev.radius, ev.radius * 0.3, 3, 0.9, -6);
             this.burst('swirl', toWorld(ev.x, ev.y, 0.1), '#2ff3ff', ev.radius * 0.8, ev.radius * 0.2, 3, 0.7, 8);
             this.burst('dome', toWorld(ev.x, ev.y, 0), '#1a0a40', 0.3, 0.9, 3, 0.8);
-            this.burst('flash', toWorld(ev.x, ev.y, 0.8), '#b56cff', 0.2, ev.radius * 0.8, 0.3, 0.8);
+            // The persistent well, pull and rings are unchanged; this is only a cast accent.
+            const p = toWorld(ev.x, ev.y, 0.8);
+            if (ev.phase === 'impact' || !this.bigFx.emit('magic', p, spellFlipbookSize('gravity', ev.radius))) {
+              this.burst('flash', p, '#b56cff', 0.2, ev.radius * 0.8, 0.3, 0.8);
+            }
             this.shake = Math.max(this.shake, 0.25);
           } else if (ev.card === 'timeWarp') {
             this.burst('dome', toWorld(ev.x, ev.y, 0), '#7a5cff', ev.radius * 0.3, ev.radius, 0.6, 0.45);
@@ -617,26 +899,57 @@ export class FxRenderer {
             for (let i = 0; i < 8; i++) this.add.emit(toWorld(ev.x + Math.cos(i) * ev.radius * 0.5, ev.y + Math.sin(i) * ev.radius * 0.5, 0.4), vv(0, 1.6, 0), 1.0, 0.35, 0.2, '#7dffb0', 0, 0, FRAME.spark, 1);
           } else if (ev.card === 'portal') {
             this.burst('swirl', toWorld(ev.x, ev.y, 0.08), '#ff3df2', 0.3, 1.6, 0.6, 0.9, 8);
-            this.add.emit(toWorld(ev.x, ev.y, 0.9), this.v.set(0, 0, 0), 0.7, 0.6, 2.4, '#ffffff', 0, 0, FRAME.swirl, 1, 9);
+            const p = toWorld(ev.x, ev.y, 0.9);
+            if (!this.bigFx.emit('magic', p, 104)) this.add.emit(p, this.v.set(0, 0, 0), 0.7, 0.6, 2.4, '#ffffff', 0, 0, FRAME.swirl, 1, 9);
           }
           break;
+        case 'evolution': {
+          // Core announces the empowered cast before its freeze/trigger pair. Render a
+          // single cue (or the normal trigger fallback), not both central flares.
+          if(ev===renderedFrost||(this.frostBloom&&ev.card==='freezePulse'&&ev.phase==='deploy'))break;
+          const look=EVOLUTIONS[ev.card], r=ev.radius||1.38, reduced=prefersLessMotion();
+          const point=toWorld(ev.x,ev.y,0.09);
+          this.evoFlare?.emit(ev.card,toWorld(ev.x,ev.y,1));
+          this.burst('ring',point,look.colour,r*.52,r*1.28,.52,reduced?.58:.94);
+          if(!reduced) {
+            this.burst('swirl',toWorld(ev.x,ev.y,.16),'#eae1ff',r*.32,r,0.42,.70,4);
+            this.sparks(toWorld(ev.x,ev.y,.74),this.quality==='high'?8:4,look.colour,1.8,.23,.52);
+          }
+          break;
+        }
         case 'freeze': {
+          // Core emits the regular freeze immediately before the equipped evolution cue.
+          // Don't compound the stock white dome with a second bright center.
+          const next=events[idx+1];
+          if(this.frostBloom&&next?.type==='evolution'&&next.card==='freezePulse'&&
+            next.phase==='trigger'&&next.team===ev.team&&next.x===ev.x&&next.y===ev.y&&next.radius===ev.radius){
+            if(this.frostBloom.emit(ev.x,ev.y,ev.radius)){
+              renderedFrost=next;
+              break;
+            }
+            if(prefersLessMotion()){
+              this.burst('ring',toWorld(ev.x,ev.y,.09),'#87e6f5',ev.radius,ev.radius,.75,.57);
+              renderedFrost=next;
+              break;
+            }
+          }
           const p = toWorld(ev.x, ev.y, 0.05);
           this.burst('disc', p, '#bdf2ff', ev.radius * 0.3, ev.radius, 1.0, 0.55);
           this.burst('dome', toWorld(ev.x, ev.y, 0), '#5ac8ff', ev.radius * 0.3, ev.radius, 0.45, 0.22);
+          const authored = this.bigFx.emit('ice', toWorld(ev.x, ev.y, 0.8), spellFlipbookSize('freeze', ev.radius));
           const n = this.quality === 'high' ? 20 : 10;
           for (let i = 0; i < n; i++) {
             const a = (i / n) * Math.PI * 2;
             const r = ev.radius * (0.55 + Math.random() * 0.4);
             this.spikeList.push({ p: toWorld(ev.x + Math.cos(a) * r, ev.y + Math.sin(a) * r, 0), age: 0, life: 1.1, h: 0.6 + Math.random() * 0.7, tilt: (Math.random() - 0.5) * 0.6, yaw: a });
           }
-          for (let i = 0; i < n * 2; i++) this.add.emit(toWorld(ev.x + rnd(ev.radius), ev.y + rnd(ev.radius), 2.5), new THREE.Vector3(rnd(0.3), -1.2, rnd(0.3)), 1.4, 0.3, 0.12, '#ffffff', 0, 0, FRAME.spark + (i % 3), 1, rnd(3));
+          for (let i = 0; i < (authored ? n : n * 2); i++) this.add.emit(toWorld(ev.x + rnd(ev.radius), ev.y + rnd(ev.radius), 2.5), new THREE.Vector3(rnd(0.3), -1.2, rnd(0.3)), 1.4, 0.3, 0.12, '#ffffff', 0, 0, FRAME.spark + (i % 3), 1, rnd(3));
           for (let i = 0; i < n; i++) this.add.emit(toWorld(ev.x + rnd(ev.radius * 0.7), ev.y + rnd(ev.radius * 0.7), 0.4), new THREE.Vector3(rnd(1.5), 2 + Math.random() * 2, rnd(1.5)), 0.9, 0.55, 0.2, '#e8fbff', 3, 0.6, FRAME.ice, 1, rnd(5));
-          this.add.emit(toWorld(ev.x, ev.y, 0.3), this.v.set(0, 0, 0), 0.2, ev.radius * 0.8, ev.radius * 1.6, '#7fd8ff', 0, 0, FRAME.impact, 1, 0.3);
+          if (!authored) this.add.emit(toWorld(ev.x, ev.y, 0.3), this.v.set(0, 0, 0), 0.2, ev.radius * 0.8, ev.radius * 1.6, '#7fd8ff', 0, 0, FRAME.impact, 1, 0.3);
           this.burst('ring', toWorld(ev.x, ev.y, 0.12), '#4fc8ff', ev.radius * 0.5, ev.radius * 1.8, 0.55, 1);
           for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; this.add.emit(toWorld(ev.x, ev.y, 0.5), vv(Math.cos(a) * ev.radius * 2.6, 1.2, Math.sin(a) * ev.radius * 2.6), 0.45, 0.5, 0.2, '#dff8ff', 2, 2.5, FRAME.ice, 1, rnd(6)); }
           this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#e8fbff', ev.radius * 0.3, ev.radius * 1.4, 0.4, 0.9); // cold shockwave
-          this.burst('flash', toWorld(ev.x, ev.y, 1.0), '#dff8ff', 0.3, ev.radius, 0.22, 0.8);
+          if (!authored) this.burst('flash', toWorld(ev.x, ev.y, 1.0), '#dff8ff', 0.3, ev.radius, 0.22, 0.8);
           this.shake = Math.max(this.shake, 0.3);
           break;
         }
@@ -659,8 +972,25 @@ export class FxRenderer {
           if (!a || !t) break;
           if (a.card !== 'stormWyrm') { this.attackFx(a, t); break; }
           const up = a.variant === 'normal' ? 3.0 : 2.3;
-          this.bolt(toWorld(a.x + (t.x - a.x) * 0.12, a.y + (t.y - a.y) * 0.12, up), toWorld(t.x, t.y, t.flying ? 2.0 : t.kind === 'tower' ? 2.2 : 0.8), 0.25, a.variant === 'normal' ? 0.3 : 0.2, 6);
-          this.sparks(toWorld(t.x, t.y, t.flying ? 2.0 : 0.8), this.quality === 'high' ? 6 : 3, '#bff6ff', 4, 0.22, 0.35, 4);
+          const hit = toWorld(t.x, t.y, t.flying ? 2.0 : t.kind === 'tower' ? 2.2 : 0.8);
+          // Keep the actual directional connection visible. The painted atlas is
+          // a local strike at its existing target, not a replacement targeting cue.
+          this.bolt(toWorld(a.x + (t.x - a.x) * 0.12, a.y + (t.y - a.y) * 0.12, up), hit, 0.25, a.variant === 'normal' ? 0.3 : 0.2, 6);
+          if (!this.bigFx.emit('electricity', hit, a.variant === 'normal' ? 80 : 62)) {
+            this.sparks(toWorld(t.x, t.y, t.flying ? 2.0 : 0.8), this.quality === 'high' ? 6 : 3, '#bff6ff', 4, 0.22, 0.35, 4);
+          }
+          break;
+        }
+        case 'breath': {
+          // Atomic Breath: a hum and rising light while it charges, then a blinding flash and a big shake as it fires
+          const u = sim.entity(ev.id);
+          const h = 2.6 + (u?.radius ?? 1.3) * 1.3;
+          if (ev.phase === 'charge') this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#4fc3ff', 0.4, 3.2, 0.9, 0.8);
+          else {
+            this.burst('flash', toWorld(ev.x, ev.y, h), '#bfeaff', 0.4, 3.4, 0.3, 1);
+            this.burst('ring', toWorld(ev.x, ev.y, 0.06), '#6fd8ff', 0.6, 4.5, 0.6, 0.9);
+            this.shake = Math.max(this.shake, 0.7);
+          }
           break;
         }
         case 'stomp':
@@ -767,12 +1097,15 @@ export class FxRenderer {
         }
         case 'tongue': {
           const a = sim.entity(ev.id), t = sim.entity(ev.target);
-          if (a && t) this.beamList.push({ a: toWorld(a.x, a.y, 0.75), b: toWorld(t.x, t.y, 0.7), color: new THREE.Color('#ff6f9a'), width: 0.14, age: 0, life: 0.22 });
+          if (a && t) this.beamList.push({ a: toWorld(a.x, a.y, 0.75), b: toWorld(t.x, t.y, 0.7), color: new THREE.Color('#ff6f9a'), width: 0.14, age: 0, life: 0.22, ...(a.card === 'ninjaFrog' ? { muzzleId: a.id } : {}) });
           break;
         }
         case 'reveal': {
           const e = sim.entity(ev.id);
-          if (e) this.puff(toWorld(e.x, e.y, 0.4), 6, '#4a4a5a', 0.9, 0.7, 0.6);
+          if (e) {
+            const p = toWorld(e.x, e.y, 0.4);
+            if (!this.bigFx.emit('smoke', p, 42)) this.puff(p, 6, '#4a4a5a', 0.9, 0.7, 0.6);
+          }
           break;
         }
         case 'wave': {
@@ -817,8 +1150,12 @@ export class FxRenderer {
         }
         case 'nova': {
           this.burst('ring', toWorld(ev.x, ev.y, 0.1), '#ff7a1a', 0.5, ev.radius, 0.45, 0.95);
-          this.burst('dome', toWorld(ev.x, ev.y, 0), '#ffb02e', 0.4, ev.radius * 0.85, 0.4, 0.55);
-          for (let i = 0; i < (this.quality === 'high' ? 18 : 9); i++) {
+          // Nova is emitted by the Phoenix's activated Rebirth Flare and its
+          // hatch burst. The packed stock fire remains the loading fallback.
+          const authored = this.signatures.emit('rebirth', toWorld(ev.x, ev.y, 1.0), ev.radius)
+            || this.bigFx.emit('fire', toWorld(ev.x, ev.y, 0.6), spellFlipbookSize('nova', ev.radius));
+          if (!authored) this.burst('dome', toWorld(ev.x, ev.y, 0), '#ffb02e', 0.4, ev.radius * 0.85, 0.4, 0.55);
+          for (let i = 0; i < (authored ? 0 : this.quality === 'high' ? 18 : 9); i++) {
             const a = (i / 9) * Math.PI;
             this.add.emit(toWorld(ev.x, ev.y, 0.6), vv(Math.cos(a) * 6, 1.5, Math.sin(a) * 6), 0.5, 0.6, 0.2, i % 2 ? '#ffd23d' : '#ff6a1f', 0, 0, FRAME.fire + (i % 4), 1);
           }
@@ -844,8 +1181,32 @@ export class FxRenderer {
 
   // ---------------------------------------------------------------- per frame
   update(dt: number, sim: Simulation, alpha: number, camera: THREE.Camera, width: number, height: number) {
+    for (const cue of this.zeppelinCues) this.frontierCue(cue);
+    this.zeppelinCues.length = 0;
     const camQ = camera.quaternion;
     this.frameNo++;
+    this.bigFx.update(dt, camera, width, height);
+    this.evoFlare?.update(dt,camera,width,height);
+    this.frostBloom?.update(dt);
+    this.effectTime += Math.max(0, dt);
+    if (!this.signatureDeckChecked) {
+      this.signatureDeckChecked = true;
+      if (sim.players.some(p => p.deck.some(card => SIGNATURE_CARDS.has(card)))) void this.signatures.prepare();
+    }
+    this.signatures.update(dt, sim, alpha, camera, width, height);
+    this.upgradeAura.update(sim, alpha, this.effectTime);
+    this.riftFx?.update(dt, camera, width, height);
+    if (this.riftFx && this.lastRiftTrace !== sim.tick) {
+      this.lastRiftTrace = sim.tick;
+      let traces = 0;
+      for (const e of sim.entities) {
+        const m = e.riftMotion;
+        if (!e.alive || !m || sim.tick <= m.burrow || sim.tick >= m.end || ++traces > 4) continue;
+        const p = toWorld(e.x, e.y, .25);
+        this.add.emit(p, this.v.set(0, .7, 0), .35, .68, 1.70, '#7efcff', 0, 0, FRAME.swirl, 1, .7);
+        if (sim.tick % 2 === 0) this.sparks(p, 2, '#ad7aff', 2.6, .19, .29, 7);
+      }
+    }
     // melee slashes land with the swing
     for (let i = this.slashes.length - 1; i >= 0; i--) {
       const sl = this.slashes[i];
@@ -876,6 +1237,14 @@ export class FxRenderer {
       const tgt = sim.entity(p.targetId);
       const h = p.kind === 'tower' ? 2.8 : src?.flying ? 1.7 : 1.2;
       const pos = toWorldInto(posV, x, y, h);
+      if (src && !p.reflected && (src.kind === 'building' || p.sourceCard === 'graffitiKid' || p.sourceCard === 'rocketKid' || p.sourceCard === 'fireflyDrones')) {
+        // Presentation only. The launch eases off the animated muzzle; sim path and hit point stay untouched.
+        const muzzle = this.projectileMuzzle?.(p.sourceId);
+        if (muzzle) {
+          const travel = Math.min(1, Math.hypot(x - src.x, y - src.y) / 1.05);
+          pos.lerp(muzzle, (1 - travel) ** 2);
+        }
+      }
       const dir = tgt ? toWorldInto(dirV, tgt.x, tgt.y, tgt.flying ? 1.7 : 0.8).sub(pos).normalize() : dirV.copy(Z_AXIS);
       this.q.setFromUnitVectors(Z_AXIS, dir);
       if (p.kind === 'rocket') {
@@ -903,18 +1272,50 @@ export class FxRenderer {
     for (const im of [this.shots, this.rockets]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     // beams: chain lasers + live hack beams (zigzag)
     let nb = 0;
-    const beam = (a: THREE.Vector3, b: THREE.Vector3, color: THREE.Color, width: number) => {
-      if (nb >= 60) return;
+    let nbb = 0;
+    const beam = (a: THREE.Vector3, b: THREE.Vector3, color: THREE.Color, width: number, onTop = false) => {
+      const im = onTop ? this.breathBeams : this.beams, i = onTop ? nbb : nb;
+      if (i >= (onTop ? 12 : 60)) return;
       const len = a.distanceTo(b);
       this.q.setFromUnitVectors(Z_AXIS, this.v.subVectors(b, a).normalize());
-      this.beams.setMatrixAt(nb, this.m.compose(this.v.copy(a).add(b).multiplyScalar(0.5), this.q, this.s.set(width, width, len)));
-      this.beams.setColorAt(nb++, color);
+      im.setMatrixAt(i, this.m.compose(this.v.copy(a).add(b).multiplyScalar(0.5), this.q, this.s.set(width, width, len)));
+      im.setColorAt(i, color);
+      if (onTop) nbb++; else nb++;
     };
     for (let i = this.beamList.length - 1; i >= 0; i--) {
       const b = this.beamList[i];
+      // Authored tongue follows the current frame's jaw; the target has the
+      // exact same hit position and timing as the original effect.
+      if (b.muzzleId !== undefined) {
+        const mouth = this.projectileMuzzle?.(b.muzzleId);
+        if (mouth) b.a.copy(mouth);
+      }
       b.age += dt;
       if (b.age > b.life) { swapRemove(this.beamList, i); continue; }
       beam(b.a, b.b, tmpCol.copy(b.color).multiplyScalar(1 - b.age / b.life), b.width);
+    }
+    // Atomic Breath: drawn straight from the sim every frame at full strength (glow, hot core, white centre)
+    for (const z of sim.zones) {
+      if (z.kind !== 'breath' || (z.charge ?? 0) > 0 || z.owner === undefined) continue;
+      const u = sim.entity(z.owner);
+      if (!u) continue;
+      // from the jaws at the top of the (tall) model, a little ahead of the body, so the beam
+      // arcs down over Rex onto its targets instead of hiding behind its own head and shoulders
+      const ax = z.aimX ?? u.x, ay = z.aimY ?? u.y, h = breathMouthHeight(u) * 0.7;
+      const d = Math.hypot(ax - u.x, ay - u.y) || 1, ahead = Math.min(d * 0.45, u.radius * 1.6) / d;
+      const jaw = this.rexBreathMouth?.(u.id);
+      const mouth = jaw ?? toWorldInto(vv(), u.x + (ax - u.x) * ahead, u.y + (ay - u.y) * ahead, h);
+      // the beam carries on past its target and ploughs into the ground further out: from the
+      // battle camera a beam that stops a few tiles in front of a model this tall would point
+      // almost straight away from the viewer and look like a short stub (damage is unchanged)
+      // The exact uploaded model already aims visually and provides its animated muzzle.
+      // Its visible beam ends precisely at the unchanged simulation aim; legacy #140 keeps its extension.
+      const reach = jaw ? 1 : Math.max(d, BREATH_VISUAL_REACH) / d;
+      const end = toWorldInto(vv(), u.x + (ax - u.x) * reach, u.y + (ay - u.y) * reach, 0.25);
+      const w = (z.width ?? 1) * (0.55 + Math.random() * 0.12);
+      beam(mouth, end, tmpCol.set('#1f7bff').multiplyScalar(1.4), w * 2.8, true);
+      beam(mouth, end, tmpCol.set('#57d0ff').multiplyScalar(2.2), w * 1.4, true);
+      if (this.quality !== 'low') beam(mouth, end, tmpCol.set('#ffffff').multiplyScalar(1.6), w * 0.55, true);
     }
     const hackColor = COL.hack;
     for (let h = 0; h < nh; h++) {
@@ -928,15 +1329,35 @@ export class FxRenderer {
         prev = next;
       }
     }
-    this.beams.count = nb; this.beams.instanceMatrix.needsUpdate = true; if (this.beams.instanceColor) this.beams.instanceColor.needsUpdate = true;
+    for (const [im, c] of [[this.beams, nb], [this.breathBeams, nbb]] as const) { im.count = c; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     // zones: bombs-in-flight, burning ground, slime
     let nz = 0;
+    // Reactor Rex's plates fade back down after a breath (breathFx below keeps them lit while it lasts)
+    for (const [id, v] of this.plateGlow) { if (v - dt * 0.7 <= 0) this.plateGlow.delete(id); else this.plateGlow.set(id, v - dt * 0.7); }
     for (const z of sim.zones) {
+      if ((this.authoredMoonfall&&z.kind==='moonfall')||(this.authoredMagmaMail&&(z.kind==='magmaMail'||z.kind==='magmaSeal')))continue;
+      if (z.kind === 'storm' && z.card === 'stormWyrm' && !this.announcedStorms.has(z.id)) {
+        // One landing accent per storm, not one for every periodic lightning tick.
+        this.announcedStorms.add(z.id);
+        if (!this.signatures.emit('tempest', toWorld(z.x, z.y, 2.0), z.radius)) {
+          this.bigFx.emit('electricity', toWorld(z.x, z.y, 1.3), spellFlipbookSize('tempest', z.radius));
+        } else {
+          this.burst('ring', toWorld(z.x, z.y, 0.06), '#91eeff', z.radius * 0.45, z.radius * 1.28, 0.52, 0.86);
+        }
+      }
+      if (z.kind === 'blackhole' && z.card === 'voidColossus' && !this.announcedHoles.has(z.id)) {
+        // Use authoritative remaining time, including join/replay snapshots.
+        const phase = Math.max(0, MYTHIC_SIGNATURES.hole.seconds - (z.ticksLeft / TICK_RATE + 0.25));
+        if (this.signatures.emit('hole', toWorldInto(this.v, z.x, z.y, 1.0), z.radius, -1, phase)) {
+          this.announcedHoles.add(z.id);
+        }
+      }
       // Update F: Healing Rain keeps raining while its cloud lasts
       if (z.kind === 'heal' && z.card === 'healingRain' && Math.random() < (this.quality === 'low' ? 0.25 : 0.7)) {
         const a = Math.random() * 6.283, r = z.radius * Math.sqrt(Math.random());
         this.add.emit(toWorld(z.x + Math.cos(a) * r, z.y + Math.sin(a) * r, 3.2), vv(0, -8, 0), 0.4, 0.13, 0.22, '#8fe8ff', 0, 0, FRAME.spark, 1);
       }
+      if (z.kind === 'breath') { this.breathFx(z, sim); continue; }
       if (nz >= 60) break;
       const flicker = z.kind === 'burn' ? 0.9 + Math.random() * 0.15 : 1;
       this.zones.setMatrixAt(nz, this.m.compose(toWorldInto(posV, z.x, z.y, 0.03 + nz * 0.002), this.q.identity(), this.s.set(z.radius * flicker, 1, z.radius * flicker)));
@@ -977,8 +1398,8 @@ export class FxRenderer {
       const thaw = Math.min(1, left / 0.4);
       const tower = e.kind === 'tower';
       // sized to the drawn model (troops are drawn DRAW_SCALE x their collision size)
-      const w = (tower ? e.radius * 1.4 : e.radius * 1.5 * DRAW_SCALE) * (0.85 + 0.15 * thaw);
-      const h = (tower ? e.radius * 3.4 : (e.radius * 2.2 + 0.5) * DRAW_SCALE) * thaw;
+      const w = (tower ? e.radius * 1.4 : e.radius * 1.5 * DRAW_SCALE * troopDraw.scale) * (0.85 + 0.15 * thaw);
+      const h = (tower ? e.radius * 3.4 : (e.radius * 2.2 + 0.5) * DRAW_SCALE * troopDraw.scale) * thaw;
       this.q.setFromEuler(tmpEuler.set(0, e.id * 1.7, 0));
       this.ice.setMatrixAt(ni++, this.m.compose(toWorldInto(posV, e.x, e.y, e.flying ? 1.6 : 0), this.q, this.s.set(w, Math.max(0.01, h / 1.6), w)));
       if (thaw < 1 && Math.random() < 0.3) this.sparks(toWorldInto(vv(), e.x, e.y, h * 0.7), 2, '#dff8ff', 2, 0.15, 0.3);
@@ -1067,7 +1488,14 @@ export class FxRenderer {
   }
 
   dispose() {
-    for (const im of [this.shots, this.rockets, this.beams, this.zones, this.spikes, this.ice, this.scorch, this.debris.mesh, this.add.mesh, this.smoke.mesh]) this.scene.remove(im);
+    this.bigFx.dispose();
+    this.evoFlare?.dispose();
+    this.frostBloom?.dispose();
+    this.signatures.dispose();
+    this.upgradeAura.dispose();
+    this.announcedHoles.clear();
+    this.riftFx?.dispose();
+    for (const im of [this.shots, this.rockets, this.beams, this.breathBeams, this.zones, this.spikes, this.ice, this.scorch, this.debris.mesh, this.add.mesh, this.smoke.mesh]) this.scene.remove(im);
     for (const b of this.bursts) this.scene.remove(b.mesh);
     for (const pool of Object.values(this.free)) for (const m of pool) this.scene.remove(m);
     this.numLayer.remove();

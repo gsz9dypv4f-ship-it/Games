@@ -2,6 +2,7 @@
 // stats with the next level, Chaos upgrades, Mythic ability, where it's found, close.
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { expectPainted, waitForCardArt } from './readiness';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 
@@ -11,7 +12,7 @@ test('card info page: model, stats + next level, upgrades, ability, found in; fr
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 3600, coins: 5000, deck: ['stormWyrm', 'rocketKid', 'teslaCoil', 'meteorStrike', 'gravityWell', 'cyberYeti', 'ratPack', 'streetBrawler'] })); });
   await page.goto(URL);
-  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
+  await waitForCardArt(page);
   await page.getByRole('tab', { name: 'Cards tab' }).click();
   // a Mythic in the deck
   await page.locator('.cc-deck [data-card="stormWyrm"]').first().click();
@@ -28,11 +29,14 @@ test('card info page: model, stats + next level, upgrades, ability, found in; fr
   await expect(dlg.locator('.ci-found')).toContainText('Alien World');
   await expect(dlg.getByRole('button', { name: /Upgrade Storm Wyrm/ })).toBeVisible();
   // the model turns (frames rendered with the game's own 3D engine)
-  await expect(dlg.locator('.ci-stage img.spun')).toBeVisible({ timeout: 30_000 });
-  const a = await dlg.locator('.ci-stage img').getAttribute('src');
-  await page.waitForTimeout(400);
-  expect(await dlg.locator('.ci-stage img').getAttribute('src')).not.toBe(a);
-  await page.waitForTimeout(600);
+  const spin = dlg.locator('.ci-stage img.spun');
+  await expectPainted(spin);
+  const first = await spin.getAttribute('src');
+  await expect.poll(async () => {
+    const src = await spin.getAttribute('src');
+    return !!src && src !== first;
+  }, { message: 'Card info advances to a different rendered 3D frame', timeout: 30_000 }).toBe(true);
+  await expectPainted(spin);
   mkdirSync('screenshots', { recursive: true });
   await page.screenshot({ path: `screenshots/cardinfo-${info.project.name}.png` });
   await dlg.getByRole('button', { name: 'Close' }).click();
@@ -49,7 +53,10 @@ test('card info page: model, stats + next level, upgrades, ability, found in; fr
   // the shop's card deals have an info button that opens the page without buying
   await page.getByRole('tab', { name: 'Shop tab' }).click();
   const coins = await page.evaluate(() => window.__chaos!.profile().coins);
-  await page.locator('.cc-deal .ci-i').first().click();
+  const infoButton = page.locator('.cc-shop-deal-slot > button.cc-shop-card-info').first();
+  await infoButton.focus();
+  await expect(infoButton).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.locator('.cc-sheet .cc-cardinfo')).toBeVisible();
   expect(await page.evaluate(() => window.__chaos!.profile().coins)).toBe(coins);
   await page.locator('.cc-sheet .cc-cardinfo').getByRole('button', { name: 'Close' }).click();

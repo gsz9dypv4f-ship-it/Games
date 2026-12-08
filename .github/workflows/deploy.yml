@@ -45,7 +45,8 @@ jobs:
 
   # Browser tests, split across machines that run at the same time.
   #  - pull requests: the quick @smoke set (desktop, real WebKit iPhone, one online match)
-  #  - main: the full suite in 8 shards, before anything is deployed
+  #  - main: eight general shards plus isolated mixed-browser and bad-network 2v2 jobs.
+  #    Multi-context software WebGL scenarios no longer share a shard's time budget.
   e2e:
     name: browser tests (${{ matrix.name }})
     # skipped on a quick deploy (workflow_dispatch with quick = true)
@@ -54,8 +55,9 @@ jobs:
     timeout-minutes: 55
     strategy:
       fail-fast: false
+      max-parallel: 8 # same runner ceiling as the original full browser matrix
       matrix:
-        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"name":"smoke desktop","args":"--project=desktop --grep @smoke --grep-invert @online"},{"name":"smoke WebKit iPhone","args":"--project=webkit-iphone --grep @smoke"},{"name":"smoke online","args":"online --project=desktop --grep @smoke"}]' || '[{"name":"full 1/8","args":"--grep-invert @manual --shard=1/8"},{"name":"full 2/8","args":"--grep-invert @manual --shard=2/8"},{"name":"full 3/8","args":"--grep-invert @manual --shard=3/8"},{"name":"full 4/8","args":"--grep-invert @manual --shard=4/8"},{"name":"full 5/8","args":"--grep-invert @manual --shard=5/8"},{"name":"full 6/8","args":"--grep-invert @manual --shard=6/8"},{"name":"full 7/8","args":"--grep-invert @manual --shard=7/8"},{"name":"full 8/8","args":"--grep-invert @manual --shard=8/8"}]') }}
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"name":"smoke desktop","args":"--project=desktop --grep @smoke --grep-invert @online"},{"name":"smoke WebKit iPhone","args":"--project=webkit-iphone --grep @smoke"},{"name":"smoke online","args":"online --project=desktop --grep @smoke"}]' || '[{"name":"2v2 four real clients","args":"--project=desktop --grep @four-player --grep-invert @manual"},{"name":"2v2 bad network","args":"--project=desktop --grep @bad-network --grep-invert @manual"},{"name":"full 1/8","args":"--grep-invert @manual|@ci-exclusive --shard=1/8"},{"name":"full 2/8","args":"--grep-invert @manual|@ci-exclusive --shard=2/8"},{"name":"full 3/8","args":"--grep-invert @manual|@ci-exclusive --shard=3/8"},{"name":"full 4/8","args":"--grep-invert @manual|@ci-exclusive --shard=4/8"},{"name":"full 5/8","args":"--grep-invert @manual|@ci-exclusive --shard=5/8"},{"name":"full 6/8","args":"--grep-invert @manual|@ci-exclusive --shard=6/8"},{"name":"full 7/8","args":"--grep-invert @manual|@ci-exclusive --shard=7/8"},{"name":"full 8/8","args":"--grep-invert @manual|@ci-exclusive --shard=8/8"}]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -66,15 +68,17 @@ jobs:
       - name: Build
         run: npm run build
       # the browsers (~400 MB) are cached per Playwright version; only the system libraries are installed each time
-      - name: Playwright version
+      - name: Playwright version and Linux distribution
         id: pw
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        run: |
+          . /etc/os-release
+          printf 'version=%s\nhost=%s-%s\n' "$(node -p "require('@playwright/test/package.json').version")" "$ID" "$VERSION_ID" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         id: pwcache
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-webkit
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.host }}-${{ steps.pw.outputs.version }}-chromium-webkit
       - name: Install Chromium + WebKit
         if: steps.pwcache.outputs.cache-hit != 'true'
         run: for i in 1 2 3 4; do npx playwright install --with-deps chromium webkit && exit 0; echo "retry $i"; sleep $((i*15)); done; exit 1
@@ -82,15 +86,22 @@ jobs:
         if: steps.pwcache.outputs.cache-hit == 'true'
         run: for i in 1 2 3 4; do npx playwright install-deps chromium webkit && exit 0; echo "retry $i"; sleep $((i*15)); done; exit 1
       - name: Browser tests
-        run: npx playwright test --trace off ${{ matrix.args }}
+        env:
+          CASE_ARGS: ${{ matrix.args }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-timings.json
+        run: |
+          # Matrix args are fixed, but don't evaluate shell syntax (notably the regex's |).
+          read -r -a args <<< "$CASE_ARGS"
+          npx playwright test --trace off --reporter=list,github,json "${args[@]}"
       - name: Keep test screenshots / failures
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-${{ strategy.job-index }}
+          name: test-results-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: |
             test-results/
             screenshots/
+            playwright-timings.json
           if-no-files-found: ignore
 
   # Online 1v1 relay (Cloudflare Worker + Durable Objects). Runs ONLY when the
@@ -135,8 +146,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
+        # feature switches the owner turned on for the live game with the release (2026-12-07):
+        # season pass, evolutions and card masteries (same settings as the preview server)
         run: |
-          npx wrangler deploy 2>&1 | tee deploy.log
+          npx wrangler deploy --var SEASON_START_UTC:2026-12-07 --var EVOLUTION_PREVIEW:1 --var CARD_MASTERY:1 2>&1 | tee deploy.log
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
           if [ -z "$url" ]; then
             # not printed: ask Cloudflare for the account's workers.dev subdomain

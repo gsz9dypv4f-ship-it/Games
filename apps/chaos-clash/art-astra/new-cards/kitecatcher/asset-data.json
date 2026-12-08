@@ -1,0 +1,16 @@
+{
+  "highTriangles": 6866,
+  "lowTriangles": 3126,
+  "bones": 10,
+  "clipNames": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "death",
+    "deploy"
+  ],
+  "contactFrame": 9,
+  "paintMaterial": "team_tint | large painted shell",
+  "height": 1.0
+}

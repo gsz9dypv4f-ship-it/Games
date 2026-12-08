@@ -2,13 +2,17 @@
 // started by playwright.config.ts). Two separate browsers: Chromium on a
 // desktop screen and real WebKit on an iPhone screen.
 import { expect, test, webkit, chromium, devices, type Browser, type Page } from '@playwright/test';
+import { CARDS, type CardId } from '@games/chaos-core';
+import { waitForGame } from './readiness';
 
 const URL = process.env.CHAOS_URL ?? 'http://localhost:4174/';
 const RELAY = process.env.RELAY_URL ?? 'ws://127.0.0.1:8787';
 // test-only knobs (honoured only against a local relay): faster clock, longer input delay
 // (headless Chromium draws with a software GPU at a few frames a second)
 const FAST = `relay=${encodeURIComponent(RELAY)}&simspeed=8&inputdelay=30`;
+const preload = (page: Page) => page.context().browser()?.browserType().name() === 'webkit' ? '&preload' : '';
 const DECK_A = ['octoOverlord', 'mechTitan', 'rocketKid', 'meteorStrike', 'ratPack', 'teslaCoil', 'freezePulse', 'hacker'];
+const COST_A = Object.fromEntries(DECK_A.map((id) => [id, CARDS[id as CardId].cost]));
 const DECK_B = ['junkGolem', 'cyberYeti', 'gravityWell', 'gooMonster', 'scrapBot', 'alienSwarm', 'plasmaBomb', 'raptorRider'];
 
 // runs once, from the desktop project: each test opens its own Chromium + WebKit browsers
@@ -26,8 +30,8 @@ async function player(browser: Browser, opts: Parameters<Browser['newContext']>[
   await page.addInitScript(([n, d]) => {
     if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 2500, name: n, deck: d, quality: 'low' }));
   }, [name, deck] as const);
-  await page.goto(`${URL}?${FAST}${extra}`);
-  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
+  await page.goto(`${URL}?${FAST}${extra}${preload(page)}`);
+  await waitForGame(page);
   return { page, errors, close: () => ctx.close() };
 }
 
@@ -38,9 +42,8 @@ const state = (p: Page) => p.evaluate(() => {
 
 /** A makes a room from the Friends tab; B opens the invite link and joins */
 async function meet(a: Page, b: Page, extraB = '') {
-  await a.getByRole('tab', { name: 'Friends tab' }).click();
-  await a.waitForTimeout(900);
-  await a.getByRole('button', { name: 'Open 1v1 Friends' }).click();
+  await a.getByRole('tab', { name: 'Social tab' }).click();
+  await a.getByRole('button', { name: 'Invite a friend' }).click();
   await expect(a.getByRole('checkbox', { name: 'Equal levels' })).toBeChecked();
   await a.getByRole('button', { name: 'Create room' }).click();
   const codeBox = a.locator('.cc-online .cc-roomcode');
@@ -49,8 +52,11 @@ async function meet(a: Page, b: Page, extraB = '') {
   await expect(a.getByRole('button', { name: 'Share invite' })).toBeEnabled();
   const code = (await codeBox.getAttribute('data-room'))!;
   // the friend opens the invite link: the code is already filled in
-  await b.goto(`${URL}?${FAST}${extraB}&room=${code}`);
-  await b.waitForFunction(() => window.__chaos && window.__chaos.frames > 2, null, { timeout: 120_000 });
+  // The real first load completes the scans. Settle the last arena requests
+  // before intentionally replacing WebKit's document with the actual invite.
+  if (preload(b)) await b.waitForLoadState('networkidle');
+  await b.goto(`${URL}?${FAST}${extraB}${preload(b)}&room=${code}`);
+  await waitForGame(b);
   await expect(b.getByLabel('Room code', { exact: true })).toHaveValue(`${code.slice(0, 3)}-${code.slice(3)}`);
   await b.getByRole('button', { name: 'Join room' }).click();
   // both see "Ana vs Ben" and a countdown, then the battle
@@ -95,8 +101,17 @@ test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards,
 
   mark('met');
   // ---- Ana plays a card by tapping it, then tapping her side of the arena ----
-  await a.waitForFunction(() => { const o = window.__chaos!.online!(); return o.lock!.sim.energyOf(o.start!.you) >= 4; }, null, { timeout: 60_000 });
-  const card = await a.evaluate(() => { const o = window.__chaos!.online!(); const p = o.lock!.sim.players[o.start!.you]; return p.hand.find((c) => ['rocketKid', 'ratPack', 'hacker'].includes(c)) ?? p.hand[0]; });
+  // Opening hands are shuffled. Pick a real card and wait for its actual cost,
+  // rather than tapping an unaffordable fallback when the cheap units miss.
+  const card = await a.evaluate((cost) => {
+    const o = window.__chaos!.online!(), hand = o.lock!.sim.players[o.start!.you].hand;
+    return hand.find((c) => ['rocketKid', 'ratPack', 'hacker'].includes(c))
+      ?? [...hand].sort((x, y) => cost[x] - cost[y])[0];
+  }, COST_A);
+  await a.waitForFunction((cost) => {
+    const o = window.__chaos!.online!();
+    return o.lock!.sim.energyOf(o.start!.you) >= cost;
+  }, COST_A[card], { timeout: 60_000 });
   const spot = await a.evaluate(() => window.__chaos!.screenOf!(10.5, 10));
   await a.locator(`.cc-hand .cc-slot > [data-card="${card}"]`).click();
   await a.mouse.click(spot.x, spot.y);
@@ -118,21 +133,31 @@ test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards,
 
   mark('emote');
   // ---- Ana cycles her cards until the Octo Overlord comes up, plays it, and presses its ability ----
-  await a.waitForFunction(() => {
+  await a.waitForFunction((cost) => {
     const o = window.__chaos!.online!();
     const l = o.lock!, me = o.start!.you, sim = l.sim;
     if (sim.entities.some((e) => e.alive && e.team === me && e.card === 'octoOverlord')) return true;
     if (l.inFlight().length) return false;
-    const hand = sim.players[me].hand, e = sim.energyOf(me);
-    if (hand.includes('octoOverlord') && e >= 5) l.issue({ type: 'play', card: 'octoOverlord', x: 12.8, y: 17 });
-    else { const cheap = hand.filter((c) => c !== 'octoOverlord').sort((x, y) => x.length - y.length)[0]; if (e >= 4.5) l.issue({ type: 'play', card: cheap, x: 3 + Math.random() * 22, y: 16 }); }
+    const hand = sim.players[me].hand, energy = sim.energyOf(me);
+    // Don't burn the ability's elixir while waiting for the Mythic to deploy.
+    if (hand.includes('octoOverlord')) {
+      if (energy >= cost.octoOverlord + 2) l.issue({ type: 'play', card: 'octoOverlord', x: 12.8, y: 10 });
+    } else {
+      const cheap = [...hand].sort((x, y) => cost[x] - cost[y])[0];
+      // Cycle from the back of our arena, not onto a random forward lane that
+      // can end the match before the ability is exercised.
+      if (energy >= cost[cheap]) l.issue({ type: 'play', card: cheap, x: 4, y: 6 });
+    }
     return false;
-  }, null, { timeout: 200_000, polling: 300 });
+  }, COST_A, { timeout: 200_000, polling: 300 });
   mark('octo on field');
   const before = await a.evaluate(() => window.__chaos!.online!().lock!.sim.players[0].abilitiesUsed);
   const ability = a.getByRole('button', { name: /Ink Storm ability/ });
   await expect(ability).toBeEnabled({ timeout: 60_000 });
-  await ability.click({ force: true }); // it pulses, so it never counts as "stable"
+  // Native keyboard activation exercises the actual button without racing its pulse.
+  await ability.press('Enter');
+  await expect.poll(() => a.evaluate(() => window.__chaos!.online!().lock!.moves.some((m) =>
+    m.cmd.type === 'ability' && m.cmd.card === 'octoOverlord'))).toBe(true);
   await expect.poll(() => b.evaluate(() => window.__chaos!.online!().lock!.sim.players[0].abilitiesUsed), { timeout: 30_000 }).toBeGreaterThan(before);
 
   mark('ability used');
@@ -140,9 +165,10 @@ test('online 1v1: WebKit iPhone + Chromium desktop play a full match with cards,
   await finish(a, b);
   // ---- online 1v1 counts: once the server has confirmed it, both see their trophy change ----
   for (const p of [a, b]) await expect(p.locator('.cc-onl-results .note.tro')).toContainText('Trophies', { timeout: 30_000 });
-  const changes = await Promise.all([a, b].map((p) => p.locator('.cc-onl-results .note.tro b').textContent()));
   const res = await a.evaluate(() => window.__chaos!.online!().lock!.sim.result!.winner);
-  if (res !== null) expect(changes.map(Number)).toEqual(res === 0 ? [30, -20] : [-20, 30]);
+  // the shown number counts up (Battle Moments), so wait for where it lands
+  const shown = () => Promise.all([a, b].map((p) => p.locator('.cc-onl-results .note.tro b').textContent())).then((t) => t.map(Number));
+  if (res !== null) await expect.poll(shown, { timeout: 15_000 }).toEqual(res === 0 ? [30, -20] : [-20, 30]);
   expect([...A.errors, ...B.errors]).toEqual([]);
   await a.screenshot({ path: 'screenshots/online-results-desktop.png' });
   await b.screenshot({ path: 'screenshots/online-results-iphone.png' });
@@ -183,7 +209,9 @@ test('online 1v1: a dropped connection comes back and catches up; Rematch starts
   const second = await state(a);
   expect(second.seed).not.toBe(first.sa.seed);
   await a.getByRole('button', { name: 'Match options' }).click();
-  await a.getByRole('button', { name: /Leave/ }).click();
+  await a.getByRole('button', { name: 'Leave match' }).click();
+  // the battle HUD asks first ("It counts as a loss"), like chaos.spec
+  await a.getByRole('alertdialog', { name: 'Leave this match?' }).getByRole('button', { name: 'Leave', exact: true }).click();
   // Ana left mid-match: Ben wins
   await expect(b.locator('.cc-online h2')).toHaveText('You won!', { timeout: 30_000 });
   await expect(b.locator('.cc-online .sub')).toContainText('Ana left the match');

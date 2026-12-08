@@ -1,0 +1,10 @@
+# Free Season Pass
+The 28-day UTC calendar is pinned by the relay. An unset SEASON_START_UTC disables it. For a first preview run choose a UTC start date (YYYY-MM-DD); the first initialized Directory stores that date. Changing the variable afterwards cannot reset the pinned calendar or replay old awards.
+
+Only the relay records crowns: a valid replay for an owned, server-seeded bot match (direct report or signed sync) or a verified normal online 1v1 result. The Room records when each match actually starts, including rematches. Events, tournaments, 2v2, forfeits and local-only matches never earn Season Pass crowns. The same owner/match/source receipt cannot count twice even if a client switches reporting paths. A legacy Room snapshot without an authenticated start date cannot add time-bound progress.
+
+The authenticated /api/season-pass route reads progress or claims one fixed milestone by its crown threshold. No client may set time, adjust the threshold, choose the number of crowns or choose an inventory grant. Claims and authoritative inventory writes share a Directory SQLite transaction. Earned unclaimed rewards in the immediately previous season are available in catch-up. Replay/relay protocol remains unchanged because the added crown fields are private server messages, not simulation or socket changes.
+
+Proof before release: isolated Worker e2e covers valid signed direct and sync rewards, a valid offline match earning zero timed crowns, duplicate receipt/claim, wrong token, and atomic coin delta. Unit tests cover four-week boundaries, held-over claims, proof adapters and rollback. The relay suite also plays a complete authenticated 1v1 and checks the same verified crowns on repeated reads, and confirms neither seat receives crowns for an early forfeit. Rehearse both current and previous seasons in an isolated Worker and verify the UI at both viewport sizes before enabling a configured calendar.
+
+The four illustrated season crests are original SVGs in the lazily loaded Season Pass panel. Only the displayed crest is requested; the home screen does not pull every season’s art.

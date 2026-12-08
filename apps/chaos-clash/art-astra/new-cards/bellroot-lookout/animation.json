@@ -1,0 +1,44 @@
+{
+  "triangles": {
+    "high": 5084,
+    "low": 2656
+  },
+  "bones": [
+    "root",
+    "base",
+    "trunk",
+    "canopy",
+    "chime",
+    "clapper",
+    "sensor"
+  ],
+  "clips": {
+    "idle": {
+      "lastFrame": 60,
+      "loop": true
+    },
+    "walk": {
+      "lastFrame": 36,
+      "loop": true
+    },
+    "attack": {
+      "lastFrame": 27,
+      "loop": false
+    },
+    "hit": {
+      "lastFrame": 13,
+      "loop": false
+    },
+    "death": {
+      "lastFrame": 43,
+      "loop": false
+    },
+    "deploy": {
+      "lastFrame": 25,
+      "loop": false
+    }
+  },
+  "fps": 30,
+  "impactFrame": 11,
+  "stride": 0
+}

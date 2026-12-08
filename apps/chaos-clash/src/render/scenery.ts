@@ -4,7 +4,7 @@
 // the same as High. Render-only: nothing here touches the sim.
 import * as THREE from 'three/webgpu';
 import { ARENA } from '@games/chaos-core';
-import type { ArenaId, ArenaTheme } from './arenaThemes';
+import { proceduralBase, type BaseArenaId, type ArenaTheme } from './arenaThemes';
 import { seeded } from './ground';
 
 type G = CanvasRenderingContext2D;
@@ -29,7 +29,7 @@ const shade = (h: string, k: number) => {
 const pick = <T,>(r: Rnd, a: T[]) => a[Math.floor(r() * a.length) % a.length];
 
 /** per-arena look of the embankment and the air */
-const BANK: Record<ArenaId, { stone: string[]; mortar: string; cap: string; moss?: string; trim?: string }> = {
+const BANK: Record<BaseArenaId, { stone: string[]; mortar: string; cap: string; moss?: string; trim?: string }> = {
   sunny: { stone: ['#b8ad98', '#a89c86', '#c4baa6', '#9c917c'], mortar: '#5e574a', cap: '#d6cdb8', moss: '#5a9a3a' },
   neon: { stone: ['#5a5f7c', '#646a88', '#4e5370'], mortar: '#2a2c40', cap: '#7a80a0', trim: '#ff4fd8' },
   junkyard: { stone: ['#8a7a66', '#7a6c5a', '#94856e', '#6e6254'], mortar: '#3a322a', cap: '#a49480', trim: '#c86a2a' },
@@ -39,7 +39,7 @@ const BANK: Record<ArenaId, { stone: string[]; mortar: string; cap: string; moss
 
 /** stone embankments along both banks with a cap stone, wet dark band and moss/trim; foam at the waterline */
 export function riverBanks(group: THREE.Group, T: ArenaTheme, shadows: boolean) {
-  const B = BANK[T.id];
+  const B = BANK[proceduralBase(T.id)];
   const half = (ARENA.riverMax - ARENA.riverMin) / 2 - 0.1; // wall face, a little inside the field edge
   const wallTex = canvasTex(512, 64, (g) => {
     g.fillStyle = B.mortar; g.fillRect(0, 0, 512, 64);
@@ -112,7 +112,7 @@ export function riverBanks(group: THREE.Group, T: ArenaTheme, shadows: boolean) 
 }
 
 /** painted scenery standing behind the far end of the field, one per arena */
-function paintBackdrop(g: G, id: ArenaId, w: number, h: number) {
+function paintBackdrop(g: G, id: BaseArenaId, w: number, h: number) {
   const r = seeded(id.length * 97 + 3);
   g.clearRect(0, 0, w, h);
   const ground = h - 6;
@@ -227,13 +227,13 @@ function paintBackdrop(g: G, id: ArenaId, w: number, h: number) {
 /** the backdrop wall behind the far end (the camera always looks from the near end) */
 export function backdrop(group: THREE.Group, T: ArenaTheme) {
   const w = 48, h = 7;
-  const t = canvasTex(1536, 224, (g) => paintBackdrop(g, T.id, 1536, 224));
+  const t = canvasTex(1536, 224, (g) => paintBackdrop(g, proceduralBase(T.id), 1536, 224));
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.05, fog: false }));
   m.position.set(0, h / 2 - 0.25, -(ARENA.height / 2 + 2.6));
   group.add(m);
 }
 
-const AIR: Record<ArenaId, { cols: string[]; rise: number }> = {
+const AIR: Record<BaseArenaId, { cols: string[]; rise: number }> = {
   sunny: { cols: ['#fff6b0', '#ffffff', '#ffe07a'], rise: 0.12 }, // pollen and fluff
   neon: { cols: ['#ff6ae0', '#5ae0ff', '#ffe46a'], rise: 0.25 }, // sparks off the signs
   junkyard: { cols: ['#f0c070', '#d8a060', '#ff9a40'], rise: 0.18 }, // dust and embers
@@ -244,7 +244,7 @@ const AIR: Record<ArenaId, { cols: string[]; rise: number }> = {
 /** drifting motes over the field: one instanced draw, animated on the CPU (render only) */
 export function airLife(group: THREE.Group, T: ArenaTheme, quality: 'low' | 'high') {
   const n = quality === 'high' ? 70 : 40;
-  const A = AIR[T.id];
+  const A = AIR[proceduralBase(T.id)];
   const mesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.06, 0), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, toneMapped: false }), n);
   mesh.frustumCulled = false;
   const r = seeded(T.id.length * 13 + 1);

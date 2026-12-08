@@ -3,11 +3,13 @@
 // and the Upgrade / Use buttons. Opened by tapping a card anywhere (deck, collection, shop,
 // chest rewards).
 import { chaosIcon, TIER_COLOR } from './chaosIcons';
-import { ARENAS, CARDS, cardProgress, levelMult, RARITY, upgradeCost, type CardId, type Profile } from '@games/chaos-core';
+import { ARENAS, CARDS, CHESTS, SPECIAL_DROPS, cardProgress, levelMult, RARITY, upgradeCost, type ChestKind, type CardId, type Profile } from '@games/chaos-core';
 import { upgradeCard } from '../progressOps';
 import { button, el } from './dom';
+import { kitIcon } from './kit';
 import { ICON } from './icons';
 import { cardArt } from './art';
+import { createMasteryPanel, type MasteryPanelModel } from './masteryPanel';
 
 export interface CardInfoHost {
   p: Profile;
@@ -22,6 +24,8 @@ export interface CardInfoHost {
   spin?(id: CardId): Promise<string[]>;
   /** "Use": put this card in the deck (only offered from the Cards tab) */
   use?(id: CardId): void;
+  /** Populated only by an enabled, authenticated mastery service. */
+  mastery?(id: CardId): MasteryPanelModel | undefined | Promise<MasteryPanelModel | undefined>;
 }
 
 const spinCache = new Map<CardId, Promise<string[]>>();
@@ -42,10 +46,16 @@ export function infoOnTap(elm: HTMLElement, id: CardId) {
 const speedName = (s: number) => (s <= 0 ? '' : s < 0.8 ? 'Slow' : s < 1.1 ? 'Medium' : s < 1.6 ? 'Fast' : 'Very fast');
 const rangeName = (r: number) => (r <= 1.6 ? 'Melee' : `${r} tiles`);
 
-/** where a card is first found */
+/** Acquisition text follows the current roster, not equipment or arena locks. */
 export function foundIn(id: CardId): string {
+  const special = SPECIAL_DROPS.find((drop) => drop.card === id);
+  if (special) {
+    const kinds = (Object.keys(special.chance) as ChestKind[]).filter((k) => (special.chance[k] ?? 0) > 0);
+    if (kinds.length) return `${kinds.map((k) => CHESTS[k].name).join(' or ')} · any arena`;
+  }
+  if (CARDS[id].rarity === 'god') return 'Rare Chaos Chest drops or eligible codes';
   const a = ARENAS.find((x) => x.cards.includes(id));
-  return a ? `${a.name} (${a.trophies.toLocaleString('en-GB')}+ trophies)` : CARDS[id].rarity === 'god' ? 'Secret codes only' : 'Special';
+  return a ? `Chests in any arena · Featured in ${a.name}` : 'Chests in any arena';
 }
 
 export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boolean } = {}) {
@@ -57,12 +67,20 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
   const m = levelMult(lv), mNext = levelMult(lv + 1);
   const u = def.unit, sp = def.spell;
   const box = el('div', `box cc-cardinfo r-${def.rarity}`);
+  const previous = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+  const dismiss = () => { alive = false; h.closeSheet(); previous?.focus({ preventScroll: true }); };
+  box.addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.stopPropagation(); dismiss(); } });
 
   // ---- header: name, rarity, cost, level ----
   const head = el('div', 'ci-head');
   head.innerHTML = `<div class="ci-cost" aria-label="Costs ${def.cost} elixir">${ICON.drop}<b>${def.cost}</b></div>
     <div class="ci-title"><h2>${def.name}</h2><div class="cc-rarity r-${def.rarity}">${RARITY[def.rarity].name}${def.kind === 'spell' ? ' spell' : def.kind === 'building' ? ' building' : ''}</div></div>
     <div class="ci-level">${owned ? `<small>Level</small><b>${lv}</b>` : '<small>Not</small><b class="nf">found</b>'}</div>`;
+  const x = el('button', 'cc-xbtn', kitIcon('close'));
+  x.type = 'button';
+  x.setAttribute('aria-label', 'Exit card info');
+  x.addEventListener('click', dismiss);
+  head.appendChild(x);
   box.appendChild(head);
 
   // ---- the model, turning (drag to spin it yourself) ----
@@ -106,7 +124,8 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
     stage.addEventListener('pointercancel', up);
   }
 
-  box.appendChild(el('p', 'ci-desc', def.description));
+  const description = el('p', 'ci-desc', def.description);
+  box.appendChild(description);
 
   // ---- stats: now, and at the next level ----
   type Row = [string, string, string?];
@@ -132,7 +151,8 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
     if (sp.pull) rows.push(['Pull', `${sp.pull.seconds}s`]);
   }
   const stats = el('div', 'ci-stats');
-  stats.innerHTML = rows.map(([k, v, n]) => `<div class="st"><span>${k}</span><b>${v}${n ? ` <i class="up">${n}</i>` : ''}</b></div>`).join('');
+  stats.innerHTML = rows.map(([k, v, n]) => `<div class="st"><span>${statIcon(k)}${k}</span><b>${v}${n ? ` <i class="up">${n}</i>` : ''}</b></div>`).join('');
+  box.appendChild(el('div', 'ci-sec', `${kitIcon('target')}<h3>Stats</h3><span>${owned && hasNext ? `Level ${lv} → Level ${lv + 1}` : owned ? `Level ${lv}` : ''}</span>`));
   box.appendChild(stats);
   if (hasNext) box.appendChild(el('div', 'ci-note', `<i class="up">Green</i> = what Level ${lv + 1} adds`));
 
@@ -144,16 +164,17 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
 
   // ---- Chaos upgrades ----
   const mods = el('div', 'ci-mods');
-  mods.innerHTML = `<h3>Chaos upgrades</h3>${def.modifiers.map((md) => `<div class="md ${md.rarity}" style="--tc:${TIER_COLOR[md.rarity].c};--tl:${TIER_COLOR[md.rarity].light};--td:${TIER_COLOR[md.rarity].dark}"><span class="ic">${chaosIcon(md)}</span><div><b>${md.name}</b><small>${TIER_COLOR[md.rarity].label}</small><p>${md.description}</p></div></div>`).join('')}`;
+  mods.innerHTML = `<div class="ci-sec">${kitIcon('spark')}<h3>Chaos upgrades</h3><span>${def.modifiers.length} upgrades</span></div>${def.modifiers.map((md) => `<div class="md ${md.rarity}" style="--tc:${TIER_COLOR[md.rarity].c};--tl:${TIER_COLOR[md.rarity].light};--td:${TIER_COLOR[md.rarity].dark}"><span class="ic">${chaosIcon(md)}</span><div><b>${md.name}</b><small>${TIER_COLOR[md.rarity].label}</small><p>${md.description}</p></div></div>`).join('')}`;
   box.appendChild(mods);
 
   box.appendChild(el('div', 'ci-found', `<b>Found in</b> ${foundIn(id)}`));
 
   // ---- buttons ----
-  const row = el('div', 'cc-row ci-buttons');
+  const row = el('div', 'cc-row ci-buttons ci-action-bar');
+  const canUse = owned && !opts.inDeck && !!h.use;
   if (hasNext) {
     const cost = upgradeCost(id, lv)!;
-    const ub = button(`Upgrade<div class="sub">${pr.count}/${cost.copies} cards · ${cost.coins} ${ICON.coin}</div>`, pr.canUpgrade ? 'green cc-upbtn' : 'cc-upbtn', () => {
+    const ub = button(`Upgrade<div class="sub">${pr.count}/${cost.copies} cards · ${cost.coins} ${ICON.coin}</div>`, pr.canUpgrade ? 'green cc-upbtn ci-main-action' : 'small cc-upbtn ci-alt-action', () => {
       const r = upgradeCard(p, id);
       if (!r.ok) { h.snd('deny'); h.toast(r.reason === 'not enough cards' ? `Need ${cost.copies - pr.count} more ${def.name} cards` : r.reason === 'not enough coins' ? `Need ${cost.coins - p.coins} more coins` : r.reason); return; }
       h.save();
@@ -167,8 +188,28 @@ export function openCardInfo(h: CardInfoHost, id: CardId, opts: { inDeck?: boole
     if (!pr.canUpgrade) ub.classList.add('dim');
     row.appendChild(ub);
   }
-  if (owned && !opts.inDeck && h.use) row.appendChild(button('Use', 'blue', () => { h.use!(id); }));
-  row.appendChild(button('Close', 'small', () => { alive = false; h.closeSheet(); }));
-  box.appendChild(row);
+  if (canUse) {
+    const use = button('Use in deck', pr.canUpgrade ? 'small ci-alt-action' : 'green ci-main-action', () => { h.use!(id); });
+    if (pr.canUpgrade) row.appendChild(use); else row.prepend(use);
+  }
+  if (row.childElementCount) description.after(row);
+  const footer=el('div', 'cc-row ci-footer-close');
+  box.appendChild(footer).appendChild(button('Close', 'small', dismiss));
   h.openSheet(box, `${def.name} info`);
+  if (owned && h.mastery) {
+    // Keep card stats and the main action stable while the optional ranked
+    // progress loads. Don't insert into a card dialog the player already closed.
+    void Promise.resolve(h.mastery(id)).then(model=>{
+      if(!model||!box.isConnected)return;
+      footer.before(createMasteryPanel(model,pr.max,star=>{stage.dataset.starLevel=String(star);}));
+    }).catch(()=>undefined);
+  }
+  x.focus({ preventScroll: true });
+}
+
+/** a card-detail icon (Astra's deck-detail set) for each stat row */
+function statIcon(k: string): string {
+  const name = /^Hitpoints/.test(k) ? 'hp' : /per second/.test(k) ? 'target' : /^Damage|^Tower damage/.test(k) ? 'flame' : /^Hit speed/.test(k) ? 'cycle'
+    : /^Speed|^Moves/.test(k) ? 'swap' : /^Range|^Radius/.test(k) ? 'range' : /^Targets/.test(k) ? 'pin' : /^Freeze/.test(k) ? 'ice' : /^Stun|^Pull/.test(k) ? 'spark' : /^Lifetime/.test(k) ? 'clock' : 'shield';
+  return kitIcon(name, 'si');
 }

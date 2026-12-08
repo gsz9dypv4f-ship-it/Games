@@ -1,3 +1,4 @@
+import { waitForCardArt } from './readiness';
 // iPhone checks (runs on the Chromium "iphone" project AND real WebKit "webkit-iphone"):
 //  1. menu pages scroll (real touch swipe on Chromium; on WebKit, Playwright can't
 //     drive native touch scrolling, so we check that nothing cancels the touch,
@@ -50,7 +51,7 @@ async function touchActionsUpTo(page: Page, selector: string, scroller: string) 
 test('menu pages scroll on iPhone', async ({ page, browserName }) => {
   test.setTimeout(180_000);
   await boot(page);
-  for (const [tab, cls] of [['Cards tab', 'cards'], ['Shop tab', 'shop'], ['Friends tab', 'friends']] as const) {
+  for (const [tab, cls] of [['Cards tab', 'cards'], ['Shop tab', 'shop'], ['Social tab', 'friends']] as const) {
     await page.getByRole('tab', { name: tab }).tap();
     await page.waitForTimeout(500);
     const pageSel = `.cc-page.${cls}`;
@@ -122,11 +123,10 @@ test('cards fall back to name + icon + cost when portraits are missing', async (
   test.setTimeout(180_000);
   await boot(page);
   // portraits load in the background after the menu shows: wait for them, then drop them
-  await page.waitForFunction(() => window.__chaos!.artReady(), null, { timeout: 120_000 });
+  await waitForCardArt(page);
   await page.evaluate(() => window.__chaos!.dropCardArt!()); // as if iOS refused the portrait renderer
   await page.getByRole('button', { name: 'Battle vs Bot' }).tap();
   await page.waitForFunction(() => window.__chaos!.screen() === 'match');
-  await page.waitForTimeout(1000);
   const cards = page.locator('.cc-slot > .cc-card');
   await expect(cards).toHaveCount(4);
   for (let i = 0; i < 4; i++) {

@@ -1,0 +1,152 @@
+{
+  "high": {
+    "triangles": 11910,
+    "unitsY": [
+      0,
+      1
+    ],
+    "joints": 19,
+    "atlas": [
+      1024,
+      1024
+    ],
+    "atlasShadeAlpha": [
+      146,
+      255
+    ],
+    "animations": {
+      "idle": {
+        "channels": 57,
+        "seconds": 2.0333
+      },
+      "walk": {
+        "channels": 57,
+        "seconds": 0.9
+      },
+      "attack": {
+        "channels": 57,
+        "seconds": 1.1333
+      },
+      "hit": {
+        "channels": 57,
+        "seconds": 0.5667
+      },
+      "death": {
+        "channels": 57,
+        "seconds": 1.6667
+      },
+      "deploy": {
+        "channels": 57,
+        "seconds": 1.1
+      },
+      "ability": {
+        "channels": 57,
+        "seconds": 1.3667
+      }
+    },
+    "materials": [
+      "Painted gold, face and enamel",
+      "team_tint  \u2022  cape and megapauldrons",
+      "Aurora emission"
+    ]
+  },
+  "low": {
+    "triangles": 5618,
+    "unitsY": [
+      0,
+      1
+    ],
+    "joints": 19,
+    "atlas": [
+      512,
+      512
+    ],
+    "atlasShadeAlpha": [
+      146,
+      255
+    ],
+    "animations": {
+      "idle": {
+        "channels": 57,
+        "seconds": 2.0333
+      },
+      "walk": {
+        "channels": 57,
+        "seconds": 0.9
+      },
+      "attack": {
+        "channels": 57,
+        "seconds": 1.1333
+      },
+      "hit": {
+        "channels": 57,
+        "seconds": 0.5667
+      },
+      "death": {
+        "channels": 57,
+        "seconds": 1.6667
+      },
+      "deploy": {
+        "channels": 57,
+        "seconds": 1.1
+      },
+      "ability": {
+        "channels": 57,
+        "seconds": 1.3667
+      }
+    },
+    "materials": [
+      "Painted gold, face and enamel",
+      "team_tint  \u2022  cape and megapauldrons",
+      "Aurora emission"
+    ]
+  },
+  "aurora-regent-portrait.png": {
+    "size": [
+      480,
+      600
+    ],
+    "alphaBounds": [
+      29,
+      110,
+      455,
+      498
+    ]
+  },
+  "mythic-framed-proof.png": {
+    "size": [
+      480,
+      600
+    ],
+    "alphaBounds": [
+      5,
+      5,
+      475,
+      595
+    ]
+  },
+  "prism-relay-atlas.png": {
+    "size": [
+      768,
+      768
+    ],
+    "alphaBounds": [
+      7,
+      41,
+      759,
+      733
+    ]
+  },
+  "aurora-aura.png": {
+    "size": [
+      192,
+      192
+    ],
+    "alphaBounds": [
+      17,
+      56,
+      175,
+      136
+    ]
+  }
+}

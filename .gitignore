@@ -8,3 +8,8 @@ playwright-report/
 screenshots/
 *.tsbuildinfo
 .wrangler/
+.claude/worktrees/
+
+# Blender pipeline: intermediate output (scripts/pack-blender-models.mjs packs it) and Python caches
+tools/blender/out/
+__pycache__/

@@ -3,8 +3,9 @@
 // directory, and the public profile others see.
 import { CARDS, type CardId, type PlayerAccount, type Profile } from '@games/chaos-core';
 import { relayUrl } from './connection';
+import { PROTOCOL_VERSION } from '@games/chaos-online';
 
-export interface PublicProfile { id: string; name: string; tag: string; trophies: number; best: number; level: number; fav: string | null; wins: number }
+export interface PublicProfile { id: string; name: string; tag: string; trophies: number; best: number; level: number; fav: string | null; wins: number; badge?: string }
 interface AccountReply { id: string; name: string | null; tag: string | null; renamedAt: number | null; nextRename: number | null }
 export type ApiError = { error: string; message: string };
 
@@ -35,7 +36,7 @@ export async function api<T>(p: Profile, action: string, body: Record<string, un
   const a = ensureAccount(p);
   try {
     // text/plain keeps it a "simple" request: no CORS preflight round trip
-    const r = await fetch(`${base}/api/${action}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ id: a.id, key: a.key, ...body }) });
+    const r = await fetch(`${base}/api/${action}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ id: a.id, key: a.key, cv: PROTOCOL_VERSION, ...body }) });
     const j = (await r.json()) as T | ApiError;
     if (!r.ok && !(j as ApiError).error) return { error: 'server', message: 'The server had a problem. Try again.' };
     return j;

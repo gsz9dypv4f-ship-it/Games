@@ -66,7 +66,7 @@ export const propStore: { arena: Map<PropName, Prop> | null } = { arena: null };
 
 /** The prop's own painted texture, lit like everything else; `glow`: its bright cyan
  *  bits (lamp heads, bridge lanterns) light up (more at night, with bloom on High). */
-function propMaterial(src: THREE.MeshStandardMaterial, opts: { glow?: number; team?: string } = {}): THREE.MeshStandardNodeMaterial {
+export function propMaterial(src: THREE.MeshStandardMaterial, opts: { glow?: number; team?: string } = {}): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.7, metalness: 0.05 });
   if (!src.map) { m.color.copy(src.color); return m; }
   const tex = texture(src.map, uv());

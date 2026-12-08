@@ -20,9 +20,10 @@ test.describe('loading screen + offline cache', () => {
     await page.waitForFunction(() => !document.getElementById('cc-boot'), null, { timeout: 300_000 });
     const st = await page.evaluate(() => ({ scans: window.__chaos.scansReady(), art: window.__chaos.artReady(), portraits: window.__chaos.scanPortraits() }));
     expect(st.art).toBe(true);
-    // the scanned 3D models are the default: they are loaded, and the card pictures are drawn from them
+    // the scanned 3D models are the default and are loaded. Every card has Astra's painted picture,
+    // so no card pictures are drawn from the models any more
     expect(st.scans).toBeGreaterThan(0);
-    expect(st.portraits).toBe(true);
+    expect(st.portraits).toBe(false);
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 30_000 });
 
     // second start: every game file comes from the offline cache; only the page itself is asked

@@ -1,27 +1,26 @@
-# Alien World · Quartz Bastions
+# Alien World · Tower set
 
-The first proposal read like mushrooms from the match camera. This replacement has four visibly separate parts: a broad stepped foundation, tall ivory-lilac stone body, projecting enamel top deck with a mint-lit ring, and a distinct armored turret. The King has two forward-facing fantasy focus emitters around a floating-looking faceted crown crystal; the Princess has a single broad mint projector on a smaller hexagonal tower. Glowing carved glyphs, fractured lavender stone and mint quartz carry the Alien World motif without rounding the silhouette into a bulb. Faction enamel spans the roof and body inset panels; the mint quartz is independent.
+Two towers evolved out of the arena's coral limestone and luminous jade pools. The **king** grows in overlapping enamel scales around a tall three-prong crown and living mint crystal. The **princess** uses a compact spore pod, a clearly forward-facing mint lens and a pair of swept shell crests. Warm ivory and dusted orchid keep the stone legible against Alien World's darker magenta floor. The large glazed surface, rather than an aura or footing ring, carries the blue or red faction.
 
 ## Source and exports
 
-- **Blender:** alien-world-towers.blend contains both roles, all four damage states and both LODs as editable models; stock reference meshes are isolated in a hidden collection. The red King/blue Princess display collection is for preview only.
-- **GLBs:** king/princess × intact/chipped/severe/rubble × high/low. Grounded origin at (0,0,0), Y up, +Z forward; high intact bounds match existing widths and depths and normalize to height one. The low silhouette is derived at the same scale, origin and pivot. Apply the stock world-space heights (King 6.0047; Princess 3.9956) and the existing station/faction rotation. Do not re-normalize damage variants. Each standing export has a separate rigid turretPivot node centered on its ring, with no baked gameplay movement; rubble is static. Game telegraph, aim, recoil, collisions, pixel effects and damage timing are not changed here.
-- **Textures:** one embedded 1024² high or 512² low shared opaque atlas per GLB. Separate enamel, stone and mint emissive materials share the image. The optional 1024 team mask identifies the two neutral team swatches; equivalent red/blue atlas variants demonstrate intended faction paint. Team hue never affects the mint recesses or ivory edges. The stone texture includes subtle painted banding rather than a separate normal or AO texture.
+- `alien-world-towers.blend`: packed authoring file; both roles, both LODs and all four anchored states. The current high-detail runtime reference meshes are isolated in a hidden collection.
+- `{king,princess}-{intact,chipped,severe,rubble}.{high,low}.glb`: uncompressed portable glTF handoff. +Z is forward, Y is up, foundation origin is (0,0,0). Intact assets are normalized to height one. Chipped, severe and rubble use the same transform with their authored bounds (rubble is shorter). **Do not normalize each state separately.**
+- Existing placement dimensions are preserved: scale the king by 6.0047 and princess by 3.9956. Apply the existing tower anchor and faction-facing rotation. These static state exports don't change damage thresholds, aim/recoil, game colliders or FX; sprite/sound/animation hookup is outside this art change.
+- One embedded shared atlas for each GLB: 1024² high or 512² low. The three materials share that image (opaque stone, team enamel, and steady mint emissive). Baked-style banding, fine growth striations and surface color are painted rather than a separate AO/normal texture. `*-team-mask-1024.png` is white only for the team scales; keep the mint veins and ivory stone independent. The blue/red 1024² atlases are visual proofs, not an extra runtime texture requirement. For a phone shader use the `team_tint` material or reserve one atlas/mask channel; the other two materials must stay unmodified.
 
 | Role / state | High triangles | Low triangles |
 |---|---:|---:|
-| King / intact | 6,412 | 3,964 |
-| King / chipped | 6,756 | 4,220 |
-| King / severe | 6,608 | 4,084 |
-| King / rubble | 2,184 | 1,324 |
-| Princess / intact | 4,812 | 3,058 |
-| Princess / chipped | 5,156 | 3,314 |
-| Princess / severe | 5,564 | 3,478 |
-| Princess / rubble | 1,928 | 1,124 |
+| King / intact | 16,564 | 6,008 |
+| King / chipped | 16,804 | 6,264 |
+| King / severe | 16,810 | 6,494 |
+| King / rubble | 3,504 | 1,776 |
+| Princess / intact | 13,524 | 4,964 |
+| Princess / chipped | 13,764 | 5,220 |
+| Princess / severe | 14,070 | 5,656 |
+| Princess / rubble | 3,304 | 1,646 |
 
-## Matching proofs
+## Comparisons
 
-- **battle-camera-before-after.jpg:** native red scanned tower, previous PR proposal, redesigned red and redesigned blue. It uses the native 22° portrait battle camera transform with a fixed optical crop and matched pose/size per role and faction. The current red studio scan has the reference color custom in-game shading approximated by a tint bake; no HUD is present.
-- **four-state-before-after.jpg:** matching portraits for intact, chipped, severe and rubble. The native scans lack separate living damage-state meshes; their living repeats are intentional. Newly authored chips appear in the panels, severe damage shortens one of the king emitters and damages the princess projector, and rubble replaces the tower with a low fractured base.
-- **arena-board-before-after.jpg:** the same approved Alien World Blender scene and native portrait camera with previous/revised tower art swapped at all six anchor points. This is a look-target art proof, not an implemented game build.
-- **native-alien-phone-before-after.jpg:** actual local game renderer and 390 × 845 battle viewport, with native stock, previous proposal, and revised models swapped at the same anchors. The bottom row enlarges the blue King and red Princess, without changing their camera or relative scale. This is a preview, not a live game change.
+- `battle-camera-before-after.jpg`: calibrated optical crops using the live 22° portrait battle transform, source tower anchors and faction yaw. The new and legacy red towers share the same studio floor, lighting, scale and camera. The current red scan uses a bake of the existing team-color rule, without live outline, VFX or HUD.
+- `four-state-before-after.jpg`: intact, chipped (<67%), severe (<34%) and rubble at the same anchor and optical framing. The original high scan is unchanged at both living damage thresholds; the old rubble follows the existing procedural stump/debris. The new set moves from local shell chips and hairline splits, through a broken rim and displaced flakes, to a low mineral stump and recognizable team-shell shards.

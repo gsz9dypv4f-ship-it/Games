@@ -1,13 +1,14 @@
+import { NEXT_CARD_IDS, NEXT_ARENA_CARDS } from './expansionNextCatalogue';
 import { describe, expect, it } from 'vitest';
 import { CARD_IDS, CARDS, deckProblem, registerCard, type CardDef, type CardId } from './balance';
-import { BOT_TIERS, TUTORIAL_SKILL, type BotSkill } from './botTiers';
+import { BOT_TIERS, TOP_TROPHIES, TUTORIAL_SKILL, type BotSkill } from './botTiers';
 import {
   botCardPool, botLevelMean, botPlayerLevel, botSkillFor, buildBotDeck, hitsAir, isBuilding, isCheap, isSpell, isWinCon, makeBotOpponent, rollBotLevels,
 } from './botSetup';
 import { ARENAS } from './economy';
 import { Rng } from './rng';
 
-const ARENA_TROPHIES = ARENAS.map((a, i) => [a.trophies, (ARENAS[i + 1]?.trophies ?? 5000) - 1]);
+const ARENA_TROPHIES = BOT_TIERS.map((_, i) => [ARENAS[i].trophies, (i+1<BOT_TIERS.length?ARENAS[i+1].trophies:TOP_TROPHIES)-1]);
 
 describe('bot decks', () => {
   it('are always legal and sensible, built only from cards unlocked at the arena', () => {
@@ -43,18 +44,18 @@ describe('bot decks', () => {
     expect(botCardPool(1).some((c) => CARDS[c].rarity === 'mythic')).toBe(false);
   });
 
-  it('a GOD card (not tied to an arena) only shows up in the last arena, at most one', () => {
+  it('a GOD card (not tied to an arena) only shows up at the final calibrated bot tier, at most one', () => {
     const god: CardDef = {
       id: 'testGodBot' as CardId, name: 'Test God', cost: 9, kind: 'unit', rarity: 'god', unique: true, icon: '', description: '',
       unit: { hp: 6000, damage: 400, hitSpeed: 1.6, speed: 0.75, range: 1.1, sight: 7, radius: 0.95, targets: 'ground' }, modifiers: [],
     } as unknown as CardDef;
     registerCard(god);
     try {
-      for (let a = 0; a < ARENAS.length - 1; a++) expect(botCardPool(a)).not.toContain(god.id);
-      expect(botCardPool(ARENAS.length - 1)).toContain(god.id);
+      for (let a = 0; a < BOT_TIERS.length - 1; a++) expect(botCardPool(a)).not.toContain(god.id);
+      for(let a=BOT_TIERS.length-1;a<ARENAS.length;a++)expect(botCardPool(a)).toContain(god.id);
       let seen = 0;
       for (let seed = 1; seed <= 200; seed++) {
-        const deck = buildBotDeck(ARENAS.length - 1, new Rng(seed)).deck;
+        const deck = buildBotDeck(BOT_TIERS.length - 1, new Rng(seed)).deck;
         expect(deckProblem(deck)).toBeNull();
         if (deck.includes(god.id)) seen++;
       }
@@ -165,4 +166,31 @@ describe('the whole opponent', () => {
     expect(b.playerLevel).toBe(1);
     expect(TUTORIAL_SKILL.period).toBeGreaterThan(BOT_TIERS[0].start.period);
   });
+});
+
+it('adds new cards to bot decks in frontier arenas, without changing the calibrated five pools',()=>{
+  for(let a=0;a<BOT_TIERS.length;a++) {
+    expect(botCardPool(a).some(c=>NEXT_CARD_IDS.some(id=>id===c))).toBe(false);
+  }
+  for(const [card,unlock] of NEXT_ARENA_CARDS) {
+    const debut=Math.max(unlock,BOT_TIERS.length);
+    expect(botCardPool(debut-1)).not.toContain(card);
+    expect(botCardPool(debut)).toContain(card);
+  }
+});
+
+it('keeps deterministic calibrated skill at all frontier unlocks while using the local card pool',()=>{
+  for(const seed of [1,42,0xa0b246,0xffffffff]){
+    const calibrated=makeBotOpponent(TOP_TROPHIES,seed);
+    for(const arena of ARENAS.slice(BOT_TIERS.length)){
+      for(const trophies of [arena.trophies-1,arena.trophies,arena.trophies+1]){
+        const high=makeBotOpponent(trophies,seed);
+        expect(high).toEqual(makeBotOpponent(trophies,seed));
+        expect(high).toMatchObject({name:calibrated.name,skill:calibrated.skill,label:calibrated.label,playerLevel:calibrated.playerLevel});
+        expect(high.deck.every(card=>ARENAS.filter(a=>a.trophies<=trophies).some(a=>a.cards.includes(card))
+          || CARDS[card].rarity==='god')).toBe(true);
+        expect(deckProblem(high.deck)).toBeNull();
+      }
+    }
+  }
 });

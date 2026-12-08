@@ -1,0 +1,472 @@
+[
+  {
+    "cardId": "phoenix",
+    "assetTitle": "Stylized Fantasy Phoenix",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/stylized-fantasy-phoenix",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Normalized and reduced to two runtime LODs; animated wing, head and tail rig; added team paint and baked a card portrait."
+  },
+  {
+    "cardId": "mechTitan",
+    "assetTitle": "TITAN / 06",
+    "kind": "model",
+    "author": "Ramón Linares",
+    "sourceUrl": "https://github.com/RamonLinares/atlas-09",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://github.com/RamonLinares/atlas-09/blob/main/ASSET-LICENSE.md",
+    "changes": "Reduced to two LODs; repacked the armour as team paint; adapted in-place combat clips and rendered portraits."
+  },
+  {
+    "cardId": "riftjawLeviathan",
+    "assetTitle": "Sea Serpent Monster",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/sea-serpent-monster",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Bound the coils, head and jaw; animated chomp and Worldsplitter; added team paint, two runtime LODs and card portrait."
+  },
+  {
+    "cardId": "thunderRhino",
+    "assetTitle": "White Rhinoceros",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/white-rhinoceros",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Repositioned and reweighted anatomically realistic hide for the existing Chaos Clash rig and clips; added team-colour thunder armour, compressed LODs, and new portraits."
+  },
+  {
+    "cardId": "theGrandBrass",
+    "assetTitle": "Steampunk Brass Robot",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/steampunk-brass-robot",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted chassis and team livery, added shared rig and two phone LODs; new animations and portraits."
+  },
+  {
+    "cardId": "theGrandBrass",
+    "assetTitle": "Tuba",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/tuba",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Extracted and adapted three flared bells; bound them to the left, right and centre Finale effect sockets."
+  },
+  {
+    "cardId": "mirrorKnight",
+    "assetTitle": "Stylized Knight Character",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/stylized-knight-character",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted armour, sword and shield to the battle rig; retargeted the seven clips, added team colours, model portraits and two phone LODs."
+  },
+  {
+    "cardId": "woollyMammoth",
+    "assetTitle": "Woolly Mammoth",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/woolly-mammoth",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted the fur and ivory body to the existing mammoth rig and six combat clips, added forged team enamel saddles and phone LODs, refitted the existing Permafrost tusk attachments and rendered a new portrait."
+  },
+  {
+    "cardId": "zeppelinZapper",
+    "assetTitle": "Steampunk Airship",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/steampunk-airship",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Reshaped donor airframe, preserved brass cage texture, added team-painted panels, overhauled prop engines, added relay crown and animated discharge coil, created shared skin with eight in-place clips, packed two phone LODs and rendered card portrait."
+  },
+  {
+    "cardId": "mutinyMoon",
+    "assetTitle": "Moon 3D Models for Web, AR, and Animation (Moon Small GLB)",
+    "kind": "model",
+    "author": "NASA’s Goddard Space Flight Center / Scientific Visualization Studio",
+    "sourceUrl": "https://svs.gsfc.nasa.gov/14959/",
+    "license": "Public domain (NASA SVS)",
+    "licenseUrl": "https://science.nasa.gov/svs/svs-help/",
+    "changes": "Re-shaped and reduced the surveyed lunar geometry into the crescent hull and three flight moonlets; re-atlased the LRO texture. No NASA endorsement implied."
+  },
+  {
+    "cardId": "mutinyMoon",
+    "assetTitle": "Pirate Ship",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/pirate-ship",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Trimmed the galleon topside into the lunar hull, re-atlased the timbers and team-colour sails, reduced to two LODs, animated the flight rig and rendered the card portrait."
+  },
+  {
+    "cardId": "wreckingDuchess",
+    "assetTitle": "Excavator",
+    "kind": "model",
+    "author": "Tevy",
+    "sourceUrl": "https://tevy.dev/models/excavator",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Reduced and repainted the tracked chassis, deck and boom; added the open cab, ball and chain, six clips and a model portrait."
+  },
+  {
+    "cardId": "wreckingDuchess",
+    "assetTitle": "Cartoon Princess Character",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/cartoon-princess-character",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted the helmet, crown and costume for the Duchess pilot visible in the open cab."
+  },
+  {
+    "cardId": "grudgeGorilla",
+    "assetTitle": "Silverback Gorilla",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/silverback-gorilla",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Added a knuckle-walking skeleton, hand wraps and broad team-colour saddle; adapted active and reactive animations, LODs and portrait."
+  },
+  {
+    "cardId": "bellhopBehemoth",
+    "assetTitle": "Bellhop Character",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/bellhop-character",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted porter body, livery and staging to gameplay rig; seven clips, two compact LODs and portraits."
+  },
+  {
+    "cardId": "bellhopBehemoth",
+    "assetTitle": "Gong on Stand",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/gong-on-stand",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Extracted and mounted its gong disk; built and aligned the bell-striker animation."
+  },
+  {
+    "cardId": "sabreTooth",
+    "assetTitle": "Saber-Toothed Cat",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/saber-toothed-cat",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted the body with a weighted sprint, strike, hit, death and deploy rig, two compressed LODs, team paint and a new model-rendered portrait."
+  },
+  {
+    "assetTitle": "Chimpanzee",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/chimpanzee",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "jetpackChimp",
+    "kind": "model",
+    "changes": "Weighted aerial pose and combat clips, broad team-painted gear and compressed LODs."
+  },
+  {
+    "assetTitle": "Sci Fi Jetpack",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/sci-fi-jetpack",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "jetpackChimp",
+    "kind": "model",
+    "changes": "Refitted two-engine pack with matching local thruster sockets."
+  },
+  {
+    "assetTitle": "European Mole",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/european-mole",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "sneakquake",
+    "kind": "model",
+    "changes": "Recast as a field miner; scuttle, digging strike, recoil and leap rig; painted shoulder cover for team readability."
+  },
+  {
+    "assetTitle": "Yellow Hard Hat",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/yellow-hard-hat",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "sneakquake",
+    "kind": "model",
+    "changes": "Refitted work helmet moves with the miner’s head."
+  },
+  {
+    "assetTitle": "Cartoon Snowman Character",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/cartoon-snowman-character",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "snowballRoller",
+    "kind": "model",
+    "changes": "Adapted as a living snow roller with strong hat and scarf team paint, twig contact and kickback."
+  },
+  {
+    "assetTitle": "Snowball",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/snowball",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "snowballRoller",
+    "kind": "model",
+    "changes": "Separate rolling snowball hinge, packed into the shared skinned primitive."
+  },
+  {
+    "assetTitle": "Hip Hop Dancer Character",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/hip-hop-dancer-character",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "graffitiKid",
+    "kind": "model",
+    "changes": "Adapted streetwear body and dance stance with a weighted spray attack and broad shoulder and hoodie colour."
+  },
+  {
+    "assetTitle": "Blank Aerosol Spray Can",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/blank-aerosol-spray-can",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "graffitiKid",
+    "kind": "model",
+    "changes": "Fitted paint can on the lead wrist with a moving nozzle marker in both LODs."
+  },
+  {
+    "assetTitle": "Great White Shark",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/great-white-shark",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "mechaShark",
+    "kind": "model",
+    "changes": "Reworked into a mechanical diver with a skinned bite, tail and breach animation, team armor, two LODs and portraits."
+  },
+  {
+    "assetTitle": "Personal Jetpack",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/personal-jetpack",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "mechaShark",
+    "kind": "model",
+    "changes": "Repositioned twin-engine donor into a team-painted dorsal engine assembly."
+  },
+  {
+    "cardId": "skateGoblins",
+    "assetTitle": "Chibi Goblin",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/chibi-goblin",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Removed the display plinth, refit a staggered stance, repainted cap and vest, rigged the rider and made mobile LODs."
+  },
+  {
+    "cardId": "skateGoblins",
+    "assetTitle": "Cartoon Skateboard",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/cartoon-skateboard",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Refit the deck under the rider, preserved gold wheels, added team-deck colour and a separate rigged kickflip."
+  },
+  {
+    "cardId": "pogoBot",
+    "assetTitle": "Cartoon Toy Robot",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/cartoon-toy-robot",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Shortened and reposed the arms, painted faction shell, skinned the rider and added an authored flight pose."
+  },
+  {
+    "cardId": "pogoBot",
+    "assetTitle": "Pogo Stick",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/pogo-stick",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Articulated and refit the spring and grips."
+  },
+  {
+    "cardId": "rocketKid",
+    "assetTitle": "Cartoon Astronaut",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/cartoon-astronaut",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted a hover cadet silhouette, articulated motion and added faction suit panels, new LODs and portraits."
+  },
+  {
+    "cardId": "rocketKid",
+    "assetTitle": "Retro Cartoon Rocket",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/retro-cartoon-rocket",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Refitted as the cadet’s shoulder launcher with a recoil joint and cosmetic launch origin."
+  },
+  {
+    "cardId": "fireflyDrones",
+    "assetTitle": "Firefly Beetle",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/firefly-beetle",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Widened wing silhouette, added an articulated wing and lantern rig, bright faction plates and compressed mobile LODs."
+  },
+  {
+    "cardId": "ninjaFrog",
+    "assetTitle": "Green Tree Frog",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/green-tree-frog",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Repainted a faction-coloured reed-runner hood and harness, rigged natural hops and added a jaw attachment."
+  },
+  {
+    "cardId": "jetRinkCourier",
+    "assetTitle": "Speed Skater Character",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/speed-skater-character",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted with a team race skinsuit and helmet, planted blades, and a separate skater glide rig."
+  },
+  {
+    "cardId": "teslaCoil",
+    "assetTitle": "Tesla Coil",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/tesla-coil",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "boomBox",
+    "assetTitle": "Retro Boombox",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/retro-boombox",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "beehive",
+    "assetTitle": "Wooden Beehive Box",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/wooden-beehive-box",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "beehive",
+    "assetTitle": "Jar Of Honey",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/jar-of-honey",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "boomerangBakery",
+    "assetTitle": "Brick Bakery Shop",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/brick-bakery-shop",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "boomerangBakery",
+    "assetTitle": "Chocolate Chip Cookie",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/chocolate-chip-cookie",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "bumperworks",
+    "assetTitle": "Fairground Bumper Car",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/fairground-bumper-car",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "whistleworks",
+    "assetTitle": "Low Poly Steam Locomotive",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/low-poly-steam-locomotive",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "whistleworks",
+    "assetTitle": "Slide Whistle",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/slide-whistle",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "bubbleCannon",
+    "assetTitle": "Gumball Machine",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/gumball-machine",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  },
+  {
+    "cardId": "bubbleCannon",
+    "assetTitle": "Retro Boombox",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/retro-boombox",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Resized and refitted for the arena, with team paint, a rig, combat animations and phone LODs."
+  }
+]

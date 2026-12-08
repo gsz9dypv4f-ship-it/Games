@@ -24,6 +24,54 @@ const four = (r: Omit<ChaosDef, 'tier'>, e: Omit<ChaosDef, 'tier'>, l: Omit<Chao
   [{ ...r, tier: 'rare' }, { ...e, tier: 'epic' }, { ...l, tier: 'legendary' }, { ...u, tier: 'unstoppable' }];
 
 export const CHAOS: Partial<Record<CardId, Four>> = {
+  riftjawLeviathan: four(
+    { key: "riftWidth", name: "Fault Widening", description: "Wider route and eruption", icon: "zone", effect: { riftWidth: 0.48 } },
+    { key: "riftAfter", name: "Aftershock Chomp", description: "A second ring follows the chomp", icon: "echo", effect: { riftAfter: 120 } },
+    { key: "riftShield", name: "Crystal Guard", description: "Surfaces with 280 shielding", icon: "shield", effect: { riftShield: 280 } },
+    { key: "riftFault", name: "Double Fault", description: "Bigger shockwave sweeps the lane", icon: "nuke", effect: { riftFault: 160 } },
+  ),
+  pinballPunk: four(
+    { key: "pinExtra", name: "Extra Ball", description: "One extra ricochet", icon: "multi", effect: { pinExtra: 1 } },
+    { key: "pinReach", name: "Wide Table", description: "Rebounds reach farther", icon: "chain", effect: { pinReach: 0.85 } },
+    { key: "pinDash", name: "Turbo Bumper", description: "Faster ricochets", icon: "speed", effect: { pinDash: 2 } },
+    { key: "pinJackpot", name: "Jackpot", description: "The last rebound splashes", icon: "blast", effect: { pinJackpot: 92 } },
+  ),
+  grudgeGorilla: four(
+    { key: "grudgeWard", name: "Catcher’s Mitt", description: "Catching builds a shield", icon: "shield", effect: { grudgeWard: 220 } },
+    { key: "grudgeSplash", name: "Groundball", description: "The return splashes nearby ground enemies", icon: "blast", effect: { grudgeSplash: 95 } },
+    { key: "grudgeRefresh", name: "Second Catch", description: "Guard refreshes once", icon: "reflect", effect: { grudgeRefresh: 1 } },
+    { key: "grudgePower", name: "Grand Slam", description: "A harder returned pitch with knockback", icon: "knock", effect: { grudgePower: 185 } },
+  ),
+  wreckingDuchess: four(
+    { key: "duchessRush", name: "Royal Run-up", description: "Charges sooner", icon: "speed", effect: { duchessRush: 0.7 } },
+    { key: "duchessSweep", name: "Ballroom Sweep", description: "Wider front-line sweep", icon: "zone", effect: { duchessSweep: 0.65 } },
+    { key: "duchessStun", name: "Crown Shock", description: "The sweep stuns ground enemies", icon: "stun", effect: { duchessStun: 0.75 } },
+    { key: "duchessEncore", name: "Royal Encore", description: "Sweeps back for a second hit", icon: "echo", effect: { duchessEncore: 82 } },
+  ),
+  mimicMuncher: four(
+    { key: "mimicThreshold", name: "Early Taste", description: "Can borrow from less injured enemies", icon: "devour", effect: { mimicThreshold: 0.18 } },
+    { key: "mimicHold", name: "Second Helping", description: "Keeps the borrowed attack longer", icon: "speed", effect: { mimicHold: 2 } },
+    { key: "mimicGuard", name: "Stolen Guard", description: "Borrowing grants shield", icon: "shield", effect: { mimicGuard: 160 } },
+    { key: "mimicPower", name: "Perfect Copy", description: "Borrowed attacks are stronger", icon: "grow", effect: { mimicPower: 0.35 } },
+  ),
+  boomerangBakery: four(
+    { key: "bakeryArc", name: "Wide Twist", description: "Wider curved sweep", icon: "zone", effect: { bakeryArc: 0.44 } },
+    { key: "bakeryTwin", name: "Double Batch", description: "Wider twin launches hit harder", icon: "multi", effect: { bakeryTwin: 0.3 } },
+    { key: "bakeryStun", name: "Salt Shock", description: "Hits briefly stun ground troops", icon: "stun", effect: { bakeryStun: 0.62 } },
+    { key: "bakeryGolden", name: "Golden Return", description: "A stronger returning pass", icon: "reflect", effect: { bakeryGolden: 0.8 } },
+  ),
+  floorIsLava: four(
+    { key: "lavaWidth", name: "Cinder Spread", description: "Larger eruption marks", icon: "zone", effect: { lavaWidth: 0.45 } },
+    { key: "lavaEmbers", name: "Ember Trail", description: "Eruptions leave ground-only burning embers", icon: "trail", effect: { lavaEmbers: 62 } },
+    { key: "lavaDelay", name: "Chain Vent", description: "Marks erupt in closer succession", icon: "speed", effect: { lavaDelay: 3 } },
+    { key: "lavaMarks", name: "Caldera", description: "Five eruptions instead of three", icon: "nuke", effect: { lavaMarks: 2 } },
+  ),
+  uTurnSiren: four(
+    { key: "sirenWidth", name: "Broad Warning", description: "A wider warning fan", icon: "zone", effect: { sirenWidth: 0.65 } },
+    { key: "sirenStun", name: "Brake Check", description: "Brief stun before the turn", icon: "stun", effect: { sirenStun: 0.55 } },
+    { key: "sirenCount", name: "Four-Way Turn", description: "Turns a fourth target", icon: "multi", effect: { sirenCount: 1 } },
+    { key: "sirenPileup", name: "Pileup", description: "A reversed troop striking another briefly slows and damages it", icon: "blast", effect: { sirenPileup: 85 } },
+  ),
   scrapBot: four(
     { key: 'split', name: 'Scrap Split', description: 'Splits into 2 bots when it gets hurt', icon: 'split', effect: { split: 2 } },
     { key: 'bomb', name: 'Junk Bomb', description: 'Explodes when destroyed (220 damage)', icon: 'blast', effect: { deathBlast: 220, deathBlastR: 1.6 } },
@@ -296,3 +344,11 @@ export const CHAOS: Partial<Record<CardId, Four>> = {
     { key: 'monsoon', name: 'Monsoon', description: 'A huge 8 s storm that heals and speeds your troops up 60%', icon: 'zone', effect: { radiusMult: 1.6, durationAdd: 4, zone: { kind: 'haste', r: 1, s: 8, v: 1.6 } } },
   ),
 };
+
+// Reactor Rex is a GOD card added from data (godCards.ts), so its upgrades are added by id
+(CHAOS as Record<string, Four>).reactorRex = four(
+    { key: 'tremor', name: 'Tremor Steps', description: 'Bigger stomps that stun troops longer', icon: 'stun', effect: { stompRadius: 2.6, stompStun: 0.6 } },
+    { key: 'hide', name: 'Reactor Hide', description: 'Reflects 30% of damage back at attackers', icon: 'reflect', effect: { reflect: 0.3 } },
+    { key: 'meltdown', name: 'Meltdown Core', description: 'Its fall leaves a huge radioactive blaze', icon: 'zone', effect: { deathZone: { kind: 'burn', r: 3, s: 5, v: 140 } } },
+    { key: 'fury', name: 'Atomic Fury', description: 'Hits 30% harder; Atomic Breath reaches 30% farther', icon: 'nuke', effect: { damageMult: 1.3, radiusMult: 1.3 } },
+  );

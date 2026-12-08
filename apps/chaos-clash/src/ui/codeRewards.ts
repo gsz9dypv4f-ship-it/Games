@@ -1,3 +1,4 @@
+import type { Sfx } from '../audio';
 // The "Code redeemed!" popup: lists exactly what a secret code gave, one line at a time
 // (coins, gems, chests, cards with their copies, unlocks saved for later), then on
 // "Collect!" the coins and gems fly to the top bar and any chest that had no free slot
@@ -11,7 +12,7 @@ import { ICON } from './icons';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
-export function showCodeRewards(parent: HTMLElement, g: Granted, sound: (n: 'offer' | 'pick' | 'click' | 'win') => void, done: () => void) {
+export function showCodeRewards(parent: HTMLElement, g: Granted, sound: (n: Sfx) => void, done: () => void) {
   // a code that's just one chest to open now (the instant Chaos Chest): straight to the chest opening
   if (g.chestsOpened.length === 1 && !g.coins && !g.gems && !g.cards.length && !g.chestsToSlots.length && !g.pending.length) {
     sound('win');
@@ -48,7 +49,7 @@ export function showCodeRewards(parent: HTMLElement, g: Granted, sound: (n: 'off
   for (const id of g.pending) line(`<span class="ic">${ICON.star}</span><b>${pendingName(id)} is coming soon</b><small>your unlock is saved and arrives with the update</small>`, 'pending');
   box.appendChild(list);
   const row = el('div', 'cc-row');
-  const collect = button('Collect!', 'green', () => {
+  const collect = button('Collect!', 'sun', () => {
     sound('pick');
     if (coinLine) flyCurrency(parent, coinLine, 'coin', 10);
     if (gemLine) flyCurrency(parent, gemLine, 'gem', 10);
