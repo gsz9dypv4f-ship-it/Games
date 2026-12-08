@@ -57,6 +57,7 @@ export interface AbilityDef {
     /** a burst of fire around each of the card's units (and eggs): `damage` to enemies, `heal` to own units in `radius` */
     | { kind: 'worldsplitter'; range: number; radius: number; damage: number; push: number }
     | { kind: 'finale'; towerFactor: number }
+    | { kind: 'snap'; charge: number }
     | { kind: 'nova'; radius: number; damage: number; heal: number }
     /** Atomic Breath: the unit stands still and charges for `charge` s (plates light up), then breathes a beam
      *  `range` tiles long and `width` wide for `seconds`. The beam's end point turns towards the nearest enemy
@@ -200,6 +201,8 @@ export interface ModEffect {
   sirenCount?: number;
   sirenPileup?: number;
   hpMult?: number;
+  /** Shield HP granted to Titan only after a completed Snap. */
+  snapGuard?: number;
   damageMult?: number;
   speedMult?: number;
   /** < 1 = attacks more often */

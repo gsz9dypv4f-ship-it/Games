@@ -43,6 +43,16 @@ export const GOD_CARDS: CardDef[] = [
     },
     modifiers: chaosMods('reactorRex' as CardId),
   },
+  {
+    id: 'titan' as CardId, name: 'Titan', cost: 9, kind: 'unit', rarity: 'god', unique: true, icon: '', art: 'cards/titan.webp',
+    description: 'A slow armoured giant with crushing punches. His gauntlet can erase every other troop, even his own.',
+    unit: { hp: 6450, damage: 350, hitSpeed: 1.7, speed: 0.57, range: 1.05, sight: 7, radius: 1.16, targets: 'ground' },
+    ability: {
+      name: 'The Snap', description: 'Plants his feet and charges for 1.5 s. If not frozen, stunned or killed, he erases every other troop on both teams. Buildings and towers are safe. One attempt per deploy.',
+      cost: 3, cooldown: 0, effect: { kind: 'snap', charge: 1.5 },
+    },
+    modifiers: chaosMods('titan' as CardId),
+  },
 ];
 
 for (const c of GOD_CARDS) registerCard({ ...c, rarity: 'god', unique: c.unique ?? true });

@@ -133,14 +133,14 @@ describe('bot teammate quick pings', () => {
 
 describe('moves', () => {
   it('negotiates new rules, accepts the selected IDs, and never resumes old in-progress matches',()=>{
-    expect(PROTOCOL_VERSION).toBe(7);
+    expect(PROTOCOL_VERSION).toBe(8);
     expect(cleanCommand({tick:8,type:'ability',card:'riftjawLeviathan',x:18.522,y:31.17})).toEqual({tick:8,type:'ability',card:'riftjawLeviathan',x:18.52,y:31.17});
     expect(cleanCommand({tick:9,type:'play',card:'floorIsLava',x:17,y:30})).not.toBeNull();
     expect(cleanCommand({tick:9,type:'play',card:'checkoutChaos',x:17,y:30})).not.toBeNull();
     const w=new World();w.start();
     const snapshot=w.room.snapshot();
     const io={send:()=>{},close:()=>{},rand32:()=>3,token:()=>''};
-    for (const protocol of [3, 4, 5, 6]) expect(RoomCore.restore({...snapshot, protocol},io).status).toBe('expired');
+    for (const protocol of [3, 4, 5, 6, 7]) expect(RoomCore.restore({...snapshot, protocol},io).status).toBe('expired');
     expect(RoomCore.restore(snapshot,io).match?.sim.hash()).toBe(w.room.match?.sim.hash());
   });
 
@@ -516,4 +516,17 @@ it('keeps a single owner’s verified evolution and mastery independent across r
   const resume=sent.findLast(m=>m.to===1&&m.msg.type==='resume')?.msg as Extract<ServerMsg,{type:'resume'}>;
   expect(resume.options.evolutions).toEqual(first.options.evolutions);
   expect(resume.masteryStars).toEqual(first.masteryStars);
+});
+
+it('relays Titan’s accepted Snap command and verifies both players’ replays', () => {
+  const titan = 'titan' as CardId;
+  const w = new World({ ...PERFECT, seed: 2 });
+  w.room.claim('ABCDEF', w.now);
+  expect(w.connect(0, hello('create', [titan, ...DECK_A.slice(0, 7)]))).toMatchObject({ ok: true });
+  expect(w.connect(1, hello('join', DECK_B))).toMatchObject({ ok: true });
+  w.run(8 * MIN);
+  const first = w.phones[0].client!, second = w.phones[1].client!;
+  expect(first.sim.log.some(c=>c.team===0&&c.type==='ability'&&c.card===titan)).toBe(true);
+  expect(first.sim.hash()).toBe(second.sim.hash());
+  expect(w.phones[0].results[0]).toMatchObject({ verified: true, replays:['ok','ok'] });
 });

@@ -143,6 +143,7 @@ export class Bot {
         const busy = ef.kind === 'breath'
           // Atomic Breath only hunts troops: wait until some are close enough to burn
           ? sim.entities.some((u) => u.alive && u.owner === this.seat && u.card === card && sim.entities.some((e) => e.alive && e.team !== this.team && e.kind === 'unit' && dist2(e.x, e.y, u.x, u.y) <= ef.range * ef.range))
+          : ef.kind === 'snap' ? this.snapWorthUsing(sim, card)
           : ef.kind==='finale'
             ? this.diveSpot(sim,card)!==null
             : sim.entities.some((e) => e.alive && e.owner === this.seat && e.card === card && e.targetId >= 0);
@@ -161,6 +162,23 @@ export class Bot {
     const play = this.decide(sim);
     if (play) out.push({ tick: at, team: this.seat, type: 'play', card: play.card, x: play.x, y: play.y });
     return out;
+  }
+
+  private snapWorthUsing(sim: Simulation, card: CardId): boolean {
+    const caster = sim.entities.find(e => e.alive && e.owner === this.seat && e.card === card && !e.clone && !e.snapSpent);
+    if (!caster) return false;
+    let enemy = 0, ally = 0;
+    // Swarm bodies share the card's cost. Never value each rat as an entire deployment.
+    for (const unit of sim.entities) {
+      if (!unit.alive || unit.kind !== 'unit' || unit === caster) continue;
+      const def = unit.card ? CARDS[unit.card] : undefined;
+      const value = (def ? def.cost / Math.max(1, def.unit?.count ?? 1) : 1.5)
+        * (unit.variant === 'normal' ? 1 : .45)
+        * (0.35 + 0.65 * unit.hp / Math.max(1, unit.maxHp));
+      if (unit.team === this.team) ally += value;
+      else enemy += value + (this.home(unit.y) < 15 ? .55 : 0);
+    }
+    return enemy >= 5 && enemy - ally >= 3.1;
   }
 
   /** Tempest Dive / Black Hole: the most valuable enemy group within reach, else the weakest enemy tower within reach */
@@ -214,6 +232,15 @@ export class Bot {
     if (!affordable.length) return null;
     const sk = this.profile;
     const smart = this.roll(sk.spells);
+    // A timely freeze is worth more than a late push into a board wipe.
+    if (smart && affordable.includes('freezePulse') && sim.entities.some(e=>e.alive&&e.kind==='unit'&&e.team===this.team)) {
+      const caster=sim.entities.find(e=>e.alive&&e.team===enemyTeam&&e.snapUntil!==undefined&&e.snapUntil>=sim.tick+Math.round(sk.reaction));
+      if(caster) {
+        const counter=this.at(sim,'freezePulse',caster.x,caster.y);
+        if(counter)return counter;
+      }
+    }
+
 
     // Gather genuinely movable pressure;
     // don't pay to move an enemy group no distance next to the river.
@@ -350,15 +377,15 @@ export class Bot {
     // the Void Colossus costs 8: save up for it rather than spending on a smaller push
     if (me.hand.includes('voidColossus') && energy < 8.5 && !punishing) return null;
     // Reactor Rex (GOD, 9): the same, with a nearly full bar
-    const REX = 'reactorRex' as CardId;
-    if (me.hand.includes(REX) && energy < CARDS[REX].cost && !punishing) return null;
+    const REX = 'reactorRex' as CardId, TITAN = 'titan' as CardId;
+    if ([REX, TITAN].some(card => me.hand.includes(card) && energy < CARDS[card].cost) && !punishing) return null;
     // The Brass tank gets support and space for Finale; it is not just the
     // cheapest-card-at-cap fallback that is never deliberately deployed.
     if (me.hand.includes('theGrandBrass') && !punishing && !tank && energy < 8.5) return null;
     // start a push from the back with a tank
-    const tankCard = this.pick(affordable.filter((c) => c !== 'voidColossus' || energy >= 8.5), [REX, 'theGrandBrass', 'riftjawLeviathan','voidColossus', 'mechTitan', 'bellhopBehemoth', 'wreckingDuchess', 'grudgeGorilla', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'mirrorKnight', 'snowballRoller', 'gooMonster', 'streetBrawler']);
+    const tankCard = this.pick(affordable.filter((c) => c !== 'voidColossus' || energy >= 8.5), [REX, TITAN, 'theGrandBrass', 'riftjawLeviathan','voidColossus', 'mechTitan', 'bellhopBehemoth', 'wreckingDuchess', 'grudgeGorilla', 'woollyMammoth', 'cyberYeti', 'junkGolem', 'thunderRhino', 'mirrorKnight', 'snowballRoller', 'gooMonster', 'streetBrawler']);
     // (the big ones wait for a near-full bar so there's energy left to back them up)
-    const bigTank = tankCard === 'mechTitan' || tankCard === 'voidColossus' || tankCard==='riftjawLeviathan' || tankCard==='theGrandBrass' || tankCard === REX;
+    const bigTank = tankCard === 'mechTitan' || tankCard === 'voidColossus' || tankCard==='riftjawLeviathan' || tankCard==='theGrandBrass' || tankCard === REX || tankCard === TITAN;
     if (tankCard && (tankCard !== 'mechTitan' || energy >= (sk.combo >= 0.95 ? 9 : 8))) {
       const backY = bigTank ? 1.6 : 4;
       return this.at(sim, tankCard, laneX + (lane === 0 ? 1.5 : -1.5) + this.jit(), this.fromHome(backY));
