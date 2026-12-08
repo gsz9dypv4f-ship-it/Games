@@ -54,3 +54,20 @@ The alternative makes skin, team enamel and the oversized gauntlet clearer
 at battle scale, but the collar/plates and some of the moving pieces still
 look too constructed in close-up. Keep the live model; treat this branch as
 a lightweight pipeline proof while sourcing a higher-detail authored model.
+
+## Verification receipt
+
+- 28/28 focused asset, manifest and attribution tests passed on the exact
+  restored candidate.
+- The native app Snap scenario passed in Chromium at 1366 × 768: the loaded
+  rig played the ability and the simulated board erased both sides’ troops
+  without erasing the caster or enemy building.
+- Linux WebKit on an emulated 390 × 845 iPhone rendered both candidate
+  team colours in the isolated compatibility fixture. The native app
+  WebKit smoke timed out during initial Vite navigation before any deck
+  or Titan action. There is no native Safari visual or physical-device pass.
+- Both GLBs use one skinned primitive, 22 joints and nine original clips.
+  The rig has independent thumb and middle-finger bones and the animated
+  hand FX socket. High: 13,818 triangles, 317,368 bytes, 1024 PNG atlas.
+  Low: 5,307 triangles, 223,968 bytes, 512 PNG atlas.
+- No code rules, rewards, relay, replay version or production branch changed.
