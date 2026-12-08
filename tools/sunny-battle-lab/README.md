@@ -21,3 +21,11 @@ Open localhost:44228. Tap a hand card, then place it, or drag/drop it. Desktop k
 ## Before any production geometry change
 
 Capture a modern full viewport reference on a comparable phone; compare playfield, hand, tower positions and timing behind each King. Refit the actual perspective camera, confirm safe areas and input raycasts in both orientations, preserve mirrored deployment pockets, tower exclusion, both bridges, hover/drag and spell world mapping. Then measure play/target timing and separation, run signed online/replay and 2v2 checks, and meet all card/GOD balance gates before replay/protocol and release decisions.
+
+## Browser verification
+
+With the local dev server running and Playwright Chromium + WebKit installed:
+
+    node tools/sunny-battle-lab/browser-check.cjs
+
+Verified in Chromium 1366×768 and WebKit 390×845: 6 towers, original card art, four-card cycle, next-card preview, tap/click placement, rejected enemy-side and river troop drops, desktop drag placement, non-overlapping hand/controls and no page errors. The WebKit viewport was emulated; not a physical device. Captures use private build assets only. At 390×845 the prototype visual bridge centers are x=14.1%/85.6%, river thickness 3.9% of viewport height, and king feet at y=18.5%/79.3%. Against baseline that is about 27% wider between bridge centers and 25% greater separation between King feet; neither changes the simulation space.
