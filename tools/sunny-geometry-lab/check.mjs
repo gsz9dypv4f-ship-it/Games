@@ -48,7 +48,7 @@ const historical={seed:20261201,decks:[
   ['junkGolem','cyberYeti','gravityWell','gooMonster','turret','alienSwarm','plasmaBomb','raptorRider'],
 ],levels:[{octoOverlord:3,mechTitan:5,rocketKid:7},{junkGolem:2,cyberYeti:4,gooMonster:6}],towerLevels:[6,5]};
 const elapsed=(tick,hz)=>Number((tick/hz).toFixed(2));
-const expectedStockReplay = process.env.SUNNY_STOCK_REPLAY_SHA256 || '';
+const expectedStockReplay = process.env.SUNNY_STOCK_REPLAY_SHA256 || 'fa6ae70047472beda142ab6801484bdd762aca8c69f76d33482546e4a93d0db1';
 const record=(m,options)=>{
   const rec=new m.ReplayRecorder(options), bot=m.botController([new m.Bot(0,'strong',11),new m.Bot(1,'strong',12)]);
   while(!rec.sim.result&&rec.sim.tick<m.MAX_MATCH_TICKS){bot(rec.sim);rec.step();}
