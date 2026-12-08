@@ -10,3 +10,11 @@ node --test tools/sunny-3d-lab/scene.test.mjs
 ```
 
 Open `http://127.0.0.1:44229/?wide`; omit `wide` for stock. Tap/click a card and then a tile, or drag. No account, network, replay save, service worker, hosted routes, rewards or progression. The existing main app and default remain untouched.
+
+With the dev server running and Playwright Chromium and WebKit installed, run
+`node tools/sunny-3d-lab/browser-check.cjs`. The checks cover each size in both
+390×845 WebKit touch and 1366×768 Chromium viewports; verify six sim-spawned
+tower markers, a ground-plane drop into the expanded edge, invalid river
+rejection, bot response, separation from the hand, and page errors. Screenshots
+are written to a temporary directory (override with `SUNNY_CAPTURE_DIR`).
+These runs are local software-rendered tests, not physical-device performance.

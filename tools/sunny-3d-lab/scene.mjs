@@ -54,7 +54,7 @@ export function makeArenaScene(spec) {
     for(let x=0;x<spec.width;x+=3)for(let y=from;y<to;y+=3){
       if(((x/3+Math.round((y-from)/3))%2)===0){
         const w=Math.min(3,spec.width-x),d=Math.min(3,to-y);
-        add('grass-tile',box(w,.01,d,turf[1]),x+w/2,y+d/2,-.002);
+        add('grass-tile',box(w,.01,d,turf[1]),x+w/2,y+d/2,.026);
       }
     }
   };
