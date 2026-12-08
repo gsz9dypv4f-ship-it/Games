@@ -113,6 +113,7 @@ describe("Astra's rigged units (art-astra/units)", () => {
 });
 
 const FRONTIER_CLASS: Record<string,keyof typeof CLASS> = {
+  sabreTooth:'troop', jetpackChimp:'troop', graffitiKid:'troop',
   sneakquake:'troop', bumperworks:'medium', whistleworks:'medium',
   bellhopBehemoth:'medium', mutinyMoon:'medium', jetRinkCourier:'troop',
   theGrandBrass:'giant', zeppelinZapper:'medium', phoenix:'giant',
@@ -223,6 +224,7 @@ describe('procedural Blender models (GOD cards)', () => {
 
 // Third-party models must keep the same compact renderer contract as the rest of the roster.
 const refreshed: Record<string, keyof typeof CLASS> = {
+  sabreTooth:'troop', jetpackChimp:'troop', sneakquake:'troop', snowballRoller:'troop', graffitiKid:'troop', mechaShark:'troop',
   phoenix:'giant', riftjawLeviathan:'giant',
   theGrandBrass:'giant', mechTitan:'giant', thunderRhino:'medium', mirrorKnight:'troop',
   wreckingDuchess:'medium', mutinyMoon:'medium', woollyMammoth:'giant', grudgeGorilla:'troop',
@@ -278,4 +280,30 @@ it('both Zeppelin LODs carry the actual discharge attachment under their emitter
     points.push(g.nodes[marker].translation);
   }
   expect(points[0]).toEqual(points[1]);
+});
+
+it('licensed projectile props expose the same real rig attachment in both LODs', () => {
+  for (const [id, marker, bone] of [
+    ['graffitiKid', 'FX_Spray_Nozzle', 'can'],
+    ['jetpackChimp', 'FX_Thruster_L', 'pack'],
+    ['jetpackChimp', 'FX_Thruster_R', 'pack'],
+    ['mechaShark', 'FX_Shark_Bite', 'jaw'],
+  ]) {
+    const positions: unknown[] = [];
+    for (const tier of ['high','low'] as const) {
+      const f = manifest[id][tier];
+      const b = readFileSync(new URL(f.file, DIR));
+      const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as Glb & {
+        nodes: {name:string;children?:number[];translation?:number[]}[];
+      };
+      const child = g.nodes.findIndex(v => v.name === marker);
+      const parent = g.nodes.findIndex(v => v.name === bone);
+      expect(child, id).toBeGreaterThanOrEqual(0);
+      expect(g.skins[0].joints, id).toContain(parent);
+      expect(g.nodes[parent].children, id).toContain(child);
+      expect(g.nodes[child].translation?.every(Number.isFinite), id).toBe(true);
+      positions.push(g.nodes[child].translation);
+    }
+    expect(positions[0], id).toEqual(positions[1]);
+  }
 });

@@ -101,6 +101,7 @@ interface Visual {
   riftImpact?: number;
   externalAbility?: number;
   zeppelinAt?: number; zeppelinPoint?: THREE.Vector3; zeppelinCurrent?: boolean;
+  launchPoint?: THREE.Vector3; launchCurrent?: boolean;
   /** Mouth on the actual rendered instance, only valid while breathing. */
   rexMouth?: THREE.Vector3;
   rexMouthLive?: boolean;
@@ -556,6 +557,7 @@ export class UnitRenderer {
       v.brassBellsCurrent=false;
       v.moonletCurrent=false;
       v.zeppelinCurrent=false;
+      v.launchCurrent=false;
       if(v.grandBrass&&time-v.grandBrass.time>2.78)v.grandBrass=undefined;
       if(v.grandBrass)wantYaw=Math.atan2(v.grandBrass.x,-v.grandBrass.y);
       // Face the existing canonical aim only on the exact uploaded scan. Never change sim directions.
@@ -844,6 +846,11 @@ export class UnitRenderer {
     out.copy(v.brassBells[bell]);return true;
   }
 
+  projectileMuzzle(id: number) {
+    const v = this.visuals.get(id);
+    return v?.launchCurrent ? v.launchPoint : undefined;
+  }
+
   zeppelinMuzzle(id: number) {
     const v = this.visuals.get(id);
     return v?.zeppelinCurrent ? v.zeppelinPoint : undefined;
@@ -899,6 +906,13 @@ export class UnitRenderer {
         const pose={rootScanM,data:skin.tex.image.data as Float32Array,bones:skin.bones,row:b.row,previous:b.prevRow,previousWeight:kPrev};
         v.brassBellsCurrent=bindings.sockets.every((socket,j)=>brassPose.project(positions[j]!,socket,pose));
       }
+    }
+    const launcher = sc.scan.launchSocket;
+    if (id > 0 && launcher) {
+      v.launchCurrent = brassPose.project(v.launchPoint ??= new THREE.Vector3(), { index: launcher.bone, point: launcher.point }, {
+        rootScanM, data: skin.tex.image.data as Float32Array, bones: skin.bones,
+        row: b.row, previous: b.prevRow, previousWeight: kPrev,
+      });
     }
     const zap = sc.scan.zeppelinSocket;
     if (id > 0 && zap && v.zeppelinAt !== undefined && time - v.zeppelinAt < .24) {

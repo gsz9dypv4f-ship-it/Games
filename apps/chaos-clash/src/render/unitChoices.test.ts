@@ -33,9 +33,13 @@ const EXPECTED: Record<string, Source> = {
   junkGolem: 'astra', voidColossus: 'astra', ravenQueen: 'astra', mechaShark: 'astra', ninjaFrog: 'astra', boomBox: 'astra',
   woollyMammoth: 'astra', thunderRhino: 'astra', mushroomMob: 'astra', mirrorKnight: 'astra', snowballRoller: 'astra', lanternGhost: 'astra',
   phoenix: 'astra', octoOverlord: 'built-in',
+  sabreTooth: 'astra', jetpackChimp: 'astra', graffitiKid: 'astra',
   // kept (stock): scans
   alienSwarm: 'scan', hacker: 'scan', raptorRider: 'scan', gooMonster: 'scan', stormWyrm: 'scan',
 };
+
+// Preview model refreshes intentionally override these four historical stock choices.
+const REFRESHED_STOCK = new Set(['phoenix', 'sabreTooth', 'jetpackChimp', 'graffitiKid']);
 
 describe('roster choices and its selected expansion models', () => {
   it('cover every unit card the roster lists, 25 authored and 18 kept', () => {
@@ -57,11 +61,11 @@ describe('roster choices and its selected expansion models', () => {
     for (const m of roster.models) want[m.id] = EXPECTED[m.id] ?? (m.selection === 'art' ? 'astra' : 'built-in');
     expect(got).toEqual(want);
     // and the table agrees with the review's decisions
-    for (const m of roster.models) expect(got[m.id] === 'astra', m.id).toBe(m.selection === 'art' || m.id === 'phoenix');
+    for (const m of roster.models) expect(got[m.id] === 'astra', m.id).toBe(m.selection === 'art' || REFRESHED_STOCK.has(m.id));
   });
 
   it('no selected card can fall back: both levels shipped, skinned, every clip', () => {
-    for (const m of roster.models.filter((r) => r.selection === 'art')) {
+    for (const m of roster.models.filter((r) => r.selection === 'art' || REFRESHED_STOCK.has(r.id))) {
       const e = manifest[m.id];
       expect(e.rig, m.id).toBe('skinned');
       for (const lv of ['high', 'low'] as const) {
