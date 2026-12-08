@@ -1,13 +1,21 @@
-# Arena geometry binding checkpoint (prototype only)
+# Local Sunny Park geometry opt-in
 
-Base: 743db58efec2d1b09cc50c751fd4a61e155b7286. Run `node --test tools/sunny-arena-spec/arenaSpec.test.mjs` (Node 24). This branch adds an immutable geometry registry, independent bindings, and a candidate replay geometry gate. No existing engine/codec/client/relay file imports it; version 8 is a proposal, not an enabled protocol. Stock v4–v7 replay eligibility remains additionally subject to the existing deck/evolution guards. The earlier authoritative geometry lab is independent and remains the source of actual simulation/pacing evidence.
+The default Simulation constructor, public arena helpers, record/codec and protocol remain stock. The isolated branch adds a second explicit constructor argument, `'sunny-33x60-v1'`, for 1v1 local bot/fixture matches only. It is not a field in SimOptions and is not installed by any app, browser route, replay or relay entry point. No new replay version or protocol number is assigned, and the earlier design-only version proposal is intentionally removed.
 
-## Why this stops short of wiring
-The exact base has geometry readers in `sim.ts` across deployment, targeting, motion, spawning, spells, special effects, collisions and knockbacks. Merely changing tower creation or normal lane traversal leaves expansion effects reading stock bounds. `expansionNextRules.ts` independently reads the global for placement/projection, bank clipping, rail/sneak targeting and lane transport. `bot.ts` independently uses it for home transforms, threats, lane plays and random/defensive placement. A partially wired Simulation would silently run mixed maps.
+Simulation, next-expansion effects and bots now read the same match-bound immutable geometry. Ground crossing, tower coordinates, ordinary/anywhere deploy bounds and expansion-card clipping all use the selected spec. Stock replay hashes and default bytes stay fixed. The wide hash includes its geometry ID; a wide match cannot be serialized by the existing stock-only ReplayRecorder. Movement/ranges are unchanged. No live, preview, player-state, backend or art changes.
 
-1. Bind geometry exactly once in `Simulation` construction via a dedicated opt-in prototype entry point. Thread that binding through all geometry consumers in `sim.ts` and `expansionNextRules.ts`; pass the same binding into `bot.ts` on every decision/observation, including bot reuse across matches. Keep unchanged numeric field pace, stats, and range values. Keep stock wrappers and public defaults pinned.
-2. Use an offline recorder/runner lane first. Preserve stock v4–v7 compatibility, deck/evolution gating and v7 encoded bytes exactly. Snapshot recorder options at construction. New version must include the immutable geometry ID in the envelope and bind it into state/checkpoint verification; do not trust a client field or infer from current arena/theme. Require explicit wide ID and reject mismatch or unknown versions. Assert the stock fixture SHA-256 and legacy state hashes in the earlier lab, then run both worlds interleaved at equal seeds in one module graph, plus wide roundtrip/tamper and a command boundary test proving each board independently enforces rules.
-3. Render/input slice only after that: pass the same spec into `render/coords.ts`, `render/view.ts`, `render/placement.ts` and placement callers; then adapt `render/ground.ts`, `render/sunny.ts`, `render/sunnyBaked.ts`, `render/scenery.ts`, `render/props.ts` and relevant units/FX. Fit board, towers, deployment and HUD together in WebKit phone and Chromium Chromebook. Decorative art may scale independently; hit-testing cannot.
-4. Server/relay, 2v2, queueing, ranked/bot signed tickets, online startup, results and progression are out of scope. Do not enable wide there until authenticated per-match geometry/protocol identity, old-client reload handling, version-specific replay verification, full roster balance, and release gates are tested.
+## Verification
 
-No browser art, runtime roundtrip, new balance suite, or rollout is claimed by this checkpoint.
+From repo root:
+
+- `node --test tools/sunny-arena-spec/arenaSpec.test.mjs`
+- `npx vitest run packages/chaos-core/src/arenaOptIn.test.ts packages/chaos-core/src/replay.test.ts packages/chaos-core/src/expansionNextCatalogue.test.ts`
+- `npm run typecheck -w @games/chaos-core`
+
+The deterministic interleaved stock / wide / wide fixture measures full authoritative bot matches (same deck and seeds, not a balance suite): stock 4,553 ticks, 92 commands; wide 4,074 ticks, 79 commands. At 20 Hz that's 227.65s and 203.70s. Both wide copies yield the same commands and hash (`149ee455`). The old stock replay SHA-256 fixture is byte-pinned. For broader balance data see the independent 2,880-match geometry lab; treat the single full-match fixture as a determinism check, not a pacing prediction.
+
+## Next gates
+
+1. Developer-only rendering/input route shares the same Simulation spec with coordinate conversion, placement and camera. Update geometry and facing art, then verify all towers, bridges, hand and deploy snapping on 390×845 WebKit and 1366×768 Chromium. No circuit through player progress or signed rewards.
+2. If a temporary visual route is useful, disable replay controls for it until a geometry-aware recording envelope is separately approved. Keep v4–v7 stock without inference and preserve exact old hashes/bytes. Coordinate any future version allocation with the mode work owners.
+3. Full roster, visual and device gates, verified replay/protocol and non-regression for online/2v2 are all still open. Do not enable widespec in ranked, events, online or deployed builds.

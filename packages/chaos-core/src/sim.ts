@@ -1,9 +1,10 @@
-import { bumperTargets, checkoutBystander, checkoutHalfWidth, checkoutTargets, checkoutWindow, clippedBankStep, finaleWaves, jetRailLanding, jetSkateThreshold, sneakLanding, sneakQuakeShove, sneakQuakeTarget, stampSlamMarks } from './expansionNextRules';
+import { bindExpansionNextRules } from './expansionNextRules';
+import { bindArena, STOCK_GEOMETRY, SUNNY_WIDE_GEOMETRY } from './arenaSpec';
 // Deterministic battle simulation. No rendering, no DOM, no clocks:
 // state only changes in step(), driven by timestamped commands.
 // Same seed + same commands = identical match, which is what online play needs.
 import './godCards'; // registers the GOD cards (Reactor Rex) wherever the sim, chests or codes are used
-import { ARENA, clamp, dist, dist2, forward, inRiver, laneOf, onBridge, sideOf, towerSpots, type Team } from './arena';
+import { clamp, dist, dist2, forward, type Team } from './arena';
 import { CARDS, CHAOS_MID_SECONDS, CHAOS_ODDS, deckProblem, levelMult, MOD_BY_ID, RULES, TOKENS, TOWERS, type CardId, type ExpansionCardId, type ChaosAura, type ChaosZone, type ModDef, type ModEffect, type Rarity, type UnitStats } from './balance';
 import { Rng } from './rng';
 import { emptyEvolutionMeter, evolutionOnDeploy, isEvolutionId, type EvolutionId, type EvolutionMeter } from './evolutionRules';
@@ -71,7 +72,19 @@ export class Simulation {
   /** all commands that were applied (for replays / online sync) */
   readonly log: Command[] = [];
 
-  constructor(opts: SimOptions) {
+  readonly #arena: ReturnType<typeof bindArena>;
+  readonly #cardGeometry: ReturnType<typeof bindExpansionNextRules>;
+  get arena() { return this.#arena; }
+  get cardGeometry() { return this.#cardGeometry; }
+
+  /** Geometry is not part of SimOptions, so recorded/remote inputs cannot select it. */
+  constructor(opts: SimOptions, prototypeGeometry?: typeof SUNNY_WIDE_GEOMETRY.geometryId) {
+    if (prototypeGeometry !== undefined &&
+      (prototypeGeometry !== SUNNY_WIDE_GEOMETRY.geometryId || opts.event || opts.tutorialPractice || opts.decks.length !== 2)) {
+      throw new Error('Wide Sunny Park supports only explicit local 1v1 bot/fixture matches');
+    }
+    this.#arena = bindArena(prototypeGeometry ?? STOCK_GEOMETRY.geometryId);
+    this.#cardGeometry = bindExpansionNextRules(this.#arena);
     if (opts.event && (!isChaosEventRules(opts.event) || opts.decks.length !== 2)) throw new Error('Invalid event rules');
     this.event = opts.event ? { ...opts.event } : undefined;
     this.rng = new Rng(opts.seed);
@@ -101,12 +114,12 @@ export class Simulation {
       if (m) this.grantMod(p.seat,m.id);
     }
     for (const team of [0, 1] as Team[]) {
-      for (const t of towerSpots(team)) {
+      for (const t of this.arena.towerSpots(team)) {
         const s = TOWERS[t.type];
         const tm = levelMult(opts.towerLevels?.[team] ?? 1);
         const thp = Math.round(s.hp * tm);
         this.addEntity({
-          team, kind: 'tower', card: null, variant: 'normal', towerType: t.type, lane: t.lane === -1 ? laneOf(t.x) : t.lane,
+          team, kind: 'tower', card: null, variant: 'normal', towerType: t.type, lane: t.lane === -1 ? this.arena.laneOf(t.x) : t.lane,
           x: t.x, y: t.y, radius: s.radius, flying: false, hp: thp, maxHp: thp, shield: 0,
           damage: Math.round(s.damage * tm), hitTicks: ticks(s.hitSpeed), range: s.range, sight: s.range, speed: 0,
           hitsGround: true, hitsAir: true, buildingsOnly: false, lifetime: -1, fx: {}, mods: [], group: 0,
@@ -184,16 +197,16 @@ export class Simulation {
 
   /** Where a team may drop a unit/building card. */
   canDeployUnitAt(team: Team, x: number, y: number): boolean {
-    if (x < 0.5 || x > ARENA.width - 0.5 || y < 0.5 || y > ARENA.height - 0.5) return false;
+    if (x < 0.5 || x > this.arena.spec.width - 0.5 || y < 0.5 || y > this.arena.spec.height - 0.5) return false;
     const f = forward(team);
     // own half...
-    const ownY = team === 0 ? y : ARENA.height - y; // distance from own back edge
-    let ok = ownY <= ARENA.riverMin - 0.5;
+    const ownY = team === 0 ? y : this.arena.spec.height - y; // distance from own back edge
+    let ok = ownY <= this.arena.spec.riverMin - 0.5;
     // ...or the enemy's lane pocket once that lane's side tower is gone
     if (!ok) {
-      const lane = laneOf(x);
+      const lane = this.arena.laneOf(x);
       const enemySide = this.entities.find((e) => e.kind === 'tower' && e.team !== team && e.towerType === 'side' && e.lane === lane);
-      if (!enemySide || !enemySide.alive) ok = ownY >= ARENA.riverMax + 0.5 && ownY <= ARENA.riverMax + ARENA.pocketDepth;
+      if (!enemySide || !enemySide.alive) ok = ownY >= this.arena.spec.riverMax + 0.5 && ownY <= this.arena.spec.riverMax + this.arena.spec.pocketDepth;
     }
     void f;
     if (!ok) return false;
@@ -215,21 +228,21 @@ export class Simulation {
     const r2 = (v: number) => Math.round(v * 100) / 100;
     const ok = (px: number, py: number) => (anywhere ? this.canDeployAnywhereAt(px, py) : this.canDeployUnitAt(team, px, py));
     if (ok(r2(x), r2(y))) return { x: r2(x), y: r2(y) };
-    const W = ARENA.width, H = ARENA.height, m = 0.02;
+    const W = this.arena.spec.width, H = this.arena.spec.height, m = 0.02;
     const yOf = (own: number) => (team === 0 ? own : H - own);
     // allowed rectangles [x0, x1, y0, y1] in arena coordinates
     const rects: Array<[number, number, number, number]> = [];
-    const own = [yOf(0.5 + m), yOf(ARENA.riverMin - 0.5 - m)];
+    const own = [yOf(0.5 + m), yOf(this.arena.spec.riverMin - 0.5 - m)];
     rects.push([0.5 + m, W - 0.5 - m, Math.min(own[0], own[1]), Math.max(own[0], own[1])]);
     if (anywhere) {
-      const far = [yOf(ARENA.riverMax + 0.5 + m), yOf(H - 0.5 - m)];
+      const far = [yOf(this.arena.spec.riverMax + 0.5 + m), yOf(H - 0.5 - m)];
       rects.push([0.5 + m, W - 0.5 - m, Math.min(far[0], far[1]), Math.max(far[0], far[1])]);
     }
     for (const lane of anywhere ? [] : [0, 1] as const) {
       const side = this.entities.find((e) => e.kind === 'tower' && e.team !== team && e.towerType === 'side' && e.lane === lane);
       if (side && side.alive) continue;
-      const py = [yOf(ARENA.riverMax + 0.5 + m), yOf(ARENA.riverMax + ARENA.pocketDepth - m)];
-      rects.push(lane === 0 ? [0.5 + m, ARENA.mid - m, Math.min(py[0], py[1]), Math.max(py[0], py[1])] : [ARENA.mid + m, W - 0.5 - m, Math.min(py[0], py[1]), Math.max(py[0], py[1])]);
+      const py = [yOf(this.arena.spec.riverMax + 0.5 + m), yOf(this.arena.spec.riverMax + this.arena.spec.pocketDepth - m)];
+      rects.push(lane === 0 ? [0.5 + m, this.arena.spec.mid - m, Math.min(py[0], py[1]), Math.max(py[0], py[1])] : [this.arena.spec.mid + m, W - 0.5 - m, Math.min(py[0], py[1]), Math.max(py[0], py[1])]);
     }
     const clampTo = (r: [number, number, number, number], px: number, py: number) => ({ x: Math.min(r[1], Math.max(r[0], px)), y: Math.min(r[3], Math.max(r[2], py)) });
     let best: { x: number; y: number } | null = null, bestD = Infinity;
@@ -279,8 +292,8 @@ export class Simulation {
 
   /** Mecha Shark: anywhere on the field except the river and on top of towers / buildings. */
   canDeployAnywhereAt(x: number, y: number): boolean {
-    if (x < 0.5 || x > ARENA.width - 0.5 || y < 0.5 || y > ARENA.height - 0.5) return false;
-    if (y > ARENA.riverMin - 0.5 && y < ARENA.riverMax + 0.5) return false;
+    if (x < 0.5 || x > this.arena.spec.width - 0.5 || y < 0.5 || y > this.arena.spec.height - 0.5) return false;
+    if (y > this.arena.spec.riverMin - 0.5 && y < this.arena.spec.riverMax + 0.5) return false;
     for (const e of this.entities) {
       if (!e.alive || e.kind === 'unit') continue;
       if (dist(x, y, e.x, e.y) < e.radius + 0.4) return false;
@@ -298,7 +311,7 @@ export class Simulation {
     if (p.energy < CARDS[card].cost * ENERGY_UNIT) return { ok: false, reason: 'not enough energy' };
     const def = CARDS[card];
     if (def.kind === 'spell') {
-      if (x < 0 || x > ARENA.width || y < 0 || y > ARENA.height) return { ok: false, reason: 'outside arena' };
+      if (x < 0 || x > this.arena.spec.width || y < 0 || y > this.arena.spec.height) return { ok: false, reason: 'outside arena' };
       if (card === 'portal' && this.portalCandidates(seat, x, y).length === 0) return { ok: false, reason: 'drop it on one of your units' };
       return { ok: true };
     }
@@ -437,7 +450,7 @@ export class Simulation {
         const dx=aimX-u.x,dy=aimY-u.y,l=Math.sqrt(dx*dx+dy*dy);
         const cx=l>0?dx/l:0,cy=l>0?dy/l:forward(team);
         const level=levelMult(p.levels[card]??1);
-        const waves=finaleWaves(this.tick);
+        const waves=this.cardGeometry.finaleWaves(this.tick);
         const style=this.cardEffects(seat,card);
         u.finaleUntil=waves[waves.length-1]!.tick+(style.brassPickup?1:3);u.targetId=-1;
         this.events.push({type:'finale',phase:'charge',team,id:u.id,x:u.x,y:u.y,tx:cx,ty:cy,beat:-1,reach:6.8,width:2.2,
@@ -454,8 +467,8 @@ export class Simulation {
         const d = dist(u.x, u.y, x, y);
         if (d > ef.range) { x = u.x + ((x - u.x) / d) * ef.range; y = u.y + ((y - u.y) / d) * ef.range; }
         u.diving = ticks(ef.airSeconds);
-        u.diveX = clamp(x, 0.6, ARENA.width - 0.6);
-        u.diveY = clamp(y, 0.6, ARENA.height - 0.6);
+        u.diveX = clamp(x, 0.6, this.arena.spec.width - 0.6);
+        u.diveY = clamp(y, 0.6, this.arena.spec.height - 0.6);
         u.targetId = -1;
       }
       else if (ef.kind === 'blackhole') {
@@ -466,7 +479,7 @@ export class Simulation {
         if (d > ef.range) { x = u.x + ((x - u.x) / d) * ef.range; y = u.y + ((y - u.y) / d) * ef.range; }
         const lv = levelMult(p.levels[card] ?? 1), cfx = this.cardEffects(seat, card);
         this.zones.push({
-          id: this.nextId++, team, kind: 'blackhole', card, x: clamp(x, 0.6, ARENA.width - 0.6), y: clamp(y, 0.6, ARENA.height - 0.6),
+          id: this.nextId++, team, kind: 'blackhole', card, x: clamp(x, 0.6, this.arena.spec.width - 0.6), y: clamp(y, 0.6, this.arena.spec.height - 0.6),
           radius: ef.radius * (cfx.radiusMult ?? 1), ticksLeft: ticks(ef.seconds), amount: Math.round((ef.dps * lv) / 4), fx: {},
           strength: ef.strength, blast: Math.round(ef.blast * lv), blastRadius: ef.blastRadius * (cfx.radiusMult ?? 1),
         });
@@ -506,8 +519,8 @@ export class Simulation {
           this.damage(e, Math.round(ef.damage * levelMult(p.levels[card] ?? 1)), team, card, {});
           if (e.alive && e.kind === 'unit' && ef.push > 0) {
             const d = Math.sqrt(d2) || 1;
-            e.x = clamp(e.x + ((e.x - u.x) / d) * ef.push, 0.3, ARENA.width - 0.3);
-            e.y = clamp(e.y + ((e.y - u.y) / d) * ef.push, 0.3, ARENA.height - 0.3);
+            e.x = clamp(e.x + ((e.x - u.x) / d) * ef.push, 0.3, this.arena.spec.width - 0.3);
+            e.y = clamp(e.y + ((e.y - u.y) / d) * ef.push, 0.3, this.arena.spec.height - 0.3);
             this.keepOutOfRiver(e);
           }
         }
@@ -544,8 +557,8 @@ export class Simulation {
     const isBuilding = !!s.lifetime;
     const hp = Math.round(s.hp * (fx.hpMult ?? 1));
     const e = this.addEntity({
-      team, kind: isBuilding ? 'building' : 'unit', card, variant, towerType: null, lane: laneOf(x),
-      x: clamp(x, 0.4, ARENA.width - 0.4), y: clamp(y, 0.4, ARENA.height - 0.4),
+      team, kind: isBuilding ? 'building' : 'unit', card, variant, towerType: null, lane: this.arena.laneOf(x),
+      x: clamp(x, 0.4, this.arena.spec.width - 0.4), y: clamp(y, 0.4, this.arena.spec.height - 0.4),
       radius: s.radius, flying: !!s.flying,
       hp, maxHp: hp, shield: fx.shield ?? 0,
       damage: Math.round(s.damage * (fx.damageMult ?? 1)),
@@ -608,7 +621,7 @@ export class Simulation {
     }
     if(paid && String(card)==='lidLarcenists' && fx.lidParade) {
       // Keep the original three positions. Never multiply the paid extra via clones or spawnRef.
-      const behind=clippedBankStep({x,y},0,-forward(team),1.12,s.radius,[]);
+      const behind=this.cardGeometry.clippedBankStep({x,y},0,-forward(team),1.12,s.radius,[]);
       const extra=this.spawnUnit(team,card,'normal',s,behind.x,behind.y,
         { ...fx, clones:0, leader:0, countAdd:0, lidSlide:false, lidScramble:false,
           hpMult:(fx.hpMult??1)*.58, damageMult:(fx.damageMult??1)*.42 },mods,group,deploy);
@@ -628,9 +641,9 @@ export class Simulation {
     const asCard = !token && (CARDS as Record<string, { unit?: UnitStats }>)[ref]?.unit ? (ref as CardId) : null;
     if (!token && !asCard) return null;
     const stats = token ?? CARDS[asCard!].unit!;
-    const e = this.spawnUnit(team, asCard ?? from?.card ?? null, token ? (ref as Variant) : 'normal', stats, clamp(x, 0.5, ARENA.width - 0.5), y, fx, [], from?.group ?? this.nextGroup++, deploy);
+    const e = this.spawnUnit(team, asCard ?? from?.card ?? null, token ? (ref as Variant) : 'normal', stats, clamp(x, 0.5, this.arena.spec.width - 0.5), y, fx, [], from?.group ?? this.nextGroup++, deploy);
     if (from) { e.owner = from.owner; e.summoner = from.id; }
-    if (!e.flying && inRiver(e.y) && !onBridge(e.x)) e.y = e.y < ARENA.riverCenter ? ARENA.riverMin - 0.3 : ARENA.riverMax + 0.3;
+    if (!e.flying && this.arena.inRiver(e.y) && !this.arena.onBridge(e.x)) e.y = e.y < this.arena.spec.riverCenter ? this.arena.spec.riverMin - 0.3 : this.arena.spec.riverMax + 0.3;
     return e;
   }
 
@@ -740,9 +753,9 @@ export class Simulation {
     const step = Math.min(fx.blinkDist ?? 3, Math.max(0, d - e.radius - t.radius - e.range * 0.5));
     if (step < 0.8) return false;
     const fromX = e.x, fromY = e.y;
-    e.x = clamp(e.x + ((t.x - e.x) / d) * step, 0.4, ARENA.width - 0.4);
-    e.y = clamp(e.y + ((t.y - e.y) / d) * step, 0.4, ARENA.height - 0.4);
-    if (!e.flying && inRiver(e.y) && !onBridge(e.x)) e.y = fromY < ARENA.riverCenter ? ARENA.riverMax + 0.3 : ARENA.riverMin - 0.3;
+    e.x = clamp(e.x + ((t.x - e.x) / d) * step, 0.4, this.arena.spec.width - 0.4);
+    e.y = clamp(e.y + ((t.y - e.y) / d) * step, 0.4, this.arena.spec.height - 0.4);
+    if (!e.flying && this.arena.inRiver(e.y) && !this.arena.onBridge(e.x)) e.y = fromY < this.arena.spec.riverCenter ? this.arena.spec.riverMax + 0.3 : this.arena.spec.riverMin - 0.3;
     e.px = e.x; e.py = e.y;
     this.events.push({ type: 'teleport', id: e.id, fromX, fromY, x: e.x, y: e.y, team: e.team });
     this.chaos('blink', e.x, e.y, e.team, e.id);
@@ -770,15 +783,15 @@ export class Simulation {
     this.events.push({ type: 'spell', card, team, x, y, radius, phase: 'cast' });
     if (card === 'floorIsLava' || card === 'uTurnSiren') { this.expansionSpell(team, card, x, y, sp.damage, fx); return; }
     if (String(card) === 'checkoutChaos') {
-      const wait=checkoutWindow(ticks(sp.delay),fx.checkoutWarningCut);
-      if(y>ARENA.riverMin&&y<ARENA.riverMax)return;
-      const laneX=ARENA.bridges[x<ARENA.mid?0:1]!;
-      this.events.push({type:'next-spell-mark',card,team,x:laneX,y,radius:3.8,impactTick:this.tick+wait,laneHalfWidth:checkoutHalfWidth(fx.checkoutLaneAdd),beat:0});
+      const wait=this.cardGeometry.checkoutWindow(ticks(sp.delay),fx.checkoutWarningCut);
+      if(y>this.arena.spec.riverMin&&y<this.arena.spec.riverMax)return;
+      const laneX=this.arena.spec.bridges[x<this.arena.spec.mid?0:1]!;
+      this.events.push({type:'next-spell-mark',card,team,x:laneX,y,radius:3.8,impactTick:this.tick+wait,laneHalfWidth:this.cardGeometry.checkoutHalfWidth(fx.checkoutLaneAdd),beat:0});
       this.zones.push({id:this.nextId++,team,kind:'bomb',card,x,y,radius,ticksLeft:wait+1,amount:0,fx});
       return;
     }
     if (String(card) === 'stampSlam') {
-      const marks=stampSlamMarks(team,{x,y},this.tick,fx.stampRush);
+      const marks=this.cardGeometry.stampSlamMarks(team,{x,y},this.tick,fx.stampRush);
       const groundBonus=Math.round(Math.max(0,base.damage-105)*lv*power*(fx.damageMult??1));
       for (const [beat,mark] of marks.entries()) {
         const wide=radius+Math.max(0,Math.min(.18,fx.stampInkAdd??0))+(fx.stampFinal&&beat===2?.37:0);
@@ -787,7 +800,7 @@ export class Simulation {
           baseImpactRadius:Math.min(radius,1.02),stampArtBeat:beat,stampGroundBonus:groundBonus,amount:Math.round(mark.damage*lv*power*(fx.damageMult??1)),fx});
       }
       const last=marks[2];
-      if(fx.stampCarbon&&last&&!(last.y>ARENA.riverMin&&last.y<ARENA.riverMax)) {
+      if(fx.stampCarbon&&last&&!(last.y>this.arena.spec.riverMin&&last.y<this.arena.spec.riverMax)) {
         const impactTick=last.tick+8;
         this.events.push({type:'next-spell-mark',card,team,x:last.x,y:last.y,radius:.9,impactTick,beat:3});
         this.zones.push({id:this.nextId++,team,kind:'stampCopy',card,x:last.x,y:last.y,radius:.9,ticksLeft:impactTick-this.tick+1,
@@ -796,7 +809,7 @@ export class Simulation {
       return;
     }
     if(String(card)==='magmaMail') {
-      const fromY=clamp(y-forward(team)*9,.5,ARENA.height-.5);
+      const fromY=clamp(y-forward(team)*9,.5,this.arena.spec.height-.5);
       const wait=fx.magmaPriority?Math.max(18,ticks(sp.delay)-3):Math.max(1,ticks(sp.delay));
       const width=radius+(fx.magmaOversize?.42:0);
       this.events.push({type:'magma-mail',phase:'route',team,x,y:fromY,tx:x,ty:y,radius:width,impactTick:this.tick+wait});
@@ -813,10 +826,10 @@ export class Simulation {
           const a = n === 1 ? 0 : (i / n) * 6.2831853 + 0.7;
           const sx = n === 1 ? x : x + (fx.echoSpread ?? 2) * (i % 2 ? 1 : -1) * 0.9, sy = n === 1 ? y : y + (fx.echoSpread ?? 2) * (i < n / 2 ? 0.5 : -0.5);
           void a;
-          this.zones.push({ id: this.nextId++, team, kind: 'echo', card, x: clamp(sx, 0.5, ARENA.width - 0.5), y: clamp(sy, 0.5, ARENA.height - 0.5), radius, ticksLeft: ticks(fx.echo) + i * 4, amount: 0, fx, power: fx.echoFactor ?? 0.5 });
+          this.zones.push({ id: this.nextId++, team, kind: 'echo', card, x: clamp(sx, 0.5, this.arena.spec.width - 0.5), y: clamp(sy, 0.5, this.arena.spec.height - 0.5), radius, ticksLeft: ticks(fx.echo) + i * 4, amount: 0, fx, power: fx.echoFactor ?? 0.5 });
         }
       }
-      if (fx.mirror) { this.chaos('echo', ARENA.width - x, y, team, undefined, radius); this.castSpell(team, card, ARENA.width - x, y, fx, lv, fx.mirror); }
+      if (fx.mirror) { this.chaos('echo', this.arena.spec.width - x, y, team, undefined, radius); this.castSpell(team, card, this.arena.spec.width - x, y, fx, lv, fx.mirror); }
       if (fx.spellSpawn) {
         for (const [ox, oy] of formation(fx.spellSpawnN ?? 1, 0.5)) this.spawnRef(fx.spellSpawn, team, x + ox, y + oy, null, {}, ticks(Math.max(0.4, sp.delay + 0.3)));
         this.chaos('spawn', x, y, team, undefined, radius);
@@ -877,10 +890,10 @@ export class Simulation {
         } else {
           u.y += forward(team) * jump;
           // never land in the gap: ground units step onto the far side
-          if (!u.flying && inRiver(u.y) && !onBridge(u.x)) u.y = team === 0 ? ARENA.riverMax + 0.3 : ARENA.riverMin - 0.3;
+          if (!u.flying && this.arena.inRiver(u.y) && !this.arena.onBridge(u.x)) u.y = team === 0 ? this.arena.spec.riverMax + 0.3 : this.arena.spec.riverMin - 0.3;
         }
-        u.x = clamp(u.x, 0.4, ARENA.width - 0.4);
-        u.y = clamp(u.y, 0.4, ARENA.height - 0.4);
+        u.x = clamp(u.x, 0.4, this.arena.spec.width - 0.4);
+        u.y = clamp(u.y, 0.4, this.arena.spec.height - 0.4);
         u.px = u.x; u.py = u.y;
         u.targetId = -1;
         u.chargeDist = 0;
@@ -908,10 +921,10 @@ export class Simulation {
       const absorb=(target.lidWeak?29:74)+(target.fx.lidLatch?25:0);
       amount=Math.max(0,amount-absorb);
       this.events.push({type:'lid-pop',id:target.id,team:target.team,x:target.x,y:target.y});
-      if(target.fx.lidScramble&&!target.lidWeak&&!inRiver(target.y)){
-        const limit=1.65**2, bank=sideOf(target.y);
+      if(target.fx.lidScramble&&!target.lidWeak&&!this.arena.inRiver(target.y)){
+        const limit=1.65**2, bank=this.arena.sideOf(target.y);
         const enemy=this.entities.filter(e=>e.kind==='unit'&&this.groundEnemy(e,target.team)&&
-          e.radius<=.84&&!inRiver(e.y)&&sideOf(e.y)===bank&&dist2(e.x,e.y,target.x,target.y)<=limit)
+          e.radius<=.84&&!this.arena.inRiver(e.y)&&this.arena.sideOf(e.y)===bank&&dist2(e.x,e.y,target.x,target.y)<=limit)
           .sort((a,b)=>dist2(a.x,a.y,target.x,target.y)-dist2(b.x,b.y,target.x,target.y)||a.id-b.id)[0];
         if(enemy)enemy.slowed=Math.max(enemy.slowed,6);
       }
@@ -928,7 +941,7 @@ export class Simulation {
     // overtime pressure: towers take more damage the longer overtime runs (so it always ends)
     if (target.kind === 'tower' && this.overtime) amount *= this.overtimeTowerFactor;
     // ...and troops and buildings defending on their own half take more too, so pushes break through
-    else if (this.overtime && sideOf(target.y) === target.team) amount = Math.round((amount * this.overtimeTowerFactor) / 2);
+    else if (this.overtime && this.arena.sideOf(target.y) === target.team) amount = Math.round((amount * this.overtimeTowerFactor) / 2);
     if ((target.evolutionGuard??0)>0 && this.tick<(target.evolutionGuardUntil??0)) {
       const absorbed=Math.min(target.evolutionGuard!,amount);
       target.evolutionGuard!-=absorbed;
@@ -936,7 +949,7 @@ export class Simulation {
     }
     const skate=target.momentum;
     if(target.fx.jetLaces&&!target.jetLacesSpent&&target.team!==fromTeam&&!target.frozen&&!target.stunned&&!target.disabled&&
-      skate&&this.tick-skate.last<=3&&skate.distance>=jetSkateThreshold(target.fx.jetWax)){
+      skate&&this.tick-skate.last<=3&&skate.distance>=this.cardGeometry.jetSkateThreshold(target.fx.jetWax)){
       amount=Math.max(0,amount-48);
       target.jetLacesSpent=true;
     }
@@ -980,7 +993,7 @@ export class Simulation {
       const fx: ModEffect = { ...e.fx };
       const c = this.addEntity({
         team: e.team, kind: 'unit', card: e.card, variant: e.variant, towerType: null, lane: e.lane,
-        x: clamp(e.x + 0.6 * (i % 2 ? 1 : -1), 0.4, ARENA.width - 0.4), y: e.y - forward(e.team) * 0.3 * i, radius: e.radius, flying: e.flying,
+        x: clamp(e.x + 0.6 * (i % 2 ? 1 : -1), 0.4, this.arena.spec.width - 0.4), y: e.y - forward(e.team) * 0.3 * i, radius: e.radius, flying: e.flying,
         hp, maxHp: e.maxHp, shield: 0, damage: e.damage, hitTicks: e.hitTicks, range: e.range, sight: e.sight, speed: e.speed,
         hitsGround: e.hitsGround, hitsAir: e.hitsAir, buildingsOnly: e.buildingsOnly, lifetime: -1, fx, mods: e.mods, group: e.group, deployTicks: 0,
       });
@@ -1055,7 +1068,7 @@ export class Simulation {
     }
     if (e.card === 'phoenix' && e.variant === 'normal' && fx.rebirth && (!e.reborn || fx.rebirthUnlimited)) {
       // falls as an egg on the ground below; hatches back unless the egg is broken first
-      const egg = this.spawnUnit(e.team, 'phoenix', 'phoenixEgg', TOKENS.phoenixEgg, e.x, inRiver(e.y) && !onBridge(e.x) ? (e.y < ARENA.riverCenter ? ARENA.riverMin - 0.3 : ARENA.riverMax + 0.3) : e.y, fx, e.mods, e.group, 0);
+      const egg = this.spawnUnit(e.team, 'phoenix', 'phoenixEgg', TOKENS.phoenixEgg, e.x, this.arena.inRiver(e.y) && !this.arena.onBridge(e.x) ? (e.y < this.arena.spec.riverCenter ? this.arena.spec.riverMin - 0.3 : this.arena.spec.riverMax + 0.3) : e.y, fx, e.mods, e.group, 0);
       egg.owner = e.owner;
       egg.lifetime = ticks(fx.rebirth * (fx.rebirthMult ?? 1));
       this.events.push({ type: 'egg', id: egg.id, x: egg.x, y: egg.y, team: e.team });
@@ -1159,9 +1172,9 @@ export class Simulation {
     const target = this.entity(u.targetId);
     const dx = (tx ?? target?.x ?? u.x) - u.x, dy = (ty ?? target?.y ?? u.y + 4 * forward(u.team)) - u.y;
     const scale = Math.min(1, range / (Math.sqrt(dx * dx + dy * dy) || 1));
-    const x = clamp(u.x + dx * scale, .6, ARENA.width - .6);
-    let y = clamp(u.y + dy * scale, .6, ARENA.height - .6);
-    if (inRiver(y) && !onBridge(x)) y = y < ARENA.riverCenter ? ARENA.riverMin - .32 : ARENA.riverMax + .32;
+    const x = clamp(u.x + dx * scale, .6, this.arena.spec.width - .6);
+    let y = clamp(u.y + dy * scale, .6, this.arena.spec.height - .6);
+    if (this.arena.inRiver(y) && !this.arena.onBridge(x)) y = y < this.arena.spec.riverCenter ? this.arena.spec.riverMin - .32 : this.arena.spec.riverMax + .32;
     u.riftMotion = { x: u.x, y: u.y, tx: x, ty: y, start: this.tick, burrow: this.tick + 9, end: this.tick + 20, touched: [] };
     u.targetId = -1;
     this.expansionFx('riftjawLeviathan', 'windup', u.team, u.x, u.y, u.id, x, y);
@@ -1212,7 +1225,7 @@ export class Simulation {
     const dx = t.x - e.x, dy = t.y - e.y, d = Math.sqrt(dx * dx + dy * dy) || 1, separation = e.radius + t.radius;
     const x = t.x - dx / d * separation, y = t.y - dy / d * separation;
     e.dirX = dx / d; e.dirY = dy / d;
-    e.x = clamp(x, .4, ARENA.width - .4); e.y = clamp(y, .4, ARENA.height - .4); this.keepOutOfRiver(e);
+    e.x = clamp(x, .4, this.arena.spec.width - .4); e.y = clamp(y, .4, this.arena.spec.height - .4); this.keepOutOfRiver(e);
     e.targetId = t.id;
     this.expansionFx('pinballPunk', 'bounce', e.team, b.x, b.y, e.id, t.x, t.y, t.id, ++b.index);
     this.applyHit(e, t, Math.round(b.damage * (.55 + b.index * .11)));
@@ -1271,7 +1284,7 @@ export class Simulation {
 
   private launchBakery(e: Entity, t: Entity, damage: number) {
     const dx = t.x - e.x, dy = t.y - e.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
-    const x = clamp(t.x + .45 * dx / len, .35, ARENA.width - .35), y = clamp(t.y + .45 * dy / len, .35, ARENA.height - .35);
+    const x = clamp(t.x + .45 * dx / len, .35, this.arena.spec.width - .35), y = clamp(t.y + .45 * dy / len, .35, this.arena.spec.height - .35);
     this.pretzels.push({ id:e.id, team:e.team, x:e.x, y:e.y, tx:x, ty:y, damage, arch:.82 + (e.fx.bakeryArc ?? 0) + (e.fx.bakeryTwin ?? 0), start:this.tick, flight:Math.max(8, Math.round(len * 1.9)), out:new Set(), back:new Set(), stun:e.fx.bakeryStun ?? 0, golden:e.fx.bakeryGolden ?? 0, twin:e.fx.bakeryTwin ?? 0 });
     this.expansionFx('boomerangBakery', 'windup', e.team, e.x, e.y, e.id, x, y, t.id);
   }
@@ -1307,8 +1320,8 @@ export class Simulation {
     if(card==='floorIsLava'){
       const count=3+(fx.lavaMarks??0), seen=new Set<number>(), caster=this.nextId++;
       for(let j=0;j<count;j++){
-        const cx=clamp(x+(j % 2 ? .27 : -.27),.5,ARENA.width-.5);
-        const cy=clamp(y+(j-(count-1)/2)*1.22*forward(team),.5,ARENA.height-.5);
+        const cx=clamp(x+(j % 2 ? .27 : -.27),.5,this.arena.spec.width-.5);
+        const cy=clamp(y+(j-(count-1)/2)*1.22*forward(team),.5,this.arena.spec.height-.5);
         const r=CARDS.floorIsLava.spell!.radius+(fx.lavaWidth??0);
         this.lavaMarks.push({card,team,at:this.tick+9+j*(8-(fx.lavaDelay??0)),step:j,x:cx,y:cy,r,damage,tower:CARDS.floorIsLava.spell!.towerFactor,seen,ember:fx.lavaEmbers??0,id:caster});
         this.expansionFx(card,'windup',team,cx,cy,caster,undefined,undefined,undefined,j);
@@ -1351,12 +1364,12 @@ export class Simulation {
     let dx=r.dx, dy=r.dy;
     // Don't step endlessly into the river's edge. When a forced reverse route
     // meets water, run to the nearest bridge rather than gaining an illegal crossing.
-    if(inRiver(e.y+dy*speed) && !onBridge(e.x+dx*speed)){
-      const bridge=ARENA.bridges.reduce((a,b)=>Math.abs(a-e.x)<=Math.abs(b-e.x)?a:b);
+    if(this.arena.inRiver(e.y+dy*speed) && !this.arena.onBridge(e.x+dx*speed)){
+      const bridge=this.arena.spec.bridges.reduce((a,b)=>Math.abs(a-e.x)<=Math.abs(b-e.x)?a:b);
       dx=Math.sign(bridge-e.x);
       dy=0;
     }
-    e.x=clamp(e.x+dx*speed,.4,ARENA.width-.4); e.y=clamp(e.y+dy*speed,.4,ARENA.height-.4);
+    e.x=clamp(e.x+dx*speed,.4,this.arena.spec.width-.4); e.y=clamp(e.y+dy*speed,.4,this.arena.spec.height-.4);
     e.dirX=dx; e.dirY=dy; this.keepOutOfRiver(e);
     if(r.pileup) for(const o of this.entities) if(o!==e && o.kind==='unit'&&this.groundEnemy(o,r.team)&&dist2(e.x,e.y,o.x,o.y)<=(e.radius+o.radius+.04)**2){
       this.damage(o,r.pileup,r.team,'uTurnSiren',{}); o.slowed=Math.max(o.slowed,14); r.pileup=0; break;
@@ -1495,9 +1508,9 @@ export class Simulation {
         const sp = CARDS[card].spell!;
         if (String(card) === 'checkoutChaos') {
           const eligible=this.entities.filter(e=>!e.diving&&!e.tunnelling);
-          const moves=checkoutTargets(z.team,z,eligible,{laneAdd:z.fx.checkoutLaneAdd,batch:z.fx.checkoutBatch});
+          const moves=this.cardGeometry.checkoutTargets(z.team,z,eligible,{laneAdd:z.fx.checkoutLaneAdd,batch:z.fx.checkoutBatch});
           if(z.fx.checkoutBump) {
-            const id=checkoutBystander(z.team,moves,eligible);
+            const id=this.cardGeometry.checkoutBystander(z.team,moves,eligible);
             const target=id===undefined?undefined:this.entity(id);
             if(target?.alive) {
               this.events.push({type:'checkout-trolley',id:target.id,team:z.team,x:target.x,y:target.y});
@@ -1523,7 +1536,7 @@ export class Simulation {
           if (d2 > r * r) continue;
           // Upgrade-only extra rim cannot extend into another lane or across water.
           if(stamp&&d2>(baseRadius+t.radius)**2&&
-            (laneOf(t.x)!==laneOf(z.x)||sideOf(t.y)!==sideOf(z.y)))continue;
+            (this.arena.laneOf(t.x)!==this.arena.laneOf(z.x)||this.arena.sideOf(t.y)!==this.arena.sideOf(z.y)))continue;
           const amount=t.kind==='tower' ? Math.round(z.amount*sp.towerFactor)
             : stamp && t.flying ? Math.round(z.amount*.4)
             : z.amount+(stamp&&t.kind==='unit'?(z.stampGroundBonus??0):0);
@@ -1539,7 +1552,7 @@ export class Simulation {
         this.events.push({type:'spell',card:z.card,team:z.team,x:z.x,y:z.y,radius:z.radius,phase:'impact',cue:'afterprint'});
         for(const t of this.entities) {
           if(t.kind!=='unit'||t.team===z.team||!t.alive||t.flying||t.tunnelling||t.diving||
-             laneOf(t.x)!==laneOf(z.x)||sideOf(t.y)!==sideOf(z.y)||(t.y>ARENA.riverMin&&t.y<ARENA.riverMax)||
+             this.arena.laneOf(t.x)!==this.arena.laneOf(z.x)||this.arena.sideOf(t.y)!==this.arena.sideOf(z.y)||(t.y>this.arena.spec.riverMin&&t.y<this.arena.spec.riverMax)||
              dist2(t.x,t.y,z.x,z.y)>(z.radius+t.radius)**2)continue;
           this.damage(t,z.amount,z.team,z.card,{});
         }
@@ -1640,11 +1653,11 @@ export class Simulation {
             this.damage(t,Math.round(z.amount*power*(t.kind==='tower'?(z.towerFactor??0):1)),z.team,z.card??null,z.fx);
             if(t.alive&&t.kind==='unit')t.slowed=Math.max(t.slowed,ticks(1.15));
           }
-          if(z.fx.magmaSeal&&!inRiver(z.y)){
+          if(z.fx.magmaSeal&&!this.arena.inRiver(z.y)){
             // Not a second explosion: a 16-tick hot strip that can tag three
             // small ground troops once; no propagation across water.
             const from=z.aimY??z.y;
-            const y=sideOf(z.y)===0?Math.min(from,ARENA.riverMin):Math.max(from,ARENA.riverMax);
+            const y=this.arena.sideOf(z.y)===0?Math.min(from,this.arena.spec.riverMin):Math.max(from,this.arena.spec.riverMax);
             if(Math.abs(y-z.y)>.4){
               this.events.push({type:'magma-seal',team:z.team,x:z.x,y,ty:z.y,halfWidth:.44,endTick:this.tick+16});
               this.zones.push({id:this.nextId++,team:z.team,kind:'magmaSeal',card:z.card,
@@ -1658,7 +1671,7 @@ export class Simulation {
         for(const t of this.entities){
           if(z.touched.length>=3)break;
           if(t.kind!=='unit'||!this.groundEnemy(t,z.team)||t.radius>.82||z.touched.includes(t.id)||
-            sideOf(t.y)!==sideOf(z.y)||laneOf(t.x)!==laneOf(z.x)||inRiver(t.y)||
+            this.arena.sideOf(t.y)!==this.arena.sideOf(z.y)||this.arena.laneOf(t.x)!==this.arena.laneOf(z.x)||this.arena.inRiver(t.y)||
             t.y<Math.min(y,z.y)||t.y>Math.max(y,z.y)||Math.abs(t.x-z.x)>z.radius+t.radius||
             dist2(t.x,t.y,z.x,z.y)<=((z.baseImpactRadius??0)+t.radius)**2)continue;
           z.touched.push(t.id);
@@ -1684,7 +1697,7 @@ export class Simulation {
         }
       } else if ((z.kind==='moonChip'||z.kind==='moonEclipse')&&z.ticksLeft<=0&&z.card) {
         const choices=this.entities.filter(t=>t.kind==='unit'&&this.groundEnemy(t,z.team)&&
-          sideOf(t.y)===sideOf(z.y)&&laneOf(t.x)===laneOf(z.x)&&!inRiver(t.y)&&!z.touched?.includes(t.id))
+          this.arena.sideOf(t.y)===this.arena.sideOf(z.y)&&this.arena.laneOf(t.x)===this.arena.laneOf(z.x)&&!this.arena.inRiver(t.y)&&!z.touched?.includes(t.id))
           .map(t=>({t,d:dist2(t.x,t.y,z.x,z.y)}))
           .filter(({t,d})=>d<=(z.radius+t.radius)**2&&(z.kind!=='moonEclipse'||d>((z.baseImpactRadius??0)+t.radius)**2))
           .sort((a,b)=>a.d-b.d||a.t.id-b.t.id);
@@ -1748,16 +1761,16 @@ export class Simulation {
   private push(e: Entity, dx: number, dy: number, amount: number) {
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
     const heavy = e.card === 'mechTitan' || e.card === 'voidColossus' || e.card === 'woollyMammoth' ? 0.3 : e.card === 'thunderRhino' ? 0.6 : 1;
-    e.x = clamp(e.x + (dx / d) * amount * heavy, 0.4, ARENA.width - 0.4);
-    e.y = clamp(e.y + (dy / d) * amount * heavy, 0.4, ARENA.height - 0.4);
+    e.x = clamp(e.x + (dx / d) * amount * heavy, 0.4, this.arena.spec.width - 0.4);
+    e.y = clamp(e.y + (dy / d) * amount * heavy, 0.4, this.arena.spec.height - 0.4);
     this.keepOutOfRiver(e);
     this.events.push({ type: 'knock', id: e.id });
   }
 
   private keepOutOfRiver(e: Entity) {
-    if (e.flying || !inRiver(e.y) || onBridge(e.x)) return;
+    if (e.flying || !this.arena.inRiver(e.y) || this.arena.onBridge(e.x)) return;
     // step back onto the nearest edge
-    e.y = e.y < ARENA.riverCenter ? ARENA.riverMin : ARENA.riverMax;
+    e.y = e.y < this.arena.spec.riverCenter ? this.arena.spec.riverMin : this.arena.spec.riverMax;
   }
 
   private canTarget(a: Entity, t: Entity): boolean {
@@ -1786,7 +1799,7 @@ export class Simulation {
     // nothing nearby: head for the enemy towers (own lane's side tower first, then main)
     // (same result as towers(enemy) + find, without allocating an array every call)
     const enemy = a.team === 0 ? 1 : 0;
-    const lane = laneOf(a.x);
+    const lane = this.arena.laneOf(a.x);
     let first: Entity | null = null, main: Entity | null = null;
     for (const t of this.entities) {
       if (t.kind !== 'tower' || t.team !== enemy || !t.alive) continue;
@@ -1842,7 +1855,7 @@ export class Simulation {
           if(t.kind!=='unit'||!this.groundEnemy(t,e.team))continue;
           const d=dist2(e.x,e.y,t.x,t.y);
           const main=d<=(1.34+t.radius)**2;
-          if((e.fx.sneakShards||e.fx.sneakReverse)&&t.radius<=.82&&sideOf(t.y)===sideOf(e.y)&&laneOf(t.x)===laneOf(e.x)&&!inRiver(t.y)&&d<=(1.86+t.radius)**2)
+          if((e.fx.sneakShards||e.fx.sneakReverse)&&t.radius<=.82&&this.arena.sideOf(t.y)===this.arena.sideOf(e.y)&&this.arena.laneOf(t.x)===this.arena.laneOf(e.x)&&!this.arena.inRiver(t.y)&&d<=(1.86+t.radius)**2)
             nearby.push({t,d});
           if(main)this.damage(t,Math.round(e.damage*1.15),e.team,e.card,{});
         }
@@ -1859,7 +1872,7 @@ export class Simulation {
           for(const {t,d} of nearby){
             if(shoved>=2)break;
             if(!t.alive||d>(1.34+t.radius)**2)continue;
-            const dest=sneakQuakeShove(e.team,e,t);
+            const dest=this.cardGeometry.sneakQuakeShove(e.team,e,t);
             if(dest){t.x=t.px=dest.x;t.y=t.py=dest.y;t.targetId=-1;shoved++;this.events.push({type:'knock',id:t.id});}
           }
         }
@@ -1904,8 +1917,8 @@ export class Simulation {
 
       if(String(e.card)==='sneakquake'&&!e.sneakUsed&&target.kind==='unit'&&!target.flying&&!this.crossesGap(e,target)
         &&dist2(e.x,e.y,target.x,target.y)<3.9**2) {
-        const back=sneakQuakeTarget(e.team,e,this.entities.filter(o=>!o.hidden&&!o.tunnelling&&!o.diving),e.fx.sneakCompass?.5:0);
-        const dest=back?sneakLanding(e.team,e,back,e.radius):null;
+        const back=this.cardGeometry.sneakQuakeTarget(e.team,e,this.entities.filter(o=>!o.hidden&&!o.tunnelling&&!o.diving),e.fx.sneakCompass?.5:0);
+        const dest=back?this.cardGeometry.sneakLanding(e.team,e,back,e.radius):null;
         if(dest) {
           e.sneakUsed=true;e.tunnelling=true;e.sneakTravel={...dest,at:this.tick+(e.fx.sneakTrench?14:15)};e.targetId=-1;
           this.events.push({type:'sneakquake',phase:'windup',team:e.team,id:e.id,x:e.x,y:e.y,tx:dest.x,ty:dest.y});
@@ -2031,12 +2044,12 @@ export class Simulation {
       dmg=Math.round(dmg*(surge?1.58:1.42));
       if(surge){
         e.jetNoBrakesSpent=true;
-        const extra=this.entities.filter(o=>o!==t&&o.kind==='unit'&&this.groundEnemy(o,e.team)&&!inRiver(o.y)&&
-          sideOf(o.y)===sideOf(y)&&laneOf(o.x)===laneOf(x)&&dist2(o.x,o.y,x,y)<=(.95+o.radius)**2)
+        const extra=this.entities.filter(o=>o!==t&&o.kind==='unit'&&this.groundEnemy(o,e.team)&&!this.arena.inRiver(o.y)&&
+          this.arena.sideOf(o.y)===this.arena.sideOf(y)&&this.arena.laneOf(o.x)===this.arena.laneOf(x)&&dist2(o.x,o.y,x,y)<=(.95+o.radius)**2)
           .sort((a,b)=>dist2(a.x,a.y,x,y)-dist2(b.x,b.y,x,y)||a.id-b.id)[0];
         if(extra)this.damage(extra,Math.round(e.damage*.45),e.team,e.card,{});
       }
-      const dest=e.fx.jetRail&&this.groundEnemy(t,e.team)?jetRailLanding(e.team,e,{x:e.dirX,y:e.dirY},t):null;
+      const dest=e.fx.jetRail&&this.groundEnemy(t,e.team)?this.cardGeometry.jetRailLanding(e.team,e,{x:e.dirX,y:e.dirY},t):null;
       if(dest){t.x=t.px=dest.x;t.y=t.py=dest.y;t.targetId=-1;}
       this.events.push({type:'momentum',phase:'impact',id:e.id,team:e.team,card:e.card!,x,y,
         ...(surge?{radius:.95}:{}),...(dest?{skid:{id:t.id,...dest}}:{})});
@@ -2046,11 +2059,11 @@ export class Simulation {
       this.events.push({type:'momentum',phase:'impact',id:e.id,team:e.team,card:e.card!,x:e.x,y:e.y});
       const dx=t.x-e.x,dy=t.y-e.y,d=Math.sqrt(dx*dx+dy*dy)||1;
       const ux=dx/d,uy=dy/d;
-      const bank=sideOf(e.y);
-      const legalContact=!e.clone&&!e.slowed&&!inRiver(e.y)&&t.kind==='unit'&&
-        this.groundEnemy(t,e.team)&&!inRiver(t.y)&&sideOf(t.y)===bank&&ux*e.dirX+uy*e.dirY>=.5;
+      const bank=this.arena.sideOf(e.y);
+      const legalContact=!e.clone&&!e.slowed&&!this.arena.inRiver(e.y)&&t.kind==='unit'&&
+        this.groundEnemy(t,e.team)&&!this.arena.inRiver(t.y)&&this.arena.sideOf(t.y)===bank&&ux*e.dirX+uy*e.dirY>=.5;
       const extra=(e.fx.bellLobby||e.fx.bellGrand)&&legalContact?this.entities.filter(o=>{
-        if(!this.groundEnemy(o,e.team)||o.kind!=='unit'||inRiver(o.y)||sideOf(o.y)!==bank)return false;
+        if(!this.groundEnemy(o,e.team)||o.kind!=='unit'||this.arena.inRiver(o.y)||this.arena.sideOf(o.y)!==bank)return false;
         const x=o.x-e.x,y=o.y-e.y,along=x*ux+y*uy;
         return along>0&&along<=2.83&&Math.abs(x*uy-y*ux)<=along*.67;
       }).sort((a,b)=>dist2(a.x,a.y,t.x,t.y)-dist2(b.x,b.y,t.x,t.y)||a.id-b.id):[];
@@ -2068,7 +2081,7 @@ export class Simulation {
       }
       for(const o of shoved){
         if(!o.alive)continue;
-        const p=clippedBankStep(o,o.x-e.x,o.y-e.y,.87,o.radius,
+        const p=this.cardGeometry.clippedBankStep(o,o.x-e.x,o.y-e.y,.87,o.radius,
           this.entities.filter(v=>v!==o&&v.alive&&!v.flying&&!v.diving&&!v.tunnelling&&!v.hidden));
         if(p!==o&&(p.x!==o.x||p.y!==o.y)){o.x=p.x;o.y=p.y;this.events.push({type:'knock',id:o.id});}
       }
@@ -2120,7 +2133,7 @@ export class Simulation {
         }
         return;
       }
-      if(e.fx.moonRise&&e.card&&t.kind==='unit'&&this.groundEnemy(t,e.team)&&!inRiver(t.y)){
+      if(e.fx.moonRise&&e.card&&t.kind==='unit'&&this.groundEnemy(t,e.team)&&!this.arena.inRiver(t.y)){
         // Same marked pocket, never homes, one ground-only target per early beat.
         this.zones.push({id:this.nextId++,team:e.team,kind:'moonChip',card:e.card,x:t.x,y:t.y,
           radius:.88,ticksLeft:5,amount:Math.round(dmg*.24),fx:{}});
@@ -2253,7 +2266,7 @@ export class Simulation {
     this.damage(t, dmg, team, card, fx);
     if (src?.alive && src.team!==t.team && src.range<=1 && !src.fx.tongue &&
         t.alive && String(t.card)==='bumperworks' && t.hp+t.shield<hpBefore && this.tick>=(t.bumperReadyAt??0)) {
-      const m=bumperTargets(t.team,t,src,this.entities.filter(e=>!e.tunnelling&&!e.diving),t.fx.bumperThrowAdd,t.fx.bumperExtra);
+      const m=this.cardGeometry.bumperTargets(t.team,t,src,this.entities.filter(e=>!e.tunnelling&&!e.diving),t.fx.bumperThrowAdd,t.fx.bumperExtra);
       if(m) {
         t.bumperReadyAt=this.tick+29-Math.min(10,t.fx.bumperRecover??0);
         if(t.fx.bumperCushion&&!t.bumperCushioned){
@@ -2398,14 +2411,14 @@ export class Simulation {
       if (e.charging) speed *= e.fx.chargeSpeedMult ?? RULES.raptorChargeSpeedMult;
     }
     let tx = t.x, ty = t.y;
-    const crossing = !e.flying && !e.fx.leap && sideOf(e.y) !== sideOf(t.y);
+    const crossing = !e.flying && !e.fx.leap && this.arena.sideOf(e.y) !== this.arena.sideOf(t.y);
     if (crossing) {
       // nearest bridge to us (ties -> left), go to its near end, then across
-      const bx = Math.abs(e.x - ARENA.bridges[0]) <= Math.abs(e.x - ARENA.bridges[1]) ? ARENA.bridges[0] : ARENA.bridges[1];
-      const nearEdge = sideOf(e.y) === 0 ? ARENA.riverMin - 0.3 : ARENA.riverMax + 0.3;
-      const farEdge = sideOf(e.y) === 0 ? ARENA.riverMax + 0.4 : ARENA.riverMin - 0.4;
+      const bx = Math.abs(e.x - this.arena.spec.bridges[0]) <= Math.abs(e.x - this.arena.spec.bridges[1]) ? this.arena.spec.bridges[0] : this.arena.spec.bridges[1];
+      const nearEdge = this.arena.sideOf(e.y) === 0 ? this.arena.spec.riverMin - 0.3 : this.arena.spec.riverMax + 0.3;
+      const farEdge = this.arena.sideOf(e.y) === 0 ? this.arena.spec.riverMax + 0.4 : this.arena.spec.riverMin - 0.4;
       const onIt = Math.abs(e.x - bx) < 0.7;
-      const pastNear = sideOf(e.y) === 0 ? e.y >= nearEdge - 0.05 : e.y <= nearEdge + 0.05;
+      const pastNear = this.arena.sideOf(e.y) === 0 ? e.y >= nearEdge - 0.05 : e.y <= nearEdge + 0.05;
       if (onIt && pastNear) { tx = bx; ty = farEdge; } else { tx = bx; ty = nearEdge; }
     }
     let dx = tx - e.x, dy = ty - e.y;
@@ -2415,12 +2428,12 @@ export class Simulation {
     if (e.hopsLeft && e.hopsLeft > 0 && this.pogoHop(e, dx / d, dy / d)) return;
     const stepLen = Math.min(speed, d);
     dx /= d; dy /= d;
-    const wasRiver = inRiver(e.y);
+    const wasRiver = this.arena.inRiver(e.y);
     if(String(e.card)==='jetRinkCourier'||String(e.card)==='bellhopBehemoth') {
       const old=e.momentum;
       const straight=e.dirX*dx+e.dirY*dy>=.88;
       const recent=old&&this.tick-old.last<=3;
-      const armed=String(e.card)==='jetRinkCourier'&&recent&&!straight&&old!.distance>=jetSkateThreshold(e.fx.jetWax)&&
+      const armed=String(e.card)==='jetRinkCourier'&&recent&&!straight&&old!.distance>=this.cardGeometry.jetSkateThreshold(e.fx.jetWax)&&
         (old?.armedUntil??0)<this.tick;
       // Measure the displacement after the preceding tick's collision solver, not attempted movement.
       const advance=recent?clamp((e.x-old!.x)*e.dirX+(e.y-old!.y)*e.dirY,0,stepLen*1.12):0;
@@ -2434,15 +2447,15 @@ export class Simulation {
     }
     e.x += dx * stepLen;
     e.y += dy * stepLen;
-    if((e.lidSlideLeft??0)>0 && e.boost>0 && !e.clone && !inRiver(e.y)&&!wasRiver && !crossing){
+    if((e.lidSlideLeft??0)>0 && e.boost>0 && !e.clone && !this.arena.inRiver(e.y)&&!wasRiver && !crossing){
       const before={x:e.x,y:e.y};
-      const p=clippedBankStep(before,dx,dy,Math.min(e.lidSlideLeft!,.075),e.radius,
+      const p=this.cardGeometry.clippedBankStep(before,dx,dy,Math.min(e.lidSlideLeft!,.075),e.radius,
         this.entities.filter(v=>v!==e&&v.alive&&v.kind!=='unit'&&!v.flying));
       const moved=dist(p.x,p.y,before.x,before.y);
       e.x=p.x;e.y=p.y;e.lidSlideLeft=Math.max(0,e.lidSlideLeft!-moved);
     }
     e.dirX = dx; e.dirY = dy;
-    if (e.fx.leap && !wasRiver && inRiver(e.y) && !onBridge(e.x)) this.events.push({ type: 'leap', id: e.id });
+    if (e.fx.leap && !wasRiver && this.arena.inRiver(e.y) && !this.arena.onBridge(e.x)) this.events.push({ type: 'leap', id: e.id });
     if (!e.fx.leap && !(e.riftMotion && this.tick >= e.riftMotion.burrow)) this.keepOutOfRiver(e);
     if (e.card === 'raptorRider' && !e.charging) {
       e.chargeDist += stepLen;
@@ -2474,10 +2487,10 @@ export class Simulation {
     }
     if (!blocker) return false;
     const fromX = e.x, fromY = e.y;
-    e.x = clamp(e.x + nx * 3.2, 0.4, ARENA.width - 0.4);
-    e.y = clamp(e.y + ny * 3.2, 0.4, ARENA.height - 0.4);
+    e.x = clamp(e.x + nx * 3.2, 0.4, this.arena.spec.width - 0.4);
+    e.y = clamp(e.y + ny * 3.2, 0.4, this.arena.spec.height - 0.4);
     // never land in the river: a bounce that would, carries on to the far bank
-    if (inRiver(e.y) && !onBridge(e.x)) e.y = ny > 0 ? ARENA.riverMax + 0.3 : ARENA.riverMin - 0.3;
+    if (this.arena.inRiver(e.y) && !this.arena.onBridge(e.x)) e.y = ny > 0 ? this.arena.spec.riverMax + 0.3 : this.arena.spec.riverMin - 0.3;
     e.px = e.x; e.py = e.y;
     e.hopsLeft = (e.hopsLeft ?? 1) - 1;
     this.events.push({ type: 'hop', id: e.id, fromX, fromY, x: e.x, y: e.y });
@@ -2487,7 +2500,7 @@ export class Simulation {
 
   /** would a straight line from e to t cross the river away from a bridge? */
   private crossesGap(e: Entity, t: Entity): boolean {
-    return sideOf(e.y) !== sideOf(t.y);
+    return this.arena.sideOf(e.y) !== this.arena.sideOf(t.y);
   }
 
   /** Sabre-tooth: a leap that lands right next to its prey (the first bite does double damage) */
@@ -2496,8 +2509,8 @@ export class Simulation {
     const fromX = e.x, fromY = e.y;
     const d = dist(e.x, e.y, t.x, t.y) || 1;
     const stop = e.radius + t.radius + 0.05;
-    e.x = clamp(t.x + ((e.x - t.x) / d) * stop, 0.4, ARENA.width - 0.4);
-    e.y = clamp(t.y + ((e.y - t.y) / d) * stop, 0.4, ARENA.height - 0.4);
+    e.x = clamp(t.x + ((e.x - t.x) / d) * stop, 0.4, this.arena.spec.width - 0.4);
+    e.y = clamp(t.y + ((e.y - t.y) / d) * stop, 0.4, this.arena.spec.height - 0.4);
     this.keepOutOfRiver(e);
     e.px = e.x; e.py = e.y;
     e.dirX = (t.x - e.x) / d; e.dirY = (t.y - e.y) / d;
@@ -2534,13 +2547,13 @@ export class Simulation {
   /** Thunder Rhino charging: straight ahead; rams through troops on the way (stunning them) */
   private chargeStep(e: Entity, t: Entity, speed: number) {
     const dx = e.chargeX ?? 0, dy = e.chargeY ?? forward(e.team);
-    const fromRiver = inRiver(e.y);
-    e.x = clamp(e.x + dx * speed, 0.4, ARENA.width - 0.4);
-    e.y = clamp(e.y + dy * speed, 0.4, ARENA.height - 0.4);
+    const fromRiver = this.arena.inRiver(e.y);
+    e.x = clamp(e.x + dx * speed, 0.4, this.arena.spec.width - 0.4);
+    e.y = clamp(e.y + dy * speed, 0.4, this.arena.spec.height - 0.4);
     e.dirX = dx; e.dirY = dy;
     e.chargeDist += speed;
     // the gap stops a charge (unless it's on a bridge)
-    if (!fromRiver && inRiver(e.y) && !onBridge(e.x)) { this.keepOutOfRiver(e); this.endCharge(e); return; }
+    if (!fromRiver && this.arena.inRiver(e.y) && !this.arena.onBridge(e.x)) { this.keepOutOfRiver(e); this.endCharge(e); return; }
     for (const o of this.entities) {
       if (!o.alive || o.team === e.team || o.kind !== 'unit' || o.flying || o === t) continue;
       const r = e.radius + o.radius;
@@ -2550,7 +2563,7 @@ export class Simulation {
       o.stunned = Math.max(o.stunned, ticks(e.fx.chargeStun ?? 1));
     }
     // a long charge that hits nothing fizzles out
-    if (e.chargeDist > 9 || e.x <= 0.41 || e.x >= ARENA.width - 0.41) this.endCharge(e);
+    if (e.chargeDist > 9 || e.x <= 0.41 || e.x >= this.arena.spec.width - 0.41) this.endCharge(e);
   }
 
   private endCharge(e: Entity) {
@@ -2612,8 +2625,8 @@ export class Simulation {
     }
     for (const e of list) {
       if (!e.alive || e.kind !== 'unit') continue;
-      e.x = clamp(e.x, 0.3, ARENA.width - 0.3);
-      e.y = clamp(e.y, 0.3, ARENA.height - 0.3);
+      e.x = clamp(e.x, 0.3, this.arena.spec.width - 0.3);
+      e.y = clamp(e.y, 0.3, this.arena.spec.height - 0.3);
       if (!e.fx.leap && !(e.riftMotion && this.tick >= e.riftMotion.burrow)) this.keepOutOfRiver(e);
     }
   }
@@ -2664,6 +2677,9 @@ export class Simulation {
       for (let i = 0; i < 8; i++) { h ^= buf.getUint8(i); h = Math.imul(h, 0x01000193) >>> 0; }
     };
     num(this.tick); num(this.rng.state);
+    if (this.arena.spec !== STOCK_GEOMETRY) {
+      for (const c of this.arena.spec.geometryId) num(c.charCodeAt(0));
+    }
     if (this.event) { num(this.event.rotation); num(this.event.v); }
     for (const p of this.players) {
       num(p.energy); num(p.stars);

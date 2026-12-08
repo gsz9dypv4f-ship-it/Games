@@ -2,8 +2,7 @@
 // commands through the same queue, pays the same energy, and only looks at
 // what a player could see (the board, its own hand/energy). It never reads the
 // opponent's hand, energy or next card.
-import { ARENA, dist2, forward, laneOf, type Team } from './arena';
-import { checkoutTargets, predictStampAim } from './expansionNextRules';
+import { dist2, forward, type Team } from './arena';
 import { CARDS, MOD_BY_ID, type CardId } from './balance';
 import { Rng } from './rng';
 import { BOT_PRESETS, type BotSkill, type BotPreset } from './botTiers';
@@ -102,7 +101,7 @@ export class Bot {
       if (ev.type === 'played' && ev.team === enemy) {
         const cost = CARDS[ev.card].cost;
         this.enemyEnergy = Math.max(0, this.enemyEnergy - cost);
-        const lane = laneOf(ev.x);
+        const lane = sim.arena.laneOf(ev.x);
         if (this.enemyCommit && this.enemyCommit.lane === lane && sim.tick - this.enemyCommit.tick < 100) this.enemyCommit.energy += cost;
         else this.enemyCommit = { lane, energy: cost, tick: sim.tick };
       }
@@ -113,13 +112,13 @@ export class Bot {
   /** "my side" distance: 0 = my back wall, 32 = enemy back wall */
   // distances are expressed on a 32-tile reference board, so every threshold
   // below keeps its meaning whatever the real arena length is
-  private home(y: number): number {
-    return (this.team === 0 ? y : ARENA.height - y) * (32 / ARENA.height);
+  private home(sim: Simulation, y: number): number {
+    return (this.team === 0 ? y : sim.arena.spec.height - y) * (32 / sim.arena.spec.height);
   }
 
-  private fromHome(h: number): number {
-    const y = h * (ARENA.height / 32);
-    return this.team === 0 ? y : ARENA.height - y;
+  private fromHome(sim: Simulation, h: number): number {
+    const y = h * (sim.arena.spec.height / 32);
+    return this.team === 0 ? y : sim.arena.spec.height - y;
   }
 
   /** Called every tick; returns commands to queue (already timestamped). */
@@ -176,7 +175,7 @@ export class Bot {
         * (unit.variant === 'normal' ? 1 : .45)
         * (0.35 + 0.65 * unit.hp / Math.max(1, unit.maxHp));
       if (unit.team === this.team) ally += value;
-      else enemy += value + (this.home(unit.y) < 15 ? .55 : 0);
+      else enemy += value + (this.home(sim, unit.y) < 15 ? .55 : 0);
     }
     return enemy >= 5 && enemy - ally >= 3.1;
   }
@@ -246,12 +245,12 @@ export class Bot {
     // don't pay to move an enemy group no distance next to the river.
     const checkout=smart?affordable.find(c=>String(c)==='checkoutChaos'):undefined;
     if(checkout!==undefined) {
-      const ground=sim.entities.filter(e=>e.alive&&e.team===enemyTeam&&e.kind==='unit'&&!e.flying&&!e.hidden&&!e.diving&&!e.tunnelling&&this.home(e.y)<14.5);
+      const ground=sim.entities.filter(e=>e.alive&&e.team===enemyTeam&&e.kind==='unit'&&!e.flying&&!e.hidden&&!e.diving&&!e.tunnelling&&this.home(sim, e.y)<14.5);
       let best:{x:number;y:number;score:number}|undefined;
       for(const e of ground) {
-        const x=ARENA.bridges[laneOf(e.x)],y=e.y;
-        const moves=checkoutTargets(this.team,{x,y},ground);
-        const meaningful=moves.filter(m=>{const from=ground.find(e=>e.id===m.id)!;return this.home(m.y)-this.home(from.y)>.6;});
+        const x=sim.arena.spec.bridges[sim.arena.laneOf(e.x)],y=e.y;
+        const moves=sim.cardGeometry.checkoutTargets(this.team,{x,y},ground);
+        const meaningful=moves.filter(m=>{const from=ground.find(e=>e.id===m.id)!;return this.home(sim, m.y)-this.home(sim, from.y)>.6;});
         const score=meaningful.length+meaningful.reduce((n,a)=>n+worth(ground.find(e=>e.id===a.id)!)*.08,0);
         if(meaningful.length>=2&&(!best||score>best.score))best={x,y,score};
       }
@@ -264,7 +263,7 @@ export class Bot {
         if(aimed)return aimed;
       }
       const ground=sim.entities.filter(e=>e.alive&&e.team===enemyTeam&&e.kind==='unit'&&!e.flying&&!e.hidden&&!e.diving&&!e.tunnelling);
-      const marks=predictStampAim(this.team,ground.map(e=>({
+      const marks=sim.cardGeometry.predictStampAim(this.team,ground.map(e=>({
         id:e.id,x:e.x,y:e.y,vx:e.disabled||e.frozen||e.stunned?0:e.x-e.px,
         vy:e.disabled||e.frozen||e.stunned?0:e.y-e.py,radius:e.radius,value:worth(e),hp:e.hp,
       })),CARDS.stampSlam.spell!.radius,CARDS.stampSlam.spell!.damage,sim.cardEffects(this.seat,'stampSlam').stampRush);
@@ -275,7 +274,7 @@ export class Bot {
     }
     // ---------- defend ----------
     const patient = this.roll(sk.patience);
-    const threats = sim.entities.filter((e) => e.alive && e.team === enemyTeam && e.kind === 'unit' && this.home(e.y) < (patient ? 17 : 20));
+    const threats = sim.entities.filter((e) => e.alive && e.team === enemyTeam && e.kind === 'unit' && this.home(sim, e.y) < (patient ? 17 : 20));
     if (threats.length) {
       if (this.rng.next() < this.profile.sloppiness) { this.trace?.push(`${sim.tick} sloppy skip`); return null; }
       const d = this.defend(sim, threats, affordable, patient, smart);
@@ -286,7 +285,7 @@ export class Bot {
     // ---------- beginners waste energy: a random card somewhere for no reason ----------
     if (this.roll(sk.waste)) {
       const any = this.rng.pick(affordable.filter((c) => CARDS[c].kind !== 'spell'));
-      if (any) { this.trace?.push(`${sim.tick} waste ${any}`); return this.at(sim, any, 2 + this.rng.next() * (ARENA.width - 4), this.fromHome(2 + this.rng.next() * 10)); }
+      if (any) { this.trace?.push(`${sim.tick} waste ${any}`); return this.at(sim, any, 2 + this.rng.next() * (sim.arena.spec.width - 4), this.fromHome(sim, 2 + this.rng.next() * 10)); }
     }
 
     // ---------- spells on clumps / finishing towers ----------
@@ -320,7 +319,7 @@ export class Bot {
 
     // Turn a real ground counterpush away from an allied attack, never spend it for chip.
     if (smart && affordable.includes('uTurnSiren')) {
-      const allies=sim.entities.filter(e=>e.alive&&e.team===this.team&&e.kind==='unit'&&!e.flying&&this.home(e.y)>15);
+      const allies=sim.entities.filter(e=>e.alive&&e.team===this.team&&e.kind==='unit'&&!e.flying&&this.home(sim, e.y)>15);
       if(allies.length){
         const ground=sim.entities.filter(e=>e.alive&&e.team===enemyTeam&&e.kind==='unit'&&!e.flying&&!e.hidden&&!e.diving&&!e.tunnelling&&!e.deployTicks&&!e.sirenTurn&&allies.some(a=>dist2(a.x,a.y,e.x,e.y)<=4.1**2));
         const c=this.bestCluster(sim,ground,CARDS.uTurnSiren.spell!.radius);
@@ -334,31 +333,31 @@ export class Bot {
     const commit = this.enemyCommit && sim.tick - this.enemyCommit.tick < 160 && this.enemyCommit.energy >= 7 ? this.enemyCommit : null;
     const punishing = sk.punish > 0 && energy >= 5 && (commit !== null || this.enemyEnergy <= 2.5) && this.roll(sk.punish);
     const lane: 0 | 1 = punishing && commit ? (commit.lane === 0 ? 1 : 0) : this.attackLane(sim);
-    const laneX = ARENA.bridges[lane];
+    const laneX = sim.arena.spec.bridges[lane];
     const mine = sim.entities.filter((e) => e.alive && e.team === this.team && e.kind === 'unit');
-    const pushing = mine.filter((e) => this.home(e.y) > 11);
+    const pushing = mine.filter((e) => this.home(sim, e.y) > 11);
     const isTank = (e: Entity) => e.card === 'mechTitan' || e.card === 'gooMonster' || e.card === 'streetBrawler' || e.card === 'woollyMammoth' || e.card === 'theGrandBrass' || e.card === 'bellhopBehemoth' || e.card === 'thunderRhino' || e.card === 'mirrorKnight' || e.card === 'riftjawLeviathan' || e.card === 'grudgeGorilla' || e.card === 'wreckingDuchess' || e.card === ('reactorRex' as CardId);
     const firstTank = pushing.find(isTank);
     const teammateTank = sim.players.length === 4 ? pushing.find((e) =>
       e.owner === (this.seat ^ 2) && isTank(e) && e.hp >= e.maxHp * 0.35 &&
-      (!firstTank || this.home(e.y) >= this.home(firstTank.y) - 2)) : undefined;
+      (!firstTank || this.home(sim, e.y) >= this.home(sim, firstTank.y) - 2)) : undefined;
     const tank = teammateTank ?? firstTank;
 
     // support a tank that's on its way
     if (tank && energy >= 3 && this.roll(sk.combo)) {
       const support = this.pick(affordable, ['laserDrone', 'hacker', 'rocketKid', 'mutinyMoon', 'zeppelinZapper', 'pinballPunk', 'mimicMuncher', 'jetRinkCourier', 'lidLarcenists', 'alienSwarm', 'ratPack', 'scrapBot', 'streetBrawler']);
       if (support && energy >= CARDS[support].cost + (sk.combo >= 0.95 ? 0 : 1)) {
-        return this.at(sim, support, tank.x + this.jit(), this.fromHome(Math.min(this.home(tank.y) - 1.8, 13.5)));
+        return this.at(sim, support, tank.x + this.jit(), this.fromHome(sim, Math.min(this.home(sim, tank.y) - 1.8, 13.5)));
       }
       // portal the tank over the gap
-      if (affordable.includes('portal') && this.home(tank.y) > 9 && this.home(tank.y) < 14 && sk.combo >= 0.5) {
+      if (affordable.includes('portal') && this.home(sim, tank.y) > 9 && this.home(sim, tank.y) < 14 && sk.combo >= 0.5) {
         return { card: 'portal', x: tank.x, y: tank.y };
       }
     }
 
     // Update F: Healing Rain on our own push when it's taking damage near their towers
     if (affordable.includes('healingRain') && sk.combo >= 0.3) {
-      const hurt = mine.filter((e) => this.home(e.y) > 14 && e.hp < e.maxHp * 0.7);
+      const hurt = mine.filter((e) => this.home(sim, e.y) > 14 && e.hp < e.maxHp * 0.7);
       const c = this.bestCluster(sim, hurt, CARDS.healingRain.spell!.radius);
       if (c && c.value >= 3.5) return { card: 'healingRain', x: c.x, y: c.y };
     }
@@ -366,7 +365,7 @@ export class Bot {
     // portal a raptor (or any building-hunter) that's about to reach the bridge
     // (every bot uses its Portal on a runner, rather than leaving it stuck in hand)
     if (affordable.includes('portal')) {
-      const runner = mine.find((e) => e.buildingsOnly && this.home(e.y) > 10 && this.home(e.y) < 14.5);
+      const runner = mine.find((e) => e.buildingsOnly && this.home(sim, e.y) > 10 && this.home(sim, e.y) < 14.5);
       if (runner && energy >= 4) return { card: 'portal', x: runner.x, y: runner.y };
     }
 
@@ -388,24 +387,24 @@ export class Bot {
     const bigTank = tankCard === 'mechTitan' || tankCard === 'voidColossus' || tankCard==='riftjawLeviathan' || tankCard==='theGrandBrass' || tankCard === REX || tankCard === TITAN;
     if (tankCard && (tankCard !== 'mechTitan' || energy >= (sk.combo >= 0.95 ? 9 : 8))) {
       const backY = bigTank ? 1.6 : 4;
-      return this.at(sim, tankCard, laneX + (lane === 0 ? 1.5 : -1.5) + this.jit(), this.fromHome(backY));
+      return this.at(sim, tankCard, laneX + (lane === 0 ? 1.5 : -1.5) + this.jit(), this.fromHome(sim, backY));
     }
     // Update F: a Beehive at the back keeps sending bees into the push
     if (affordable.includes('beehive') && energy >= 7) {
-      return this.at(sim, 'beehive', laneX + (lane === 0 ? 2 : -2) + this.jit(), this.fromHome(5));
+      return this.at(sim, 'beehive', laneX + (lane === 0 ? 2 : -2) + this.jit(), this.fromHome(sim, 5));
     }
     // fast building attacker at the bridge
     if (affordable.includes('raptorRider') && energy >= 6) {
-      return this.at(sim, 'raptorRider', laneX + this.jit(), this.fromHome(13.5));
+      return this.at(sim, 'raptorRider', laneX + this.jit(), this.fromHome(sim, 13.5));
     }
     // a punish with no tank: send the fastest threat in
     if (punishing) {
       const fast = this.pick(affordable, ['raptorRider','sneakquake','jetRinkCourier','lidLarcenists','pinballPunk','mimicMuncher', 'alienSwarm', 'ratPack', 'mushroomMob', 'scrapBot', 'streetBrawler', 'rocketKid']);
-      if (fast) return this.at(sim, fast, laneX + this.jit(), this.fromHome(13.5));
+      if (fast) return this.at(sim, fast, laneX + this.jit(), this.fromHome(sim, 13.5));
     }
     // Update F: situational cards shouldn't sit in hand forever: with a full bar, a Sky Harpoon
     // goes up in front of our tower, and Healing Rain tops up whatever of ours is hurt
-    if (energy >= 9.5 && affordable.includes('skyHarpoon')) return this.at(sim, 'skyHarpoon', laneX + this.jit(), this.fromHome(6));
+    if (energy >= 9.5 && affordable.includes('skyHarpoon')) return this.at(sim, 'skyHarpoon', laneX + this.jit(), this.fromHome(sim, 6));
     if (energy >= 9 && affordable.includes('healingRain')) {
       const c = this.bestCluster(sim, mine.filter((e) => e.hp < e.maxHp * 0.85), CARDS.healingRain.spell!.radius);
       if (c && c.value >= 1.5) return { card: 'healingRain', x: c.x, y: c.y };
@@ -414,7 +413,7 @@ export class Bot {
     if (energy >= 9.5 || this.roll(sk.waste * 2)) {
       // (a short-range Boom Box at the back would never be reached: it's kept for defence)
       const any = affordable.filter((c) => CARDS[c].kind !== 'spell' && c !== 'boomBox' && c !== 'skyHarpoon' && String(c)!=='bumperworks' && String(c)!=='whistleworks').sort((a, b) => CARDS[a].cost - CARDS[b].cost)[0];
-      if (any) return this.at(sim, any, laneX + this.jit(), this.fromHome(3 + this.rng.next() * 2));
+      if (any) return this.at(sim, any, laneX + this.jit(), this.fromHome(sim, 3 + this.rng.next() * 2));
     }
     return null;
   }
@@ -422,39 +421,39 @@ export class Bot {
   private defend(sim: Simulation, threats: Entity[], hand: CardId[], patient: boolean, smart: boolean): { card: CardId; x: number; y: number } | null {
     // where is the danger?
     // closer threats count more (urgency), so the right lane gets defended first
-    const danger = (t: Entity) => worth(t) * (1 + Math.max(0, 12 - this.home(t.y)) / 6);
+    const danger = (t: Entity) => worth(t) * (1 + Math.max(0, 12 - this.home(sim, t.y)) / 6);
     const byLane: [number, number] = [0, 0];
-    for (const t of threats) byLane[laneOf(t.x)] += danger(t);
+    for (const t of threats) byLane[sim.arena.laneOf(t.x)] += danger(t);
     let lane: 0 | 1 = byLane[1] > byLane[0] ? 1 : 0;
     if (sim.players.length === 4 && byLane[0] > 0 && byLane[1] > 0) {
       const critical: [boolean, boolean] = [false, false];
       const covering: [number, number] = [0, 0];
-      for (const t of threats) if (this.home(t.y) < 8) critical[laneOf(t.x)] = true;
+      for (const t of threats) if (this.home(sim, t.y) < 8) critical[sim.arena.laneOf(t.x)] = true;
       for (const e of sim.entities) if (e.alive && (e.kind === 'unit' || e.kind === 'building') &&
         e.owner === (this.seat ^ 2) && !e.buildingsOnly &&
-        threats.some((t) => laneOf(t.x) === laneOf(e.x) && dist2(t.x, t.y, e.x, e.y) <= 6 ** 2)) {
-        covering[laneOf(e.x)] += worth(e);
+        threats.some((t) => sim.arena.laneOf(t.x) === sim.arena.laneOf(e.x) && dist2(t.x, t.y, e.x, e.y) <= 6 ** 2)) {
+        covering[sim.arena.laneOf(e.x)] += worth(e);
       }
       lane = pairedDefenseLane(this.seat, byLane, covering, critical);
     }
-    const inLane = threats.filter((t) => laneOf(t.x) === lane);
+    const inLane = threats.filter((t) => sim.arena.laneOf(t.x) === lane);
     const total = inLane.reduce((a, t) => a + worth(t), 0);
     // is a tower already being hit? then any defence beats none
-    const urgent = inLane.some((t) => this.home(t.y) < 10);
+    const urgent = inLane.some((t) => this.home(sim, t.y) < 10);
     const air = inLane.filter((t) => t.flying).reduce((a, t) => a + worth(t), 0);
     const buildingHunters = inLane.filter((t) => t.buildingsOnly).reduce((a, t) => a + worth(t), 0);
     const swarm = inLane.filter((t) => t.maxHp < 200).length;
-    const front = inLane.reduce((a, t) => (this.home(t.y) < this.home(a.y) ? t : a), inLane[0]);
+    const front = inLane.reduce((a, t) => (this.home(sim, t.y) < this.home(sim, a.y) ? t : a), inLane[0]);
     if (!front) return null;
     // patient defence: let them walk into tower range first (unless something dangerous is close)
-    if (patient && this.home(front.y) > 13 && total < 6) return null;
+    if (patient && this.home(sim, front.y) > 13 && total < 6) return null;
 
     const groundThreats=threats.filter(e=>!e.flying&&!e.hidden&&!e.diving&&!e.tunnelling);
     if(hand.includes('floorIsLava')){
       const c=this.bestCluster(sim,groundThreats,2.7);
       if(c&&c.value>=(smart?2.5:4.5))return {card:'floorIsLava',...this.lead(c,smart)};
     }
-    if(hand.includes('uTurnSiren')&&this.home(front.y)<13.4){
+    if(hand.includes('uTurnSiren')&&this.home(sim, front.y)<13.4){
       const c=this.bestCluster(sim,groundThreats.filter(e=>!e.sirenTurn&&!e.deployTicks),CARDS.uTurnSiren.spell!.radius);
       const defenders=sim.entities.some(e=>e.alive&&e.team===this.team&&e.kind==='unit'&&dist2(e.x,e.y,front.x,front.y)<=4.6**2);
       if(c&&c.value>=(defenders||urgent?2:4))return {card:'uTurnSiren',x:c.x,y:c.y};
@@ -465,11 +464,11 @@ export class Bot {
       if (c && c.value >= (smart ? 4 : 6)) return { card: 'plasmaBomb', ...this.lead(c, smart) };
     }
     // Absolute Zero shatters whatever it freezes: worth casting on any decent group
-    if (hand.includes('freezePulse') && sim.cardEffects(this.seat, 'freezePulse').execute && total >= 3.5 && this.home(front.y) < 12) {
+    if (hand.includes('freezePulse') && sim.cardEffects(this.seat, 'freezePulse').execute && total >= 3.5 && this.home(sim, front.y) < 12) {
       const c = this.bestCluster(sim, threats, CARDS.freezePulse.spell!.radius * 1.3);
       if (c && c.value >= 3.5) return { card: 'freezePulse', x: c.x, y: c.y };
     }
-    if (hand.includes('freezePulse') && total >= 7 && this.home(front.y) < 9) {
+    if (hand.includes('freezePulse') && total >= 7 && this.home(sim, front.y) < 9) {
       return { card: 'freezePulse', x: front.x, y: front.y };
     }
     // M3 spells: a meteor on a clump (it lands late: lead it more), a gravity well to bunch them up
@@ -478,16 +477,16 @@ export class Bot {
       if (c && c.value >= (smart ? 4.5 : 6.5)) { const l = this.lead(c, smart); return { card: 'meteorStrike', x: l.x, y: l.y + (l.y - c.y) * 0.6 }; }
     }
     // Time Warp on a push that has reached our side (slows it while the towers and troops work)
-    if (hand.includes('timeWarp') && total >= (sim.cardEffects(this.seat, 'timeWarp').warpFreeze ? 4 : 6) && this.home(front.y) < 10) {
+    if (hand.includes('timeWarp') && total >= (sim.cardEffects(this.seat, 'timeWarp').warpFreeze ? 4 : 6) && this.home(sim, front.y) < 10) {
       const c = this.bestCluster(sim, threats, CARDS.timeWarp.spell!.radius);
       if (c && c.value >= 4) return { card: 'timeWarp', x: c.x, y: c.y };
     }
     // Update F: Tar Pit under a ground push to hold it in tower range
-    if (hand.includes('tarPit') && total - air >= 3 && this.home(front.y) < 12) {
+    if (hand.includes('tarPit') && total - air >= 3 && this.home(sim, front.y) < 12) {
       const c = this.bestCluster(sim, threats.filter((t) => !t.flying), CARDS.tarPit.spell!.radius);
       if (c && c.value >= 2.5) return { card: 'tarPit', ...this.lead(c, smart) };
     }
-    if (hand.includes('gravityWell') && total >= 5 && this.home(front.y) < 11) {
+    if (hand.includes('gravityWell') && total >= 5 && this.home(sim, front.y) < 11) {
       const c = this.bestCluster(sim, threats, CARDS.gravityWell.spell!.radius);
       if (c && c.value >= 4) return { card: 'gravityWell', x: c.x, y: c.y };
     }
@@ -523,26 +522,26 @@ export class Bot {
     const myTower = sim.towers(this.team).find((t) => t.towerType === 'side' && t.lane === lane) ?? sim.towers(this.team).find((t) => t.towerType === 'main');
     if (!myTower) return null;
     // Boom Box: right in the attackers' path, a little in front of them (its waves are short-range)
-    if (best === 'boomBox') return this.at(sim, best, front.x + this.jit() * 0.5, this.fromHome(Math.max(2.5, Math.min(this.home(front.y) - 2.5, 12))));
+    if (best === 'boomBox') return this.at(sim, best, front.x + this.jit() * 0.5, this.fromHome(sim, Math.max(2.5, Math.min(this.home(sim, front.y) - 2.5, 12))));
     // A spring waits right in the incoming melee pocket, rather than
     // waiting at the back or pulling a flying target it cannot attack.
     if(String(best)==='bumperworks') {
       const ground=inLane.find(e=>!e.flying&&e.range<=1)??inLane.find(e=>!e.flying);
       if(!ground)return null;
-      const inward=ground.x<ARENA.mid ? .8 : -.8;
-      return this.at(sim,best,ground.x+inward+this.jit()*.33,this.fromHome(Math.max(2.5,Math.min(12.2,this.home(ground.y)-1.8))));
+      const inward=ground.x<sim.arena.spec.mid ? .8 : -.8;
+      return this.at(sim,best,ground.x+inward+this.jit()*.33,this.fromHome(sim, Math.max(2.5,Math.min(12.2,this.home(sim, ground.y)-1.8))));
     }
     if(String(best)==='whistleworks') {
       const flight=inLane.find(e=>e.flying);
       if(!flight)return null;
-      const x=flight.x+(ARENA.mid-flight.x)*.30;
-      return this.at(sim,best,x+this.jit()*.4,this.fromHome(Math.max(3.5,Math.min(10.8,this.home(flight.y)-4))));
+      const x=flight.x+(sim.arena.spec.mid-flight.x)*.30;
+      return this.at(sim,best,x+this.jit()*.4,this.fromHome(sim, Math.max(3.5,Math.min(10.8,this.home(sim, flight.y)-4))));
     }
-    if (best === 'skyHarpoon') return this.at(sim, best, (myTower.x + ARENA.mid) / 2 + this.jit(), this.fromHome(Math.min(this.home(front.y) - 4, 8)));
-    if (best === 'turret' || best==='boomerangBakery') return this.at(sim, best, (myTower.x + ARENA.mid) / 2 + this.jit(), this.fromHome(Math.min(this.home(front.y) - 3, 9)));
-    const yHome = Math.max(2, Math.min(this.home(front.y) - (CARDS[best].unit!.range > 2 ? 4 : 1.5), 13.5));
-    const x = front.x + (ARENA.mid - front.x) * 0.15 + this.jit();
-    return this.at(sim, best, x, this.fromHome(yHome));
+    if (best === 'skyHarpoon') return this.at(sim, best, (myTower.x + sim.arena.spec.mid) / 2 + this.jit(), this.fromHome(sim, Math.min(this.home(sim, front.y) - 4, 8)));
+    if (best === 'turret' || best==='boomerangBakery') return this.at(sim, best, (myTower.x + sim.arena.spec.mid) / 2 + this.jit(), this.fromHome(sim, Math.min(this.home(sim, front.y) - 3, 9)));
+    const yHome = Math.max(2, Math.min(this.home(sim, front.y) - (CARDS[best].unit!.range > 2 ? 4 : 1.5), 13.5));
+    const x = front.x + (sim.arena.spec.mid - front.x) * 0.15 + this.jit();
+    return this.at(sim, best, x, this.fromHome(sim, yHome));
   }
 
   /** Best spell spot: centre of the most valuable group. */
@@ -598,7 +597,7 @@ export class Bot {
     }
     const tries: Array<[number, number]> = [[0, 0], [0.8, 0], [-0.8, 0], [0, -1], [0, -2], [1.5, -1], [-1.5, -1], [0, 1]];
     for (const [dx, dy] of tries) {
-      const px = Math.min(ARENA.width - 0.6, Math.max(0.6, x + dx));
+      const px = Math.min(sim.arena.spec.width - 0.6, Math.max(0.6, x + dx));
       const py = y + (this.team === 0 ? dy : -dy);
       if (sim.canPlay(this.seat, card, px, py).ok) return { card, x: px, y: py };
     }

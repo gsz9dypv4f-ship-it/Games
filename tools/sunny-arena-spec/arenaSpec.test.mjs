@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { bindArena, resolveArenaSpec, resolveReplayArena, STOCK_GEOMETRY, SUNNY_WIDE_GEOMETRY } from '../../packages/chaos-core/src/arenaSpec.ts';
+import { bindArena, resolveArenaSpec, STOCK_GEOMETRY, SUNNY_WIDE_GEOMETRY } from '../../packages/chaos-core/src/arenaSpec.ts';
 
 for (const [spec, dimensions, positions] of [
   [STOCK_GEOMETRY, [29,52,25,27], [[14.5,4.75],[5.8,10.2],[23.2,10.2]]],
@@ -42,15 +42,6 @@ test('bindings are independent and nested data is frozen', () => {
     assert.equal(wide.laneOf(15),0);
   }
 });
-test('replay version/geometry dispatch cannot infer or downgrade geometry', () => {
-  for (const v of [4,5,6,7]) {
-    assert.equal(resolveReplayArena(v,undefined),STOCK_GEOMETRY);
-    for (const id of [null,'bad',STOCK_GEOMETRY.geometryId,SUNNY_WIDE_GEOMETRY.geometryId])
-      assert.throws(()=>resolveReplayArena(v,id),/Unsupported/);
-  }
-  assert.equal(resolveReplayArena(8,SUNNY_WIDE_GEOMETRY.geometryId),SUNNY_WIDE_GEOMETRY);
-  for (const id of [undefined,null,'bad','__proto__',STOCK_GEOMETRY.geometryId])
-    assert.throws(()=>resolveReplayArena(8,id),/Unsupported/);
-  for (const v of [0,9,'7']) assert.throws(()=>resolveReplayArena(v,undefined),/Unsupported/);
+test('unknown geometry IDs fail closed', () => {
   for (const id of [undefined,null,'prototype','__proto__']) assert.throws(()=>resolveArenaSpec(id),/Unsupported/);
 });

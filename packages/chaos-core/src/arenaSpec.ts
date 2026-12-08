@@ -35,19 +35,6 @@ export function resolveArenaSpec(id: unknown): ArenaSpec {
   throw new Error('Unsupported arena geometry');
 }
 
-/** Prototype dispatch only. This does not change the shipped codec or runner. */
-export function resolveReplayArena(version: unknown, id: unknown): ArenaSpec {
-  switch (version) {
-    case 4: case 5: case 6: case 7:
-      if (id === undefined) return STOCK_GEOMETRY;
-      break;
-    case 8:
-      if (id === SUNNY_WIDE_GEOMETRY.geometryId) return SUNNY_WIDE_GEOMETRY;
-      break;
-  }
-  throw new Error('Unsupported replay version/geometry combination');
-}
-
 /** Match-bound immutable operations with no global selection or shared mutable state. */
 export function bindArena(geometryId: ArenaGeometryId) {
   const spec = resolveArenaSpec(geometryId);
