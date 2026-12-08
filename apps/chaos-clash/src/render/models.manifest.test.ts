@@ -114,6 +114,7 @@ describe("Astra's rigged units (art-astra/units)", () => {
 
 const FRONTIER_CLASS: Record<string,keyof typeof CLASS> = {
   sabreTooth:'troop', jetpackChimp:'troop', graffitiKid:'troop',
+  skateGoblins:'swarm', fireflyDrones:'swarm', pogoBot:'troop', rocketKid:'troop',
   sneakquake:'troop', bumperworks:'medium', whistleworks:'medium',
   bellhopBehemoth:'medium', mutinyMoon:'medium', jetRinkCourier:'troop',
   theGrandBrass:'giant', zeppelinZapper:'medium', phoenix:'giant',
@@ -224,6 +225,7 @@ describe('procedural Blender models (GOD cards)', () => {
 
 // Third-party models must keep the same compact renderer contract as the rest of the roster.
 const refreshed: Record<string, keyof typeof CLASS> = {
+  skateGoblins:'swarm', fireflyDrones:'swarm', pogoBot:'troop', rocketKid:'troop', ninjaFrog:'troop', jetRinkCourier:'troop',
   sabreTooth:'troop', jetpackChimp:'troop', sneakquake:'troop', snowballRoller:'troop', graffitiKid:'troop', mechaShark:'troop',
   phoenix:'giant', riftjawLeviathan:'giant',
   theGrandBrass:'giant', mechTitan:'giant', thunderRhino:'medium', mirrorKnight:'troop',
@@ -285,6 +287,9 @@ it('both Zeppelin LODs carry the actual discharge attachment under their emitter
 it('licensed projectile props expose the same real rig attachment in both LODs', () => {
   for (const [id, marker, bone] of [
     ['graffitiKid', 'FX_Spray_Nozzle', 'can'],
+    ['rocketKid', 'FX_Rocket_Snout', 'rocket'],
+    ['fireflyDrones', 'FX_Firefly_Emitter', 'visor'],
+    ['ninjaFrog', 'FX_Tongue_Origin', 'jaw'],
     ['jetpackChimp', 'FX_Thruster_L', 'pack'],
     ['jetpackChimp', 'FX_Thruster_R', 'pack'],
     ['mechaShark', 'FX_Shark_Bite', 'jaw'],

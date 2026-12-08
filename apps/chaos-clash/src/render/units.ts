@@ -3,10 +3,10 @@ import { masteryStar, type MasteryRank, type MasteryStarLoadout } from '@games/c
 // Each (unit type, part, team) is ONE InstancedMesh, so 30+ units cost a few
 // dozen draw calls. Materials are shared by everything.
 import * as THREE from 'three/webgpu';
-import { MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
+import { ARENA, MOD_BY_ID, type Entity, type SimEvent, type Simulation } from '@games/chaos-core';
 import { C, ease, type AnimState, type BuiltPart, type Detail, type PartPose } from '../models/kit';
 import { makeMaterials, OUTLINE_WIDTH } from './materials';
-import { builtTower, builtUnit, modelKind, unitDef, FRONTIER_MODEL_IDS, UNIT_MODELS, type UnitModelKind } from '../models';
+import { builtTower, builtUnit, modelKind, unitDef, DECK_ONLY_MODEL_IDS, FRONTIER_MODEL_IDS, UNIT_MODELS, type UnitModelKind } from '../models';
 import { hoverOf, primeFootprint, RING_SCALE, scanHeight, unitScale } from './unitSize';
 import { TOWER_SCALE, TOWER_VISUAL } from '../models/towers';
 import { colorOf, TEAM_COLORS, toWorld, toWorldInto, viewer } from './coords';
@@ -281,7 +281,9 @@ export class UnitRenderer {
       return { cloth, pin, pole, paint, trim, lowlight };
     })() : null;
     for (const kind of Object.keys(UNIT_MODELS) as UnitModelKind[]) {
-      if(FRONTIER_MODEL_IDS.has(kind)&&!sim.players.some(p=>p.deck.some(card=>card===kind)))continue;
+      // Lazy new art does not remove the stock unit's rendering pool. A roster
+      // unit may appear even when it was not in either initial deck.
+      if(DECK_ONLY_MODEL_IDS.has(kind)&&!sim.players.some(p=>p.deck.some(card=>card===kind)))continue;
       const max = kind === 'alienSwarm' || kind === 'miniBot' ? 90 : kind === 'smallGoo' ? 30 : 40;
       const list: PartMeshes[] = [];
       // the split-off small goo blobs use the Goo Monster scan too
@@ -672,10 +674,15 @@ export class UnitRenderer {
           // a building "walks" (its tracking loop) while it has a target
           const move = e.kind === 'building' ? (target && !held ? 1 : 0) : st.move;
           const charged = time - v.attack < 1.5 ? !!v.chargedBlow : e.charging;
+          const optionalMotion = kind === 'pogoBot' && hopK >= 0 && hopK < 1 && sc.scan.skin.anim.clips.hop_flight
+            ? {clip:'hop_flight',t:hopK*clipSeconds(sc.scan.skin.anim,'hop_flight')}
+            : kind === 'skateGoblins' && skating && sc.scan.skin.anim.clips.kickflip
+              ? {clip:'kickflip',t:Math.max(0,Math.min(1,(e.team ? ARENA.riverMax-y : y-ARENA.riverMin)/(ARENA.riverMax-ARENA.riverMin)))*clipSeconds(sc.scan.skin.anim,'kickflip')}
+              : null;
           const riftAnim = e.riftMotion
             ? Math.max(0, sim.tick + alpha - e.riftMotion.start) / TICK_RATE
             : v.riftImpact !== undefined && time - v.riftImpact < .35 ? 1.08 + (time - v.riftImpact) * 1.7 : null;
-          this.writeSkin(sc, root, v.scanH, v, time, ct, e.id, riftAnim !== null && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: riftAnim } : lid && popAge<=.52 && sc.scan.skin.anim.clips.shield_pop ? {clip:'shield_pop',t:Math.max(0,popAge)} : v.grandBrass&&sc.scan.skin.anim.clips.ability ? {clip:'ability',t:Math.max(0,time-v.grandBrass.time)} : v.moonfallWindup!==undefined && time-v.moonfallWindup<.55 && sc.scan.skin.anim.clips.attack_alt ? {clip:'attack_alt',t:Math.max(0,time-v.moonfallWindup)} : v.externalAbility !== undefined && sc.scan.skin.anim.clips.ability && time - v.externalAbility < clipSeconds(sc.scan.skin.anim, 'ability') ? {clip:'ability',t:Math.max(0,time-v.externalAbility)} : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged }));
+          this.writeSkin(sc, root, v.scanH, v, time, ct, e.id, optionalMotion ?? (riftAnim !== null && sc.scan.skin.anim.clips.ability ? { clip: 'ability', t: riftAnim } : lid && popAge<=.52 && sc.scan.skin.anim.clips.shield_pop ? {clip:'shield_pop',t:Math.max(0,popAge)} : v.grandBrass&&sc.scan.skin.anim.clips.ability ? {clip:'ability',t:Math.max(0,time-v.grandBrass.time)} : v.moonfallWindup!==undefined && time-v.moonfallWindup<.55 && sc.scan.skin.anim.clips.attack_alt ? {clip:'attack_alt',t:Math.max(0,time-v.moonfallWindup)} : v.externalAbility !== undefined && sc.scan.skin.anim.clips.ability && time - v.externalAbility < clipSeconds(sc.scan.skin.anim, 'ability') ? {clip:'ability',t:Math.max(0,time-v.externalAbility)} : chooseClip(sc.scan.skin.anim, { age: st.age, move, phase: v.phase, animT: v.animT, sinceAttack: time - v.attack, untilAttack: v.untilAttack ?? Infinity, attacks: v.attacks ?? 0, sinceHit: time - v.hit, charged })));
         } else this.writeScan(sc, kind, root, v.scanH, st.move, v, time, ct);
       }
       v.wasCharging = e.charging;
