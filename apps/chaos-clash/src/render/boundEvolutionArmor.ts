@@ -1,5 +1,5 @@
+import { makeGLTFLoader } from './gltf';
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { sampleSkinAttachment } from './skinAttachment';
 import { type ArmorSpec } from './evolutionArmorSpecs';
 
@@ -14,7 +14,7 @@ export async function prepareEvolutionArmor(spec:ArmorSpec):Promise<Asset|null> 
  const mats=new Set<THREE.Material>(), maps=new Set<THREE.Texture>();
  let invalid=false;
  try{
-  const gltf=await new GLTFLoader().loadAsync(url+'.glb');
+  const gltf=await makeGLTFLoader().loadAsync(url+'.glb');
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse(x=>{
    if(!(x as THREE.Mesh).isMesh)return;

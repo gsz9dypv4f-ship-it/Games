@@ -4,9 +4,8 @@
 //
 // Loaded once in the background after the menu shows; an arena built before they arrive
 // uses its code-built bridge and scenery and is rebuilt with the props for the next battle.
+import { makeGLTFLoader } from './gltf';
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { color, float, mix, mrt, smoothstep, texture, uv, vec3 } from 'three/tsl';
 import { ARENA } from '@games/chaos-core';
 import { bloomState } from './materials';
@@ -31,8 +30,7 @@ const cache = new Map<PropName, Promise<Prop | null>>();
 export function loadProp(name: PropName): Promise<Prop | null> {
   let p = cache.get(name);
   if (!p) {
-    const loader = new GLTFLoader();
-    loader.setMeshoptDecoder(MeshoptDecoder);
+    const loader = makeGLTFLoader();
     p = loader.loadAsync(`${base()}props/${name}.glb`).then((g) => {
       const parts: Prop['parts'] = [];
       g.scene.updateMatrixWorld(true);

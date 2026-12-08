@@ -1,3 +1,4 @@
+import { makeGLTFLoader } from './gltf';
 import { bindSnapDissolve, snapDissolveGeometry, snapDissolveMaterial } from './snapDissolve';
 import { armorBindings, type ArmorBindings, type ArmorCard } from './evolutionArmorSpecs';
 import { onTeamPaletteChange } from '../accessibility';
@@ -21,8 +22,6 @@ import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { boundedAssetQueue } from './frontierAssetQueue';
 import { isRigidSkin } from './rigidSkin';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { PartPose } from '../models/kit';
 import type { ClipInfo, SkinAnim } from './skinClips';
 import { pilotEnvironment } from './pilotPbr';
@@ -142,8 +141,7 @@ const decodeScans=boundedAssetQueue(3);
 /** Load every scanned model at one level of detail. Missing / broken ones are simply left out (the code-built model is used). */
 export async function loadScans(level: 'high' | 'low', only?:ReadonlySet<string>): Promise<Map<string, Scan>> {
   const manifest = await loadManifest();
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
+  const loader = makeGLTFLoader();
   const out = new Map<string, Scan>();
   const requested=Object.entries(manifest).filter(([key,m])=>only?m.lazy===true&&only.has(key):!m.lazy);
   await Promise.all(requested.map(([kind, m]) => decodeScans(async () => {
@@ -762,7 +760,9 @@ export function makeScanInstances(scan: Scan, capacity: number, opts: { shadows:
     const lumA = dot(c, vec3(0.2126, 0.7152, 0.0722));
     const astraTeam = mix(vec3(...ASTRA_TEAM[0]), mix(vec3(...ASTRA_TEAM[1]), amber, alternateTeam), team);
     col = mix(c, astraTeam.mul(lumA.mul(1.1).add(0.08)), paint);
-    if (!scan.pbr) col = col.mul(mix(float(1), tex.a.mul(1.14), float(0.9)));
+    // (floor 0.4: the darkest authored shade is ~0.42; a texture whose alpha arrives empty
+    //  on some device must never paint the whole model black)
+    if (!scan.pbr) col = col.mul(mix(float(1), max(tex.a, float(0.4)).mul(1.14), float(0.9)));
     glowMask = glow.min(1);
     glowCol = c.mul(glow).mul(0.9);
     if (plates) {

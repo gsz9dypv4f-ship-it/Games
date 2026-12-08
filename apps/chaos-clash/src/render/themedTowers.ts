@@ -1,10 +1,9 @@
 // Arena tower artwork only. The simulation, collision footprint, team/seat mapping,
 // damage thresholds, bars, effects, shots and ownership remain with UnitRenderer.
+import { makeGLTFLoader } from './gltf';
 import * as THREE from 'three/webgpu';
 import { isAlternatePalette } from '../accessibility';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { arenaKTX2Loader } from './arenaTextureLoader';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ArenaId } from './arenaThemes';
 import { TOWER_HEIGHT } from '../models/towers';
@@ -128,7 +127,7 @@ const IDENTITY = new THREE.Matrix4();
 const AIM_PIVOT = /(^head(?:$|[_ |])|turretpivot$)/i;
 
 export class ThemedTowerPack {
-  private readonly loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  private readonly loader = makeGLTFLoader();
   private readonly textures = new Map<string, Promise<THREE.Texture | null>>();
   private readonly pending = new Map<string, Promise<void>>();
   private readonly ready = new Map<string, Template>();

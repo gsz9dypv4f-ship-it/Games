@@ -18,10 +18,9 @@
 // Moving things (troops, towers) are lit live by a sun matching Astra's key light. Real-time
 // shadows only on High (troops and towers only: the scenery's shadows are already baked);
 // Medium and Low use soft contact shadows, which the baked light makes hard to tell apart.
+import { makeGLTFLoader } from './gltf';
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { arenaKTX2Loader } from './arenaTextureLoader';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { abs, float, length, mix, normalLocal, positionLocal, sin, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { ARENA, towerSpots } from '@games/chaos-core';
 import { gfx, gradeAmount, rimScale, troopDraw, unitGrade } from './materials';
@@ -96,7 +95,7 @@ function loadTex(bake: SunnyBake, tier: Tier, renderer: THREE.WebGPURenderer): P
  *  anything fails: the code-built Sunny Park is drawn instead. */
 export function loadSunnyBake(tier: Tier, renderer: THREE.WebGPURenderer): Promise<SunnyBake | null> {
   if (!loading) {
-    const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gl = makeGLTFLoader();
     const parts = (name: string) => gl.loadAsync(dir() + name).then((g) => {
       const out: THREE.BufferGeometry[] = [];
       g.scene.updateMatrixWorld(true);

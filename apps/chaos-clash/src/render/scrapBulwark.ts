@@ -1,5 +1,5 @@
+import { makeGLTFLoader } from './gltf';
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { isAlternatePalette } from '../accessibility';
 import { sampleSkinAttachment } from './skinAttachment';
 
@@ -11,7 +11,7 @@ export async function prepareScrapBulwark(url = assetURL()): Promise<ArmorAsset 
   let geometry: THREE.BufferGeometry | undefined;
   let invalid = false;
   try {
-    const gltf = await new GLTFLoader().loadAsync(`${url}.glb`);
+    const gltf = await makeGLTFLoader().loadAsync(`${url}.glb`);
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse(o => {
       if (!(o as THREE.Mesh).isMesh) return;
