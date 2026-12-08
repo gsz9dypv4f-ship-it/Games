@@ -518,6 +518,7 @@ export class FxRenderer {
   readonly plateGlow = new Map<number, number>();
   rexBreathMouth?: (id: number) => THREE.Vector3 | undefined;
   zeppelinMuzzle?: (id: number) => THREE.Vector3 | undefined;
+  projectileMuzzle?: (id: number) => THREE.Vector3 | undefined;
   private readonly zeppelinCues: Extract<SimEvent, {type:'zeppelin-charge'}>[] = [];
 
   private breathScorchAt = new Map<number, number>();
@@ -1228,6 +1229,14 @@ export class FxRenderer {
       const tgt = sim.entity(p.targetId);
       const h = p.kind === 'tower' ? 2.8 : src?.flying ? 1.7 : 1.2;
       const pos = toWorldInto(posV, x, y, h);
+      if (src && !p.reflected && p.sourceCard === 'graffitiKid') {
+        // Presentation only. The launch eases off the animated muzzle; sim path and hit point stay untouched.
+        const muzzle = this.projectileMuzzle?.(p.sourceId);
+        if (muzzle) {
+          const travel = Math.min(1, Math.hypot(x - src.x, y - src.y) / 1.05);
+          pos.lerp(muzzle, (1 - travel) ** 2);
+        }
+      }
       const dir = tgt ? toWorldInto(dirV, tgt.x, tgt.y, tgt.flying ? 1.7 : 0.8).sub(pos).normalize() : dirV.copy(Z_AXIS);
       this.q.setFromUnitVectors(Z_AXIS, dir);
       if (p.kind === 'rocket') {

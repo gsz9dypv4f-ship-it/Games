@@ -196,29 +196,52 @@ test('secret code box and GOD card pipeline (?devgod stand-in)', async ({ page }
   expect(errors).toEqual([]);
 });
 
-test('shop: free gift, a daily card deal, a chest for gems (coins and gems only)', async ({ page }) => {
-  test.setTimeout(240_000);
-  page.on('dialog', (d) => d.accept());
-  await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 600, coins: 3000, gems: 500, deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider'] })); });
-  await page.goto(URL);
-  await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
-  const prof = () => page.evaluate(() => ({ coins: window.__chaos!.profile!().coins, gems: window.__chaos!.profile!().gems }));
-  await page.getByRole('tab', { name: 'Shop tab' }).click();
-  const before = await prof();
-  await page.getByRole('button', { name: 'Claim free gift' }).click();
-  await expect(page.getByRole('button', { name: 'Free gift (claimed)' })).toBeVisible();
-  expect((await prof()).coins).toBeGreaterThan(before.coins);
-  // a card deal
-  const deal = page.locator('button.cc-deal:not(.free)').first();
-  await deal.click();
-  await page.getByRole('button', { name: 'Buy!' }).click();
-  for (let i = 0; i < 6 && !(await page.locator('.cc-chestopen .sum').count()); i++) { await page.locator('.cc-chestopen').click(); await page.waitForTimeout(250); }
-  await page.locator('.cc-chestopen .cc-btn').click();
-  await expect(page.locator('button.cc-deal.sold:not(.free)')).toHaveCount(1);
-  // a Silver Chest for 60 gems
-  const g = (await prof()).gems;
-  await page.getByRole('button', { name: 'Buy Silver Chest for 60 gems' }).click();
-  await page.getByRole('button', { name: 'Buy!' }).click();
-  await expect(page.getByRole('dialog', { name: 'Silver Chest opening' })).toBeVisible();
-  expect((await prof()).gems).toBeLessThanOrEqual(g - 60 + 3);
+test.describe('daily shop (coins and gems only)', () => {
+  test.use({ timezoneId: 'UTC' });
+  for (const [giftType, day] of [['coins', '2026-12-07'], ['wooden chest', '2026-12-08']] as const) {
+    test(`shop: free ${giftType}, a daily card deal, a chest for gems`, async ({ page }) => {
+      test.setTimeout(240_000);
+      page.on('dialog', (d) => d.accept());
+      await page.clock.setFixedTime(new Date(`${day}T12:00:00Z`));
+      await page.addInitScript(() => { if (!localStorage.getItem('chaos-clash.profile.v2')) localStorage.setItem('chaos-clash.settings.v1', JSON.stringify({ trophies: 600, coins: 3000, gems: 500, deck: ['scrapBot', 'laserDrone', 'streetBrawler', 'alienSwarm', 'turret', 'plasmaBomb', 'freezePulse', 'raptorRider'] })); });
+      await page.goto(URL);
+      await page.waitForFunction(() => window.__chaos && window.__chaos.frames > 2 && window.__chaos.artReady(), null, { timeout: 120_000 });
+      const prof = () => page.evaluate(() => ({ coins: window.__chaos!.profile!().coins, gems: window.__chaos!.profile!().gems }));
+      await page.getByRole('tab', { name: 'Shop tab' }).click();
+      const before = await prof();
+      const gift = page.getByRole('button', { name: 'Claim free gift' });
+      await expect(gift.locator('.what')).toHaveText(giftType === 'coins' ? /^\+\d+ coins$/ : 'Wooden Chest');
+      await gift.click();
+      await expect(page.getByRole('button', { name: 'Free gift (claimed)' })).toBeVisible();
+      expect((await prof()).coins).toBeGreaterThan(before.coins);
+      const giftDialog = page.getByRole('dialog', { name: 'Wooden Chest opening' });
+      if (giftType === 'wooden chest') {
+        await expect(giftDialog).toBeVisible();
+        await giftDialog.getByRole('button', { name: 'Open chest', exact: true }).click();
+        // Wait for the visible reward controls, not an assumed animation length.
+        const advance = giftDialog.getByRole('button', { name: /^(Next reward|OK)$/ });
+        for (let i = 0; i < 12; i++) {
+          await expect(advance).toBeVisible();
+          if ((await advance.textContent())?.trim() === 'OK') break;
+          await advance.click();
+        }
+        await expect(giftDialog.locator('.sum')).toBeVisible();
+        await giftDialog.getByRole('button', { name: 'OK', exact: true }).click();
+      }
+      await expect(giftDialog).toBeHidden();
+      // a card deal
+      const deal = page.locator('button.cc-deal:not(.free)').first();
+      await deal.click();
+      await page.getByRole('button', { name: 'Buy!' }).click();
+      for (let i = 0; i < 6 && !(await page.locator('.cc-chestopen .sum').count()); i++) { await page.locator('.cc-chestopen').click(); await page.waitForTimeout(250); }
+      await page.locator('.cc-chestopen .cc-btn').click();
+      await expect(page.locator('button.cc-deal.sold:not(.free)')).toHaveCount(1);
+      // a Silver Chest for 60 gems
+      const g = (await prof()).gems;
+      await page.getByRole('button', { name: 'Buy Silver Chest for 60 gems' }).click();
+      await page.getByRole('button', { name: 'Buy!' }).click();
+      await expect(page.getByRole('dialog', { name: 'Silver Chest opening' })).toBeVisible();
+      expect((await prof()).gems).toBeLessThanOrEqual(g - 60 + 3);
+    });
+  }
 });

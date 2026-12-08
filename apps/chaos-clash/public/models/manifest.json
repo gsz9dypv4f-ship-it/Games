@@ -1082,46 +1082,19 @@
  },
  "mechaShark": {
   "name": "mecha-shark",
-  "rig": "skinned",
   "pipeline": "astra",
-  "sourceBytes": 2127284,
-  "heightK": 0.856,
-  "high": {
-   "file": "mecha-shark.high.glb",
-   "tris": 9980,
-   "bytes": 330580,
-   "bones": 12,
-   "texture": {
-    "atlas": 1024,
-    "atlasBytes": 27594,
-    "mask": 512,
-    "maskBytes": 618
-   },
-   "rig": {}
-  },
-  "low": {
-   "file": "mecha-shark.low.glb",
-   "tris": 3968,
-   "bytes": 178760,
-   "bones": 12,
-   "texture": {
-    "atlas": 512,
-    "atlasBytes": 10268,
-    "mask": 256,
-    "maskBytes": 244
-   },
-   "rig": {}
-  },
+  "rig": "skinned",
   "sharedRig": true,
+  "sourceBytes": 3519496,
+  "heightK": 0.856,
   "anim": {
-   "fps": 30,
    "clips": {
     "idle": {
-     "frames": 40,
+     "frames": 61,
      "loop": true
     },
     "walk": {
-     "frames": 26,
+     "frames": 31,
      "loop": true
     },
     "attack": {
@@ -1141,9 +1114,31 @@
      "loop": false
     }
    },
+   "fps": 30,
    "stride": 0,
-   "impact": 0.3667,
-   "impactSource": "measured"
+   "impact": 0.36666666666666664
+  },
+  "high": {
+   "file": "mecha-shark.high.glb",
+   "tris": 9400,
+   "bytes": 399620,
+   "bones": 9,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 92742
+   }
+  },
+  "low": {
+   "file": "mecha-shark.low.glb",
+   "tris": 3800,
+   "bytes": 198204,
+   "bones": 9,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 37808
+   }
   }
  },
  "ninjaFrog": {
@@ -1561,46 +1556,19 @@
  },
  "snowballRoller": {
   "name": "snowball-roller",
-  "rig": "skinned",
   "pipeline": "astra",
-  "sourceBytes": 1781692,
-  "heightK": 1.846,
-  "high": {
-   "file": "snowball-roller.high.glb",
-   "tris": 9970,
-   "bytes": 259748,
-   "bones": 16,
-   "texture": {
-    "atlas": 1024,
-    "atlasBytes": 27626,
-    "mask": 512,
-    "maskBytes": 618
-   },
-   "rig": {}
-  },
-  "low": {
-   "file": "snowball-roller.low.glb",
-   "tris": 3958,
-   "bytes": 167028,
-   "bones": 16,
-   "texture": {
-    "atlas": 512,
-    "atlasBytes": 10342,
-    "mask": 256,
-    "maskBytes": 244
-   },
-   "rig": {}
-  },
+  "rig": "skinned",
   "sharedRig": true,
+  "sourceBytes": 2744080,
+  "heightK": 1.58,
   "anim": {
-   "fps": 30,
    "clips": {
     "idle": {
-     "frames": 51,
+     "frames": 61,
      "loop": true
     },
     "walk": {
-     "frames": 56,
+     "frames": 55,
      "loop": true
     },
     "attack": {
@@ -1612,17 +1580,39 @@
      "loop": false
     },
     "death": {
-     "frames": 48,
+     "frames": 43,
      "loop": false
     },
     "deploy": {
-     "frames": 34,
+     "frames": 30,
      "loop": false
     }
    },
-   "stride": 0,
-   "impact": 0.4333,
-   "impactSource": "measured"
+   "fps": 30,
+   "stride": 0.39,
+   "impact": 0.43333333333333335
+  },
+  "high": {
+   "file": "snowball-roller.high.glb",
+   "tris": 9400,
+   "bytes": 304316,
+   "bones": 9,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 60524
+   }
+  },
+  "low": {
+   "file": "snowball-roller.low.glb",
+   "tris": 3800,
+   "bytes": 161572,
+   "bones": 9,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 24468
+   }
   }
  },
  "lanternGhost": {
@@ -2226,45 +2216,20 @@
  },
  "sneakquake": {
   "name": "sneakquake",
-  "rig": "skinned",
   "pipeline": "astra",
-  "sourceBytes": 1411408,
+  "rig": "skinned",
+  "lazy": true,
   "sharedRig": true,
-  "high": {
-   "file": "sneakquake.high.glb",
-   "tris": 9698,
-   "bytes": 657448,
-   "bones": 11,
-   "texture": {
-    "atlas": 1024,
-    "atlasBytes": 19376,
-    "mask": 1024,
-    "maskBytes": 21198
-   },
-   "rig": {}
-  },
-  "low": {
-   "file": "sneakquake.low.glb",
-   "tris": 3982,
-   "bytes": 322400,
-   "bones": 11,
-   "texture": {
-    "atlas": 512,
-    "atlasBytes": 6260,
-    "mask": 512,
-    "maskBytes": 5833
-   },
-   "rig": {}
-  },
+  "sourceBytes": 2647276,
+  "heightK": 1.1192,
   "anim": {
-   "fps": 30,
    "clips": {
     "idle": {
      "frames": 61,
      "loop": true
     },
     "walk": {
-     "frames": 29,
+     "frames": 37,
      "loop": true
     },
     "attack": {
@@ -2272,7 +2237,7 @@
      "loop": false
     },
     "hit": {
-     "frames": 18,
+     "frames": 17,
      "loop": false
     },
     "death": {
@@ -2282,17 +2247,34 @@
     "deploy": {
      "frames": 27,
      "loop": false
-    },
-    "ability": {
-     "frames": 39,
-     "loop": false
     }
    },
-   "stride": 0.13,
-   "impact": 0.33,
-   "impactSource": "draft-to-be-verified"
+   "fps": 30,
+   "stride": 0.28,
+   "impact": 0.4
   },
-  "lazy": true
+  "high": {
+   "file": "sneakquake.high.glb",
+   "tris": 9399,
+   "bytes": 303700,
+   "bones": 10,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 61540
+   }
+  },
+  "low": {
+   "file": "sneakquake.low.glb",
+   "tris": 3800,
+   "bytes": 169788,
+   "bones": 10,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 24636
+   }
+  }
  },
  "bumperworks": {
   "name": "bumperworks",
@@ -3167,6 +3149,196 @@
    "texture": {
     "atlas": 512,
     "atlasBytes": 28742
+   }
+  }
+ },
+ "sabreTooth": {
+  "name": "sabre-tooth",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 2484444,
+  "heightK": 1.28,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 33,
+     "loop": true
+    },
+    "attack": {
+     "frames": 29,
+     "loop": false
+    },
+    "hit": {
+     "frames": 16,
+     "loop": false
+    },
+    "death": {
+     "frames": 43,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 25,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0.31,
+   "impact": 0.4
+  },
+  "high": {
+   "file": "sabre-tooth.high.glb",
+   "tris": 9450,
+   "bytes": 329960,
+   "bones": 12,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 89128
+   }
+  },
+  "low": {
+   "file": "sabre-tooth.low.glb",
+   "tris": 3600,
+   "bytes": 169080,
+   "bones": 12,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 16462
+   }
+  }
+ },
+ "jetpackChimp": {
+  "name": "jetpack-chimp",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 4078156,
+  "heightK": 1.43,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "fly": {
+     "frames": 43,
+     "loop": true
+    },
+    "walk": {
+     "frames": 43,
+     "loop": true
+    },
+    "attack": {
+     "frames": 30,
+     "loop": false
+    },
+    "hit": {
+     "frames": 18,
+     "loop": false
+    },
+    "death": {
+     "frames": 44,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 23,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0,
+   "impact": 0.36666666666666664
+  },
+  "high": {
+   "file": "jetpack-chimp.high.glb",
+   "tris": 9400,
+   "bytes": 386216,
+   "bones": 10,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 95114
+   }
+  },
+  "low": {
+   "file": "jetpack-chimp.low.glb",
+   "tris": 3800,
+   "bytes": 199612,
+   "bones": 10,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 37212
+   }
+  }
+ },
+ "graffitiKid": {
+  "name": "graffiti-kid",
+  "pipeline": "astra",
+  "rig": "skinned",
+  "lazy": true,
+  "sharedRig": true,
+  "sourceBytes": 2836572,
+  "heightK": 1.6166,
+  "anim": {
+   "clips": {
+    "idle": {
+     "frames": 61,
+     "loop": true
+    },
+    "walk": {
+     "frames": 35,
+     "loop": true
+    },
+    "attack": {
+     "frames": 32,
+     "loop": false
+    },
+    "hit": {
+     "frames": 20,
+     "loop": false
+    },
+    "death": {
+     "frames": 43,
+     "loop": false
+    },
+    "deploy": {
+     "frames": 31,
+     "loop": false
+    }
+   },
+   "fps": 30,
+   "stride": 0.29,
+   "impact": 0.4
+  },
+  "high": {
+   "file": "graffiti-kid.high.glb",
+   "tris": 9400,
+   "bytes": 359428,
+   "bones": 12,
+   "rig": {},
+   "texture": {
+    "atlas": 1024,
+    "atlasBytes": 77474
+   }
+  },
+  "low": {
+   "file": "graffiti-kid.low.glb",
+   "tris": 3800,
+   "bytes": 191236,
+   "bones": 12,
+   "rig": {},
+   "texture": {
+    "atlas": 512,
+    "atlasBytes": 30808
    }
   }
  }

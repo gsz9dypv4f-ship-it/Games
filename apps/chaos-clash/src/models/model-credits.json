@@ -158,5 +158,115 @@
     "license": "CC0-1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "changes": "Extracted and mounted its gong disk; built and aligned the bell-striker animation."
+  },
+  {
+    "cardId": "sabreTooth",
+    "assetTitle": "Saber-Toothed Cat",
+    "kind": "model",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/saber-toothed-cat",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Adapted the body with a weighted sprint, strike, hit, death and deploy rig, two compressed LODs, team paint and a new model-rendered portrait."
+  },
+  {
+    "assetTitle": "Chimpanzee",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/chimpanzee",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "jetpackChimp",
+    "kind": "model",
+    "changes": "Weighted aerial pose and combat clips, broad team-painted gear and compressed LODs."
+  },
+  {
+    "assetTitle": "Sci Fi Jetpack",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/sci-fi-jetpack",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "jetpackChimp",
+    "kind": "model",
+    "changes": "Refitted two-engine pack with matching local thruster sockets."
+  },
+  {
+    "assetTitle": "European Mole",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/european-mole",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "sneakquake",
+    "kind": "model",
+    "changes": "Recast as a field miner; scuttle, digging strike, recoil and leap rig; painted shoulder cover for team readability."
+  },
+  {
+    "assetTitle": "Yellow Hard Hat",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/yellow-hard-hat",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "sneakquake",
+    "kind": "model",
+    "changes": "Refitted work helmet moves with the miner’s head."
+  },
+  {
+    "assetTitle": "Cartoon Snowman Character",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/cartoon-snowman-character",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "snowballRoller",
+    "kind": "model",
+    "changes": "Adapted as a living snow roller with strong hat and scarf team paint, twig contact and kickback."
+  },
+  {
+    "assetTitle": "Snowball",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/snowball",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "snowballRoller",
+    "kind": "model",
+    "changes": "Separate rolling snowball hinge, packed into the shared skinned primitive."
+  },
+  {
+    "assetTitle": "Hip Hop Dancer Character",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/hip-hop-dancer-character",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "graffitiKid",
+    "kind": "model",
+    "changes": "Adapted streetwear body and dance stance with a weighted spray attack and broad shoulder and hoodie colour."
+  },
+  {
+    "assetTitle": "Blank Aerosol Spray Can",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/blank-aerosol-spray-can",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "graffitiKid",
+    "kind": "model",
+    "changes": "Fitted paint can on the lead wrist with a moving nozzle marker in both LODs."
+  },
+  {
+    "assetTitle": "Great White Shark",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/great-white-shark",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "mechaShark",
+    "kind": "model",
+    "changes": "Reworked into a mechanical diver with a skinned bite, tail and breach animation, team armor, two LODs and portraits."
+  },
+  {
+    "assetTitle": "Personal Jetpack",
+    "author": "Mint Modeler",
+    "sourceUrl": "https://mint.gg/free-3d-models/personal-jetpack",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cardId": "mechaShark",
+    "kind": "model",
+    "changes": "Repositioned twin-engine donor into a team-painted dorsal engine assembly."
   }
 ]
