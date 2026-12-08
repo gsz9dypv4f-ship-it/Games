@@ -161,3 +161,35 @@ Likely files for that slice:
 
 No production imports, defaults, versions, schedules, rooms, or saves change
 in this prototype.
+
+### Offline proof before integration
+
+`src/prototypes/classicOfflineDriver.ts` is a test-only exclusive writer of
+a real `Simulation` through `ReplayRecorder`. Its fixture-version/epoch
+token is **not** a new replay or server protocol. It deliberately adapts
+the first two choices of a stock offer (existing Rare/Epic effects, already
+generated before the boundary) to avoid changing the live code, effects,
+offer times, data or replay format. The test supplies an arbitrary positive
+decision window, not a measured March timeout.
+
+The driver holds ordinary commands outside the simulation until due, with at
+most one ordinary command per seat/tick, cancels unpublished inputs at or
+beyond the barrier and rejects old epoch and paused inputs. At resolution it
+checks offer IDs and option IDs against the still-pending stock offers, then
+queues an exclusive ascending-seat choice batch at the suspended world tick
+and advances the world once. Fresh valid input begins after that tick. The
+fixture injects no entity, course, clock or effect mutations: actual seeded
+Rocket Kid, Scrap Bot, Junk Golem and Meteor Strike commands create moving
+units, a projectile in flight, an active stun and non-full energy.
+
+Tests show no world state/log/hash change while the decision clock advances,
+all four mechanics resume on the next world step, and a manual early pick
+and an automatic-left expiry produce identical replay bytes when they
+resolve to the same choices. The standard replay decoder/player reconstructs
+the same command log, world state and hash from that proof. The adapter's
+capture preserves the **effective** index, not the badge of manual/automatic
+selection, because the stock replay has no such field. A separate SHA-256
+stock vector captured before adding the adapter checks the legacy default
+remains byte-for-byte identical. This validates the clock and command
+boundary only, not true Classic scheduling, multiplayer, reward handling,
+a wire upgrade, or the final Classic ruleset.
